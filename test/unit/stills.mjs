@@ -1,4 +1,5 @@
 // test/unit/stills.mjs: the baked stills between the PC and the Cloudflare build (tools/stills.mjs, docs/deploy.md, "The stills")
+// plant: {"file": ".github/workflows/stills.yml", "find": "      max-parallel: 8\n", "with": "      max-parallel: 14\n", "why": "the bake back on 14 runners: PR gates queue behind it"}
 import { test, assert, fs, os, path, crypto } from '../unit-lib.mjs';
 
 const S = await import(new URL('../../tools/stills.mjs', import.meta.url));
@@ -180,6 +181,11 @@ test('stills: build.txt says what the stills fetch did, on its second line, and 
 test('stills: only main\'s tip is looked up, on a hosted runner, and the newest tip wins (stills.yml)', async () => {
   const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8').replace(/\r\n/g, '\n');   // (a Windows checkout's CRLF: the patterns below match \n)
+  // the bake's share of the account's 20 hosted runners (the hub, 2026-11-28: at 14 a PR gate queued behind it), and
+  // each job's cap over the longest job seen (46.0 min of 100, five bakes)
+  const mp = +(/\n    strategy:\n      fail-fast: false\n      max-parallel: (\d+)\n/.exec(y) || [])[1], to = +(/\n    timeout-minutes: (\d+)\n    strategy:\n      fail-fast: false\n      max-parallel:/.exec(y) || [])[1];
+  assert.ok(mp >= 1 && mp <= 8, `the bake takes at most 8 runners at once, leaving 12 of 20 for gates (max-parallel ${mp})`);
+  assert.ok(to >= 60, `a bake job's timeout ${to} min stays well over its longest seen (46 min)`);
   assert.match(y, /cancel-in-progress: false\b/, 'a running bake is never cancelled: a busy main would never finish one (2026-11-26); the newest queued run waits');
   assert.match(y, /group: stills-\$\{\{ github\.event_name == 'workflow_dispatch' && format\('dispatch-\{0\}', inputs\.sha\) \|\| github\.event\.workflow_run\.head_branch != 'main' && 'branches' \|\| \(github\.event\.workflow_run\.run_attempt == 1 && 'main' \|\| format\('main-\{0\}', github\.event\.workflow_run\.head_sha\)\) \}\}/, 'only a main gate\'s first run is in main\'s group: a branch\'s or a re-run\'s never cancels the tip\'s bake');
   assert.match(y, /need:\n\s+if: >-\n\s+\(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.head_branch == 'main'\n\s+&& github\.event\.workflow_run\.head_repository\.full_name == github\.repository\) \|\| github\.event_name == 'workflow_dispatch'\n/, 'only main\'s own tips: never a branch, never a fork');

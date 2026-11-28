@@ -127,12 +127,15 @@ jobs:
     runs-on: ubuntu-latest
     # Hosted runners vary: 12.6-34 s a still seen (run 45752177688: a shard in 17-37 min where it finished, one shard
     # 25.9 min on one runner and over 40 on another), so 75 min, about twice the slowest finish; no fail-fast: a shard
-    # that finished is kept for "re-run failed jobs" (the up job read both attempts' artifacts). max-parallel 14 of the
-    # account's 20 hosted runners leaves 6 for gates (the hub, 2026-11-26: live a little later, never without stills).
+    # that finished is kept for "re-run failed jobs" (the up job read both attempts' artifacts). max-parallel 8 of the
+    # account's 20 hosted runners leaves 12 for gates (the hub, 2026-11-28: at 14 a PR gate queued behind the bake, its
+    # p90 1,058 s with up to 869 s of it waiting for a runner; since #554 a longer bake costs only how fresh the stills
+    # are). The jobs are the same: 100 of five bakes at 14, 15.5-46.0 min (p90 40.3), so 75 min still holds; in waves of
+    # 8 the bake takes about 87-100 min (those five bakes' own jobs replayed; 60-69 min at 14).
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 14
+      max-parallel: 8
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     name: bake (${{ matrix.shard }}/20)
