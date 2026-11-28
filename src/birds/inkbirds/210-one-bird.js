@@ -212,7 +212,7 @@
   /* a near pass flown: the next not before PASS_GAP */
   function passTaken(r) { POP.passT = t + pick(r, PASS_GAP); }
   function newGoal(F, kind, r, cls) {
-    var Lb = F.lead, x = Lb.p[0], z = Lb.p[2], g = { k: kind, t0: t, T: 0, psi: Lb.psi, y: Lb.p[1], cx: x, cz: z, R: 0, sense: r() < 0.5 ? 1 : -1, eh: 0, ec: 0, d: 0, place: false, home: false, come: false, leave: false };
+    var Lb = F.lead, x = Lb.p[0], z = Lb.p[2], g = { k: kind, t0: t, T: 0, psi: Lb.psi, y: Lb.p[1], cx: x, cz: z, R: 0, sense: r() < 0.5 ? 1 : -1, eh: 0, ec: 0, d: 0, place: false, home: false, come: 0, leave: false };
     var eye = LVC.y, gr = lvGround(x, z), top = Math.max(hideTop(x, z), gr);
     if (kind === 'commute') {
       var rb = ROOST_B[cls];   // (physics: birds/day: at dusk toward the roost's bearing, POP.line; at first light away from it)
