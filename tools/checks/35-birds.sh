@@ -2,6 +2,7 @@
 # check: The ink birds' behaviour, simulated
 # test/birds.mjs (about 20 s): the real ink birds module run headless (tools/birds/sim.mjs) over random scenes at
 # 960x600 and 390x844, against the research's numbers. The full run: BIRDS_N=16 BIRDS_LONG=1 node test/birds.mjs.
+# plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "if ((dark && PW.appr) || t < PW.nextT", "with": "if (PW.appr || t < PW.nextT", "why": "the letters' turns one at a time by day again: a bird far off is a while coming, so the name stands empty (the by-day test: 2.80 arrivals a minute fall under 2)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "function airLo(b) { return 0.45 * b.K.v; }", "with": "function airLo(b) { return 2.5 * b.K.v; }", "why": "a landing that can never happen (#89's own plant)"}
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "if (b.st !== 'fly' || b.offT > t) continue;", "with": "if (b.st !== 'fly') continue;", "why": "a crow that left the roost at first light picked to come down again at once (the roost test: 8 back on the words within a minute)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "(Math.abs(wr) > 1 && Math.cos(a) * Math.sign(wr) < 0.5 ? 100 : 0)", "with": "5 * Math.max(0, -Math.cos(a) * wr)", "why": "a side-wind gate over or under the perch: 80% against the wind on 32 seeds"}

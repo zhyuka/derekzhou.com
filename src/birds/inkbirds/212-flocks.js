@@ -141,19 +141,20 @@
   }
   /* now and then (COME_GAP) one of the sky's flocks, of a kind that perches if it has one, turns to cross the camera's
      way ahead of it: the flocks that fly by, from which the words' birds come down (none is made for it) */
-  function recruit() {
-    var best = null, bd = 1e18, i;
+  function recruit(po) {
+    var best = null, bd = 1e18, i, dk = POP.cls === 'glow' || POP.cls === 'blue' || POP.cls === 'moon';   // (dusk and night: the roost's own, as it was)
     for (i = 0; i < FLOCKS.length; i++) {
       var F = FLOCKS[i], L = F.lead; if (!L || L.st !== 'fly' || F.passage || (F.goal && (F.goal.k === 'sink' || F.goal.come)) || (POP.cls === 'moon' && !NIGHT_K[F.kind])) continue;   // (never the night's passage: it flies on)   // (at night never a day kind: it is going to roost)
       var dx = L.p[0] - LVC.x, dz = L.p[2] - LVC.z, dd = dx * dx + dz * dz;
-      if (dd < 150 * 150 || dd > LIVE_R * LIVE_R) continue;
-      if (!KINDS[F.kind].perch) dd *= 4;   // (one that perches first: it may come down on the words)
+      if (dd < 150 * 150 || dd > (dk ? 1 : 4) * LIVE_R * LIVE_R) continue;
+      if (!KINDS[F.kind].perch) { if (po) continue; dd *= 16; }   // (one that perches first: it may come down on the words)
+      if (!dk && dx * LVC.vx + dz * LVC.vz < 0) continue;   // (one behind a moving eye never catches it up)
       if (dd < bd) { bd = dd; best = F; }
     }
     if (!best) return;
     /* by the eye's way, wide of it (the pass goal: aimed afresh each step beside where the eye will be) */
     var L2 = best.lead, g = newGoal(best, 'pass', best.r, POP.cls);
-    g.d = pick(best.r, COME_D) * (best.r() < 0.5 ? 1 : -1); g.T = dist3(L2.p, [LVC.x, LVC.y, LVC.z]) / L2.K.v + 30; g.y = LVC.y + mix(best.r(), 5, 40); g.come = true;
+    g.d = pick(best.r, COME_D) * (best.r() < 0.5 ? 1 : -1); g.T = dist3(L2.p, [LVC.x, LVC.y, LVC.z]) / L2.K.v + 30; g.y = LVC.y + mix(best.r(), 5, 40); g.come = dk ? 4 : COME_AH;
   }
   /* (forced colours: the world not drawn, the camera held still, so the view can never turn to them) a flock added
      beyond the view's side, already flying across it */
@@ -223,7 +224,7 @@
       if (!FORCED) disperse(cls);
       if (t >= POP.nightT && !FORCED) { POP.nightT = Infinity; passage(C, cls, passR, false); }   // (it takes a flock's place: the count's own pace evens it)
       if (liveCount() < (LIVE_N[cls] || 6)) addFar(C, cls, POP.r);
-      if (t >= (POP.comeT || PFIRST)) { recruit(); POP.comeT = t + pick(POP.r, COME_GAP); }
+      if (t >= (POP.comeT || PFIRST)) { recruit(); POP.comeT = t + pick(POP.r, COME_GAP) * (cls === 'glow' || cls === 'blue' || cls === 'moon' ? 3 : 1); }
     }
     if (STEPS % 30 === 0) { joinStep(); homeStep(); }
   }

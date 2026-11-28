@@ -18,7 +18,7 @@
     return { poses: P, scale: 4.2, el: 4, pitch: 70, yaw: 95 };
   })();
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
-  var PMAX = 6;                // birds on the letters at once, at most
+  var PMAX = 8;                // birds on the letters at once, at most (six at dusk and night)
   var PDIP = [0.61, 0.032];    // the approach's low point: this share of the way in, this share of the way below
   var PTAU = 0.75;             // the closing's tau-dot
   var PDAMP = 0.8;             // the share of its drift across the line to the perch it takes out each step of the last leg
@@ -26,15 +26,16 @@
   var PGATE = 30;              // m: the gate's depth past the perch (the last leg's length: the research's last 30 m, in view)
   var PLAND = [1.2, 10];       // the last of a landing (a curve to rest: landStep) from this tau (s) or this range (m)
   var PFLARE = 0.6;            // s of tau: the flare (the feet out from 0.15)
-  var PNOTICE = [16, 34];      // s between the letters' turns to have a bird (one at a time) ...
+  var PNOTICE = 9;             // s: the mean wait between the letters' turns to have a bird, memoryless (an exponential: arrivals at random, never a metronome) ...
   var PROOST = [3, 8];          // ... at afterglow and blue hour, when crows come in to roost on the name (delight-life 1: roost flights peak 15-30 min after sunset)
+  var PFAR = 900, PFAR_K = 2.75;   // m and x PREACH: by day a bird this far off, this long coming, may be the letters' (the eye moves on: one ahead closes slowly)
   var PSEEK = 20;              // ... each turn looking this long (every PLOOK s) for a bird that can be there soon (PREACH s): the perch moves
   var PLOOK = 0.5, PREACH = 20;   // with the camera, so only a bird near it or beside its way can come down in a believable time
   var PDWELL = 8;              // s down before a passing flock may take it (just landed, it settles first)
   var PSTAY = [25, 90];        // s on a perch, by its own wish
   var PFIRST = 6;              // s: the first noticing
   var PJ = { slow: 40, setout: 1.0, first: 3, gap: [12, 22], jerk: 900, jab: 300 };
-  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ.first, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0 };
+  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ.first, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
   var PTR = { x: 0, y: 0, n: 0, gone: true, down: false, steer: false, touch: false };
 
   /* ---------------- the ledges (the words' ink, on this window) ---------------- */
@@ -154,29 +155,28 @@
   }
   function notice(C) {
     VPN[0] = LVC.vx; VPN[1] = LVC.vy; VPN[2] = LVC.vz;
-    if (PW.appr || t < PW.nextT || perchCount() >= PMAX || HOST.reduced()) return;
-    if (!(PW.seekEnd > t)) PW.seekEnd = t + PSEEK;   // (this turn's look begins)
+    var cl = skyCls(), dusk = cl === 'glow' || cl === 'blue', dark = dusk || cl === 'moon', cap = dark ? 6 : PMAX;
+    if ((dark && PW.appr) || t < PW.nextT || perchCount() >= cap || HOST.reduced()) return;   // (by day turns overlap: a bird far off is a while coming; the roost and the night one at a time)
+    if (!(PW.seekEnd > t)) { PW.seekEnd = t + PSEEK; PW.call = 1; }   // (this turn's look begins)
     PW.nextT = t + PLOOK;
-    var cl = skyCls(), dusk = cl === 'glow' || cl === 'blue';
-    if (t >= PW.seekEnd) { PW.seekEnd = 0; PW.nextT = t + pick(POP.r, dusk ? PROOST : PNOTICE); return; }
+    if (t >= PW.seekEnd) { PW.seekEnd = 0; PW.nextT = t + (dusk ? pick(POP.r, PROOST) : -PNOTICE * Math.log(1 - POP.r())); return; }
     var best = null, bs = 0, i, j;
     for (i = 0; i < FLOCKS.length; i++) {
       var F = FLOCKS[i]; if (F.far || !KINDS[F.kind].perch) continue;
       for (j = 0; j < F.m.length; j++) {
         var b = F.m[j]; if (b.st !== 'fly' || b.offT > t) continue;
-        var T = reachT(b, C, dusk && F.kind === 'crow' ? 400 : 200);
-        var ro = dusk && F.kind === 'crow';
-        if (T > (ro ? 2 * PREACH : PREACH)) continue;   // (a crow coming in to roost comes from farther)
+        var ro = dusk && F.kind === 'crow', T = reachT(b, C, dark ? (ro ? 400 : 200) : PFAR);
+        if (T > (dark ? (ro ? 2 : 1) : PFAR_K) * PREACH) continue;   // (a crow coming in to roost comes from farther; by day one far off may come)
         var sc = (0.5 + POP.r()) / T * (ro ? 20 : 1);   // (at dusk the crows come to roost)
         if (sc > bs) { bs = sc; best = b; }
       }
     }
-    if (!best) return;
-    PW.seekEnd = 0; PW.nextT = t + pick(POP.r, dusk ? PROOST : PNOTICE);
+    if (!best) { if (PW.call && !dark) { PW.call = 0; recruit(1); } return; }   // (none in reach: one that perches is sent by)
+    PW.seekEnd = 0; PW.nextT = t + (dusk ? pick(POP.r, PROOST) : -PNOTICE * Math.log(1 - POP.r()));
     /* from a flock: one to three of it come down, the rest fly on */
     var F0 = best.F, nd = F0.m.length > 2 ? 1 + Math.floor(POP.r() * Math.min(3, F0.m.length - 1)) : 1, list = [best];
     for (j = 0; j < F0.m.length && list.length < nd; j++) if (F0.m[j] !== best && F0.m[j].st === 'fly') list.push(F0.m[j]);
-    for (j = 0; j < list.length && perchCount() + j < PMAX; j++) {
+    for (j = 0; j < list.length && perchCount() + j < cap; j++) {
       var P = pickLedge(list[j], list[j].r); if (!P) break;
       startApproach(list[j], P, j * pick(list[j].r, [0.6, 1.4]));
     }
