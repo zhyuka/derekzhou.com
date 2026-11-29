@@ -29,7 +29,8 @@
   var NEAR_R = 3000;           // m: a flock nearer than this flies every bird of it each step; farther, its leader a coarse step and the rest held in their places
   var COARSE = 0.5;            // s: the far flocks' step
   var COME_D = [60, 140];      // m beside the eye's way such a flock passes
-  var COME_GAP = [25, 50];     // s between flocks sent to cross the camera's way ahead (recruit)
+  var COME_AH = 25;            // s ahead of the eye such a flock is aimed (so it crosses in view, within reach of the letters)
+  var COME_GAP = [8, 16];     // s between flocks sent to cross the camera's way ahead (recruit; x3 at dusk and night)
   var CLEAR = 15;              // m: the least height over the land under a bird (the owner, 2026-11-06: never below the land)
   var SEA_DEEP = 18;           // m: a bird this far under the sea's top (and its span) is wholly hidden
   var AVOID = 14;              // m: no bird lets the eye pass nearer than this or 4 of its spans (it banks away, clearOfEye: the near plane never cuts one, nor does a bird fill the window)
@@ -211,7 +212,7 @@
   /* a near pass flown: the next not before PASS_GAP */
   function passTaken(r) { POP.passT = t + pick(r, PASS_GAP); }
   function newGoal(F, kind, r, cls) {
-    var Lb = F.lead, x = Lb.p[0], z = Lb.p[2], g = { k: kind, t0: t, T: 0, psi: Lb.psi, y: Lb.p[1], cx: x, cz: z, R: 0, sense: r() < 0.5 ? 1 : -1, eh: 0, ec: 0, d: 0, place: false, home: false, come: false, leave: false };
+    var Lb = F.lead, x = Lb.p[0], z = Lb.p[2], g = { k: kind, t0: t, T: 0, psi: Lb.psi, y: Lb.p[1], cx: x, cz: z, R: 0, sense: r() < 0.5 ? 1 : -1, eh: 0, ec: 0, d: 0, place: false, home: false, come: 0, leave: false };
     var eye = LVC.y, gr = lvGround(x, z), top = Math.max(hideTop(x, z), gr);
     if (kind === 'commute') {
       var rb = ROOST_B[cls];   // (physics: birds/day: at dusk toward the roost's bearing, POP.line; at first light away from it)
@@ -277,7 +278,7 @@
       h = g.psi + g.eh;
     } else if (g.k === 'pass') {
       /* by the eye: aimed beside where the eye will be, then on (its goal done once it is past) */
-      var ex = LVC.x + LVC.vx * 4, ez = LVC.z + LVC.vz * 4, cs = Math.sqrt(LVC.vx * LVC.vx + LVC.vz * LVC.vz) || 1;
+      var lt = g.come || 4, ex = LVC.x + LVC.vx * lt, ez = LVC.z + LVC.vz * lt, cs = Math.sqrt(LVC.vx * LVC.vx + LVC.vz * LVC.vz) || 1;
       ex += -LVC.vz / cs * g.d; ez += LVC.vx / cs * g.d;
       var qx = ex - x, qz = ez - z; h = Math.atan2(qx, qz);
       if (qx * qx + qz * qz < 30 * 30 || t - g.t0 > g.T) { g.k = 'commute'; g.psi = b.psi; g.T = 60; g.t0 = t; }

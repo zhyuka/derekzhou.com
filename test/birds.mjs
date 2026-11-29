@@ -330,6 +330,33 @@ test('a roost on the name: dusk in, night held, first light out as one', () => {
   assert.ok(mornings >= 6 && quick >= mornings - 1, `${quick} of ${mornings} mornings left as one`);
 });
 
+/* (the owner, 2026-11-28: "why so few birds perching ... isn't it supposed to be random") by day the name holds birds
+   most of the time: the letters' turns come at random (an exponential wait, mean PNOTICE), overlap (a bird far off is
+   a while coming), and the recruit sends perching flocks across the eye's way ahead of it. Day and first light, 12
+   visits of 6 minutes each at 960x600, after the first 30 s: measured empty 23% and 30% (main: 45%, 48%), 2.80 and 2.68
+   arrivals a minute (1.02, 1.18), at most 8 on it, 49 and 52 arrivals within 3 s of another (7, 11) */
+test('by day the name holds birds most of the time, arrivals at random, now and then two or three together', () => {
+  for (const sky of ['day', 'firstlight']) {
+    let empty = 0, all = 0, arrivals = 0, mins = 0, together = 0, most = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = sky;
+      const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); const seen = new Set(); let last = -1;
+      for (let k = 0; k < 6 * 60 * 20; k++) {
+        sim.step(); const t = sim.t; let on = 0;
+        for (const b of sim.B.BIRDS) { const P = b.P; if (!P || P.kind === 'pointer' || b.st !== 'perch') continue; on++;
+          if (!seen.has(P)) { seen.add(P); if (t > 20) { arrivals++; if (last >= 0 && t - last < 3) together++; last = t; } } }
+        if (t > 30) { all++; if (!on) empty++; most = Math.max(most, on); }
+      }
+      mins += 5.5;
+    }
+    console.log(`# by day (${sky}): the name empty ${(100 * empty / all).toFixed(0)}% of the time, ${(arrivals / mins).toFixed(2)} arrivals a minute, ${together} within 3 s of another, at most ${most} on it`);
+    assert.ok(empty <= 0.36 * all, `${sky}: the name empty ${(100 * empty / all).toFixed(0)}% of the time (36% at most)`);
+    assert.ok(arrivals >= 2 * mins, `${sky}: ${(arrivals / mins).toFixed(2)} arrivals a minute (2 wanted)`);
+    assert.ok(together >= 20, `${sky}: only ${together} arrivals within 3 s of another`);
+    assert.ok(most <= 8, `${sky}: ${most} birds on the name at once (8 at most)`);
+  }
+});
+
 /* (the round-6 review) a formation holds together in a side wind: a goose skein, an ibis skein and a crow flock flown
    25 s straight across a 6.5 m/s wind (the dunes' own), each member's distance from its place (its slot on its leader's
    way, the drift about it left out) in spans. A member's wanted way over the ground is its leader's track, not its

@@ -45,9 +45,13 @@ and only gently until it is on it. No bird flies below the land under it
 and 15 m (CLEAR, floorUp): flying, in a flock's place, and on the way to a
 perch (there never above the perch itself). The population is kept about the visitor in
 the world (so many flocks within 2.6 km, by the sky, those flying in
-counted); every 25-50 s one of them, of a kind that perches where the
-sky has one, is sent by the camera's way 60-140 m wide of it (recruit),
-and from such flocks the words' birds come down. At a visit's start, before its first frame, the sky is filled.
+counted); every 8-16 s by day (24-48 s at dusk and night) one of them,
+of a kind that perches where the sky has one, is sent by the camera's way
+60-140 m wide of it (recruit), aimed 25 s ahead of the eye by day (4 s at
+dusk and night) and, by day, only one ahead of it and within 5.2 km (one
+behind a moving eye never catches it up); a turn of the letters that
+finds no bird in reach sends one too. From such flocks the words' birds
+come down. At a visit's start, before its first frame, the sky is filled.
 Under forced colours (the world not drawn, the camera held) a bird may
 come and go beyond the view's side. No bird fades: the only change of
 its ink with distance is the world's own air, in metres, the same on
@@ -65,10 +69,23 @@ credit, never an underline. No ledge of the name lies under a stroke:
 one with ink overhanging it within a perched bird's height (120 of the
 name's units, 48 to each side) is cut, the inside of a closed counter or
 under a crossbar, where the letters drawn over a bird would show it inside
-the letter. Every 16-34 s a bird of a perching kind
+the letter. The letters' turns come at random, an exponential wait of
+mean 9 s (PNOTICE: memoryless, never a metronome; the owner, 2026-11-28:
+"isn't it supposed to be random"), and at each a bird of a perching kind
 (gull, crow, swallow, finch) in front of the camera may notice the
 letters: a lone bird, or one to three of a passing flock while the rest
-fly on. It first matches the perch's motion, then closes on it, down a
+fly on. By day it may be up to 900 m off and 55 s from the perch (PFAR,
+PFAR_K: the perch moves with the eye, so one ahead closes slowly), turns
+overlap, and up to 8 are on the name at once; at dusk and night the
+roost's rules hold as they were (one approach at a time, 200 m and 20 s,
+a crow coming to roost 400 m and 40 s, every 3-8 s at dusk; 6 at once).
+Measured (tools/birds/sim.mjs, 20 visits of 10 minutes a sky at 960x600,
+after the first 30 s): by day the name empty 29% of the time (main
+before: 56%), 2.35 arrivals a minute (0.85), the longest empty spell's
+median 61 s (173); first light 27% (53%), 2.34 (0.92); afterglow, blue
+hour and moonlit as before. What still empties it is supply: flocks come
+in only from the edge of sight (km off), so a sky whose near flocks have
+all turned away waits for them. It first matches the perch's motion, then closes on it, down a
 little (its low point 61 % of the way in, 3.2 % of the way below) and
 up into it, its closing at a constant tau-dot (0.72), its wings braking
 in the flare, its feet out at the end; from the touch its feet are the
