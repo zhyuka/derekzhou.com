@@ -537,6 +537,38 @@ test('a perched bird stands on top of its ink: no drawn point far below the ink 
   assert.ok(worstW <= 2, `a perched bird's wings or tail hung ${worstW.toFixed(2)} px below its feet (${atW})`);
 });
 
+/* (the owner, 2026-11-28: "Y do the birds look like that when perched lol wtf?", and "only when perched") a perched bird
+   is a small resting body seen side on: wider than tall (its body tilted up toward its head, its folded wings along its
+   back to a short tail point), its crown well above its tail's point. Every settled perched frame (2 s after the touch,
+   no act, not turning, not leaving) of the perch scenes, both windows, side on or three quarters (a bird turned away is
+   narrower, as it is). The folded M it replaced stood about 0.4 wide for 1 tall */
+test('a perched bird is a small resting body: wider than tall, its crown above its tail point', () => {
+  let n = 0, worstR = 1e9, atR = '', worstH = 1e9, atH = '';
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+    const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
+    const sim = makeSim(sc.opt); sc.setup(sim);
+    for (let k = 0; k < 26 * 60; k++) {
+      sim.step(); const B = sim.B, C = sim.C, W = sim.W, H = sim.H, k2 = (W / 2) / B.VW.tanX;
+      for (const b of B.PERCHED) {
+        const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || sim.t - P.tt < 2 || P.act || P.leaving || P.walk || B.TD() - P.yawT < P.yawD) continue;
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const Y = [];
+        for (let i = 0; i < 46; i++) {
+          const X = s.X46[3 * i], Yw = s.X46[3 * i + 1], Z = s.X46[3 * i + 2], zc = X * C.f[0] + Yw * C.f[1] + Z * C.f[2];
+          const sx = W / 2 + (X * C.r[0] + Yw * C.r[1] + Z * C.r[2]) / zc * k2, sy = H / 2 - (X * C.u[0] + Yw * C.u[1] + Z * C.u[2]) / zc / B.VW.tanY * (H / 2);
+          x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); Y.push(sy);
+        }
+        n++; const r = (x1 - x0) / (y1 - y0), hd = (Y[16] - Y[5]) / (y1 - y0);
+        if (r < worstR) { worstR = r; atR = `${size} ${seed} t ${sim.t.toFixed(2)}`; }
+        if (hd < worstH) { worstH = hd; atH = `${size} ${seed} t ${sim.t.toFixed(2)}`; }
+      }
+    }
+  }
+  console.log(`# settled perched frames: ${n}; the narrowest ${worstR.toFixed(2)} wide for 1 tall (${atR}); the crown over the tail's point by ${worstH.toFixed(2)} of its height at least (${atH})`);
+  assert.ok(n > 5000, 'too few settled perched frames');
+  assert.ok(worstR >= 0.9, `a perched bird stood ${worstR.toFixed(2)} wide for 1 tall: a sliver, not a body (${atR})`);
+  assert.ok(worstH >= 0.2, `a perched bird's crown stood only ${worstH.toFixed(2)} of its height over its tail's point (${atH})`);
+});
+
 /* (the stands-on-top test's bar, its riskiest pose held) the half-folded wing is drawn only for the quarter second
    after a touch, so which touches meet a taller neighbouring glyph is left to the scenes' draws: the arm let down
    from 48 to 40 deg hung a wrist 5.06 px below the ink once in 36 scenes, and after a merge moved the draws, on none.

@@ -142,6 +142,7 @@
     if (!sameFlex(s)) LB.flexOf(s.kind, s.P22, F);
     for (i = 0; i < 3 * NV; i++) V[i] = F[i];
     LB.bodyOn(NV, s.B3, V);
+    if (b.st === 'land') { SHK = 1; shapeV(V, smoothK(0.5, 1, flareAt(b))); }   // (the flare into the perched body: geometry, never alpha)
     placeAt(b, s, C, px, py, pz, V);
   }
   /* the pose the flexing form (F46) was last made from: the same kind and pose (a speck holds its glide: HOLD_POSE)
@@ -174,13 +175,14 @@
     else gmix(s.P22, Q.foldLoose, Q.fold, smoothK(0.6, 0.95, u));
     var br = 2.4 * wave(b.vK + 7, AD / 3.1), bh = 1.8 * wave(b.vK + 19, AD / 2.3);
     s.P22[0] += br; s.P22[NP] += br; s.P22[4] += bh; s.P22[NP + 4] += bh;
-    var A = P.act;
+    var A = P.act; s.shS = 1;
     if (A) {
       var ua = (TD - A.t0) / A.T, wa = Math.sin(Math.PI * clamp(ua, 0, 1));
+      var e = A.k === 'wings' ? ease(1.4 * wa) : 0.32 * wa; s.shS = 1 - e * e;   // (its wings out of the body as they lift, a little as it shakes, and back: flat at both ends, as an act may end a step early)
       if (A.k === 'wings') gmix(s.P22, s.P22, Q.open, 0.7 * ease(1.4 * wa));   // (both wings raised: a lifted M, and let down)
       else { var sk = 7 * wa * Math.sin(TAU * 1.5 * ua * A.T); s.P22[0] += sk; s.P22[NP] += sk; s.P22[4] -= 0.7 * sk; s.P22[NP + 4] -= 0.7 * sk; }   // (a rouse: a slow shake (1.5 Hz, drawn under 4 Hz), never a flicker (a real one is 10+ Hz, at a few px glitter))
     }
-    if (P.leaving) gmix(s.P22, s.P22, Q.open, ease((TD - P.leaving.t0) / Math.max(0.05, P.leaving.tc)));
+    if (P.leaving) { var lv = ease((TD - P.leaving.t0) / Math.max(0.05, P.leaving.tc)); gmix(s.P22, s.P22, Q.open, lv); s.shS *= 1 - lv; }   // (out of the body as its wings open for the leap)
     s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = 0;
   }
   /* the perched pose's scratch; tilt turns a vector by the perch's elevation (PERCH.el, in TCE/TSE) about the camera's right */
@@ -210,7 +212,7 @@
     }
   }
   function restSolve(b, C, s, fxp, fyp, lift, V, at) {
-    if (!V) { LB.geom(s.kind, s.P22, s.B3, s.V46, 'this'); V = s.V46; }
+    if (!V) { LB.geom(s.kind, s.P22, s.B3, s.V46, 'this'); V = s.V46; if (b.st === 'perch') shapeV(V, s.shS); }
     var P = b.P, sp = perchSpan(b, P.k), up = P.rest || 0.42 * sp, k2 = (W / 2) / VW.tanX, lg = P.kind === 'pointer' ? null : ledges()[P.li], i, fw = 3;   // (fw: a ledge's ink fades to none over this many px past its ends)
     if (lg) nbLedges(P, lg, sp);
     if (at !== undefined) { rayAt(C, fxp, fyp - at - lift * sp, P.D, RQ); placeAt(b, s, C, RQ[0], RQ[1], RQ[2], V); return at; }   // (placed at a rest given, not solved)
@@ -244,6 +246,25 @@
   /* where its rest will be at the touch: the touch pose on the perched basis it will stand in, solved in the step (at
      the approach's start and again at the last leg's, its yaw decided then), never from what was drawn: the landing
      closes on that, so the touch is where its feet are */
+  /* the perched body (the owner, 2026-11-28: "only when perched"): every point but the feet (0-3) eased by S toward its
+     place on a small resting bird seen side on: the body tilted SH_T up toward its head, the head a small bump at its
+     front, the folded wings along its back to a short tail point (the pleats' tips). Each place is (along the body,
+     across it, half its thickness), hundredths of a span, from SH_C over the feet; turned back through the perch's pitch
+     so the basis, the rest (on the feet alone) and the facing are as they were */
+  var SH = [8, 5, 2, 12, 7, 2, 6, -7, 3, 17, 3, 1, -6, 6, 3, 3, 3, 3, -9, -4, 3, -8, -1, 3, -7, 3, 2, -8, -1, 2, -19, 3, 1, -18, -2, 1, -21, 2, 0,
+    -12, 4, 2, -14, 2, 2, -15, 0, 2, -13, -2, 2, -19, 3, 1, -18, -2, 1, -14, 2, 2, -15, 0, 2], SH_T = 32, SH_C = [2, 13], SHK = 1;   // (SHK: its length along the view's depth, by its yaw: a turn through facing the eye shortens it there, as seen nothing, so near the eye it never hangs below its feet)
+  function shapeV(V, S) {
+    if (!(S > 0)) return;
+    var th = PERCH.pitch * DEG, ct = Math.cos(th), st = Math.sin(th), ca = Math.cos(SH_T * DEG), sa = Math.sin(SH_T * DEG), k, j, sd;
+    for (k = 0; k < 21; k++) {
+      var al = SH[3 * k] / 100, be = SH[3 * k + 1] / 100, w = SH[3 * k + 2] / 100;
+      var f = (SH_C[0] / 100 + al * ca - be * sa) * SHK, u = SH_C[1] / 100 + al * sa + be * ca, x = f * ct + u * st, z = u * ct - f * st;
+      for (sd = 0; sd < 2; sd++) {
+        j = k < 13 ? 4 + k + 13 * sd : 30 + (k - 13) + 8 * sd;
+        V[3 * j] += (x - V[3 * j]) * S; V[3 * j + 1] += ((sd ? -w : w) - V[3 * j + 1]) * S; V[3 * j + 2] += (z - V[3 * j + 2]) * S;
+      }
+    }
+  }
   var TOUCHG = {}, ZERO3 = new Float64Array(3);
   /* the touch pose's geometry, a kind's own (the same every landing) */
   function touchGeom(kind) { var g = TOUCHG[kind]; if (!g) { g = TOUCHG[kind] = new Float64Array(3 * NV); LB.geom(kind, PERCH.poses.touch, ZERO3, g, 'this'); } return g; }
@@ -270,7 +291,7 @@
     if (s.rT0 !== P.tt) { s.rT0 = P.tt; s.rU = P.rest || 0; s.rV = 0; s.rT = TD; }   // (once a touch: from the rest the landing closed on)
     perchPose(b, s); wingXF(b, s);
     var yawNow = P.yaw;
-    if (P.yawTo !== undefined && TD - P.yawT < P.yawD) yawNow = P.yaw0 + (P.yawTo - P.yaw0) * ease((TD - P.yawT) / P.yawD);
+    SHK = 1; if (P.yawTo !== undefined && TD - P.yawT < P.yawD) { var yu = (TD - P.yawT) / P.yawD, ys; yawNow = P.yaw0 + (P.yawTo - P.yaw0) * ease(yu); ys = Math.sin(yawNow * DEG); SHK = 1 - Math.sin(Math.PI * clamp(yu, 0, 1)) * (1 - ys * ys); }
     var turning = TD - P.yawT < P.yawD && TD >= P.yawT, hopL = turning ? (P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : wh * 0.05;
     var L = P.leaving, crouch = L ? Math.sin(0.5 * Math.PI * clamp((TD - L.t0) / Math.max(L.tc, 1e-3), 0, 1)) : (P.crouch || 0);   // (the crouch at the frame's own time)
     if (L && L.hop0 && !turning) hopL = L.hop0 * 0.05 * (1 - ease((TD - L.t0) / Math.max(L.tc, 1e-3)));   // (a hop it left in: its lift eased out with the crouch)

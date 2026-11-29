@@ -183,6 +183,24 @@ top of the ink and no drawn point hangs below it (the hub's re-review 3, option 
 included); turns only by bank; births and removals unseen; no object made in a
 frame's step or draw, and no wing history growing without end.
 
+THE PERCHED BODY (the owner, 2026-11-28: "Y do the birds look like that when perched lol wtf?"; and, of a small body
+and head only while perched, flying always the M: "Yes, only when perched"). On a perch the folded M, pitched up 70
+deg, read as a thin upright sliver. Now from the flare to the leap the same faceted ink is eased into a small resting
+body seen side on (shapeV, 230): every point but the feet (0-3, which the rest stands on, so the rest and the facing
+are as they were) moves toward its place on that body: the body tilted 32 deg up toward its head (birds carry the
+trunk about 10-45 deg above the horizontal: doi:10.1088/1748-3190/ab7570, CC BY 4.0), the head a small bump at its
+front, the folded wings along its back to a short tail point (the pleats' tips), the body over the feet as a bird's
+weight is. The places are a table (SH: along the body, across it, half its thickness, in hundredths of a span),
+turned back through the perch's pitch, so the basis is untouched. How far it is eased (S) is geometry, never alpha:
+over the flare's second half 0 to 1 by the touch; on the perch 1; lifting its wings it opens out of the body as the
+wings rise and back (the act's ease squared, flat at both ends, as an act may end a step early); a rouse only a
+ruffle (a tenth at most); and as its wings open for the leap, back to 0 by the time it goes, so flying is always the
+M. Turning on the perch through facing the eye, its length along the view's depth is shortened for the turn (by the
+square of the sine of its yaw, faded in and out over the turn), as nothing of it shows from there: near the eye a body
+reaching toward it would hang below its feet in perspective. Pinned by "a perched bird is a small resting body"
+(settled frames at least 0.9 wide for 1 tall, the M was about 0.3-0.4; the crown above the tail point) and the
+stands-on-top tests (nothing below the feet by more than 2 px, nothing over 2 px into the ink).
+
 THE ROOST ON THE NAME (delight-life 1). Crows come in to roost on the letters
 at dusk and leave as one at first light, on the sky's state, never a timer:
 - afterglow and blue hour: a crow flock passing is much likelier to send
