@@ -46,8 +46,9 @@ const ENC = { quality: 88, subsampling: '4:4:4', range: 'full', speed: 4 };
 const GL = MESA ? 'llvmpipe' : SOFT ? 'swiftshader' : 'gpu';   // (in each still's key: a still is its renderer's)
 // (2026-11-30) the ink birds are never in a first frame (their flights begin from beyond an edge once the world shows:
 // 495-birds-host-loading), so the bake never loads their scripts (tools/stills.mjs BIRD_FILES, answered empty): a still
-// cannot depend on them, and a change to the birds alone keeps the set (stills-same.mjs). One opening's 144 stills, every
-// hour, tier and shape, measured the same bytes with and without them (8616f0f0); the bake about a fifth quicker.
+// cannot depend on them, and a change to the birds alone keeps the set (stills-same.mjs). Measured the same bytes with
+// and without them (8616f0f0): one opening's 144 stills, every hour, tier and shape, then all 16 openings (4 skies, both
+// tiers, a phone and a wide window: 256 of 256); the bake about a fifth quicker.
 const NOBIRDS = new RegExp('/(' + ['inkbirds', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].join('|') + ')\\.js(\\?|$)');
 const DT = 68267 / 4096, SETTLE = { t: 4000, extra: 0, quiet: 8, boot: 1 };
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(PNG, { recursive: true });
