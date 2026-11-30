@@ -422,12 +422,16 @@ footer a, .back-link {
    design"): a speaker drawn in the words' own light ink (currentColor), its strokes the footer words' weight (1.2 px
    at the links' size, round ends as the lettering's), as tall as their capitals. Off: the speaker and a small cross;
    on: its two waves. The two swap at once with aria-pressed: no transition, nothing animates. A finger's target of
-   44 px about it, the padding given back by the margin, so the footer's line is laid out as before. */
+   44 px about it, the padding given back by the margin, so the footer's line is laid out as before. At the bottom
+   right (the owner, 2026-11-30: "move the sound button to bottom right"): its left margin takes the line's free
+   space, its drawing's right edge on the footer's inset as the links' left edge is; the links never move when it
+   shows. */
 .sound {
   -webkit-appearance: none;
   appearance: none;
   align-self: center;
   margin: -14px -12px;
+  margin-left: auto;
   padding: 14px 12px;
   border: 0;
   border-radius: 0;
