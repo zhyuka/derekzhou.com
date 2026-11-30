@@ -124,7 +124,10 @@
     if (b.st === 'land' && b.P && b.P.landYaw) {   // (the landing: its attitude eased over the flare into the perched one it will stand in, the touch's yaw decided at the last leg's start)
       var wl = smoothK(0, 1, fu);
       if (wl > 0) {
-        perchBasis(C, b.P.yaw, PERCH.pitch * DEG, 0, PB9);
+        /* toward the perched one by way of its yaw turned from its heading's (any way round: a blend straight to a
+           perched one facing far from its way flipped through a degenerate frame mid-flare) */
+        var y0 = Math.atan2(fx * C.r[0] + fy * C.r[1] + fz * C.r[2], fx * C.f[0] + fy * C.f[1] + fz * C.f[2]);
+        perchBasis(C, (y0 + angDiff(b.P.yaw * DEG, y0) * wl) / DEG, PERCH.pitch * DEG, 0, PB9);
         bxx += (PB9[0] - bxx) * wl; bxy += (PB9[1] - bxy) * wl; bxz += (PB9[2] - bxz) * wl; bzx2 += (PB9[6] - bzx2) * wl; bzy2 += (PB9[7] - bzy2) * wl; bzz2 += (PB9[8] - bzz2) * wl;
         var fl2 = Math.sqrt(bxx * bxx + bxy * bxy + bxz * bxz) || 1; bxx /= fl2; bxy /= fl2; bxz /= fl2;
         var dz2 = bzx2 * bxx + bzy2 * bxy + bzz2 * bxz; bzx2 -= dz2 * bxx; bzy2 -= dz2 * bxy; bzz2 -= dz2 * bxz;
@@ -142,7 +145,7 @@
     if (!sameFlex(s)) LB.flexOf(s.kind, s.P22, F);
     for (i = 0; i < 3 * NV; i++) V[i] = F[i];
     LB.bodyOn(NV, s.B3, V);
-    if (b.st === 'land') { SHK = 1; shapeV(V, smoothK(0.5, 1, flareAt(b))); }   // (the flare into the perched body: geometry, never alpha)
+    s.flat = 0; if (b.st === 'land') { var k = smoothK(0.5, 1, flareAt(b)); shapeV(V, k); s.flat = 0.9 * k; }   // (the flare into the perched body: geometry, never alpha)
     placeAt(b, s, C, px, py, pz, V);
   }
   /* the pose the flexing form (F46) was last made from: the same kind and pose (a speck holds its glide: HOLD_POSE)
@@ -157,10 +160,16 @@
   }
   /* ... the same geometry V moved to (px, py, pz): the rest rule's tries rebuild nothing */
   function placeAt(b, s, C, px, py, pz, V) {
-    var i, sp = b.sz, B = s.B;
+    var i, sp = b.sz, B = s.B, q = s.flat || 0;
     var ox = px - C.pos[0], oy = py - C.pos[1], oz = pz - C.pos[2], X = s.X46;
+    /* (perched, and into it over the flare: s.flat) its depth along the view drawn at a tenth about its feet, as seen,
+       nothing: a bird is near flat at its distance, so at any yaw no point of it nearer the eye than its feet hangs
+       below them by perspective (the owner, 2026-11-30: "Shouldn't they be 360°"; drawn whole, a three-quarter bird
+       low on a phone hung its tips 9.6 px under its feet) */
+    var d0 = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2], d1 = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2], d2 = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < NV; i++) {
-      var x = V[3 * i] * sp, y = V[3 * i + 1] * sp, z = V[3 * i + 2] * sp;
+      var x = V[3 * i] * sp, y = V[3 * i + 1] * sp, z = V[3 * i + 2] * sp, e = q * ((V[3 * i] - V[0]) * d0 + (V[3 * i + 1] - V[1]) * d1 + (V[3 * i + 2] - V[2]) * d2) * sp;
+      x -= e * d0; y -= e * d1; z -= e * d2;
       X[3 * i] = ox + x * B[0] + y * B[3] + z * B[6]; X[3 * i + 1] = oy + x * B[1] + y * B[4] + z * B[7]; X[3 * i + 2] = oz + x * B[2] + y * B[5] + z * B[8];
     }
     for (i = 0; i < 16; i++) { var vi = P16MAP[i]; if (vi < 0) { s.X16[3 * i] = ox; s.X16[3 * i + 1] = oy; s.X16[3 * i + 2] = oz; } else { s.X16[3 * i] = X[3 * vi]; s.X16[3 * i + 1] = X[3 * vi + 1]; s.X16[3 * i + 2] = X[3 * vi + 2]; } }
@@ -246,19 +255,22 @@
   /* where its rest will be at the touch: the touch pose on the perched basis it will stand in, solved in the step (at
      the approach's start and again at the last leg's, its yaw decided then), never from what was drawn: the landing
      closes on that, so the touch is where its feet are */
-  /* the perched body (the owner, 2026-11-28: "only when perched"): every point but the feet (0-3) eased by S toward its
-     place on a small resting bird seen side on: the body tilted SH_T up toward its head, the head a small bump at its
-     front, the folded wings along its back to a short tail point (the pleats' tips). Each place is (along the body,
-     across it, half its thickness), hundredths of a span, from SH_C over the feet; turned back through the perch's pitch
-     so the basis, the rest (on the feet alone) and the facing are as they were */
-  var SH = [8, 5, 2, 12, 7, 2, 6, -7, 3, 17, 3, 1, -6, 6, 3, 3, 3, 3, -9, -4, 3, -8, -1, 3, -7, 3, 2, -8, -1, 2, -19, 3, 1, -18, -2, 1, -21, 2, 0,
-    -12, 4, 2, -14, 2, 2, -15, 0, 2, -13, -2, 2, -19, 3, 1, -18, -2, 1, -14, 2, 2, -15, 0, 2], SH_T = 32, SH_C = [2, 13], SHK = 1;   // (SHK: its length along the view's depth, by its yaw: a turn through facing the eye shortens it there, as seen nothing, so near the eye it never hangs below its feet)
+  /* the perched body (the owner, 2026-11-28: "only when perched"; 2026-11-30: "Why do the birds look fat when
+     perched"): every point but the feet (0-3) eased by S toward its place on a slim resting bird, as seen side on
+     facing right (X ahead, Y up from the feet, w half its width; hundredths of a span), turned back through the
+     perch's pitch so the basis, the rest (on the feet alone) and the facing are as they were. Ring 1 (4-7): the top of
+     a short leg; ring 2 (8-11): the shoulder, the folded wings' crossed tips, the breast, the tail; the pleats (12-16,
+     30-37): the neck from the shoulder-breast line (12, 13 on it: its inside is never covered), its waist (30, 33) and
+     a round head (16, 14 the crown, 15 the bill; 34-37 a slashed kind's stand-ins for 14, 15, 31, 32). The tips' width
+     crosses over (w < 0), as a perched gull's folded primaries cross over its tail */
+  var SH = [-2, 3, 0, 0, 3, 0, 0, 2, 0, -2, 2, 0, 3, 17, 4, -26, 8, -6, 6, 8, 7, -20, 6, 3, 4, 14, 5, 5, 11, 6, 14,
+    24, 0, 21, 18, 0, 10, 22, 2, 7, 18, 1, 12, 19, 3, 16, 16, 1, 10, 14, -1, 14, 24, 0, 21, 18, 0, 12, 19, 3, 16, 16,
+    1];
   function shapeV(V, S) {
     if (!(S > 0)) return;
-    var th = PERCH.pitch * DEG, ct = Math.cos(th), st = Math.sin(th), ca = Math.cos(SH_T * DEG), sa = Math.sin(SH_T * DEG), k, j, sd;
+    var th = PERCH.pitch * DEG, ct = Math.cos(th), st = Math.sin(th), k, j, sd;
     for (k = 0; k < 21; k++) {
-      var al = SH[3 * k] / 100, be = SH[3 * k + 1] / 100, w = SH[3 * k + 2] / 100;
-      var f = (SH_C[0] / 100 + al * ca - be * sa) * SHK, u = SH_C[1] / 100 + al * sa + be * ca, x = f * ct + u * st, z = u * ct - f * st;
+      var f = SH[3 * k] / 100, u = SH[3 * k + 1] / 100, w = SH[3 * k + 2] / 100, x = f * ct + u * st, z = u * ct - f * st;
       for (sd = 0; sd < 2; sd++) {
         j = k < 13 ? 4 + k + 13 * sd : 30 + (k - 13) + 8 * sd;
         V[3 * j] += (x - V[3 * j]) * S; V[3 * j + 1] += ((sd ? -w : w) - V[3 * j + 1]) * S; V[3 * j + 2] += (z - V[3 * j + 2]) * S;
@@ -271,7 +283,7 @@
   var PRB = null;
   /* a scratch bird record for a rest solved ahead (the touch's, a turn's end): its kind's form on a basis of its own */
   function prb(b) {
-    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3) };
+    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3), flat: 0.9 };
     PRB.kind = FP.kinds[b.kind] && KMD[b.kind] ? b.kind : 'gull'; return PRB;
   }
   function landRest(b, C) {
@@ -289,17 +301,17 @@
     var wh = P.hop || 0;
     if (P.walk && TD >= P.walk.t0 && P.kind !== 'pointer') { walkAt(P, TD, WKA); var Lw = ledges()[P.li], yw = surfY(Lw.pts, WKA[0]); PFD[0] = WKA[0]; if (yw === yw) PFD[1] = yw; wh = WKA[1]; }   // (a walk's foot and hop at the frame's own time)
     if (s.rT0 !== P.tt) { s.rT0 = P.tt; s.rU = P.rest || 0; s.rV = 0; s.rT = TD; }   // (once a touch: from the rest the landing closed on)
-    perchPose(b, s); wingXF(b, s);
+    perchPose(b, s); wingXF(b, s); s.flat = 0.9 * s.shS;
     var yawNow = P.yaw;
-    SHK = 1; if (P.yawTo !== undefined && TD - P.yawT < P.yawD) { var yu = (TD - P.yawT) / P.yawD, ys; yawNow = P.yaw0 + (P.yawTo - P.yaw0) * ease(yu); ys = Math.sin(yawNow * DEG); SHK = 1 - Math.sin(Math.PI * clamp(yu, 0, 1)) * (1 - ys * ys); }
-    var turning = TD - P.yawT < P.yawD && TD >= P.yawT, hopL = turning ? (P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : wh * 0.05;
+    if (P.yawTo !== undefined && TD - P.yawT < P.yawD) yawNow = P.yaw0 + (P.yawTo - P.yaw0) * ease((TD - P.yawT) / P.yawD);
+    var turning = TD - P.yawT < P.yawD && TD >= P.yawT, hopL = Math.max(turning ? (P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : 0, wh * 0.05);   // (a turn in a walk: the walk's hop kept)
     var L = P.leaving, crouch = L ? Math.sin(0.5 * Math.PI * clamp((TD - L.t0) / Math.max(L.tc, 1e-3), 0, 1)) : (P.crouch || 0);   // (the crouch at the frame's own time)
     if (L && L.hop0 && !turning) hopL = L.hop0 * 0.05 * (1 - ease((TD - L.t0) / Math.max(L.tc, 1e-3)));   // (a hop it left in: its lift eased out with the crouch)
     var pt = (P.pitch + 3 * wave(b.vK + 31, AD / 3.7) - crouch * 10 + (P.swing || 0) * 20) * DEG, rl = (P.swing || 0) * 0.8;
     perchBasis(C, yawNow, pt, rl, PB9);
     basis(s, PB9[0], PB9[1], PB9[2], PB9[3], PB9[4], PB9[5], PB9[6], PB9[7], PB9[8]);
     var up;
-    if (turning && P.yawTo !== undefined && P.kind !== 'pointer') {   // (a turn is a hop from one rest to the next: off the ink, its rest eased from the one it stood at to the one it will stand at, solved once at its start)
+    if (turning && P.yawTo !== undefined && P.kind !== 'pointer' && !P.walk) {   // (walking, solved as it goes: its foot moves under the turn) (a turn is a hop from one rest to the next: off the ink, its rest eased from the one it stood at to the one it will stand at, solved once at its start)
       if (P.rT !== P.yawT) { P.rT = P.yawT; P.rA = s.rU || P.rest || 0; LB.geom(s.kind, s.P22, s.B3, s.V46, 'this'); var R = prb(b); perchBasis(C, P.yawTo, pt, rl, R.B); P.rB = restSolve(b, C, R, PFD[0], PFD[1], 0, s.V46); }
       up = restSolve(b, C, s, PFD[0], PFD[1], hopL, undefined, P.rA + (P.rB - P.rA) * ease(clamp((TD - P.yawT) / P.yawD, 0, 1)));
       s.rU = up; s.rV = 0; s.rT = TD; return true;   // (the turn's own rest is the drawn one: it ends at the next one's, at rest)

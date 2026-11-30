@@ -1,11 +1,9 @@
   /* ---------------- life on the perch ---------------- */
-  /* its wanted facing (deg about the camera's up, 0 away from the eye): the readable profiles only (a standing M), the
-     side nearer the wind's (it faces into the wind), the end bird of a row looking out */
+  /* its wanted facing (deg about the camera's up, 0 away from the eye), a bias and never a rule: the end bird of a row
+     looking out, else into the wind (from where it blows), else as it stands */
   function wantYaw(b) {
-    var P = b.P, wr = WINDV[0] * LVC_R[0] + WINDV[2] * LVC_R[2], wf = WINDV[0] * LVC_F[0] + WINDV[2] * LVC_F[2], ws = Math.sqrt(wr * wr + wf * wf);
-    var side = Math.abs(wr) > 1 ? (wr > 0 ? -1 : 1) : P.face;   // (the wind blowing toward its right comes from its left: it faces left, into it)
-    var edge = edgeOf(b); if (edge) side = edge;
-    return side * PERCH.yaw;
+    var P = b.P, wr = WINDV[0] * LVC_R[0] + WINDV[2] * LVC_R[2], wf = WINDV[0] * LVC_F[0] + WINDV[2] * LVC_F[2], edge = edgeOf(b);
+    return edge ? edge * 90 : wr * wr + wf * wf > 1 ? Math.atan2(-wr, -wf) / DEG : P.yaw;
   }
   function edgeOf(b) {
     var P = b.P, lft = 0, rgt = 0;
@@ -13,8 +11,6 @@
     if (lft + rgt === 0) return 0;
     return !lft ? -1 : !rgt ? 1 : 0;
   }
-  /* a step turn kept a profile, on the side it faces (from in front or behind the perched form is a thin tent) */
-  function profile(y, was) { return (was >= 0 ? 1 : -1) * clamp(Math.abs(y), 65, 120); }
   /* a walk's foot and hop at time T (the step's, or the frame's own): a hop of a step, then a pause; o[2] 1 once done */
   var WKA = [0, 0, 0];
   function walkAt(P, T, o) {
@@ -61,13 +57,12 @@
       else if (!P.sw && !roost && t - P.tt > 20) { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }
     }
     if (t >= P.nextAct && !P.act && !P.walk) {
-      var want = wantYaw(b), u = r(), off = angDiff(want * DEG, P.yaw * DEG) / DEG;
-      /* a hop-turn: round to face the other way (to its wanted side when it faces from it, else now and then of its own);
-         off its wanted side by less than a hop, a step toward it */
-      if (Math.abs(off) >= 90 || (u < 0.15 && Math.abs(off) <= 30 && t - P.tt > 2)) {   // (of its own now and then, never in its first 2 s down: it touched facing the way it wants)
-        var to = Math.abs(off) >= 90 ? want : (P.yaw >= 0 ? -1 : 1) * PERCH.yaw; P.yaw0 = P.yaw; P.yawTo = to; P.yawT = t; P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; P.face = to >= 0 ? 1 : -1; }
-      else if (Math.abs(off) > 30) { P.yaw0 = P.yaw; P.yawTo = profile(P.yaw + (off > 0 ? 1 : -1) * pick(r, [15, 30]), P.yaw); P.yawT = t; P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
-      else if (u < 0.7) { P.yaw0 = P.yaw; P.yawTo = profile(P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [10, 30]), P.yaw); P.yawT = t; P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
+      var off = angDiff(wantYaw(b) * DEG, P.yaw * DEG) / DEG, u = r(), to = null;
+      /* its turns, through any angle (the owner, 2026-11-30: "Shouldn't they be 360°"): now and then a hop round, a step
+         toward its wanted facing, or a step of its own either way */
+      if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
+      else if (u < 0.7) { to = P.yaw + (u < 0.4 && Math.abs(off) > 30 ? (off > 0 ? 1 : -1) : r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
+      if (to !== null) { P.yaw0 = P.yaw; P.yawTo = to; P.yawT = t; P.face = Math.sin(to * DEG) >= 0 ? 1 : -1; }
       else if (u < 0.82 && P.kind === 'name' && !roost) { P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * perchSpan(b, P.k), t); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
@@ -107,8 +102,9 @@
     var P = b.P, L = P.leaving, u = t - L.t0;
     if (!perchWorld(b, C, dt)) { toAir(b, L.J); return; }
     if (u < L.tc) { b.p[0] = P.at[0]; b.p[1] = P.at[1]; b.p[2] = P.at[2]; b.v[0] = P.v[0]; b.v[1] = P.v[1]; b.v[2] = P.v[2]; P.crouch = Math.sin(0.5 * Math.PI * u / L.tc); return; }
-    /* the leap: off the perch at its own push, toward the side it faces and up */
-    var side = P.face || 1, up = 0.75, ax = C.r[0] * side * 0.65 + C.u[0] * up, ay = C.r[1] * side * 0.65 + C.u[1] * up, az = C.r[2] * side * 0.65 + C.u[2] * up, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, push = pick(b.r, [3, 4.2]);
+    /* the leap: off the perch at its own push, the way it faces and up (toward the eye, half as much: never at it) */
+    var hs = Math.sin(P.yaw * DEG) * 0.65, hc = Math.cos(P.yaw * DEG) * 0.65, up = 0.75; if (hc < 0) hc *= 0.5;
+    var ax = C.r[0] * hs + C.f[0] * hc + C.u[0] * up, ay = C.r[1] * hs + C.f[1] * hc + C.u[1] * up, az = C.r[2] * hs + C.f[2] * hc + C.u[2] * up, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, push = pick(b.r, [3, 4.2]);
     b.v[0] = P.v[0] + ax / al * push; b.v[1] = P.v[1] + ay / al * push; b.v[2] = P.v[2] + az / al * push;
     b.p[0] = P.at[0]; b.p[1] = P.at[1]; b.p[2] = P.at[2];
     toAir(b, L.J, true);

@@ -151,10 +151,13 @@
   /* the last of the landing, in the perch's frame: a curve from where it is, at the speed it has, to rest on the perch
      (a cubic: its place and its motion at both ends, so no jump and no overshoot; head-on, an even braking), the flare
      its last PFLARE s: its body pitched up to near upright, its wings forward and spread as brakes, its feet out */
-  /* the side it will stand facing: toward the side it comes moving across the view (seen from behind, a perched gull is a
-     thin tent), or by the perch's side of the window */
-  function touchYaw(b, C) { var P = b.P, wr = WINDV[0] * C.r[0] + WINDV[2] * C.r[2]; if (Math.abs(wr) > 1) return (wr > 0 ? -1 : 1) * PERCH.yaw;   // (in a side wind over 1 m/s: facing into it, as wantYaw will want: no turn after the touch)
-    var fx = b.v[0] - WINDV[0], fz = b.v[2] - WINDV[2], fr = fx * C.r[0] + fz * C.r[2]; return (Math.abs(fr) > 0.05 ? (fr > 0 ? 1 : -1) : (P.foot[0] < W / 2 ? -1 : 1)) * PERCH.yaw; }
+  /* the way it will stand facing, over the whole circle (the owner, 2026-11-30: "Shouldn't they be 360°"): two in five
+     near (within 70 deg of) its bias, into a wind over 1 m/s or else the way it came moving, the rest anywhere */
+  function touchYaw(b, C) {
+    var wr = WINDV[0] * C.r[0] + WINDV[2] * C.r[2], wf = WINDV[0] * C.f[0] + WINDV[2] * C.f[2], fx = b.v[0] - WINDV[0], fz = b.v[2] - WINDV[2];
+    var y = wr * wr + wf * wf > 1 ? Math.atan2(-wr, -wf) / DEG : Math.atan2(fx * C.r[0] + fz * C.r[2], fx * C.f[0] + fz * C.f[2]) / DEG;
+    return b.r() < 0.4 ? y + (b.r() - 0.5) * 140 : (b.r() - 0.5) * 360;
+  }
   function landStep(b, dt, C) {
     var P = b.P;
     if (!perchWorld(b, C, dt)) { giveUp(b); coast(b, dt); return; }
@@ -194,8 +197,8 @@
   function touchDown(b, C) {
     var P = b.P;
     b.st = 'perch'; P.tt = t; if (PW.appr === b) PW.appr = null;
-    if (!P.landYaw) P.yaw = touchYaw(b, C);   // (its attitude on the perch: in profile, toward the side it came moving; decided at the last leg's start when it flew one)
-    P.yaw0 = P.yaw; P.yawT = t; P.yawTo = P.yaw; P.pitch = PERCH.pitch; P.face = P.yaw >= 0 ? 1 : -1;
+    if (!P.landYaw) P.yaw = touchYaw(b, C);   // (its attitude on the perch: any way round (touchYaw); decided at the last leg's start when it flew one)
+    P.yaw0 = P.yaw; P.yawT = t; P.yawTo = P.yaw; P.pitch = PERCH.pitch; P.face = Math.sin(P.yaw * DEG) >= 0 ? 1 : -1;
     P.stay = t + pick(b.r, PSTAY); P.nextAct = t + pick(b.r, [1.2, 2.5]); P.act = null; P.rz = t + 1 + (b.vK & 3) / 2; P.sw = 0; P.walk = null; P.swing = 0; P.swingV = 0;
     b.v[0] = P.v[0]; b.v[1] = P.v[1]; b.v[2] = P.v[2];
     makeRoom(b);
