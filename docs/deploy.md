@@ -218,7 +218,20 @@ openings (--shard I/16 by k), three browsers on one queue (--procs 3); then the 
 2026-11-28: at 14 PR gates queued behind the bake), leaving 12 of the 20 hosted runners for gates; short jobs, so a
 fast runner takes the next. A job's cap stays 75 min (SwiftShader's 100 jobs of five bakes: 15.5-46.0 min). By hand,
 stills.yml's dispatch with measure true bakes a main gate's build whatever is up and releases nothing (timing a change
-to the bake before it lands). No fail-fast: a re-run of the failed jobs keeps the finished shards. The looks against the 4090's last set (stills-9a78065e, commit adf73b15; 16 stills, every sky time
+to the bake before it lands).
+A change the stills cannot see bakes nothing (2026-11-30, the hub; the owner: "why do u need to do all that ... if its
+just changes to birds"). A still is the world's canvas at its first shown frame, never the page's words or footer, and
+the ink birds are never in a first frame (their flights begin from beyond an edge once the world shows), so the bake
+holds their scripts back. When a tip's world has no set, stills.yml asks tools/stills-same.mjs about the gate's base
+build: if none of the canvas's own files differs (tools/stills.mjs seenDiff: the world, the realms, plan.js, hour.js,
+index.html, _headers and any file not named) and, where a page file does (the stylesheet, a font, sound.js, score.js,
+site.js), every DOM value the world reads is the same in both builds in all 144 windows and hours the bake draws (the
+canvas's box, the words' boxes the moonlit opening keeps its moon clear of, the name's drawing, main's and the footer's
+boxes, --svh, --still, <html>'s attributes), the base's set goes up again under the tip's key
+(tools/stills-release.mjs --reuse, every blob checked) and the status is success within the need job: a style.css-only
+change that moves no word (the sound icon at the footer's end, #561) or an inkbirds.js-only one reaches live minutes
+after its gate. A CSS change that moves the words (the name 10 px down, the credit's size) is caught and baked.
+test/unit/stills.mjs pins the files' sorting and every DOM read the world makes. No fail-fast: a re-run of the failed jobs keeps the finished shards. The looks against the 4090's last set (stills-9a78065e, commit adf73b15; 16 stills, every sky time
 and tier and both a phone's and a desktop's shape): mean 0.26-0.43/255, 99th percentile 3-4, 0.0-0.46% of pixels over
 8/255. While a key bakes its tip's `stills` status is pending, so live stays at the last tip with a set; a bake that
 does not finish posts failure, saying why. Without a set (a token gone, a failed bake) the build still ships without

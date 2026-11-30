@@ -57,7 +57,7 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
       && github.event.workflow_run.head_repository.full_name == github.repository) || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       bake: ${{ steps.need.outputs.bake }}   # (true: this world has no set: the bake jobs make it)
       key: ${{ steps.need.outputs.key }}
@@ -90,11 +90,14 @@ jobs:
           HANDOFF_SHA: ${{ steps.pin.outputs.served_sha }}
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: node .github/ci/handoff.mjs get served served --run "$GATE_RUN-$GATE_ATTEMPT" --pinned
+      - if: steps.has.outputs.bake == 'true'
+        uses: ./.github/actions/playwright   # (stills-same.mjs opens both builds' pages: the headless shell)
       - name: Is its set up already?
         id: need
         if: steps.has.outputs.bake == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          STILLS_TARGET: ${{ inputs.sha || github.event.workflow_run.head_sha }}   # (a set put up again here is this commit's release)
         run: |
           # only main's tip bakes (2026-11-14: a re-run of an older tip's gate started this workflow for that tip, and
           # in main's group it cancelled the newest tip's bake; live only ever moves to the tip, so an older one's set
@@ -109,6 +112,16 @@ jobs:
           echo "$said"
           if [ "${{ inputs.measure }}" = true ]; then echo "bake=true" >> "$GITHUB_OUTPUT"; echo "measure: baking $k whatever is up, releasing nothing, posting no status"; exit 0; fi
           if grep -q ' is up$' <<<"$said" && grep -q 'status stills success' <<<"$said"; then echo "up already: nothing to bake"; exit 0; fi
+          # (2026-11-30, the hub: a change the stills cannot see reaches live minutes after its gate) does this world draw
+          # the base's first frames? (tools/stills-same.mjs: none of the canvas's own files differs, and if a page file
+          # does, every DOM value the world reads is the same in every window and hour the bake draws; the ink birds are
+          # never in a still.) Then the base's set goes up again as this world's, and nothing is baked.
+          if node tools/stills-same.mjs served/base served/head; then
+            said=$(node tools/stills-release.mjs --site served/head --reuse served/base --status "$SHA" || true)
+            echo "$said"
+            if grep -q 'status stills success' <<<"$said"; then echo "the base's set, again: nothing to bake"; exit 0; fi
+            echo "the base's set is not up to put again: baking"
+          fi
           # No set for this world: the bake jobs below make it (load-perf, 2026-11-26, the hub's top priority: since
           # 2026-11-23 every served change shipped without stills and phones waited for the world's own first frame).
           # The status is pending while they bake, so the deploy gate holds live at the last tip that has its set
