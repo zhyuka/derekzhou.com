@@ -644,8 +644,8 @@ test('a perched bird reads from every side: slim, a head and neck, short legs, a
 
 /* (the owner, 2026-11-30: "why r they always either facing left/right? Shouldn't they be 360°") the way a perched bird
    faces, over the whole circle: 1,000 landings or more in the perch scene's winds (2-6 m/s), each touch's yaw and every
-   perched step's, by octant (45 deg about 0, 45, ... 315): none under 5% nor over 25% (measured: touches 10.6-14.5%,
-   perched time 11.6-13.6%); the wind and a row's end a bias, never a rule */
+   perched step's, by octant (45 deg about 0, 45, ... 315): none under 5% nor over 25% (measured: touches 11.2-13.6%,
+   perched time 11.1-14.2%); the wind a bias, never a rule */
 test('a perched bird faces any way round: 1,000 landings spread over the 8 octants (5-25% each), touches and perched time', () => {
   const oct = new Array(8).fill(0), occ = new Array(8).fill(0); let n = 0, m = 0, seed = 0;
   const at = (y) => Math.floor((((y % 360) + 360 + 22.5) % 360) / 45);
@@ -660,6 +660,103 @@ test('a perched bird faces any way round: 1,000 landings spread over the 8 octan
   console.log(`# ${n} landings in ${seed} scenes: by octant at the touch ${pc(oct, n).map((v) => v.toFixed(1)).join(' ')}%, perched time ${pc(occ, m).map((v) => v.toFixed(1)).join(' ')}%`);
   assert.ok(n >= 1000, `only ${n} landings`);
   for (const [name, a] of [['at the touch', pc(oct, n)], ['in perched time', pc(occ, m)]]) for (let i = 0; i < 8; i++) assert.ok(a[i] >= 5 && a[i] <= 25, `the octant about ${i * 45} deg holds ${a[i].toFixed(1)}% ${name} (5-25%)`);
+});
+
+/* (the hub's audit, 2026-11-30, 6) perched birds keep an individual distance: on a row, feet 0.6 of a perched span apart
+   at least, the 5th percentile of same-row pairs (first light, the world left to itself, 4 seeds of 300 s; measured
+   0.64, the closest 0.64; main 0.43) */
+test('perched birds keep their distance: same-row pairs 0.6 of a span apart at the 5th percentile', () => {
+  const d = [];
+  for (let seed = 1; seed <= 4; seed++) {
+    const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 60; sc.opt.draw = null; sc.opt.sky = 'firstlight'; const sim = makeSim(sc.opt); sc.setup(sim);
+    for (let k = 0; k < 300 * 60; k++) {
+      sim.step(); if (k % 30) continue; const B = sim.B, A = B.PERCHED.filter((b) => b.st === 'perch' && b.P && b.P.kind !== 'pointer');
+      for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const p = A[i].P, q = A[j].P, sp = B.perchSpan(A[i], p.k); if (Math.abs(p.fy - q.fy) < 0.3 * sp) d.push(Math.abs(p.x - q.x) / sp); }
+    }
+  }
+  d.sort((a, b) => a - b); const p5 = d[Math.floor(0.05 * (d.length - 1))];
+  console.log(`# same-row pairs ${d.length}: the closest ${d[0].toFixed(2)} span, the 5th percentile ${p5.toFixed(2)}`);
+  assert.ok(d.length > 200, `too few same-row pairs (${d.length})`);
+  assert.ok(p5 >= 0.6, `same-row perched birds ${p5.toFixed(2)} of a span apart at the 5th percentile (0.6 at least)`);
+});
+
+/* (the hub's audit, 2026-11-30, 4) a perched bird is never a statue: its head scans every 0.5-2 s, so outside a crows'
+   roost no spell without a move (a head scan, a turn, an act, a walk) lasts over 3 s (the life scenes' minutes, both
+   windows) */
+test('a perched bird is never still for over 3 s outside the roost (head scans, turns, acts, walks)', () => {
+  let worst = 0, at = '', n = 0;
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 4; seed++) {
+    const sc = SCENES.life(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = null; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || []; const last = new Map();
+    for (let k = 0; k < 120 * 60; k++) {
+      if (sc.each) sc.each(sim, tags); sim.step(); const B = sim.B; if (!B) continue; const cl = B.skyCls();
+      for (const b of B.PERCHED) {
+        const P = b.P; if (b.st !== 'perch' || !P || P.leaving || (b.kind === 'crow' && P.kind !== 'pointer' && (cl === 'moon' || cl === 'glow' || cl === 'blue'))) { last.delete(b); continue; }
+        const t = sim.t, moving = t - P.hT < P.hD || t - P.yawT < P.yawD || P.act || P.walk;
+        if (!last.has(b) || moving) { last.set(b, t); continue; }
+        n++; const sp = t - last.get(b); if (sp > worst) { worst = sp; at = `${size} ${seed} t ${t.toFixed(1)}`; }
+      }
+    }
+  }
+  console.log(`# perched steps ${n}: the longest still spell ${worst.toFixed(2)} s (${at})`);
+  assert.ok(n > 10000, 'too few perched steps');
+  assert.ok(worst <= 3, `a perched bird stood still ${worst.toFixed(2)} s (${at}): a statue`);
+});
+
+/* (the hub's audit, 2026-11-30, 2) a take-off turns out of its perched facing smoothly: over its first 1.5 s the drawn
+   heading (the yaw of its wings' line about the eye's up) turns no more than 15 deg in a 1/60 s frame (measured 6.2;
+   before, the flying attitude took over at once and spun it 80 deg in a step) */
+test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60 s frame)', () => {
+  let n = 0, worst = 0, at = '';
+  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map();
+    for (let k = 0; k < 40 * 60; k++) {
+      sim.frame(1 / 60); if (!sim.B) continue; const C = sim.C, DF = sim.B.DF();
+      for (const b of tags) {
+        const s = b.s; if (!s || s.seenF !== DF) continue; let h = H.get(b); if (!h) H.set(b, h = { prev: null, t0: -1, y: null });
+        if (h.prev === 'perch' && b.st === 'fly') { h.t0 = sim.t; h.y = null; n++; }
+        if (h.t0 >= 0 && sim.t - h.t0 <= 1.5) {
+          const B = s.B, lr = B[3] * C.r[0] + B[4] * C.r[1] + B[5] * C.r[2], lf = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2], y = Math.atan2(-lf, lr) * 180 / Math.PI;
+          if (h.y !== null) { const d = Math.abs(((y - h.y) % 360 + 540) % 360 - 180); if (d > worst) { worst = d; at = `${cs} ${size} ${seed} ${(sim.t - h.t0).toFixed(2)} s after`; } }
+          h.y = y;
+        }
+        h.prev = b.st;
+      }
+    }
+  }
+  console.log(`# take-offs ${n}: the drawn heading's largest turn in a frame ${worst.toFixed(1)} deg (${at})`);
+  assert.ok(n >= 10, `too few take-offs (${n})`);
+  assert.ok(worst <= 15, `a take-off turned ${worst.toFixed(1)} deg in a 1/60 s frame (${at})`);
+});
+
+/* (the hub's audit, 2026-11-30, 8) no sky through the perched body's seams: every settled perched frame of the perch
+   scenes, its facets filled as drawn (pixel centres, at 2 device px a CSS px), no background pixel enclosed by bird */
+test('no sky shows through a perched bird: no pixel of background enclosed by its facets', () => {
+  let n = 0, worst = 0, at = '';
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+    const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
+    for (let k = 0; k < 26 * 60; k++) {
+      sim.step(); if (k % 6) continue; const B = sim.B;
+      for (const b of B.PERCHED) {
+        const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || sim.t - P.tt < 2 || P.leaving) continue;
+        const T = B.LB.flexKind(b.kind).tri, D = s.D46, R = 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
+        const W = Math.ceil((x1 - x0) * R) + 4, H = Math.ceil((y1 - y0) * R) + 4, g = new Uint8Array(W * H), X = (i) => (D[2 * i] - x0) * R + 2, Y = (i) => (D[2 * i + 1] - y0) * R + 2;
+        for (let t = 0; t < T.length; t += 3) {
+          const ax = X(T[t]), ay = Y(T[t]), bx = X(T[t + 1]), by = Y(T[t + 1]), cx = X(T[t + 2]), cy = Y(T[t + 2]), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-12) continue;
+          for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
+            const px = x + 0.5, py = y + 0.5, l1 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, l2 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d;
+            if (l1 >= 0 && l2 >= 0 && 1 - l1 - l2 >= 0) g[y * W + x] = 1;
+          }
+        }
+        const q = [0]; g[0] = 2; while (q.length) { const v = q.pop(), x = v % W, y = (v - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, w = y + dy; if (u >= 0 && u < W && w >= 0 && w < H && !g[w * W + u]) { g[w * W + u] = 2; q.push(w * W + u); } } }
+        let holes = 0; for (let i = 0; i < W * H; i++) if (!g[i]) holes++;
+        n++; if (holes > worst) { worst = holes; at = `${size} ${seed} t ${sim.t.toFixed(2)} yaw ${P.yaw.toFixed(0)}`; }
+      }
+    }
+  }
+  console.log(`# settled perched frames ${n}: enclosed background pixels at most ${worst} (${at})`);
+  assert.ok(n > 1000, 'too few settled perched frames');
+  assert.equal(worst, 0, `sky through a perched bird: ${worst} enclosed pixels (${at})`);
 });
 
 /* (the stands-on-top test's bar, its riskiest pose held) the half-folded wing is drawn only for the quarter second
