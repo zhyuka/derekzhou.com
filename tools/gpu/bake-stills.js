@@ -1,7 +1,7 @@
 'use strict';
-// bake-stills.js (tools/gpu): the openings' stills, baked on the 4090 in ONE browser kept open.
+// bake-stills.js (tools/gpu): the openings' stills, baked in one browser kept open (--procs P: P of them on one queue).
 //   node tools/gpu/bake-stills.js --url http://127.0.0.1:PORT/ --twin DIR --out stills [--skies dawn,day,...] [--ks 0,1..]
-//        [--tiers hi,lo] [--shapes 393x861,...] [--png DIR] [--limit K] [--force] [--soft] [--shard I/N]
+//        [--tiers hi,lo] [--shapes 393x861,...] [--png DIR] [--limit K] [--force] [--soft [--mesa]] [--shard I/N] [--procs P] [--same]
 // --url serves --twin, a SETTLED TWIN (tools/gpu/twin.js) of the commit's plain build. Each still is that twin's first
 // shown frame for one opening (the hour's sky, the opening's index k of N: hour.js turns the harness's entropy k into
 // opening k's seed), one window shape (hour.js's bands) and one memory tier, stepped as gstep.js steps (the clock faked
@@ -20,7 +20,13 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
 // (load-perf, 2026-11-26) --soft: on a hosted Linux runner (stills.yml), no GPU: SwiftShader as T1 renders, the gates'
 // own flags (.github/ci/harness.mjs SWIFTSHADER) and Playwright found as the gates find it; the 4090's pw.js otherwise
-const SOFT = process.argv.includes('--soft');
+// (2026-11-30, the hub: main to live under 30 min) --mesa (with --soft): Mesa's llvmpipe in place of SwiftShader, through
+// ANGLE's GL backend; headless Chromium always falls back to SwiftShader, so a headed full Chromium on a virtual display
+// (stills.yml: xvfb-run; DISPLAY must be set). Measured on a 4-core box like ubuntu-latest, 32 stills: SwiftShader
+// two processes 3.88 stills a minute, llvmpipe 10.6 (its GPU process takes about a third of SwiftShader's CPU a
+// still); against SwiftShader's stills mean 0.03-0.05/255, 99th percentile 1, 0.01-0.05% of pixels over 8/255 (the
+// 4090 against SwiftShader: 0.26-0.43, 3-4, up to 0.46%). The renderer is read before the first still: llvmpipe or stop.
+const SOFT = process.argv.includes('--soft'), MESA = process.argv.includes('--mesa');
 const PW = SOFT ? null : require('./pw.js');
 const A = {};
 for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''), v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
@@ -37,6 +43,7 @@ const ALL = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '
 const SHAPES = A.shapes ? String(A.shapes).split(',') : ALL;
 const KS = A.ks ? String(A.ks).split(',').map(Number) : Array.from({ length: N }, (_, i) => i);
 const ENC = { quality: 88, subsampling: '4:4:4', range: 'full', speed: 4 };
+const GL = MESA ? 'llvmpipe' : SOFT ? 'swiftshader' : 'gpu';   // (in each still's key: a still is its renderer's)
 const DT = 68267 / 4096, SETTLE = { t: 4000, extra: 0, quiet: 8, boot: 1 };
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(PNG, { recursive: true });
 
@@ -59,7 +66,7 @@ let NIDX = -1;   // (each still's place in the whole list, cached or not: --shar
 for (const sky of SKIES) for (const k of KS) for (const tier of TIERS) for (const shape of SHAPES) {
   NIDX++;
   const name = `${sky}-${k}-${tier}-${shape}.avif`, W = win(shape, tier);
-  const key = crypto.createHash('sha256').update(JSON.stringify([WK, sky, k, N, tier, shape, W, ENC, SETTLE, SKYH[sky]])).digest('hex');
+  const key = crypto.createHash('sha256').update(JSON.stringify([WK, sky, k, N, tier, shape, W, ENC, SETTLE, SKYH[sky]].concat(GL === 'llvmpipe' ? [GL] : []))).digest('hex');
   const had = MAN[name], hk = had && (typeof had === 'string' ? had : had.key);
   if (!A.force && hk === key && fs.existsSync(path.join(OUT, name))) { if (typeof had === 'string') MAN[name] = { key, sha: sha(path.join(OUT, name)) }; continue; }
   jobs.push({ sky, k, tier, shape, name, key, W, idx: NIDX });
@@ -70,8 +77,9 @@ if (A.shard) {
   const m = /^(\d+)\/(\d+)$/.exec(String(A.shard));
   if (!m || +m[1] >= +m[2]) { console.error('bake-stills: --shard I/N with 0 <= I < N'); process.exit(2); }
   const I = +m[1], NS = +m[2], all = jobs.splice(0, jobs.length);
-  for (let i = 0; i < all.length; i++) if (all[i].idx % NS === I) jobs.push(all[i]);
+  for (let i = 0; i < all.length; i++) if ((A.same ? all[i].k : all[i].idx) % NS === I) jobs.push(all[i]);   // (--same: by opening, so a shard holds every hour of its openings)
 }
+const PROCS = Math.max(1, Math.floor(+(A.procs || 1)) || 1);   // (--procs P: P browsers in this process, one queue)
 const lim = A.limit ? +A.limit : jobs.length;
 jobs.splice(lim);
 
@@ -135,42 +143,91 @@ function encode(batch) {
 
 (async () => {
   if (!jobs.length) { const tmp = manPath + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(MAN, null, 1)); fs.renameSync(tmp, manPath); console.log('bake-stills: nothing to bake (every key unchanged)'); report(); return; }
-  const t0 = Date.now();
-  const b = SOFT ? await (await import('../../.github/ci/harness.mjs')).launch() : await PW.chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
-  const tL = Date.now(), ctxs = new Map(), times = [], encs = []; let batch = [];
+  const t0 = Date.now(), browsers = [];
+  for (let i = 0; i < PROCS; i++) browsers.push(MESA ? await launchMesa() : SOFT ? await (await import('../../.github/ci/harness.mjs')).launch() : await PW.chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }));
+  const tL = Date.now(), ctxs = browsers.map(() => new Map()), times = [], encs = [], same = {}; let batch = [], drawn = 0, todoN = jobs.length;
+  const pngOf = (j) => path.join(PNG, j.name.replace(/\.avif$/, '.png'));
+  async function draw(bi, j) {
+    const [w, h, dpr, mobile] = j.W, ck = j.W.join(',');
+    let ctx = ctxs[bi].get(ck);
+    if (!ctx) { ctx = await browsers[bi].newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {})); ctxs[bi].set(ck, ctx); }
+    const ts = Date.now(), p = await ctx.newPage(), logs = [];
+    p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
+    p.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) logs.push(m.text().slice(0, 200)); });
+    await p.addInitScript(init(j));
+    await p.goto(A.url, { waitUntil: 'load', timeout: 600000 });
+    const asked = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--still'));   // (before the show: the world clears it then)
+    let f = -1, tot = 0;
+    while (f < 0 && tot < 6000) { f = await p.evaluate(([m, dt]) => window.__B.until(m, dt), [200, DT]); tot += 200; }
+    if (f < 0) throw new Error(j.name + ': never shown in 6000 frames ' + logs.join(' | '));
+    const s = await p.evaluate(() => window.__B.shot());
+    await p.close();
+    if (s.sky !== j.sky || asked.indexOf('/assets/still/' + j.name) < 0) throw new Error(j.name + ': the page asked for ' + asked + ' (sky ' + s.sky + ')');
+    fs.writeFileSync(pngOf(j), Buffer.from(s.png.split(',')[1], 'base64'));
+    j.ms = Date.now() - ts; times.push(j.ms);
+    if (logs.length) console.log(j.name + ': ' + logs.slice(0, 3).join(' | '));
+    batch.push(j);
+    if (batch.length === 32) { encs.push(encode(batch)); batch = []; }
+    if (++drawn % 8 === 0) console.log(`bake-stills: ${drawn} of ${todoN} drawn, ${((Date.now() - tL) / drawn / 1000).toFixed(2)} s a still (${PROCS} at once)`);
+  }
+  async function pool(list) { let next = 0; await Promise.all(browsers.map(async (_, bi) => { while (next < list.length) await draw(bi, list[next++]); })); }
   try {
-    for (const j of jobs) {
-      const [w, h, dpr, mobile] = j.W, ck = j.W.join(',');
-      let ctx = ctxs.get(ck);
-      if (!ctx) { ctx = await b.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {})); ctxs.set(ck, ctx); }
-      const ts = Date.now(), p = await ctx.newPage(), logs = [];
-      p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
-      p.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) logs.push(m.text().slice(0, 200)); });
-      await p.addInitScript(init(j));
-      await p.goto(A.url, { waitUntil: 'load', timeout: 600000 });
-      const asked = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--still'));   // (before the show: the world clears it then)
-      let f = -1, tot = 0;
-      while (f < 0 && tot < 6000) { f = await p.evaluate(([m, dt]) => window.__B.until(m, dt), [200, DT]); tot += 200; }
-      if (f < 0) throw new Error(j.name + ': never shown in 6000 frames ' + logs.join(' | '));
-      const s = await p.evaluate(() => window.__B.shot());
-      await p.close();
-      if (s.sky !== j.sky || asked.indexOf('/assets/still/' + j.name) < 0) throw new Error(j.name + ': the page asked for ' + asked + ' (sky ' + s.sky + ')');
-      fs.writeFileSync(path.join(PNG, j.name.replace(/\.avif$/, '.png')), Buffer.from(s.png.split(',')[1], 'base64'));
-      j.ms = Date.now() - ts; times.push(j.ms);
-      if (logs.length) console.log(j.name + ': ' + logs.slice(0, 3).join(' | '));
-      batch.push(j);
-      if (batch.length === 32) { encs.push(encode(batch)); batch = []; }
-      if (times.length % 8 === 0) console.log(`bake-stills: ${times.length} of ${jobs.length} drawn, ${((Date.now() - tL) / times.length / 1000).toFixed(2)} s a still`);
-    }
-  } finally { await b.close(); }
+    if (A.same) {
+      // --same (2026-11-30): of a set's 2,304 stills 1,536 were distinct (dawn's the same bytes as day's, rain's as
+      // sunset's). The canvas sees the hour only through its opening (the world reads the band, data-sky, once: the
+      // skies that land on it, 222; test/unit/stills.mjs pins that), and the bake gives every band the same
+      // data-sky-at. So for each opening k this draws every hour's cheapest still first (lo, 393x524, the probe),
+      // and the hours whose probes are the same bytes have the same opening: their other stills are drawn once, for
+      // the first of them, and the same bytes go under the others' names. Different probes: every still drawn.
+      const PROBE = (j) => j.tier === 'lo' && j.shape === '393x524', probes = jobs.filter(PROBE), canon = {};
+      await pool(probes);
+      for (const k of new Set(jobs.map((j) => j.k))) {
+        const seen = new Map();
+        for (const sky of SKIES) {
+          const p = probes.find((j) => j.k === k && j.sky === sky); if (!p) continue;
+          const h = crypto.createHash('sha256').update(fs.readFileSync(pngOf(p))).digest('hex');
+          if (seen.has(h)) canon[sky + ',' + k] = seen.get(h); else seen.set(h, sky);
+        }
+      }
+      const todo = [];
+      for (const j of jobs) if (!PROBE(j)) { const c = canon[j.sky + ',' + j.k]; if (c) same[j.name] = c + j.name.slice(j.sky.length); else todo.push(j); }
+      const pairs = {}; for (const key of Object.keys(canon)) { const [sky] = key.split(','), c = canon[key]; pairs[sky + '=' + c] = (pairs[sky + '=' + c] || 0) + 1; }
+      console.log(`bake-stills: --same: ${probes.length} probes; the same opening as an earlier hour: ${Object.entries(pairs).map(([p, n]) => p + ' (' + n + ' openings)').join(', ') || 'none'}; ${todo.length} more to draw, ${Object.keys(same).length} the same bytes`);
+      todoN = probes.length + todo.length;
+      await pool(todo);
+    } else await pool(jobs);
+  } finally { for (const b of browsers) await b.close(); }
   const tB = Date.now();
   if (batch.length) encs.push(encode(batch));
   await Promise.all(encs);
+  // the same pictures under their other hours' names (each its own key; the bytes, and so the sha256, its canonical's)
+  for (const [dup, c] of Object.entries(same)) {
+    if (!MAN[c] || !fs.existsSync(path.join(OUT, c))) throw new Error(dup + ': its canonical ' + c + ' was not baked');
+    fs.copyFileSync(path.join(OUT, c), path.join(OUT, dup));
+    MAN[dup] = { key: jobs.find((x) => x.name === dup).key, sha: MAN[c].sha, same: c };
+  }
+  { const tmp = manPath + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(MAN, null, 1)); fs.renameSync(tmp, manPath); }
   const tE = Date.now(), med = times.slice().sort((a, b) => a - b)[times.length >> 1];
-  console.log(`bake-stills: ${jobs.length} stills in ${((tE - t0) / 1000).toFixed(1)} s (${((tE - t0) / jobs.length / 1000).toFixed(2)} s a still in all): the launch ${((tL - t0) / 1000).toFixed(1)} s, ` +
-    `the frames ${((tB - tL) / 1000).toFixed(1)} s (${((tB - tL) / jobs.length / 1000).toFixed(2)} s a still, median ${(med / 1000).toFixed(2)} s), the last encodes ${((tE - tB) / 1000).toFixed(1)} s after`);
+  console.log(`bake-stills: ${times.length} stills drawn (${Object.keys(same).length} more the same bytes) in ${((tE - t0) / 1000).toFixed(1)} s (${((tE - t0) / times.length / 1000).toFixed(2)} s a still in all, ${PROCS} at once): the launch ${((tL - t0) / 1000).toFixed(1)} s, ` +
+    `the frames ${((tB - tL) / 1000).toFixed(1)} s (median ${(med / 1000).toFixed(2)} s a still), the last encodes ${((tE - tB) / 1000).toFixed(1)} s after`);
   report();
 })().catch((e) => { console.error('bake-stills: ' + (e && e.stack || e)); process.exit(1); });
+
+// --mesa: a headed Chromium on the virtual display, ANGLE on Mesa's llvmpipe (the gates' own flags but the backend's
+// three), and its renderer read on a blank page before any still: anything but llvmpipe stops the bake
+async function launchMesa() {
+  if (!SOFT) throw new Error('--mesa goes with --soft (the hosted runner\'s Playwright)');
+  if (!process.env.DISPLAY) throw new Error('--mesa: no DISPLAY (stills.yml runs it under xvfb-run)');
+  const H = await import('../../.github/ci/harness.mjs'), pw = H.loadPlaywright(), env = Object.assign({}, process.env, { LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe' });
+  const o = { headless: false, args: ['--use-gl=angle', '--use-angle=gl'].concat(H.SWIFTSHADER.slice(3)), env };
+  if (process.env.CHROME_PATH) o.executablePath = process.env.CHROME_PATH;
+  const b = await pw.chromium.launch(o), p = await b.newPage();
+  const r = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g && g.getExtension('WEBGL_debug_renderer_info'); return g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'no WebGL2'; });
+  await p.close();
+  if (!/llvmpipe/.test(r)) { await b.close(); throw new Error('--mesa: the renderer is ' + r + ' (want Mesa llvmpipe)'); }
+  console.log('bake-stills: the renderer ' + r);
+  return b;
+}
 
 function report() {
   let n = 0, bytes = 0; const by = {};

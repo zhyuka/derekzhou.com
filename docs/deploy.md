@@ -203,13 +203,22 @@ only ever its own world's:
 The bake (about 76 minutes for all 2,304 stills, seconds a key it cached) ran on the PC's RTX 4090 until 2026-11-23;
 from then until 2026-11-26 CI baked none, so every served change shipped without stills and a phone waited for the
 world's own first frame (measured: the still on screen by about 1.7 s on a slow phone network, the world's frame 11-15
-s on SwiftShader). Since 2026-11-26 stills.yml bakes on GitHub's hosted runners with SwiftShader, as T1 renders
-(bake-stills.js --soft): 20 jobs, two processes each, every 40th still of the whole list a process (--shard I/40), then
-the up job merges them (tools/stills-merge.mjs: the whole set or none) and puts it up. 12.6-34 s a still by the
-runner (run 45752177688: a shard 17-37 min where it finished; one shard 25.9 min on one runner, over 40 on another),
-so a job's cap is 75 min (100 jobs of five bakes: 15.5-46.0 min); at most 8 bake jobs at once (max-parallel, the hub,
-2026-11-28: at 14 PR gates queued behind the bake), leaving 12 of the 20 hosted runners for gates, and a new key is
-up in about 87-100 min (60-69 at 14). No fail-fast: a re-run of the failed jobs keeps the finished shards. The looks against the 4090's last set (stills-9a78065e, commit adf73b15; 16 stills, every sky time
+s on SwiftShader). Since 2026-11-26 stills.yml bakes on GitHub's hosted runners; since 2026-11-30 (the hub: main to live under 30 min)
+by Mesa's llvmpipe, not SwiftShader (bake-stills.js --soft --mesa: a headed full Chromium on xvfb, ANGLE's GL backend;
+headless Chromium always falls back to SwiftShader; the bake reads its renderer first and stops on anything but
+llvmpipe). A still's time is the world's build over its 41 frames in the GPU process (94% of the CPU); measured on a
+4-core box like ubuntu-latest, 32 stills: SwiftShader with two processes 3.88 stills a minute, llvmpipe 10.6 with two
+browsers, 12.4 with three, 13.2 with four, its stills against SwiftShader's mean 0.03-0.05/255, 99th percentile 1,
+0.01-0.05% of pixels over 8/255. And --same: of a set's 2,304 stills 1,536 are distinct (dawn's are day's bytes,
+rain's sunset's: those hours land on the same skies), so for each opening the bake draws every hour's cheapest still
+first (lo, 393x524) and the hours whose probes are the same bytes are drawn once, the same bytes under each name (the
+world reads the hour only for its opening and never the wall clock: test/unit/stills.mjs pins it). 16 jobs, each whole
+openings (--shard I/16 by k), three browsers on one queue (--procs 3); then the up job merges them
+(tools/stills-merge.mjs: the whole set or none) and puts it up. At most 8 bake jobs at once (max-parallel, the hub,
+2026-11-28: at 14 PR gates queued behind the bake), leaving 12 of the 20 hosted runners for gates; short jobs, so a
+fast runner takes the next. A job's cap stays 75 min (SwiftShader's 100 jobs of five bakes: 15.5-46.0 min). By hand,
+stills.yml's dispatch with measure true bakes a main gate's build whatever is up and releases nothing (timing a change
+to the bake before it lands). No fail-fast: a re-run of the failed jobs keeps the finished shards. The looks against the 4090's last set (stills-9a78065e, commit adf73b15; 16 stills, every sky time
 and tier and both a phone's and a desktop's shape): mean 0.26-0.43/255, 99th percentile 3-4, 0.0-0.46% of pixels over
 8/255. While a key bakes its tip's `stills` status is pending, so live stays at the last tip with a set; a bake that
 does not finish posts failure, saying why. Without a set (a token gone, a failed bake) the build still ships without

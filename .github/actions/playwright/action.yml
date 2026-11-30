@@ -4,6 +4,9 @@ inputs:
   version:
     description: playwright-core's version (Apache-2.0)
     default: '1.63.0'
+  full:
+    description: "'true': the full Chromium as well as the headless shell (stills.yml's bake: a headed browser on a virtual display, the only way it reaches Mesa's llvmpipe)"
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -12,11 +15,11 @@ runs:
         path: |
           ~/.cache/ms-playwright
           ${{ runner.temp }}/pw
-        key: pw-${{ runner.os }}-${{ inputs.version }}-shell
+        key: pw-${{ runner.os }}-${{ inputs.version }}-${{ inputs.full == 'true' && 'full' || 'shell' }}
     - shell: bash
       run: |
         if [ ! -d "$RUNNER_TEMP/pw/node_modules/playwright-core" ]; then
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright-core@${{ inputs.version }}"
         fi
-        node "$RUNNER_TEMP/pw/node_modules/playwright-core/cli.js" install --only-shell chromium
+        if [ "${{ inputs.full }}" = true ]; then node "$RUNNER_TEMP/pw/node_modules/playwright-core/cli.js" install chromium; else node "$RUNNER_TEMP/pw/node_modules/playwright-core/cli.js" install --only-shell chromium; fi
         echo "PW_CORE=$RUNNER_TEMP/pw/node_modules/playwright-core" >> "$GITHUB_ENV"

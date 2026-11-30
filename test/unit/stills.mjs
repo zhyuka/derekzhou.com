@@ -1,4 +1,5 @@
 // test/unit/stills.mjs: the baked stills between the PC and the Cloudflare build (tools/stills.mjs, docs/deploy.md, "The stills")
+// plant: {"file": "src/world/520-start.js", "find": "SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';", "with": "SKYMARK = SKYTOP[HOUR] ? HOUR : HOUR && 'day';", "why": "a new read of the hour in the world: --same's ground moved"}
 // plant: {"file": ".github/workflows/stills.yml", "find": "      max-parallel: 8\n", "with": "      max-parallel: 14\n", "why": "the bake back on 14 runners: PR gates queue behind it"}
 import { test, assert, fs, os, path, crypto } from '../unit-lib.mjs';
 
@@ -191,4 +192,25 @@ test('stills: only main\'s tip is looked up, on a hosted runner, and the newest 
   assert.match(y, /need:\n\s+if: >-\n\s+\(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.head_branch == 'main'\n\s+&& github\.event\.workflow_run\.head_repository\.full_name == github\.repository\) \|\| github\.event_name == 'workflow_dispatch'\n/, 'only main\'s own tips: never a branch, never a fork');
   assert.match(y, /if \[ -n "\$tip" \] && \[ "\$tip" != "\$SHA" \]; then echo .*; exit 0; fi\n\s+k=\$\(node/, 'a run for a commit that is no longer main\'s tip bakes nothing (so a re-run of an old gate never takes the tip\'s bake\'s place)');
   assert.match(y, /need:\n(?:.*\n)*?\s+runs-on: ubuntu-latest\n/, 'the look-up runs on a hosted runner');
+});
+
+// bake-stills.js --same draws each opening once for the hours whose probes are the same bytes. That stands on the hour
+// reaching the canvas only through its opening: the world reads the band (data-sky) as HOUR, once (000), uses it for
+// the skies that land on it (222: SKY.land[HOUR]) and otherwise only for the still under the canvas (DOM: 450, 520)
+// and its own caches' keys (213, 224), and never reads the wall clock. A new read of any of them is a change this pin
+// makes someone look at (and --same with it).
+test('stills: the hour reaches the canvas only through its opening (bake-stills.js --same)', async () => {
+  const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
+  const dirs = ['src/world', 'src', 'src/birds/inkbirds'], want = { 'src/world/000-head.js': [2, 1], 'src/world/213-virga.js': [0, 1], 'src/world/222-sky-order-cycle.js': [0, 4],
+    'src/world/224-sky-blend-paint.js': [0, 1], 'src/world/450-loop-governor-device-tier.js': [3, 0], 'src/world/520-start.js': [0, 2] }, got = {};
+  for (const d of dirs) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.js') && (d !== 'src' || x.startsWith('realm-')))) {
+    const r = d + '/' + f, t = fs.readFileSync(path.join(ROOT, r), 'utf8'), a = (t.match(/data-sky'/g) || []).length, h = (t.match(/\bHOUR\b/g) || []).length;
+    assert.doesNotMatch(t, /\bDate\.now\(|\bnew Date\b|\.getHours\(/, r + ' reads the wall clock (one-entropy-one-clock; --same counts on it)');
+    if (a || h) got[r] = [a, h];
+  }
+  assert.deepEqual(got, want, 'the reads of data-sky and HOUR, file by file');
+  const sky = fs.readFileSync(path.join(ROOT, 'src/world/222-sky-order-cycle.js'), 'utf8');
+  assert.match(sky, /var g = \/\*\* @type \{any\} \*\/ \(SKY\.land\[HOUR\] \? HOUR : 'day'\)/, 'the band picks only the skies that land on it');
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8');
+  assert.match(y, /bake-stills\.js --soft --mesa --same --procs 3 --shard "\$I\/16"/, 'the bake: llvmpipe, the hours that open alike drawn once, three browsers, whole openings a job');
 });
