@@ -110,7 +110,7 @@
 
   /* The flock: every bird of the flood is one gull seen from above or below, wings spread (pitched 90 degrees to the
      glass: its M always read, never edge-on), that comes in over an edge of the window (above the name's line over the
-     top or a side, below it over the bottom or a side), drifts in toward its own place, slowing all the way, and grows as
+     top, below it over the bottom, slanted at most 28 degrees), flies in toward its own place, slowing over the last 30 %, and grows as
      it comes nearer the eye: its span s(t) = max(sMin, sLat 2^-(FL_COVER - t) / FL_TAU), never under 18 CSS px (or 40
      device px) and doubling no faster than every FL_TAU ms. Its place is its slot in the lattice (floodLattice: the
      cover), so at FL_COVER every bird is home at its lattice span and heading, and the window is the paper exactly; the
@@ -118,7 +118,7 @@
      its span is over 8 % of the window's short side (WCAG 2.3.1: a beating wing sweeps the same pixels), and turns to its lattice heading over the last 400 ms.
      Instances of FL_NF floats: the start and its place (device px, y down); sMin, sLat (device px), t0 (ms, born beyond
      the edge), the glide from (ms); the heading in flight and home (rad, 0 head up); the beat (Hz) and its phase */
-  var FL_NF = 16, FL_AREA = 0.045, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JX = 0.25, FL_JY = 0.3;
+  var FL_NF = 16, FL_AREA = 0.045, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JY = 0.6, FL_SLANT = 28 * Math.PI / 180, FL_EASE = 0.3, FL_PEAK = 1 / (1 - FL_EASE / 2), FL_ARRIVE = [950, 1200];
   function floodPlan(seed, W, H, dpr, nm, lk) {
     var rnd = floodRnd(seed), cw = W / dpr, ph = Math.max(0, Math.min(1, (cw - 390) / (1440 - 390)));
     var L = floodLattice(W, H, nm.y, Math.round(380 - 80 * ph));   // (more, smaller birds on a narrow window: its cells as even as a wide one's)
@@ -127,24 +127,27 @@
     var S = floodSettled(rnd, L, W, nm.y), birds = [], i, fast = 0;
     for (i = 0; i < S.length; i++) {
       var b = S[i], up = b.flAbove;
-      /* its edge: the nearest of those open to it (the top or a side above the name's line, the bottom or a side below) */
-      var dT = up ? b.y : 1e9, dB = up ? 1e9 : H - b.y, dL = b.x, dR = W - b.x, m = Math.min(dT, dB, dL, dR);
-      var side = m === dL ? 0 : m === dR ? 1 : 2, along = rnd() - 0.5, x0, y0, t0 = 0, k;
-      for (k = 0; k < 2; k++) {   // (its start beyond the edge by its own span then: placed, timed, placed again)
-        var r0 = 0.6 * Math.max(sMin, b.s * Math.pow(2, -(FL_COVER - t0) / FL_TAU)) + 2;
-        if (side === 0) { x0 = -r0; y0 = b.y + along * 0.3 * H; } else if (side === 1) { x0 = W + r0; y0 = b.y + along * 0.3 * H; }
-        else { x0 = b.x + along * 0.3 * W; y0 = up ? -r0 : H + r0; }
-        var d = Math.hypot(b.x - x0, b.y - y0), tmax = FL_COVER - 2 * d / vcap;   // (eased out: its first speed twice its mean, under the cap)
-        if (tmax < 0) tmax = 0;
-        if (k === 0) t0 = Math.min(tmax, FL_COVER - 300) * rnd(); else if (tmax === 0) fast++;
+      /* its way in: over the top (above the name's line) or the bottom (below it), slanted at most FL_SLANT from the
+         vertical (the hub's review of 64772aa: a gull flying sideways stands its span upright on the glass, a crack or a
+         blade, never a bird), its head along its way: its span never more than FL_SLANT from level */
+      var sl = (rnd() * 2 - 1) * FL_SLANT, x0, y0, t0 = 0, k, D = 0, tA = 0, r0 = 0;
+      for (k = 0; k < 3; k++) {   // (its start beyond the edge by its own span then: placed, timed, placed again; only ever further out)
+        r0 = Math.max(r0, 0.6 * Math.max(sMin, b.s * Math.pow(2, -(FL_COVER - t0) / FL_TAU)) + 2); var dy = up ? b.y + r0 : H - b.y + r0;
+        x0 = b.x + Math.tan(sl) * dy; y0 = up ? -r0 : H + r0;
+        /* its flight: D ms, its first speed FL_PEAK of its mean, under the cap; home by FL_ARRIVE (a share of the window
+           filling evenly needs every bird near its place by then), held there after, nearing the eye */
+        var d = Math.hypot(b.x - x0, b.y - y0), D = FL_PEAK * d / (0.9 * vcap), arr = FL_ARRIVE[0] + (FL_ARRIVE[1] - FL_ARRIVE[0]) * (k === 0 ? (tA = rnd()) : tA);
+        t0 = arr - D;
+        if (t0 < 0) { t0 = 0; if (D > FL_COVER) { D = FL_COVER; if (k === 2) fast++; } }
       }
       var hT = Math.atan2(-(b.x - x0), -(b.y - y0)), hF = up ? Math.PI : 0;
       hF = hT + Math.atan2(Math.sin(hF - hT), Math.cos(hF - hT));   // (home's heading, the nearer way round)
       var tG = b.s > sG ? FL_COVER - FL_TAU * Math.log(b.s / sG) / Math.LN2 : FL_COVER - 160;
       tG = Math.min(tG, FL_COVER - 160);
-      /* off its place until the last FL_HOME_MS (the lattice the last of it: rows never line up early) */
-      var jx = (rnd() - 0.5) * 2 * FL_JX * L.flPer, jy = (rnd() - 0.5) * 2 * FL_JY * L.step;
-      birds.push({ t0: t0, q: [x0, y0, b.x, b.y, sMin, b.s, t0, tG, hT, hF, (2.2 + 0.4 * rnd()) * (1 + 0.03 * (2 * rnd() - 1)), rnd(), jx, jy, 0, 0] });
+      /* behind its place, along its own way, until the last FL_HOME_MS (the lattice the last of it: rows never line up
+         early; it catches up head first, never crabbing) */
+      var jm = rnd() * Math.min(FL_JY * L.step / Math.max(d, 1), 0.5), jx = -(b.x - x0) * jm, jy = -(b.y - y0) * jm;   // (never more than half its way: it never flies tail first)
+      birds.push({ t0: t0, q: [x0, y0, b.x, b.y, sMin, b.s, t0, tG, hT, hF, (2.2 + 0.4 * rnd()) * (1 + 0.03 * (2 * rnd() - 1)), rnd(), jx, jy, D, 0] });
     }
     birds.sort(function (p, q) { return p.t0 - q.t0; });   // (the earlier drawn under the later)
     var inst = new Float32Array(birds.length * FL_NF);
@@ -165,7 +168,8 @@
     var o = i * FL_NF, q = [];
     for (var j = 0; j < FL_NF; j++) q.push(inst[o + j]);
     if (T < q[6]) return null;
-    var u = Math.min(1, Math.max(0, (T - q[6]) / Math.max(FL_COVER - q[6], 1))), e = 1 - (1 - u) * (1 - u);
+    var u = Math.min(1, Math.max(0, (T - q[6]) / Math.max(q[14], 1))), x = (u - (1 - FL_EASE)) / FL_EASE;
+    var e = x <= 0 ? FL_PEAK * u : FL_PEAK * (1 - FL_EASE + FL_EASE * (x - x * x / 2));   // (even, then slowing over the last FL_EASE)
     var fh = Math.max(0, Math.min(1, (T - (FL_COVER - FL_TURN_MS)) / FL_TURN_MS)); fh = fh * fh * (3 - 2 * fh);
     var jh = Math.max(0, Math.min(1, (T - (FL_COVER - FL_HOME_MS)) / FL_HOME_MS)), jk = 1 - jh * jh * (3 - 2 * jh);
     return { x: q[0] + (q[2] - q[0]) * e + q[12] * jk * e, y: q[1] + (q[3] - q[1]) * e + q[13] * jk * e, s: Math.max(q[4], q[5] * Math.pow(2, -Math.max(FL_COVER - T, 0) / FL_TAU)), h: q[8] + (q[9] - q[8]) * fh };

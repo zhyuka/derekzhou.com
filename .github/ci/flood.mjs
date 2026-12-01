@@ -27,7 +27,9 @@ const fail = (m) => { fails.push(m); console.log('::error::flood: ' + m); };
 const srv = await serve(SITE);
 const browser = await launch();
 // (Back needs the back-forward cache, which Playwright turns off by default: its own browser, that default dropped)
-const bfBrowser = await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] }, process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}));
+// (and the full Chromium in its new headless mode where the gate installs it, PW_CORE: the headless shell keeps no such cache)
+const bfBrowser = await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] },
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.PW_CORE ? { channel: 'chromium' } : {}));
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 
 async function canvasPixels(arm) {   // the canvas read back (preserveDrawingBuffer: the harness's)

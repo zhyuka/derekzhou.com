@@ -9,7 +9,7 @@
      context mid-flood cuts to the paper and follows the link; a backstop does at FL_BACKSTOP_MS. Back (the page from the
      back-forward cache, persisted only): the paper taken away and the world shown again (a cut). */
   var FL_COVER_MS = 1400, FL_BACKSTOP_MS = 2400, FL_ALIVE_MS = 5000, FL_PAPER = '#fdfcf7';
-  var FLOOD = { on: false, pass: false, t0: -1, T: 0, link: null, stop: 0, alive: 0, hold: 1e9, acc: 0, ebb: false, nm: { x: 0, y: 0 }, R: 0 };
+  var FLOOD = { on: false, pass: false, t0: -1, T: 0, link: null, stop: 0, alive: 0, hold: 1e9, acc: 0, white: false, ebb: false, nm: { x: 0, y: 0 }, R: 0 };
   var FL_EBB_MS = 800, FL_GONE_MS = 3000;
   function floodCan() {
     return running && shown && !inert() && !forced() && !!gl && !gl.isContextLost() && !!BIRDS && !!BIRDS.flood && BIRDS.flood.ready();
@@ -50,7 +50,7 @@
   /* after the frame is drawn: the cover frame's hand-off, in its own task */
   function floodAfter() {
     if (!FLOOD.ebb) { if (FLOOD.T >= FL_COVER_MS) floodPaper(); return; }
-    if (root.hasAttribute('data-white')) { root.removeAttribute('data-white'); root.removeAttribute('data-flood'); floodTheme(''); }   // (the ebb's first frame, drawn whole covered: the page's paper away in its task)
+    if (FLOOD.white) { FLOOD.white = false; root.removeAttribute('data-white'); root.removeAttribute('data-flood'); floodTheme(''); }   // (the ebb's first frame, drawn whole covered: the page's paper away in its task)
     if (FLOOD.T >= FL_GONE_MS) floodEnd();
   }
   /* the ebb's hole: its radius (CSS px) at T ms of the ebb, the curve through (0.22, 0.61) and (0.36, 1) to the reach
@@ -71,7 +71,7 @@
   }
   function floodPaper() {
     if (!FLOOD.on || FLOOD.pass) return;
-    root.setAttribute('data-white', '');
+    root.setAttribute('data-white', ''); FLOOD.white = true;
     floodTheme(FL_PAPER);
     stop();
     clearTimeout(FLOOD.stop); FLOOD.stop = 0;
@@ -88,7 +88,7 @@
   function floodBack() {
     if (!FLOOD.on) return;
     clearTimeout(FLOOD.stop); clearTimeout(FLOOD.alive); FLOOD.stop = FLOOD.alive = 0;
-    if (LOST || DEAD || !gl || gl.isContextLost()) { floodEnd(); root.removeAttribute('data-white'); root.removeAttribute('data-flood'); floodTheme(''); if (!LOST && !DEAD) start(); return; }
+    if (LOST || DEAD || !gl || gl.isContextLost()) { floodEnd(); FLOOD.white = false; root.removeAttribute('data-white'); root.removeAttribute('data-flood'); floodTheme(''); if (!LOST && !DEAD) start(); return; }
     FLOOD.pass = false; FLOOD.ebb = true; FLOOD.t0 = -1; FLOOD.T = 0; FLOOD.hold = 1e9;
     start();
   }

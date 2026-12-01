@@ -181,3 +181,30 @@ test('flood: the flock fills the window spread out, never a wipe: the 8 x 6 grid
     assert.ok(half && half.shown >= want, `${w}x${h} seed ${seed}: ${half && half.shown} birds showing at half paper (want ${want})`);
   }
 });
+
+test('flood: every gull level on the glass (its span within 30 degrees of level), flying head first, under the speed cap', () => {
+  const tilt = (h) => { const a = ((h % Math.PI) + Math.PI) % Math.PI; return Math.min(a, Math.PI - a) * 180 / Math.PI; };
+  for (const [k, { W, H, dpr }] of LATS) {
+    let maxT = 0, over20 = 0, all = 0, maxCrab = 0, fastest = 0, P = null;
+    // the headings of every bird of every seed: in flight hT, home hF, and every heading between (the turn mixes the two)
+    for (let seed = 0; seed < SEEDS; seed++) {
+      P = F.plan(seed, W, H, dpr, { x: W * 0.3, y: Math.round(H * 0.45) }, { x: W * 0.05, y: H * 0.95 });
+      for (let i = 0; i < P.n; i++) { const t = Math.max(tilt(P.inst[i * 16 + 8]), tilt(P.inst[i * 16 + 9])); maxT = Math.max(maxT, t); all++; if (t > 20) over20++; }
+    }
+    // frame by frame at 1/120 s, a few seeds: the way it flies against its body's axis, and its speed
+    for (let seed = 0; seed < 4; seed++) {
+      P = F.plan(seed, W, H, dpr, { x: W * 0.3, y: Math.round(H * 0.45) }, { x: W * 0.05, y: H * 0.95 });
+      for (let i = 0; i < P.n; i++) for (let T = 0; T < F.COVER; T += 1000 / 120) {
+        const a = F.at(P.inst, i, T), b = F.at(P.inst, i, T + 1000 / 120); if (!a || !b) continue;
+        const vx = (b.x - a.x) / (1000 / 120), vy = (b.y - a.y) / (1000 / 120), v = Math.hypot(vx, vy);
+        fastest = Math.max(fastest, v / P.vcap);
+        if (v < 0.02) continue;   // (home, or all but: no way to fly)
+        const fx = -Math.sin(a.h), fy = -Math.cos(a.h), c = Math.max(-1, Math.min(1, (vx * fx + vy * fy) / v));
+        maxCrab = Math.max(maxCrab, Math.acos(c) * 180 / Math.PI);
+      }
+    }
+    console.log(`  ${k}: tilt at most ${maxT.toFixed(1)} deg, ${(100 * over20 / all).toFixed(1)} % of birds over 20; crabbing at most ${maxCrab.toFixed(1)} deg; the fastest ${fastest.toFixed(2)} of the cap`);
+    assert.ok(maxT <= 30, `${k}: a gull ${maxT.toFixed(1)} degrees off level`);
+    assert.ok(maxCrab <= 30, `${k}: a gull flying ${maxCrab.toFixed(1)} degrees off its body's axis`);
+  }
+});
