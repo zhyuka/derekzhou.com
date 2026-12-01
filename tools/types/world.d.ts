@@ -74,7 +74,8 @@ interface Ext { cbf: EXT_color_buffer_float | null; cbh: EXT_color_buffer_half_f
 // the ink birds' module as the engine sees it (inkbirds.js's factory returns it; 490's header names the four hooks):
 // BIRDS, the boot's, and BIRDL, one made late (495)
 interface BirdsModule { step(dt: number): void; draw(): void; visit(k: number): void; lost(): void; boot?(): void; prepare?(): boolean;
-  after?(seed: number): void }   // (after: the frame after the opening's cut, the visit's own read, 460)
+  after?(seed: number): void;   // (after: the frame after the opening's cut, the visit's own read, 460)
+  flood?: { ready(): boolean; start(seed: number, nm: { x: number; y: number }, lk: { x: number; y: number }): any; end(): void } }   // (flood: the Work link's, 245 and 346)
 // WORLD.kit (510's KITAPI): the engine's mesh builders and helpers, as the realm scripts call them. A mesh is built
 // into a Builder (110), a colour is linear RGB (030), a vector is [x, y, z], a stream is 020's RNG
 type V3 = number[];

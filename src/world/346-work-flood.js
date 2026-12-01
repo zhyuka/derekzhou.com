@@ -9,7 +9,7 @@
      context mid-flood cuts to the paper and follows the link; a backstop does at FL_BACKSTOP_MS. Back (the page from the
      back-forward cache, persisted only): the paper taken away and the world shown again (a cut). */
   var FL_COVER_MS = 1400, FL_BACKSTOP_MS = 2400, FL_ALIVE_MS = 5000, FL_PAPER = '#fdfcf7';
-  var FLOOD = { on: false, pass: false, t0: -1, T: 0, link: null, stop: 0, alive: 0, theme: '' };
+  var FLOOD = { on: false, pass: false, t0: -1, T: 0, link: null, stop: 0, alive: 0 };
   function floodCan() {
     return running && shown && !inert() && !forced() && !!gl && !gl.isContextLost() && !!BIRDS && !!BIRDS.flood && BIRDS.flood.ready();
   }
@@ -30,10 +30,9 @@
   function floodFrame(ts) { if (FLOOD.t0 < 0) FLOOD.t0 = ts; FLOOD.T = ts - FLOOD.t0; }
   /* after the frame is drawn: the cover frame's hand-off, in its own task */
   function floodAfter() { if (FLOOD.T >= FL_COVER_MS) floodPaper(); }
-  function floodTheme(c) {
-    var m = document.querySelector('meta[name="theme-color"]');
-    if (!m) return;
-    if (c) { FLOOD.theme = m.getAttribute('content') || ''; m.setAttribute('content', c); } else if (FLOOD.theme) m.setAttribute('content', FLOOD.theme);
+  function floodTheme(c) {   // (228's meta: the paper's colour, then the sky's again as 228 last set it)
+    if (THEME.meta === null) THEME.meta = document.querySelector('meta[name="theme-color"]') || false;
+    if (THEME.meta && (c || THEME.hex)) THEME.meta.setAttribute('content', c || THEME.hex);
   }
   function floodPaper() {
     if (!FLOOD.on || FLOOD.pass) return;
