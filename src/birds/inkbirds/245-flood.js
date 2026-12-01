@@ -11,7 +11,7 @@
      line (the last gap, closed from above and below). A pixel centre of the window then lies at least FL_ERODE device
      px inside some bird, whatever the seed (test/unit/flood.mjs proves it, and rasterises the frames).
      Pure functions of the silhouette, seed, window and camera: no clock, no DOM, no state, no Math.random. */
-  var FL_FLARE_PH = 25 / 64, FL_PITCH = 60, FL_P = 0.3, FL_ERODE = 1, FL_JIT = 0.5, FL_COVER = 1400, FL_NMAX = 400, FL_NV = 174;
+  var FL_FLARE_PH = 25 / 64, FL_PITCH = 90, FL_P = 0.3, FL_ERODE = 1, FL_JIT = 0.5, FL_COVER = 1400, FL_NMAX = 400, FL_NV = 174;
   /* the flare outline: its 46 points (spans; x across, y up) and the form's 58 triangles */
   function floodSilOf(LB) {
     var pose = LB.P.pose(), body = new Float64Array(3), v = new Float64Array(46 * 3), tri = LB.flexKind('gull').tri, i;
@@ -65,13 +65,13 @@
     for (i = 1; i < cur.length; i++) if (cur[i][1] - cur[i][0] > best[1] - best[0]) best = cur[i];
     return best;
   }
-  var FL_BAND = [-0.028749, 0.033867], FL_YMAX = 0.042528;   // (FL_YMAX: the outline's top, its head side: test/unit/flood.mjs)   // floodBandSpans(floodSilOf(LB), 1 / 36000), rounded inward to 1e-6 (test/unit/flood.mjs)
+  var FL_BAND = [-0.040904, 0.031905], FL_YMAX = 0.039516;   // floodBandSpans(floodSilOf(LB), 1 / 36000), rounded inward to 1e-6; FL_YMAX the outline's top (test/unit/flood.mjs)
   /* the lattice for a window (device px) and the name's line ny: the smallest span whose rows and birds fit aim, its
      band eroded by FL_ERODE + FL_JIT px. The rows above the name are turned head down (toward the name): their band is
      the mirror, -hi .. -lo */
   function floodLattice(W, H, ny, aim) {
     var e = FL_ERODE + FL_JIT, s;
-    for (s = Math.max(W, H) * 0.6; s < Math.max(W, H) * 12; s *= 1.04) {
+    for (s = Math.min(W, H) * 0.1; s < Math.max(W, H) * 12; s *= 1.03) {
       var lo = FL_BAND[0] * s + e, hi = FL_BAND[1] * s - e, step = hi - lo;
       if (step < 8) continue;
       var up = Math.ceil(ny / step) + 1, dn = Math.ceil((H - ny) / step) + 1, per = FL_P * s, cols = Math.floor((W + s) / per) + 2;
@@ -108,65 +108,67 @@
 
   /* ---------------- the flood: its plan (a pure function of seed, window and camera) ---------------- */
 
-  /* the cover curve, a cubic through (0.825, 0.12) and (0.575, 1): the share of the window that is paper at t / FL_COVER */
-  function floodBez(x) {
-    if (x <= 0) return 0; if (x >= 1) return 1;
-    var a = 0, b = 1, u = x, i;
-    for (i = 0; i < 40; i++) { u = (a + b) / 2; var bx = 3 * (1 - u) * (1 - u) * u * 0.825 + 3 * (1 - u) * u * u * 0.575 + u * u * u; if (bx < x) a = u; else b = u; }
-    return 3 * (1 - u) * (1 - u) * u * 0.12 + 3 * (1 - u) * u * u + u * u * u;
-  }
-  function floodBezAt(y) {   // the time share at which the curve reaches y
-    var a = 0, b = 1, i;
-    for (i = 0; i < 40; i++) { var m = (a + b) / 2; if (floodBez(m) < y) a = m; else b = m; }
-    return (a + b) / 2;
-  }
-  var FL_NF = 16, FL_K0 = 1.15, FL_P0 = 25 * Math.PI / 180, FL_PF = FL_PITCH * Math.PI / 180, FL_FLARE_MS = 260;
-  /* the plan: seed, the window (device px), dpr, the name's centre and the link's (device px). Instances of FL_NF
-     floats: the centre at the start and the end (device px, y down), the span at the start and the end, t0, t1 (ms);
-     the heading at the start and the end, the pitch at the start and flared; the beat (Hz) and its phase, the glide from,
-     the flare from. The far (F) and middle (M) flocks first, then the settled rows outermost first (the later drawn
-     over the earlier) */
+  /* The flock: every bird of the flood is one gull seen from above or below, wings spread (pitched 90 degrees to the
+     glass: its M always read, never edge-on), that comes in over an edge of the window (above the name's line over the
+     top or a side, below it over the bottom or a side), drifts in toward its own place, slowing all the way, and grows as
+     it comes nearer the eye: its span s(t) = max(sMin, sLat 2^-(FL_COVER - t) / FL_TAU), never under 18 CSS px (or 40
+     device px) and doubling no faster than every FL_TAU ms. Its place is its slot in the lattice (floodLattice: the
+     cover), so at FL_COVER every bird is home at its lattice span and heading, and the window is the paper exactly; the
+     lattice is the last of it, not the look of it. A bird glides (its beat eased into the glide pose over 150 ms) once
+     its span is over a fifth of the window's short side, and turns to its lattice heading over the last 400 ms.
+     Instances of FL_NF floats: the start and its place (device px, y down); sMin, sLat (device px), t0 (ms, born beyond
+     the edge), the glide from (ms); the heading in flight and home (rad, 0 head up); the beat (Hz) and its phase */
+  var FL_NF = 16, FL_AREA = 0.045, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JX = 0.25, FL_JY = 0.3;
   function floodPlan(seed, W, H, dpr, nm, lk) {
     var rnd = floodRnd(seed), cw = W / dpr, ph = Math.max(0, Math.min(1, (cw - 390) / (1440 - 390)));
-    var L = floodLattice(W, H, nm.y, 40);
+    var L = floodLattice(W, H, nm.y, Math.round(380 - 80 * ph));   // (more, smaller birds on a narrow window: its cells as even as a wide one's)
     if (!L) return null;
-    var vcap = (0.9 - 0.3 * ph) * W / 1000;   // (device px a ms: 0.9 window widths a second on a phone, 0.6 on a laptop)
-    var nF = Math.round(130 + 70 * ph), nM = Math.round(80 + 30 * ph), birds = [], i, room = FL_NMAX - L.n;
-    if (nF + nM > room) { nF = Math.round(room * nF / (nF + nM)); nM = room - nF; }   // (the settled first: they are the cover)
-    var side = lk && lk.x < W / 2 ? -1 : 1;
-    function flock(n, ta, tb, s0a, s0b, sideBias) {
-      for (var j = 0; j < n; j++) {
-        var s0 = (s0a + (s0b - s0a) * rnd()) * dpr, m = 0.6 * s0, x0, y0, q = rnd();
-        if (q < 0.5) {   // over a side edge (sideBias of them on the click's side)
-          var sd = rnd() < sideBias ? side : -side;
-          x0 = sd < 0 ? -m : W + m; y0 = H * (0.08 + 0.84 * rnd());
-        } else { x0 = W * (0.05 + 0.9 * rnd()); y0 = q < 0.8 ? -m : H + m; }   // (over the top, or under the bottom)
-        var x1 = nm.x + (x0 - nm.x) * 0.12, y1 = nm.y + (y0 - nm.y) * 0.12, d = Math.hypot(x1 - x0, y1 - y0);
-        var t0 = ta + (tb - ta) * rnd(), dur = 2 * d / (0.96 * vcap), hd = Math.atan2(-(x1 - x0), -(y1 - y0));
-        var hz = (2.2 + 0.4 * rnd()) * (1 + 0.03 * (2 * rnd() - 1));
-        birds.push([x0, y0, x1, y1, s0, s0 * 0.12, t0, t0 + dur, hd, hd, 0.2, 0.2, hz, rnd(), 1e9, 1e9]);
+    var vcap = (0.9 - 0.3 * ph) * W / 1000, sMin = Math.max(18 * dpr, 40), sG = 0.2 * Math.min(W, H);   // (vcap: device px a ms)
+    var S = floodSettled(rnd, L, W, nm.y), birds = [], i, fast = 0;
+    for (i = 0; i < S.length; i++) {
+      var b = S[i], up = b.flAbove;
+      /* its edge: the nearest of those open to it (the top or a side above the name's line, the bottom or a side below) */
+      var dT = up ? b.y : 1e9, dB = up ? 1e9 : H - b.y, dL = b.x, dR = W - b.x, m = Math.min(dT, dB, dL, dR);
+      var side = m === dL ? 0 : m === dR ? 1 : 2, along = rnd() - 0.5, x0, y0, t0 = 0, k;
+      for (k = 0; k < 2; k++) {   // (its start beyond the edge by its own span then: placed, timed, placed again)
+        var r0 = 0.6 * Math.max(sMin, b.s * Math.pow(2, -(FL_COVER - t0) / FL_TAU)) + 2;
+        if (side === 0) { x0 = -r0; y0 = b.y + along * 0.3 * H; } else if (side === 1) { x0 = W + r0; y0 = b.y + along * 0.3 * H; }
+        else { x0 = b.x + along * 0.3 * W; y0 = up ? -r0 : H + r0; }
+        var d = Math.hypot(b.x - x0, b.y - y0), tmax = FL_COVER - 2 * d / vcap;   // (eased out: its first speed twice its mean, under the cap)
+        if (tmax < 0) tmax = 0;
+        if (k === 0) t0 = Math.min(tmax, FL_COVER - 300) * rnd(); else if (tmax === 0) fast++;
       }
+      var hT = Math.atan2(-(b.x - x0), -(b.y - y0)), hF = up ? Math.PI : 0;
+      hF = hT + Math.atan2(Math.sin(hF - hT), Math.cos(hF - hT));   // (home's heading, the nearer way round)
+      var tG = b.s > sG ? FL_COVER - FL_TAU * Math.log(b.s / sG) / Math.LN2 : FL_COVER - 160;
+      tG = Math.min(tG, FL_COVER - 160);
+      /* off its place until the last FL_HOME_MS (the lattice the last of it: rows never line up early) */
+      var jx = (rnd() - 0.5) * 2 * FL_JX * L.flPer, jy = (rnd() - 0.5) * 2 * FL_JY * L.step;
+      birds.push({ t0: t0, q: [x0, y0, b.x, b.y, sMin, b.s, t0, tG, hT, hF, (2.2 + 0.4 * rnd()) * (1 + 0.03 * (2 * rnd() - 1)), rnd(), jx, jy, 0, 0] });
     }
-    flock(nF, 120, 900, 34, 70, 0.65);
-    flock(nM, 200, 1000, 70, 150, 0.5);
-    /* the settled rows ride the curve: each row's leading edge (its band's side toward the name) at the front, the
-       share C(t) of the way from beyond the edge to the name's line, until it is home. A bird starts wholly beyond the
-       edge (its head side, FL_YMAX, past it) FL_K0 nearer (larger, further from the name) and shrinks to its place;
-       its way along is e = (reach C - D (1 - C)^4 + D) / (its own + D): its leading edge at the front, born just beyond the
-       edge (the shader's front mode: the beat < 0; aD.y = reach / (its own + D), aD.z = D / (its own + D)) */
-    var S = floodSettled(rnd, L, W, nm.y), e = FL_ERODE + FL_JIT;
-    for (var pass = 0; pass < 2; pass++) for (var j = 0; j < S.length; j++) {
-      var b = S[j], up = b.flAbove;
-      if (pass === 0 ? b.flRing < 2 : b.flRing >= 2) continue;   // (the outer rows first: the inner drawn over them)
-      var s0 = b.s * FL_K0, x0 = nm.x + (b.x - nm.x) * FL_K0, D = (FL_YMAX - FL_BAND[1]) * s0 + e + 2;
-      var reach = up ? nm.y : H - nm.y, Lk = reach - b.flRing * L.step;   // (its leading edge's place, from its edge)
-      var y0 = up ? -FL_YMAX * s0 - 2 : H + FL_YMAX * s0 + 2, hd = up ? Math.PI : 0;
-      var gy = Lk + D > 1 ? reach / (Lk + D) : 1e6, gz = Lk + D > 1 ? D / (Lk + D) : 0;   // (home beyond the edge: there from the start, never seen)
-      birds.push([x0, y0, b.x, b.y, s0, b.s, 0, FL_COVER, hd, hd, FL_P0, FL_PF, -1, gy, gz, 0]);
-    }
+    birds.sort(function (p, q) { return p.t0 - q.t0; });   // (the earlier drawn under the later)
     var inst = new Float32Array(birds.length * FL_NF);
-    for (i = 0; i < birds.length; i++) for (var f = 0; f < FL_NF; f++) inst[i * FL_NF + f] = birds[i][f];
-    return { n: birds.length, inst: inst, L: L, settled: S.length, vcap: vcap, hold: FL_COVER * floodBezAt(0.35) };
+    for (i = 0; i < birds.length; i++) for (var f = 0; f < FL_NF; f++) inst[i * FL_NF + f] = birds[i].q[f];
+    /* the hold (the world held from 35 % paper, 346): the time the birds' outlines (about FL_AREA spans^2 each, laid at
+       random) cover 35 % of the window */
+    var hold = FL_COVER;
+    for (var T = 0; T <= FL_COVER; T += 10) {
+      var A = 0;
+      for (i = 0; i < birds.length; i++) if (T >= birds[i].t0) { var sp = Math.max(sMin, birds[i].q[5] * Math.pow(2, -(FL_COVER - T) / FL_TAU)); A += FL_AREA * sp * sp; }
+      if (1 - Math.exp(-A / (W * H)) >= 0.35) { hold = T; break; }
+    }
+    return { n: birds.length, inst: inst, L: L, settled: S.length, vcap: vcap, sMin: sMin, fast: fast, hold: hold };
+  }
+  /* where a bird of the plan is at T ms (the shader's own sums, for the tests): its centre (device px, y down), its span,
+     its heading, its glide share */
+  function floodAt(inst, i, T) {
+    var o = i * FL_NF, q = [];
+    for (var j = 0; j < FL_NF; j++) q.push(inst[o + j]);
+    if (T < q[6]) return null;
+    var u = Math.min(1, Math.max(0, (T - q[6]) / Math.max(FL_COVER - q[6], 1))), e = 1 - (1 - u) * (1 - u);
+    var fh = Math.max(0, Math.min(1, (T - (FL_COVER - FL_TURN_MS)) / FL_TURN_MS)); fh = fh * fh * (3 - 2 * fh);
+    var jh = Math.max(0, Math.min(1, (T - (FL_COVER - FL_HOME_MS)) / FL_HOME_MS)), jk = 1 - jh * jh * (3 - 2 * jh);
+    return { x: q[0] + (q[2] - q[0]) * e + q[12] * jk * e, y: q[1] + (q[3] - q[1]) * e + q[13] * jk * e, s: Math.max(q[4], q[5] * Math.pow(2, -Math.max(FL_COVER - T, 0) / FL_TAU)), h: q[8] + (q[9] - q[8]) * fh };
   }
 
   /* ---------------- the flood: its pass (one instanced draw) ---------------- */

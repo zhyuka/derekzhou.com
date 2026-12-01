@@ -27,6 +27,7 @@
        the pace (the device dropping frames: the flood is then drawn over a still world from its first frame) */
     FLOOD.hold = GOVN[2] > 1.15 * GOVN[13] ? 0 : P.hold; FLOOD.acc = 0;
     e.preventDefault(); e.stopPropagation();
+    root.setAttribute('data-flood', '');   // (the dimmed ink the paper's colour, a cut: style.css)
     FLOOD.on = true; FLOOD.t0 = -1; FLOOD.T = 0; FLOOD.link = a; FLOOD.nm = nm; FLOOD.ebb = false;
     var fx = Math.max(nm.x, window.innerWidth - nm.x), fy = Math.max(nm.y, window.innerHeight - nm.y); FLOOD.R = 1.15 * Math.sqrt(fx * fx + fy * fy);   // (the ebb's reach: the farthest corner and 15 %)
     FLOOD.stop = setTimeout(floodCut, FL_BACKSTOP_MS);
@@ -49,7 +50,7 @@
   /* after the frame is drawn: the cover frame's hand-off, in its own task */
   function floodAfter() {
     if (!FLOOD.ebb) { if (FLOOD.T >= FL_COVER_MS) floodPaper(); return; }
-    if (root.hasAttribute('data-white')) { root.removeAttribute('data-white'); floodTheme(''); }   // (the ebb's first frame, drawn whole covered: the page's paper away in its task)
+    if (root.hasAttribute('data-white')) { root.removeAttribute('data-white'); root.removeAttribute('data-flood'); floodTheme(''); }   // (the ebb's first frame, drawn whole covered: the page's paper away in its task)
     if (FLOOD.T >= FL_GONE_MS) floodEnd();
   }
   /* the ebb's hole: its radius (CSS px) at T ms of the ebb, the curve through (0.22, 0.61) and (0.36, 1) to the reach
@@ -87,7 +88,7 @@
   function floodBack() {
     if (!FLOOD.on) return;
     clearTimeout(FLOOD.stop); clearTimeout(FLOOD.alive); FLOOD.stop = FLOOD.alive = 0;
-    if (LOST || DEAD || !gl || gl.isContextLost()) { floodEnd(); root.removeAttribute('data-white'); floodTheme(''); if (!LOST && !DEAD) start(); return; }
+    if (LOST || DEAD || !gl || gl.isContextLost()) { floodEnd(); root.removeAttribute('data-white'); root.removeAttribute('data-flood'); floodTheme(''); if (!LOST && !DEAD) start(); return; }
     FLOOD.pass = false; FLOOD.ebb = true; FLOOD.t0 = -1; FLOOD.T = 0; FLOOD.hold = 1e9;
     start();
   }

@@ -110,7 +110,7 @@ for (const vp of VPS) {
   for (; frame < 140 && nav < 0; frame++) {
     await step(A);
     const t = frame * DT;
-    if (t < 460) {   // up to the hold: per pixel against the twin
+    if (t < 900) {   // up to the hold (the plan's, past 1 s on every window): per pixel against the twin
       await step(B);
       const a = await canvasPixels(A), b = await canvasPixels(B);
       if (a && b && a.w === b.w) for (let i = 0; i < a.px.length; i += 4) {
