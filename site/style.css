@@ -533,6 +533,7 @@ footer a, .back-link {
 
 .paper main {
   display: block;
+  place-items: normal;   /* (main's centring, home's: in block layout too, in today's browsers) */
   padding: clamp(3rem, 10vh, 8rem) 0 0;
 }
 
@@ -579,6 +580,7 @@ footer a, .back-link {
     display: grid;
     grid-template-columns: 10rem minmax(0, 32rem);
     column-gap: 2rem;
+    align-items: baseline;
   }
 
   .paper section > h2 { grid-column: 1; }
