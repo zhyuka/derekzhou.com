@@ -115,7 +115,7 @@
      device px) and doubling no faster than every FL_TAU ms. Its place is its slot in the lattice (floodLattice: the
      cover), so at FL_COVER every bird is home at its lattice span and heading, and the window is the paper exactly; the
      lattice is the last of it, not the look of it. A bird glides (its beat eased into the glide pose over 150 ms) once
-     its span is over a fifth of the window's short side, and turns to its lattice heading over the last 400 ms.
+     its span is over 8 % of the window's short side (WCAG 2.3.1: a beating wing sweeps the same pixels), and turns to its lattice heading over the last 400 ms.
      Instances of FL_NF floats: the start and its place (device px, y down); sMin, sLat (device px), t0 (ms, born beyond
      the edge), the glide from (ms); the heading in flight and home (rad, 0 head up); the beat (Hz) and its phase */
   var FL_NF = 16, FL_AREA = 0.045, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JX = 0.25, FL_JY = 0.3;
@@ -123,7 +123,7 @@
     var rnd = floodRnd(seed), cw = W / dpr, ph = Math.max(0, Math.min(1, (cw - 390) / (1440 - 390)));
     var L = floodLattice(W, H, nm.y, Math.round(380 - 80 * ph));   // (more, smaller birds on a narrow window: its cells as even as a wide one's)
     if (!L) return null;
-    var vcap = (0.9 - 0.3 * ph) * W / 1000, sMin = Math.max(18 * dpr, 40), sG = 0.2 * Math.min(W, H);   // (vcap: device px a ms)
+    var vcap = (0.9 - 0.3 * ph) * W / 1000, sMin = Math.max(18 * dpr, 40), sG = 0.08 * Math.min(W, H);   // (vcap: device px a ms; sG: the span past which a bird glides, its wings no longer sweeping the same pixels)
     var S = floodSettled(rnd, L, W, nm.y), birds = [], i, fast = 0;
     for (i = 0; i < S.length; i++) {
       var b = S[i], up = b.flAbove;
