@@ -22,6 +22,7 @@
     var nm = nr ? { x: nr.left + nr.width / 2, y: nr.top + nr.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     if (!BIRDS.flood.start(subseed(SEEDR, 0xF100D), nm, { x: lr.left + lr.width / 2, y: lr.top + lr.height / 2 })) return false;
     e.preventDefault(); e.stopPropagation();
+    root.setAttribute('data-flood', '');   // (the dimmed ink the paper's colour, a cut: style.css)
     FLOOD.on = true; FLOOD.t0 = -1; FLOOD.T = 0; FLOOD.link = a;
     FLOOD.stop = setTimeout(floodCut, FL_BACKSTOP_MS);
     return true;
@@ -52,7 +53,7 @@
     clearTimeout(FLOOD.stop); clearTimeout(FLOOD.alive); FLOOD.stop = FLOOD.alive = 0;
     FLOOD.on = false; FLOOD.pass = false; FLOOD.T = 0; FLOOD.t0 = -1;
     if (BIRDS && BIRDS.flood && BIRDS.flood.end) BIRDS.flood.end();
-    root.removeAttribute('data-white');
+    root.removeAttribute('data-white'); root.removeAttribute('data-flood');
     floodTheme('');
     if (!LOST && !DEAD) start();
   }

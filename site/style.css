@@ -494,6 +494,15 @@ footer a, .back-link {
    under #fdfcf7 (11.2 : 1, 8.6 : 1, 11.2 : 1). No dark mode; it scrolls.
    ------------------------------------------------ */
 
+/* the flood (work-flood): from the Work click the dimmed ink (the credit row, the links' underlines) is the paper's
+   own colour, a cut, so nothing of it shows on the paper as the window fills (on the elements: the world sets the
+   colours' variables on the root itself) */
+:root[data-flood] .credit,
+:root[data-flood] a {
+  color: #fdfcf7;
+  text-decoration-color: #fdfcf7;
+}
+
 /* the flood's hand-off (work-flood): the cover frame's task sets data-white on the home page; the ground is the paper
    the flood ended on, the words and the canvas hidden (no pixel changes: the words were the paper's own light) */
 :root[data-white],
