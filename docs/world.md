@@ -137,14 +137,11 @@ view and the flight climbs or dives; let go moving, the turn runs on a
 little at the finger's speed as it lifts and eases out; let go after it
 rested (24 ms or more), it stays where it is. The steering reads a pointer's moves only while it is pressed;
 the birds' play reads a hovering one (docs/birds.md: THE POINTER); no key is read, nothing is stored. Two fingers are never steering
-(pinch-zoom stays the page's). On iOS the phone's own turn steers too once
-Safari has asked, inside a tap or a drag on the page (never on a link,
-never at load); everywhere else only the drag steers, and no motion
-listener is added at all (the owner, 2026-11-06: "Keep drag-only"; this
-site's Permissions-Policy denies the accelerometer and the gyroscope, see
-Security, so on Android and desktop Chrome a listener only logged a
-policy error; Chrome now offers DeviceOrientationEvent.requestPermission
-too, so the ask itself is made only on iOS and iPadOS). Under reduced motion all of it is inert. The camera is a pinhole,
+(pinch-zoom stays the page's). Only the drag steers: the phone's own turn
+and tilt are never read, and no motion listener is added on any device
+(the owner, 2026-12-01: "remove anything around using phone tilt stuff
+completely pls"; the site's Permissions-Policy denies the accelerometer and
+the gyroscope, see Security). Under reduced motion all of it is inert. The camera is a pinhole,
 72 degrees across the window's longer side (a tall window's view widened
 so it is never a slit, and never more than 80 degrees up); the realm
 frames the horizon 55% down a wide window and 58% down a tall one (blended by TALLK, the window's shape: smooth from

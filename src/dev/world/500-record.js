@@ -5,8 +5,8 @@
      period, with the phase it fell in and the tags of the frame before (cpu, stage, sync, stream, gpu), the
      synchronous calls timed, the frame fence's lag, per-stage CPU a second, the boot's timeline, each script's
      evaluation, each program's link, each pipeline key's first use, objects made and freed and uploads from client
-     memory after the world shows, the flips, input latency, the phone's raw and filtered orientation, the switches in
-     force. (The shipped page: no switch is read and the record is never made.)
+     memory after the world shows, the flips, input latency, the switches in force. (The shipped page: no switch is
+     read and the record is never made.)
      Every interval carries its phase: boot (until the world shows), dissolve (its first 2 s), steady, control
      (the world halted), resume (the 2 s after a hidden tab, an app switch or the control tail; the interval across the
      gap itself is never recorded) and resize (the second after a resize or a rotation). The gates' numbers (D1-D3:

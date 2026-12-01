@@ -2,8 +2,8 @@
   /* The plan (the maps and the director, the weights' grid about the landing, the light, the field), the programs, the
      ground at the origin (probed), the scatter's shapes; then the cells about the camera, through the
      streamer (cells.js). There is nothing after it: the world goes on as the camera flies (no visit follows). */
-  function firstYaw() {   // the first frame's view yaw as arrive sets it (CS.yawV + CS.phi = CS.psi), read without drawing from any stream
-    if (SIM.inited) return CS.yawV + CS.phi;
+  function firstYaw() {   // the first frame's view yaw as arrive sets it (CS.yawV = CS.psi), read without drawing from any stream
+    if (SIM.inited) return CS.yawV;
     if (DEVMODE && POSE) return POSE[2] * DEG;
     return airHeading0();
   }

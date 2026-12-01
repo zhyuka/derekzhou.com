@@ -1,4 +1,4 @@
-  /* ---------------------------------------------------------------- input: a drag anywhere, the phone's turn */
+  /* ---------------------------------------------------------------- input: a drag anywhere */
   /* No control is shown. A drag anywhere on the page (touch, pen, or a mouse with its main button held; it begins after
      8 px, so a tap stays a tap) turns the view and the flight: across the window's width, 90 deg (a little more than a
      desktop's view is wide, so a swipe across looks aside; the same on a phone, whose view is narrower), the scene
@@ -6,9 +6,7 @@
      little and eases out; the tilt is kept. A pointer's moves are read only while it is pressed (no hover), there
      is no key handler, nothing is stored. A drag begun on a link steers and never follows it; a tap on a link is a tap.
      Two fingers are never steering (pinch-zoom is the page's: touch-action pinch-zoom, pan-y as well on a page that
-     scrolls, and everything the browser's while it is zoomed in). The phone: its turn and tilt from where it was when
-     motion began (iOS asks first, only inside a gesture: at the end of the first drag or a tap on the page, never on a
-     link, never at load; refused, never asked again). Under reduced motion all of it is inert. */
+     scrolls, and everything the browser's while it is zoomed in). Under reduced motion all of it is inert. */
   var INP = { dx: 0, dy: 0, down: false, rel: false, n: 0, lastDx: 0, evT0: 0, fx: 0, fy: 0, relAny: false, qx: 0, qy: 0 };   // (fx, fy: the drag drawn since the last step; relAny: a release the next step counts as input; qx, qy: a dev script's drag)
   var INPLOG = [];   // (dev: what the flight received a step; a script to replay)
   var DRAG = { id: -1, x0: 0, y0: 0, x: 0, y: 0, on: false, type: '', multi: false, cap: false, t0: 0, ts: 0 };
@@ -62,49 +60,11 @@
   }
   function onCancel(e) { if (e.pointerId === DRAG.id) endDrag(false); }
   function endDrag(release) {
-    if (DRAG.on) { INP.down = false; INP.rel = release; DOMQ.steer = 0; if (!running) domNext(); MOTIONASK.drag = true; }
+    if (DRAG.on) { INP.down = false; INP.rel = release; DOMQ.steer = 0; if (!running) domNext(); }
     if (DRAG.cap) { try { root.releasePointerCapture(DRAG.id); } catch (er) { /* gone */ } DRAG.cap = false; }
     DRAG.id = -1; DRAG.on = false;
     window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onCancel, true);
   }
   function onClick(e) {
-    if (SUPPRESS && e.detail !== 0) { SUPPRESS = false; e.preventDefault(); e.stopPropagation(); askMotion(); return; }
-    if (!onLink(e.target)) askMotion();   // (a tap on the page, never on a link)
-  }
-  function onTouchEnd(e) {   // (iOS grants motion only inside a touch's own end)
-    if (MOTIONASK.drag || (e.changedTouches && e.changedTouches.length === 1 && !onLink(e.target) && !DRAG.on)) askMotion();
-    MOTIONASK.drag = false;
-  }
-  /* the phone's turn: yaw and pitch of the direction its back looks (the view's), from the device's own orientation angles (alpha, beta, gamma)
-     (alpha about z, beta about x, gamma about y, in that order); the screen's rotation turns the picture about that
-     direction and changes neither */
-  var MOTION = { st: 'off', on: false, has: false, yaw: 0, pitch: 0, yaw0: 0, pitch0: 0, sy: 0, sp: 0, ref: false, tries: 0, n: 0, gen: 0, my: false, mp: false, vy: 0, vp: 0 };
-  var MOTIONASK = { drag: false };
-  /* (the owner, 2026-11-06: "Keep drag-only") the phone's turn is asked for only on iOS and iPadOS (an iPad behind a
-     Mac user agent too): Chrome has DeviceOrientationEvent.requestPermission as well, grants it on a desktop's or an
-     Android's first tap, and its listener then only logs the Permissions-Policy's refusal */
-  var MOTIONIOS = (function () { var ua = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1); })();
-  function askMotion() {
-    if (MOTION.st !== 'off' || inert() || !MOTIONIOS) return;
-    var DOE = /** @type {any} */ (window.DeviceOrientationEvent);   // (iOS's requestPermission: not in the DOM's types)
-    if (!DOE || typeof DOE.requestPermission !== 'function') return;
-    MOTION.st = 'asking';
-    try {
-      DOE.requestPermission().then(function (r) { if (r === 'granted') enableMotion(); else MOTION.st = 'denied'; },
-        function () { MOTION.tries++; MOTION.st = MOTION.tries >= 3 ? 'denied' : 'off'; });   // (not inside a gesture: asked again at the next)
-    } catch (er) { MOTION.st = 'off'; }
-  }
-  function enableMotion() { if (MOTION.on) return; MOTION.on = true; MOTION.st = 'on'; MOTION.ref = false; window.addEventListener('deviceorientation', onOrient); }
-  function onOrient(e) {
-    if (e.alpha === null || e.beta === null || e.gamma === null || inert()) return;
-    if (REC && REC.ori.length < 6000) REC.ori.push([+e.timeStamp.toFixed(1), +e.alpha.toFixed(2), +e.beta.toFixed(2), +e.gamma.toFixed(2)]);   // (the record: raw, for the filter's lag)
-    orientAt(e.alpha, e.beta, e.gamma);
-  }
-  function orientAt(al, be, ga) {
-    var a = al * DEG, b = be * DEG, g = ga * DEG, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
-    var m13 = ca * sg + sa * sb * cg, m23 = cb * cg, m33 = -sa * sg + ca * sb * cg;
-    var pitch = Math.asin(clamp(-m23, -1, 1)), yaw = Math.atan2(m13, m33);
-    if (Math.abs(pitch) > 75 * DEG) yaw = MOTION.ref ? MOTION.yaw : yaw;   // (looking straight down or up the yaw is undefined: held)
-    if (!MOTION.ref) { MOTION.yaw0 = yaw - MOTION.sy; MOTION.pitch0 = pitch - MOTION.sp; MOTION.ref = true; }
-    MOTION.yaw = yaw; MOTION.pitch = pitch; MOTION.has = true; MOTION.n++;
+    if (SUPPRESS && e.detail !== 0) { SUPPRESS = false; e.preventDefault(); e.stopPropagation(); }
   }

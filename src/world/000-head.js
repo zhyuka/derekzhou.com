@@ -5,8 +5,7 @@
    The window is a camera flying through a 3D world drawn in WebGL2, generated in code from the visit's seed (no
    picture, no model file). The visitor steers it: a drag anywhere on the page (touch, pen, or a mouse with its button
    held) turns the view and the flight, the scene following the finger as in a 360-degree viewer, and tilts it to climb
-   or dive; or the phone itself, turned about (its rotation from where it was when motion was enabled). Nothing is
-   shown for it. Left alone, the view holds the heading the visitor last set (at the landing, the landing's own) and
+   or dive. Nothing is shown for it. Left alone, the view holds the heading the visitor last set (at the landing, the landing's own) and
    flies straight and level but for the ground's rise: nothing turns it by itself (no tour, no aiming at places, no
    weave, no nod). What stands ahead and cannot be climbed is passed by a slip sideways, planned
    from first sight with the heading held (slipPlan). The world has no edge: a realm is a field (its land as global functions in GLSL, its
