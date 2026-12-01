@@ -161,7 +161,8 @@ def lines(s, pat): return [(i + 1, l.strip()[:100]) for i, l in enumerate((s or 
 def strip_comments(s):
     s = re.sub(r'/\*[\s\S]*?\*/', lambda m: '\n' * m.group(0).count('\n'), s or '')
     return re.sub(r'(?m)(^|[^:\'"\\])//.*$', r'\1', s)
-ALLOWED = {'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'pointerout', 'click', 'dragstart', 'resize', 'scroll', 'change', 'webglcontextlost', 'webglcontextrestored', 'load'}
+ALLOWED = {'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'pointerout', 'click', 'dragstart', 'resize', 'scroll', 'change', 'webglcontextlost', 'webglcontextrestored', 'load',
+           'pageshow'}   # (work-flood: the one pageshow listener, acting only when persisted, that takes a flooded page's paper away: 346)
 for f in world + kit + realms + wing + ink:
     s = src[f] or ''; c = strip_comments(s)
     for pat, what in [(r'createElement|innerHTML|appendChild|insertAdjacentHTML|document\.write', 'DOM building'),
@@ -222,7 +223,7 @@ COMP_UNIFORMS = {'uScene', 'uCloud', 'uBloom', 'uShaft', 'uLinD', 'uDepth', 'uSc
                  'uCeil'}   # (the time of day: the light ceiling on the skies with light words, the world's own light, the same everywhere on the window: no words input)
 KEEP_OFF = r'\b(uInkKeep|uMask\w*|uKeep\w*|uWords|inkKeep|FS_INKKEEP|drawInkKeep|KEEPDIRTY)\b|[\'"]inkkeep[\'"]|engine\.inkkeep'
 KEEP_OUT = r'\b(clearOfWords\w*|stepBack|clearStage|gapWords|wordsGap|gAvoid|gInkHit|holdHarms|heldCourse|HOLD_K|SB_HOLD|SWEPT)\b'
-INK_SAMPLERS = {'uDepth', 'uCloud', 'uHz', 'uBloom', 'uPts'}
+INK_SAMPLERS = {'uDepth', 'uCloud', 'uHz', 'uBloom', 'uPts', 'uPose'}   # (uPose: the flood's pose table, the gull's own points: 245, work-flood)
 for f in kit + realms + ink + world:
     for ln, t in lines(strip_comments(src[f]), KEEP_OFF): fail('7 no-mask', f'{f}:{ln} names a words\' keep-off or mask (the owner, 2026-11-05: no masking boxes behind the text): {t}')
 for f in ink:
