@@ -123,10 +123,10 @@ test('verdict: a push with no open PR (a preview) is not compared unless its bui
   assert.equal(run({ has_pr: 'true' }).frames_identical, true, 'a PR\'s push with the same build: identical');
   assert.equal(run({}).frames_identical, true, 'an older plan with no has_pr output: as before');
   // #504: an input file touched (340 split at its step seam), the build the same: input handling cannot have changed
-  const input = run({ has_pr: 'true', input_changed: 'true', input_files: 'src/world/340-input-drag-anywhere-phone-turn.js' });
+  const input = run({ has_pr: 'true', input_changed: 'true', input_files: 'src/world/340-input-drag-anywhere.js' });
   assert.equal(input.frames_identical, true, '#504: input files touched, the build byte for byte the base\'s: identical');
   assert.match(input.reason, /input files touched, the build the same/);
-  const inputSite = run({ has_pr: 'true', input_changed: 'true', site_changed: 'true', input_files: 'src/world/340-input-drag-anywhere-phone-turn.js' });
+  const inputSite = run({ has_pr: 'true', input_changed: 'true', site_changed: 'true', input_files: 'src/world/340-input-drag-anywhere.js' });
   assert.equal(inputSite.frames_identical, false, 'input files touched and the build changed: for the owner to see');
   assert.match(inputSite.reason, /input handling changed/);
   fs.rmSync(dir, { recursive: true, force: true });
