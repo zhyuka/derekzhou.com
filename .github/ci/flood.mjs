@@ -5,8 +5,8 @@
 // frames, no click) up to the hold (35 % paper, where the flood's page holds its world):
 //   - no darkening: no canvas pixel's luminance under the twin's, frame for frame, to the hold;
 //   - the cover: every pixel of the page the paper (#fdfcf7) from the cover frame to /work's first paint;
-//   - no flash: no 341 x 256 window of the page has an opposing pair (a rise and a fall of 10 % or more, the darker
-//     under 0.8) over a quarter of its area within a second (WCAG 2.3.1's general flash);
+//   - no flash: no 341 x 256 window of the page flashes (a rise and a fall of 10 % or more, the darker under 0.8) more
+//     than three times within a second over a quarter of its area (WCAG 2.3.1's general flash);
 //   - the navigation: the link's own href (/work), by the cover frame's next few frames;
 //   - the fall-throughs: reduced motion, no WebGL2 and a modified click are not held (defaultPrevented false);
 //   - a lost context mid-flood: the paper at once, then /work.
@@ -137,15 +137,15 @@ for (const vp of VPS) {
     const { w, h } = flash[0], cw = Math.ceil(341 / 4), ch = Math.ceil(256 / 4), per = Math.round(1000 / DT);
     for (let wy = 0; wy + ch <= h || wy === 0; wy += Math.max(1, ch >> 1)) {
       for (let wx = 0; wx + cw <= w || wx === 0; wx += Math.max(1, cw >> 1)) {
+        // WCAG 2.3.1's general flash: a flash a pair of opposing changes of 10 % or more (the darker under 0.8); the
+        // region fails where over a quarter of its area flashes more than three times within one second
         let n = 0, all = 0;
         for (let y = wy; y < Math.min(h, wy + ch); y++) for (let x = wx; x < Math.min(w, wx + cw); x++) {
-          all++; const k = y * w + x; let up = -1, hit = false;
-          for (let f = 1; f < flash.length && !hit; f++) {
-            const p = flash[f - 1].g[k], q = flash[f].g[k];
-            if (q - p >= 0.1 && Math.min(p, q) < 0.8) up = f;
-            else if (p - q >= 0.1 && Math.min(p, q) < 0.8 && up >= 0 && f - up <= per) hit = true;
-          }
-          if (hit) n++;
+          all++; const k = y * w + x, ev = [];
+          for (let f = 1; f < flash.length; f++) { const p = flash[f - 1].g[k], q = flash[f].g[k]; if (Math.abs(q - p) >= 0.1 && Math.min(p, q) < 0.8) ev.push([f, q > p ? 1 : -1]); }
+          let most = 0;
+          for (let i = 0; i < ev.length; i++) { let c = 0; for (let j = i + 1; j < ev.length && ev[j][0] < ev[i][0] + per; j++) if (ev[j][1] !== ev[j - 1][1]) c++; most = Math.max(most, (c + 1) >> 1); }
+          if (most > 3) n++;
         }
         if (all && n / all > 0.25) { flashes++; if (flashes <= 3) console.log(`  flash window at ${wx * 4},${wy * 4} px: ${(100 * n / all).toFixed(0)} % of its cells`); }
         if (wx + cw >= w) break;
@@ -153,7 +153,7 @@ for (const vp of VPS) {
       if (wy + ch >= h) break;
     }
   }
-  if (flashes) fail(`${tag}: ${flashes} windows of 341 x 256 with an opposing flash pair over a quarter of their area`);
+  if (flashes) fail(`${tag}: ${flashes} windows of 341 x 256 flashing more than three times a second over a quarter of their area`);
   if (A.logs.length) fail(`${tag}: console errors or CSP: ${A.logs.slice(0, 3).join(' | ')}`);
   console.log(`flood ${tag}: cover after ${frame} frames (${frame * DT} ms), canvas pixels not paper ${cover ? cover.bad + ' of ' + cover.px : '?'}, /work at frame ${nav - clickAt} after the click; darker ${darker}, flashes ${flashes}`);
   // ---------------------------------------------------------------- Back: the page from the back-forward cache, the ebb
