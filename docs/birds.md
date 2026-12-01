@@ -235,8 +235,13 @@ THE WAY IT FACES: any way round. Each landing picks its heading over the whole c
 1 m/s two in five within 70 deg of into it; the rest anywhere); on the perch its step turns go through any angle
 (10-40 deg; a hop round 90-180 deg; no clamp to a profile), toward the wind now and then (wantYaw: a bias, never a
 rule; the row's end look-out is gone, for the bytes), and it leaps off the way it faces (toward the eye, half as
-much). Over 1,000 landings of the perch scene (winds 2-6 m/s): by 45 deg octant 11.2-13.6 % at the touch and
-11.1-14.2 % of perched time (the test's bounds 5-25 %). Its depth along the view is drawn at a tenth about its feet
+much). It never rests within SIDE 20 deg of side on (the hub, 2026-12-01: side on, the settled M is a small sliver):
+a landing's heading in that band goes out to its nearer edge, and a turn that would end in it goes on through to its
+far edge (restYaw, 260), so it passes through the band in a turn and never rests there. Over 1,000 landings of the
+perch scene (winds 2-6 m/s): by 45 deg octant 10.8-14.2 % at the touch and 11.2-13.6 % of perched time (the test's
+bounds: 10-22 % for the six octants off side on, at most 25 % for the two about it, which keep the band's edges); and
+its drawn silhouette shorter than 0.22 of its span (a sliver: 0.16-0.17 side on, 0.66-0.76 front on, 0.25 at the
+band's edge) on 0.1 % of perched time, from 9.3 % (bound 5 %). Its depth along the view is drawn at a tenth about its feet
 (placeAt, s.flat: eased in over the flare's second half and out over the crouch, on the drawn points and never the basis, which blends a change through an orthonormal one), as seen, nothing: a bird is near flat at its distance,
 and so at any yaw no point of it nearer the eye than its feet hangs below them by perspective (with the depth drawn
 whole, a three-quarter bird low on a phone hung its tips 9.6 px under its feet). The landing turns its target yaw from

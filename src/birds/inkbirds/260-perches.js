@@ -122,6 +122,11 @@
   }
 
   /* ---------------- choosing a perch ---------------- */
+  /* a facing it may rest in (the hub, 2026-12-01: side on the settled M is a small sliver): never within SIDE deg of side
+     on (90 or 270), out to the band's nearer edge, or (d, a turn's way) on through it to its far edge: it may pass through
+     the band in a turn, never rest in it */
+  var SIDE = 20;
+  function restYaw(y, d) { var c = Math.round((y - 90) / 180) * 180 + 90, e = y - c; return Math.abs(e) >= SIDE ? y : c + ((d || e) >= 0 ? SIDE : -SIDE); }
   function perchTaken(x, y, w) { for (var i = 0; i < PERCHED.length; i++) { var q = PERCHED[i].P; if (q && Math.abs(q.x - x) < w && Math.abs(q.fy - y) < 2 * w) return true; } return false; }
   function pickLedge(b, r) {
     var L = ledges(), n = L.length, i, k;

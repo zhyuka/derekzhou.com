@@ -126,7 +126,7 @@
     /* carried away from it (past it, or blown off): planned again from here, three times at most, then round */
     if (d > P.d0 * 1.25 + 10) { if (++P.go > 3) { goRound(b, 'away'); coast(b, dt); return; } P.d0 = 0; if (!onWindow(b, C)) { P.gated = false; P.gate = null; P.gT = 0; P.t0 = t; } coast(b, dt); return; }   // (out of view, by the gate again: never in at it unseen)
     if (tau <= PLAND[0] || d <= PLAND[1]) {   /* the last of it: down a curve to rest on the perch, from where it is and how it moves */
-      P.yaw = touchYaw(b, C); P.landYaw = true; landRest(b, C);   // (its yaw on the perch decided now, its rest solved once for it: fixed through the landing)
+      P.yaw = restYaw(touchYaw(b, C)); P.landYaw = true; landRest(b, C);   // (its yaw on the perch decided now, its rest solved once for it: fixed through the landing)
       perchFoot(P, PF2); rayAt(C, PF2[0], PF2[1] - P.rest, P.D, P.at);
       rx = b.p[0] - P.at[0] + P.v[0] * dt; ry = b.p[1] - P.at[1] + P.v[1] * dt; rz = b.p[2] - P.at[2] + P.v[2] * dt; d = Math.sqrt(rx * rx + ry * ry + rz * rz);   // (from the perch a step ago: where the bird is, before this step)
       var wx = b.v[0] - P.v[0], wy = b.v[1] - P.v[1], wz = b.v[2] - P.v[2], wc = -(rx * wx + ry * wy + rz * wz) / (d || 1);
@@ -196,7 +196,7 @@
   function touchDown(b, C) {
     var P = b.P;
     b.st = 'perch'; P.tt = t; if (PW.appr === b) PW.appr = null;
-    if (!P.landYaw) P.yaw = touchYaw(b, C);   // (its attitude on the perch: any way round (touchYaw); decided at the last leg's start when it flew one)
+    if (!P.landYaw) P.yaw = restYaw(touchYaw(b, C));   // (its attitude on the perch: any way round (touchYaw); decided at the last leg's start when it flew one)
     P.yaw0 = P.yaw; P.yawT = t; P.yawTo = P.yaw; P.pitch = PERCH.pitch;
     P.stay = t + pick(b.r, PSTAY); P.nextAct = t + pick(b.r, [1.2, 2.5]); P.act = null; P.rz = t + 1 + (b.vK & 3) / 2; P.sw = 0; P.walk = null; P.swing = 0; P.swingV = 0; P.swingP = 0;
     b.v[0] = P.v[0]; b.v[1] = P.v[1]; b.v[2] = P.v[2];

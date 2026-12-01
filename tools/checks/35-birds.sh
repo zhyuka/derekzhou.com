@@ -43,6 +43,7 @@
 # plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "var thr = 0.6 * Math.atan(b.V * b.K.w * DEG / G);", "with": "var thr = GLIDE_BANK;", "why": "the turn glide at 15 deg alone: geese and herons, their bank held under it, never glide in a turn (glide in their turns)"}
 # plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "ag > 2 ||", "with": "ag > 9 ||", "why": "a bird on the pointer held on past 2 g (lets go past 2 g)"}
 # plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "(-Math.atan(aw / G) / 0.8 - P.swing)", "with": "(-0.01 * aw - P.swing)", "why": "a bird on the pointer barely leaning to its pull, a sticker (leans to its pull)"}
+# plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "  var SIDE = 20;", "with": "  var SIDE = 0;", "why": "perched birds rest side on again, a small sliver about 1/9 of perched time (faces any way round but rests off side on)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each

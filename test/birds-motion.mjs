@@ -602,24 +602,37 @@ test('a perched M reads from every side: both wings front on and behind, no yaw 
   }
 });
 
-/* (the owner, 2026-11-30: "why r they always either facing left/right? Shouldn't they be 360°") the way a perched bird
-   faces, over the whole circle: 1,000 landings or more in the perch scene's winds (2-6 m/s), each touch's yaw and every
-   perched step's, by octant (45 deg about 0, 45, ... 315): none under 5% nor over 25% (measured: touches 11.2-13.6%,
-   perched time 11.1-14.2%); the wind a bias, never a rule */
-test('a perched bird faces any way round: 1,000 landings spread over the 8 octants (5-25% each), touches and perched time', () => {
-  const oct = new Array(8).fill(0), occ = new Array(8).fill(0); let n = 0, m = 0, seed = 0;
+/* (the owner, 2026-11-30: "why r they always either facing left/right? Shouldn't they be 360°"; the hub, 2026-12-01: side
+   on, the settled M is a small sliver, so it never rests within 20 deg of side on) the way a perched bird faces, over the
+   whole circle: 1,000 landings or more in the perch scene's winds (2-6 m/s), each touch's yaw and every perched step's,
+   by octant (45 deg about 0, 45, ... 315): the six octants off side on 10-22% each, the two about side on (90, 270) at
+   most 25% (they keep only the band's edges, 67.5-70 and 110-112.5 deg); and, every perched step drawn, its silhouette's
+   length (its widest extent on the window) under 0.22 of its span, a sliver (side on 0.16-0.17, front on 0.66-0.76, at
+   the band's edge 0.25), at most 5% of perched time (about 1/9 before: every yaw rested in alike) */
+test('a perched bird faces any way round but rests off side on: 1,000 landings by octant, slivers under 5% of perched time', () => {
+  const oct = new Array(8).fill(0), occ = new Array(8).fill(0); let n = 0, m = 0, seed = 0, thin = 0, drawn = 0;
   const at = (y) => Math.floor((((y % 360) + 360 + 22.5) % 360) / 45);
   while (n < 1000 && seed < 900) {
-    seed++; const sc = SCENES.perch(seed, seed % 2 ? '960x600' : '390x844'), sim = makeSim(sc.opt); sc.setup(sim); const seen = new Map();
+    seed++; const sc = SCENES.perch(seed, seed % 2 ? '960x600' : '390x844'); sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim); const seen = new Map();
     for (let k = 0; k < 30 * 60; k++) {
       sim.step(); const B = sim.B; if (!B) continue;
-      for (const b of B.PERCHED) { if (b.st !== 'perch' || !b.P) continue; if (seen.get(b) !== b.P.tt) { seen.set(b, b.P.tt); n++; oct[at(b.P.yaw)]++; } occ[at(b.P.yaw)]++; m++; }
+      for (const b of B.PERCHED) {
+        if (b.st !== 'perch' || !b.P) continue; if (seen.get(b) !== b.P.tt) { seen.set(b, b.P.tt); n++; oct[at(b.P.yaw)]++; } occ[at(b.P.yaw)]++; m++;
+        const s = b.s; if (k % 4 || !s || s.seenF !== B.DF() || !(s.spanPx > 0)) continue;
+        let L = 0; for (let d = 0; d < 180; d += 3) { const c = Math.cos(d * Math.PI / 180), sn = Math.sin(d * Math.PI / 180); let lo = 1e9, hi = -1e9; for (let i = 0; i < NV; i++) { const v = s.D46[2 * i] * c + s.D46[2 * i + 1] * sn; lo = Math.min(lo, v); hi = Math.max(hi, v); } L = Math.max(L, hi - lo); }
+        drawn++; if (L < 0.22 * s.spanPx) thin++;
+      }
     }
   }
-  const pc = (a, d) => a.map((v) => 100 * v / d);
-  console.log(`# ${n} landings in ${seed} scenes: by octant at the touch ${pc(oct, n).map((v) => v.toFixed(1)).join(' ')}%, perched time ${pc(occ, m).map((v) => v.toFixed(1)).join(' ')}%`);
+  const pc = (a, d) => a.map((v) => 100 * v / d), sh = 100 * thin / Math.max(drawn, 1);
+  console.log(`# ${n} landings in ${seed} scenes: by octant at the touch ${pc(oct, n).map((v) => v.toFixed(1)).join(' ')}%, perched time ${pc(occ, m).map((v) => v.toFixed(1)).join(' ')}%; slivers (length under 0.22 span) ${sh.toFixed(1)}% of ${drawn} drawn perched steps`);
   assert.ok(n >= 1000, `only ${n} landings`);
-  for (const [name, a] of [['at the touch', pc(oct, n)], ['in perched time', pc(occ, m)]]) for (let i = 0; i < 8; i++) assert.ok(a[i] >= 5 && a[i] <= 25, `the octant about ${i * 45} deg holds ${a[i].toFixed(1)}% ${name} (5-25%)`);
+  for (const [name, a] of [['at the touch', pc(oct, n)], ['in perched time', pc(occ, m)]]) for (let i = 0; i < 8; i++) {
+    const side = i === 2 || i === 6, lo = side ? 0 : 10, hi = side ? 25 : 22;
+    assert.ok(a[i] >= lo && a[i] <= hi, `the octant about ${i * 45} deg holds ${a[i].toFixed(1)}% ${name} (${lo}-${hi}%)`);
+  }
+  assert.ok(drawn > 10000, `too few drawn perched steps (${drawn})`);
+  assert.ok(sh <= 5, `a perched bird a sliver (side on) ${sh.toFixed(1)}% of perched time (at most 5%)`);
 });
 
 /* (the hub's audit, 2026-11-30, 6) perched birds keep an individual distance: on a row, feet 0.7 of a perched span apart

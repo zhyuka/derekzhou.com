@@ -65,7 +65,7 @@
          toward its wanted facing, or a step of its own either way */
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
       else if (u < 0.7) { to = P.yaw + (u < 0.4 && Math.abs(off) > 30 ? (off > 0 ? 1 : -1) : r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
-      if (to !== null) { P.yaw0 = P.yaw; P.yawTo = to; P.yawT = t; }
+      if (to !== null) { P.yaw0 = P.yaw; P.yawTo = restYaw(to, to - P.yaw); P.yawT = t; }
       else if (u < 0.82 && P.kind === 'name' && !roost) { P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * perchSpan(b, P.k), t, 0.7 * perchSpan(b, P.k)); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
