@@ -9,7 +9,7 @@
      context mid-flood cuts to the paper and follows the link; a backstop does at FL_BACKSTOP_MS. Back (the page from the
      back-forward cache, persisted only): the paper taken away and the world shown again (a cut). */
   var FL_COVER_MS = 1400, FL_BACKSTOP_MS = 2400, FL_ALIVE_MS = 5000, FL_PAPER = '#fdfcf7';
-  var FLOOD = { on: false, pass: false, t0: -1, T: 0, link: null, stop: 0, alive: 0 };
+  var FLOOD = { on: false, pass: false, t0: -1, T: 0, link: null, stop: 0, alive: 0, hold: 1e9, acc: 0 };
   function floodCan() {
     return running && shown && !inert() && !forced() && !!gl && !gl.isContextLost() && !!BIRDS && !!BIRDS.flood && BIRDS.flood.ready();
   }
@@ -20,7 +20,11 @@
     if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !floodCan()) return false;
     var nmEl = document.querySelector('h1.name'), nr = nmEl ? nmEl.getBoundingClientRect() : null, lr = a.getBoundingClientRect();
     var nm = nr ? { x: nr.left + nr.width / 2, y: nr.top + nr.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    if (!BIRDS.flood.start(subseed(SEEDR, 0xF100D), nm, { x: lr.left + lr.width / 2, y: lr.top + lr.height / 2 })) return false;
+    var P = BIRDS.flood.start(subseed(SEEDR, 0xF100D), nm, { x: lr.left + lr.width / 2, y: lr.top + lr.height / 2 });
+    if (!P) return false;
+    /* the world held from 35 % paper (the plan's hold); at once if the governor's median frame is already over 0.85 of
+       the pace (the flood is then drawn over a still world from its first frame) */
+    FLOOD.hold = GOVN[2] > 0.85 * GOVN[13] ? 0 : P.hold; FLOOD.acc = 0;
     e.preventDefault(); e.stopPropagation();
     FLOOD.on = true; FLOOD.t0 = -1; FLOOD.T = 0; FLOOD.link = a;
     FLOOD.stop = setTimeout(floodCut, FL_BACKSTOP_MS);
@@ -28,6 +32,17 @@
   }
   /* the frame's clock: ms since the flood's first frame (read by the birds' draw through HOST.floodT) */
   function floodFrame(ts) { if (FLOOD.t0 < 0) FLOOD.t0 = ts; FLOOD.T = ts - FLOOD.t0; }
+  /* a held frame: the world's last composite put up again (represent), the ink birds stepped and drawn over it, the
+     flood over them; drawn whole only if the targets changed (a resize cuts to the paper anyway) */
+  function floodHeldFrame(dt) {
+    if (BIRDS && SW.birds && !SW.noanim) {
+      FLOOD.acc += Math.min(dt, 100) / 1000; var n = 0;
+      while (FLOOD.acc >= SIM_DT && n < NMAX) { BIRDS.step(SIM_DT); FLOOD.acc -= SIM_DT; n++; }
+      if (n >= NMAX) FLOOD.acc = 0;
+    }
+    if (!represent()) render();
+    gl.flush();
+  }
   /* after the frame is drawn: the cover frame's hand-off, in its own task */
   function floodAfter() { if (FLOOD.T >= FL_COVER_MS) floodPaper(); }
   function floodTheme(c) {   // (228's meta: the paper's colour, then the sky's again as 228 last set it)
@@ -50,7 +65,7 @@
   function floodBack() {
     if (!FLOOD.on) return;
     clearTimeout(FLOOD.stop); clearTimeout(FLOOD.alive); FLOOD.stop = FLOOD.alive = 0;
-    FLOOD.on = false; FLOOD.pass = false; FLOOD.T = 0; FLOOD.t0 = -1;
+    FLOOD.on = false; FLOOD.pass = false; FLOOD.T = 0; FLOOD.t0 = -1; FLOOD.hold = 1e9;
     if (BIRDS && BIRDS.flood && BIRDS.flood.end) BIRDS.flood.end();
     root.removeAttribute('data-white');
     floodTheme('');
