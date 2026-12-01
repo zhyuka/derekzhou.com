@@ -8,7 +8,7 @@ cd build/site
 # missed a reference. Every local href/src in the HTML and every
 # path in _headers Link/cache rules must exist in the site.
 fail=0
-refs=$(grep -ohE '(href|src)="/[^"#]+"' index.html 404.html | sed -E 's/^(href|src)="//; s/"$//')
+refs=$(grep -ohE '(href|src)="/[^"#]+"' index.html 404.html work.html | sed -E 's/^(href|src)="//; s/"$//')
 refs="$refs $(grep -oE 'Link: <[^>]+>' _headers | sed -E 's/Link: <//; s/>//')"
 refs="$refs $(grep -oE '^/[A-Za-z0-9._-]+\.(css|js|woff2|svg|png)$' _headers)"
 for ref in $refs; do
@@ -37,7 +37,7 @@ done
 # diagnostics, no lab, no test realm). (Their names need no version:
 # the deploy build serves each under its content's hash, tools/build.mjs.)
 for f in $(find . -type f \( -name '*.js' -o -name '*.css' \) | sed 's|^\./||' | sort); do
-  if ! grep -qE "(src|href)=\"/$f\"" index.html 404.html && ! { case "$f" in plan.js) grep -q "new Worker(./$f.)" world.js;; *) false;; esac; }; then   # (fast500 step 11: the plan's worker is loaded by the world, by name)
+  if ! grep -qE "(src|href)=\"/$f\"" index.html 404.html work.html && ! { case "$f" in plan.js) grep -q "new Worker(./$f.)" world.js;; *) false;; esac; }; then   # (fast500 step 11: the plan's worker is loaded by the world, by name)
     echo "::error::$f is shipped but no page loads it"
     fail=1
   fi

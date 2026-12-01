@@ -15,7 +15,7 @@
 
 @font-face {
   font-family: 'Geist';
-  src: url('/assets/fonts/Geist-400-500.sub3.woff2') format('woff2');
+  src: url('/assets/fonts/Geist-400-500.sub4.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: optional;
@@ -395,16 +395,32 @@ h1 {
    pointer's position: no hover replies, no transitions, OS cursors only.
    ------------------------------------------------ */
 
+/* (2026-11-30, the owner: "add a \"Work\" text link thing to left of Email") Work, Email, LinkedIn, then the sound icon
+   at the line's right end. The inline inset is main's, so the links' left edge and the speaker's right edge stand on
+   the stack's edges; each side keeps clear of a notch or a home bar (safe-area insets). Each link is a finger's
+   target of 44 px by an ::after about it, the link's own box unchanged (the perches read it). */
 footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 1.5rem;
-  padding: clamp(1.25rem, 3vw, 2.5rem);
+  padding-top: max(clamp(1.25rem, 3vw, 2.5rem), env(safe-area-inset-top, 0px));
+  padding-bottom: max(clamp(1.25rem, 3vw, 2.5rem), env(safe-area-inset-bottom, 0px));
+  padding-left: max(clamp(1.5rem, 4vw, 3rem), env(safe-area-inset-left, 0px));
+  padding-right: max(clamp(1.5rem, 4vw, 3rem), env(safe-area-inset-right, 0px));
 }
 
 footer a {
+  position: relative;
   font-size: 0.875rem;
   color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+footer a::after {
+  content: "";
+  position: absolute;
+  inset: -11.5px -12px;
 }
 
 footer a, .back-link {
@@ -424,8 +440,8 @@ footer a, .back-link {
    on: its two waves. The two swap at once with aria-pressed: no transition, nothing animates. A finger's target of
    44 px about it, the padding given back by the margin, so the footer's line is laid out as before. At the bottom
    right (the owner, 2026-11-30: "move the sound button to bottom right"): its left margin takes the line's free
-   space, its drawing's right edge on the footer's inset as the links' left edge is; the links never move when it
-   shows. */
+   space, its drawing's right edge on the footer's inset as the links' left edge is; its slot is always kept (hidden
+   is visibility, not display), so nothing moves when it shows. */
 .sound {
   -webkit-appearance: none;
   appearance: none;
@@ -442,8 +458,12 @@ footer a, .back-link {
   touch-action: manipulation;
 }
 
-.sound:not([hidden]) {
+.sound {
   display: inline-block;
+}
+
+.sound[hidden] {
+  visibility: hidden;
 }
 
 .sound svg {
@@ -465,6 +485,105 @@ footer a, .back-link {
 .noscript-email {
   font-size: 0.875rem;
   color: var(--color-dimmed);
+}
+
+/* ------------------------------------------------
+   /work: the paper the flood leaves (2026-11-30). The one page with no
+   sky: the sky becomes the ink and the birds the ground. One fixed set:
+   text #173a63, dimmed #544460, the ring #173a63, selection #173a63
+   under #fdfcf7 (11.2 : 1, 8.6 : 1, 11.2 : 1). No dark mode; it scrolls.
+   ------------------------------------------------ */
+
+:root.paper {
+  --color-text: #173a63;
+  --color-dimmed: #544460;
+  --color-focus: #173a63;
+  --color-selection: #173a63;
+}
+
+:root.paper,
+:root.paper body {
+  touch-action: auto;
+}
+
+:root.paper body {
+  background: #fdfcf7;
+  padding: 0 clamp(1.5rem, 4vw, 3rem);
+}
+
+:root.paper ::selection {
+  background: #173a63;
+  color: #fdfcf7;
+}
+
+.paper header .home {
+  display: block;
+  width: 7.5rem;
+  padding: .5rem 0;
+  margin-top: clamp(1rem, 3vw, 2rem);
+  color: var(--color-text);
+}
+
+.paper header .home svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1310 / 314;
+}
+
+.paper main {
+  display: block;
+  padding: clamp(3rem, 10vh, 8rem) 0 0;
+}
+
+.paper section {
+  margin-top: clamp(3rem, 8vh, 5rem);
+}
+
+.paper h1 + section {
+  margin-top: 2rem;
+}
+
+.paper h2 {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: .8125rem;
+  color: var(--color-dimmed);
+}
+
+.paper article {
+  margin-top: 1.75rem;
+}
+
+.paper h2 + article {
+  margin-top: .75rem;
+}
+
+.paper .entry {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  max-width: 34rem;
+}
+
+.paper footer {
+  padding-left: max(0px, env(safe-area-inset-left, 0px));
+  padding-right: max(0px, env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 48rem) {
+  .paper header .home { width: 9.5rem; }
+}
+
+@media (min-width: 56rem) {
+  .paper section {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 32rem);
+    column-gap: 2rem;
+  }
+
+  .paper section > h2 { grid-column: 1; }
+  .paper section > article { grid-column: 2; }
+  .paper h2 + article { margin-top: 0; }
 }
 
 /* ------------------------------------------------
@@ -494,7 +613,8 @@ footer a, .back-link {
   }
 
   footer {
-    padding: clamp(0.5rem, 4vh, 1.25rem) clamp(1.25rem, 3vw, 2.5rem);
+    padding-top: max(clamp(0.5rem, 4vh, 1.25rem), env(safe-area-inset-top, 0px));
+    padding-bottom: max(clamp(0.5rem, 4vh, 1.25rem), env(safe-area-inset-bottom, 0px));
   }
 }
 

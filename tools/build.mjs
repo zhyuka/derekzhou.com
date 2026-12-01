@@ -69,7 +69,7 @@ function stampText(stamp) {   // build.txt: the commit, then the stills' why (se
   return stamp + '\n' + 'stills: ' + w + '\n';
 }
 const NAMED = /^[a-z0-9-]+(\.v\d+)?\.(js|css)$/, HASHED = /^[a-z0-9-]+\.[0-9a-f]{8}\.(js|css)$/;
-const REWRITTEN = ['index.html', '404.html', '_headers', '_routes.json'];
+const REWRITTEN = ['index.html', '404.html', 'work.html', '_headers', '_routes.json'];
 
 function die(msg) { console.error('build: FAIL: ' + msg); process.exit(1); }
 
@@ -255,7 +255,7 @@ function verify(out, map) {   // the deploy build's checks; returns a list of er
   for (const [old] of map) for (const [r, t] of texts) if (refRe(old).test(t)) err.push(r + ' still names /' + old);
   const has = (ref) => { const p = path.join(out, ref.slice(1)); return fs.existsSync(p) && fs.statSync(p).isFile(); };
   const refs = [];
-  for (const f of ['index.html', '404.html']) {
+  for (const f of ['index.html', '404.html', 'work.html']) {
     if (!fs.existsSync(path.join(out, f))) continue;
     for (const m of readB(path.join(out, f)).replace(/<!--[\s\S]*?-->/g, '').matchAll(/\b(?:src|href)="(\/(?!\/)[^"#?]*)"/g)) refs.push([f, m[1]]);
   }

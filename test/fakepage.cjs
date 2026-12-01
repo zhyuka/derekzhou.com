@@ -145,7 +145,7 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
     const stack = el('div', { class: 'stack' }, () => [Math.round(V.w * 0.1), Math.round(V.h * 0.32), Math.round(V.w * 0.6), 160]);
     const name = el('h1', { class: 'name' }, () => [Math.round(V.w * 0.1), Math.round(V.h * 0.32), Math.min(404, V.w - 32), 97]);
     const footer = el('footer', {}, () => [16, V.h - 64, V.w - 32, 48]);
-    const links = [el('a', { href: '#', id: 'email-link' }, () => [16, V.h - 48, 40, 22]), el('a', { href: '#second', rel: 'me' }, () => [72, V.h - 48, 62, 22])];
+    const links = [el('a', { href: '/work', id: 'work-link' }, () => [16, V.h - 48, 34, 22]), el('a', { href: '#', id: 'email-link' }, () => [74, V.h - 48, 36, 22]), el('a', { href: '#second', rel: 'me' }, () => [134, V.h - 48, 55, 22])];
     // (O.still: the page has the opening's still, its file in at frame O.still: its resource entry, told to resource observers)
     const still = el('link', { rel: 'preload', as: 'image', class: 'still' }); let stillIn = false; const resObs = [];
     const SEL = { 'canvas.sky': canvas, canvas, 'meta[name="theme-color"]': meta, main, footer, '.stack': stack, h1: name, '.name': name, 'h1.name': name, body, html: root };
@@ -155,7 +155,7 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
       fonts: { ready: Promise.resolve(), status: 'loaded', addEventListener() {}, check() { return true; } },
       querySelector(s) { s = s.trim(); return SEL[s] || null; },
       querySelectorAll(s) { s = s.trim(); if (s === 'footer a' || s === 'a') return links.slice(); return SEL[s] ? [SEL[s]] : []; },
-      getElementById(i) { return i === 'email-link' ? links[0] : null; }, getElementsByTagName(t) { return t === 'canvas' ? [canvas] : []; },
+      getElementById(i) { return i === 'email-link' ? links[1] : i === 'work-link' ? links[0] : null; }, getElementsByTagName(t) { return t === 'canvas' ? [canvas] : []; },
       addEventListener(t, f) { on(document, t, f); }, removeEventListener(t, f) { off(document, t, f); }, hasFocus() { return true; }, createElement(t) { return el(t); }
     };
     // --- the window: requestAnimationFrame and timers on the visit's own clock
