@@ -215,25 +215,29 @@ birds look fat when perched lol. And why r they always either facing left/right?
 taking back the small body and head while perched: "nvm don't use the small body/head bump"). A perched bird is his M,
 the same ink form as in flight: the wing model's own vertices for its pose (LB.geom), nothing moved off them, no body
 and no head. The pose (PERCH.poses.fold, 260) is the M settled: pitched up 70 deg as before, the wings drawn in (ext
-0.53), the arms swept up 45 deg so the wrists stand up, the hands swept back down 58 deg, the arm twisted 20 deg: a
-shallow M seen from the front or behind, a small chevron side on, never folded flat (the flat fold of before #559,
-twisted 88 deg, read from most sides as a thin upright sliver, one wing behind the other). No point of it hangs below
-its feet for any perching kind, so the rest rule stands it on top of the ink as before; the settling keeps #558's
-timing (touch, half folded, loose, settled at 0.25, 0.6 and 0.95 s), its two in-between poses on the way from the
-touch to the M. Pinned (test/birds-motion.mjs "the M itself", "reads from every side", every perching kind): no
-drawn vertex off the wing model's own (0 on every settled frame); front on and behind both wings show, each 0.24-0.32
-of a span across, their middles 0.40 apart (the sliver: 0.055 and 0.10); at every 3 deg of yaw its mean width (its
-filled area over its length) at least 0.03 of a span (measured 0.036-0.057, the least near side on; the sliver 0.014);
-and no background pixel enclosed by its facets on any settled frame (the arm's twist chosen for that: at 30 deg 2 px
-showed at yaw 74 on a phone). Leaving, its wings open from the settled M from a quarter into the crouch: at most 5 px
-of sky enclosed at 2x through any leaving frame (bound 6; #564's body blended with the spread wings closed 148).
+0.53), the arms swept up 45 deg so the wrists stand up, raised 25 and twisted 30 deg, the hands swept back down 58 deg,
+the tip's pleats closed (spread -55): a shallow M from the front or behind, 0.66-0.78 of a span wide and 0.09-0.11
+tall, a small chevron side on, never folded flat (the flat fold of before #559, twisted 88 deg, read from most sides
+as a thin upright sliver, one wing behind the other). The pleats closed because their slots, at a perched bird's size
+on the window, read as enclosed dots of sky; the twist and the arm's raise were searched against the same dots seen
+side on, in 14 seeds of the perch scenes (0 on the test's 6, 2 px in 2 of 1,811 frames on the other 8). No point of
+it hangs below its feet for any perching kind, so the rest rule stands it on top of the ink as before; the settling
+keeps #558's timing (touch, half folded, loose, settled at 0.25, 0.6 and 0.95 s), its two in-between poses on the way
+from the touch to the M, their pleats closing with it. Pinned (test/birds-motion.mjs "the M itself", "reads from every
+side", every perching kind): no drawn vertex off the wing model's own (0 on every settled frame); front on and behind
+both wings show, each 0.25-0.33 of a span across, their middles 0.41 apart (the sliver: 0.055 and 0.10); at every 3
+deg of yaw its mean width (its filled area over its length) at least 0.03 of a span (measured 0.035-0.040, the least
+near side on; the sliver 0.014); and no background pixel enclosed by its facets on any settled frame. Leaving, its
+wings open from the settled M from a quarter into the crouch, and the drawing's depth flattening eases out over 70 %
+of it (it went with the body's blend before; held to the leap, the take-off jumped at 144 Hz and up): at most 6 px of
+sky enclosed at 2x through any leaving frame (bound 8; #564's body blended with the spread wings closed 148).
 THE WAY IT FACES: any way round. Each landing picks its heading over the whole circle (touchYaw, 262: in a wind over
 1 m/s two in five within 70 deg of into it; the rest anywhere); on the perch its step turns go through any angle
 (10-40 deg; a hop round 90-180 deg; no clamp to a profile), toward the wind now and then (wantYaw: a bias, never a
 rule; the row's end look-out is gone, for the bytes), and it leaps off the way it faces (toward the eye, half as
 much). Over 1,000 landings of the perch scene (winds 2-6 m/s): by 45 deg octant 11.2-13.6 % at the touch and
 11.1-14.2 % of perched time (the test's bounds 5-25 %). Its depth along the view is drawn at a tenth about its feet
-(placeAt, s.flat: eased in over the flare's second half, on the drawn points and never the basis, which blends a change through an orthonormal one), as seen, nothing: a bird is near flat at its distance,
+(placeAt, s.flat: eased in over the flare's second half and out over the crouch, on the drawn points and never the basis, which blends a change through an orthonormal one), as seen, nothing: a bird is near flat at its distance,
 and so at any yaw no point of it nearer the eye than its feet hangs below them by perspective (with the depth drawn
 whole, a three-quarter bird low on a phone hung its tips 9.6 px under its feet). The landing turns its target yaw from
 its heading's to the perched one across the flare, and the take-off out of the perched one to its heading over LVT
@@ -243,9 +247,9 @@ through a degenerate frame (10.7x the form bound at 240 Hz), and the take-off ha
 SPACING (the hub's audit, 2026-11-30: birds standing inside each other; its head scans went with the head, 2026-12-01). It lands 0.7 of a perched span from any other, the settled M's own width (0.68; 0.6 with the body) (pickLedge; an individual
 distance, about 0.75 of a body length:
 https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf), makeRoom steps a neighbour aside
-to that, and a walk stops that far short of a neighbour ahead: same-row pairs at first light 0.71 of a span apart at
-the 5th percentile (main before #564 0.43; bound 0.7); their drawn silhouettes touched in 2 of 1,208 same-row samples,
-by 2 px at 2x.
+to that, and a walk stops that far short of a neighbour ahead: same-row pairs at first light 0.86 of a span apart at
+the 5th percentile, the closest 0.72 (main before #564 0.43; bound 0.7); their drawn silhouettes never touched in 1,831
+same-row samples (at 0.6, 2 % of them drew into each other, by up to 7.5 px).
 Pinned by "the M itself", "reads from every side", "faces any way round", "keep their distance", "a take-off turns out of
 its perched facing smoothly", "no sky shows through a perched bird", "little sky shows through the crouch" and the
 stands-on-top tests (nothing below the feet by more than 2 px, nothing over 2 px into the ink).

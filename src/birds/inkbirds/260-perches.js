@@ -10,11 +10,11 @@
      the end bird looks out; it leaves by its own wish, when a flock of its kind passes (to join it), or startled by a
      jab (the startle running down the row bird to bird). It leaves as a bird does: a crouch and a lean, a leap, a few
      strong beats, and on in the world on a goal any bird may fly. */
-  var PERCH = (function () {   /* the perched shape: his M, settled (the owner, 2026-12-01: no body, no head bump): the wings drawn in to a shallow M, wrists up, never folded flat to a sliver. Pitched up 70 deg, each pose keeps its wings swept forward (up) or raised, never hanging below the wings' root: the feet it stands on (230 restSolve), so it stands on top of the ink (the hub's re-review 3, option c) */
+  var PERCH = (function () {   /* the perched shape: his M, settled (the owner, 2026-12-01: no body, no head bump): the wings drawn in to a shallow M, wrists up, the tip's pleats closed (their slots read as dots of sky), never folded flat to a sliver. Pitched up 70 deg, each pose keeps its wings swept forward (up) or raised, never hanging below the wings' root: the feet it stands on (230 restSolve), so it stands on top of the ink (the hub's re-review 3, option c) */
     function side(a) { var p = FP.pose(); for (var i = 0; i < 11; i++) { p[i] = a[i]; p[11 + i] = a[i]; } return p; }
     var P = { flare: side([55, 26, 26, 1, -16, 6, 10, 14, 0, 0, 12]), touch: side([62, 65, 12, 0.95, -10, 0, 4, 6, 0, 0, 8]),
-      fold: side([10, 45, 20, 0.53, -10, -58, 0, 0, 0, 0, 0]), foldHalf: side([36, 55, 16, 0.74, -10, -29, 2, 3, 0, 0, 4]),
-      foldLoose: side([18, 48, 19, 0.59, -10, -49, 1, 1, 0, 0, 1]), open: side([40, 65, 6, 0.9, -5, 10, 4, 0, -4, 0, 6]) };
+      fold: side([25, 45, 30, 0.53, -10, -58, 0, 0, 0, 0, -55]), foldHalf: side([30, 62, 16, 0.55, -10, -50, 1, 10, 0, 0, -30]),
+      foldLoose: side([20, 52, 18, 0.54, -10, -55, 0, 12, 0, 0, -45]), open: side([40, 65, 6, 0.9, -5, 10, 4, 0, -4, 0, 6]) };
     return { poses: P, scale: 4.2, el: 4, pitch: 70 };
   })();
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
@@ -50,8 +50,8 @@
      so a ledge is cut where, within 48 units each side of its middle, ink overhangs it nearer than 120 units
      (the inside of a closed counter or under a crossbar: a bird there read as standing inside the letter, the PC's #314
      frames). Sky that runs up to the name's top is open */
-  function headroom(c, y) {   // (120 units up, 8 columns of 6 each side; 40 up, 16 each side: the settled M's wings)
-    for (var I = nameInk(), cc = c - 16, j, q; cc <= c + 16; cc++) for (j = 0; j < (I[cc] || []).length; j++) { q = I[cc][j]; if (y >= q[0] && y < q[1] && q[0] > 0 && y - q[0] < (Math.abs(cc - c) > 8 ? 40 : 120)) return false; }
+  function headroom(c, y) {   // (120 units up, 8 columns of 6 each side)
+    for (var I = nameInk(), cc = c - 8, j, q; cc <= c + 8; cc++) for (j = 0; j < (I[cc] || []).length; j++) { q = I[cc][j]; if (y >= q[0] && y < q[1] && q[0] > 0 && y - q[0] < 120) return false; }
     return true;
   }
   /* the name's ledges in its own units (x, y pairs along each), made once: a relayout only maps them */
