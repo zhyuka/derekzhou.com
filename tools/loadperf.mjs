@@ -1,5 +1,7 @@
 // loadperf.mjs: how fast the page loads, measured in headless Chromium (the load-perf lane's measure, 2026-11-07).
-//   node tools/loadperf.mjs [DIR|URL] [--profiles desktop,mobile,slow4g] [--runs 5] [--cold-only] [--br Q] [--net socket] [--json OUT] [--md OUT]
+//   node tools/loadperf.mjs [DIR|URL] [--profiles desktop,mobile,slow4g] [--runs 5] [--cold-only] [--br Q] [--net socket] [--path /work] [--json OUT] [--md OUT]
+// --path: the page measured, under the root (default /; 2026-11-30: /work, the paper page). Each run reads the largest
+// contentful paint too (lcp).
 // DIR (default dist): a build (node tools/build.mjs dist), served on 127.0.0.1 as Cloudflare Pages serves it
 // (tools/gpu/cfserve.js: _headers, the stored Brotli passed through; --br Q: what it compresses itself at quality Q, 11
 // for a plain build to be sent as the deploy build stores it) with a 103 Early Hints answer made from the
@@ -143,7 +145,8 @@ export async function launch(remote, via) {
 
 // the harness's own observer (never the page's): when the canvas first carries "on"; whether the first-paint hold's
 // link is still in the head when the body begins (hour.js, in the head, takes it out where there is no hold); the paint entries
-const OBSERVE = `(() => { const W = window.__lp = { shown: null, holdAtBody: null };
+const OBSERVE = `(() => { const W = window.__lp = { shown: null, holdAtBody: null, lcp: null };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) W.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
   new MutationObserver(() => { const c = document.querySelector('canvas.on'); if (c && W.shown == null) W.shown = performance.now();
     if (W.holdAtBody == null && document.body) W.holdAtBody = !!document.querySelector('link[rel="expect"][blocking="render"]'); })
     .observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); })();`;
@@ -168,7 +171,7 @@ async function one(browser, url, prof, warm, tp) {
       const res = performance.getEntriesByType('resource').map((e) => ({ name: new URL(e.name).origin === location.origin ? new URL(e.name).pathname : e.name, type: e.initiatorType, start: e.startTime, first: e.responseStart, end: e.responseEnd, transfer: e.transferSize, encoded: e.encodedBodySize, decoded: e.decodedBodySize, blocking: e.renderBlockingStatus }));
       const fonts = [...document.fonts].map((f) => ({ family: f.family, status: f.status }));
       const worldIn = Math.max(...res.filter((x) => /^\/(world|realm-)/.test(x.name)).map((x) => x.end));
-      return { fcp, holdLink: window.__lp.holdAtBody, shown: window.__lp.shown, worldIn: isFinite(worldIn) ? worldIn : null, load: nav.loadEventEnd, dcl: nav.domContentLoadedEventEnd, ttfb: nav.responseStart,
+      return { fcp, lcp: window.__lp.lcp, holdLink: window.__lp.holdAtBody, shown: window.__lp.shown, worldIn: isFinite(worldIn) ? worldIn : null, load: nav.loadEventEnd, dcl: nav.domContentLoadedEventEnd, ttfb: nav.responseStart,
         doc: { transfer: nav.transferSize, encoded: nav.encodedBodySize, decoded: nav.decodedBodySize }, res, fonts };
     });
   };
@@ -193,7 +196,7 @@ export async function measure(url, names, runs, opts = {}) {
       const byName = {};
       for (const r of rs) for (const x of r.res) (byName[x.name] = byName[x.name] || []).push(x);
       out[key] = {
-        runs: rs.length, fcp: med(rs.map((r) => r.fcp)), shown: med(rs.map((r) => r.shown)), worldIn: med(rs.map((r) => r.worldIn)), load: med(rs.map((r) => r.load)), ttfb: med(rs.map((r) => r.ttfb)),
+        runs: rs.length, fcp: med(rs.map((r) => r.fcp)), lcp: med(rs.map((r) => r.lcp)), shown: med(rs.map((r) => r.shown)), worldIn: med(rs.map((r) => r.worldIn)), load: med(rs.map((r) => r.load)), ttfb: med(rs.map((r) => r.ttfb)),
         fontsBeforePaint: rs.filter((r) => r.fontsBeforePaint).length + '/' + rs.length,
         transfer: med(rs.map((r) => r.total.transfer)), decoded: med(rs.map((r) => r.total.decoded)), doc: rs[0].doc,
         res: Object.entries(byName).map(([name, xs]) => ({ name, type: xs[0].type, blocking: xs[0].blocking, transfer: med(xs.map((x) => x.transfer)), encoded: med(xs.map((x) => x.encoded)), decoded: med(xs.map((x) => x.decoded)), start: med(xs.map((x) => x.start)), first: med(xs.map((x) => x.first)), end: med(xs.map((x) => x.end)) })).sort((a, b) => a.start - b.start),
@@ -221,6 +224,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const t0 = Date.now();
   let srv = null, url = target;
   if (!/^https?:/.test(target)) { srv = await serveBuild(path.resolve(target), val('--br')); url = srv.url; }
+  if (val('--path')) url = url.replace(/\/$/, '') + val('--path');
   try {
     const m = await measure(url, profiles, RUNS, { coldOnly: has('--cold-only'), socket: val('--net') === 'socket' });
     for (const [k, v] of Object.entries(m)) console.log(`${k.padEnd(14)} first paint ${String(Math.round(v.fcp)).padStart(5)} ms  world's scripts ${String(Math.round(v.worldIn)).padStart(5)} ms  shown ${v.shown == null ? '  n/a' : String(Math.round(v.shown)).padStart(5)}  load ${String(Math.round(v.load)).padStart(5)} ms  fonts ${v.fontsBeforePaint}  ${(v.transfer / 1024).toFixed(1)} KB over the wire  (runs: ${v.fcpAll.join(' ')})`);

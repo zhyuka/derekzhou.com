@@ -11,10 +11,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // each served font, the full face it is cut from, and which text it sets
 export const FONTS = [
-  { cut: 'assets/fonts/Geist-400-500.sub3.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
+  { cut: 'assets/fonts/Geist-400-500.sub4.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
   { cut: 'assets/fonts/GeistMono-Regular.sub3.woff2', full: 'assets/fonts/GeistMono-Regular.woff2', role: 'mono' },
 ];
-const PAGES = ['index.html', '404.html'];
+const PAGES = ['index.html', '404.html', 'work.html'];
 
 const NAMED = { nbsp: 0xa0, middot: 0xb7, ndash: 0x2013, mdash: 0x2014, amp: 0x26, lt: 0x3c, gt: 0x3e, quot: 0x22, apos: 0x27, hellip: 0x2026, lsquo: 0x2018, rsquo: 0x2019, ldquo: 0x201c, rdquo: 0x201d, copy: 0xa9 };
 function decode(t, where) {
@@ -29,9 +29,9 @@ function bodyText(html, where) {
   const body = html.split(/<body\b[^>]*>/i)[1] || '';
   return decode(body.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ''), where);
 }
-function monoText(html, where) {   // the credit rows: <p class="credit">...</p>, one level deep
+function monoText(html, where) {   // the credit rows and /work's facts: <p class="credit">...</p>, <h2 class="fact">, one level deep
   let t = '';
-  for (const m of html.matchAll(/<(\w+)\b[^>]*\bclass="[^"]*\bcredit\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/gi)) t += m[2].replace(/<[^>]+>/g, '');
+  for (const m of html.matchAll(/<(\w+)\b[^>]*\bclass="[^"]*\b(?:credit|fact)\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/gi)) t += m[2].replace(/<[^>]+>/g, '');
   return decode(t, where);
 }
 export function letters(role, dir = path.join(ROOT, 'site')) {

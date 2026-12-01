@@ -1,5 +1,5 @@
   /* ---------------------------------------------------------------- the words */
-  var WORDS = new Float32Array(20), WORDCOL = null;
+  var WORDS = new Float32Array(24), WORDCOL = null;
   var wordEls = { name: document.querySelector('h1'), bio: document.querySelector('.words'),   /* the page's line under the name */ credit: document.querySelector('.credit'), links: document.querySelectorAll('footer a') };
   /* the name is lettered (an inline SVG in the h1, no bio): its box is the ink's own, the path's bounds in the
      drawing put where the svg stands (read once, then only scaled); without it, the h1's box */
@@ -25,7 +25,7 @@
       WORDS[i * 4] = (b.left - cr.left) * k; WORDS[i * 4 + 1] = (b.top - cr.top) * k; WORDS[i * 4 + 2] = (b.right - cr.left) * k; WORDS[i * 4 + 3] = (b.bottom - cr.top) * k;
     }
     if (!(namePath && nameInk(cr, k))) box(wordEls.name, 0);
-    box(wordEls.bio, 1); box(wordEls.credit, 2); box(wordEls.links[0], 3); box(wordEls.links[1], 4);
+    box(wordEls.bio, 1); box(wordEls.credit, 2); box(wordEls.links[0], 3); box(wordEls.links[1], 4); box(wordEls.links[2], 5);
   }
   /* (the owner's word of 2026-10-21: "remove that white background behind the text. it's fine failing
      accesibility"; the owner's word of 2026-11-03: "lets only use white text for everything so never use any scenes

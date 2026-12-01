@@ -44,6 +44,12 @@ const SHAPES = A.shapes ? String(A.shapes).split(',') : ALL;
 const KS = A.ks ? String(A.ks).split(',').map(Number) : Array.from({ length: N }, (_, i) => i);
 const ENC = { quality: 88, subsampling: '4:4:4', range: 'full', speed: 4 };
 const GL = MESA ? 'llvmpipe' : SOFT ? 'swiftshader' : 'gpu';   // (in each still's key: a still is its renderer's)
+// (2026-11-30) the ink birds are never in a first frame (their flights begin from beyond an edge once the world shows:
+// 495-birds-host-loading), so the bake never loads their scripts (tools/stills.mjs BIRD_FILES, answered empty): a still
+// cannot depend on them, and a change to the birds alone keeps the set (stills-same.mjs). Measured the same bytes with
+// and without them (8616f0f0): one opening's 144 stills, every hour, tier and shape, then all 16 openings (4 skies, both
+// tiers, a phone and a wide window: 256 of 256); the bake about a fifth quicker.
+const NOBIRDS = new RegExp('/(' + ['inkbirds', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].join('|') + ')\\.js(\\?|$)');
 const DT = 68267 / 4096, SETTLE = { t: 4000, extra: 0, quiet: 8, boot: 1 };
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(PNG, { recursive: true });
 
@@ -66,7 +72,7 @@ let NIDX = -1;   // (each still's place in the whole list, cached or not: --shar
 for (const sky of SKIES) for (const k of KS) for (const tier of TIERS) for (const shape of SHAPES) {
   NIDX++;
   const name = `${sky}-${k}-${tier}-${shape}.avif`, W = win(shape, tier);
-  const key = crypto.createHash('sha256').update(JSON.stringify([WK, sky, k, N, tier, shape, W, ENC, SETTLE, SKYH[sky]].concat(GL === 'llvmpipe' ? [GL] : []))).digest('hex');
+  const key = crypto.createHash('sha256').update(JSON.stringify([WK, sky, k, N, tier, shape, W, ENC, SETTLE, SKYH[sky]].concat(GL === 'llvmpipe' ? [GL, 'no ink birds'] : []))).digest('hex');
   const had = MAN[name], hk = had && (typeof had === 'string' ? had : had.key);
   if (!A.force && hk === key && fs.existsSync(path.join(OUT, name))) { if (typeof had === 'string') MAN[name] = { key, sha: sha(path.join(OUT, name)) }; continue; }
   jobs.push({ sky, k, tier, shape, name, key, W, idx: NIDX });
@@ -150,7 +156,10 @@ function encode(batch) {
   async function draw(bi, j) {
     const [w, h, dpr, mobile] = j.W, ck = j.W.join(',');
     let ctx = ctxs[bi].get(ck);
-    if (!ctx) { ctx = await browsers[bi].newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {})); ctxs[bi].set(ck, ctx); }
+    if (!ctx) {
+      ctx = await browsers[bi].newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {})); ctxs[bi].set(ck, ctx);
+      if (GL === 'llvmpipe') await ctx.route(NOBIRDS, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* stills: no ink birds (never in a first frame) */' }));
+    }
     const ts = Date.now(), p = await ctx.newPage(), logs = [];
     p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) logs.push(m.text().slice(0, 200)); });

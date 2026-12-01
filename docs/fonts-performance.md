@@ -3,8 +3,9 @@
 <!-- Moved word for word from CLAUDE.md's section "Fonts + performance" (restructure step 7, 2026-11-06). -->
 
 Served fonts are cut to the letters the pages show (.sub3, load-perf,
-2026-11-07; .sub2 were Latin basic and · – — ‘ ’ “ ” …: 10,932 + 9,320 B):
-Geist to every page's text, Geist Mono to the credit row's
+2026-11-07; Geist .sub4, 2026-11-30: the Work link's W and the letters /work
+shows, one cut shared by index.html, 404.html and work.html, 5,652 B; .sub2 were Latin basic and · – — ‘ ’ “ ” …: 10,932 + 9,320 B):
+Geist to every page's text, Geist Mono to the credit row's and /work's facts
 (tools/fontglyphs.mjs says which). ./download-fonts.sh fetches the sources
 from Vercel's own geist package (pinned) into site/assets/fonts;
 ./subset-fonts.sh cuts the subsets there. Geist is one variable file cut to

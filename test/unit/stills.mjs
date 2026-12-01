@@ -1,4 +1,5 @@
 // test/unit/stills.mjs: the baked stills between the PC and the Cloudflare build (tools/stills.mjs, docs/deploy.md, "The stills")
+// plant: {"file": "tools/stills.mjs", "find": "export const PAGE_FILES = [/^style\\.css$/, ", "with": "export const PAGE_FILES = [/^style\\.css$/, /^world\\.js$/, ", "why": "the world taken for a page file: a world change would reuse the set"}
 // plant: {"file": "src/world/520-start.js", "find": "SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';", "with": "SKYMARK = SKYTOP[HOUR] ? HOUR : HOUR && 'day';", "why": "a new read of the hour in the world: --same's ground moved"}
 // plant: {"file": ".github/workflows/stills.yml", "find": "      max-parallel: 8\n", "with": "      max-parallel: 14\n", "why": "the bake back on 14 runners: PR gates queue behind it"}
 import { test, assert, fs, os, path, crypto } from '../unit-lib.mjs';
@@ -123,9 +124,21 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
     assert.equal(x.code, 0, x.out);
     assert.equal((await node([REL, '--fail', SHA, '--why', 'the bake failed'])).code, 0);
     assert.deepEqual(st.statuses.at(-1).state, 'failure');
+    const was = tmp(); fs.cpSync(site, was, { recursive: true });
     fs.writeFileSync(path.join(site, 'sound.js'), '1');   // (a served change that is not the world's still makes a new key: main's stills job puts its set up)
     assert.equal((await node([REL, '--site', site, '--have'])).code, 3, 'a new served build: no set until the PC puts one up');
     assert.ok(key !== S.worldKey(site));
+    // --reuse (2026-11-30): the base build's set, every blob checked, up again as this build's (stills-same.mjs found the same first frames)
+    x = await node([REL, '--site', site, '--reuse', was, '--status', SHA]);
+    assert.equal(x.code, 0, x.out); assert.match(x.out, /reuse: stills-[0-9a-f]{64}, 3 stills, for [0-9a-f]{64}/);
+    const k2 = S.worldKey(site), got = S.unpack(st.assets[9], k2);
+    assert.deepEqual([...got.keys()].sort(), Object.keys(SET).sort(), 'the same names under the new key');
+    for (const [n, b] of got) assert.ok(b.equals(SET[n]), n + ': the same bytes');
+    assert.equal(st.releases[S.TAG(k2)].target, SHA, 'tagged at the baked commit'); assert.match(st.statuses.at(-1).description, /stills-[0-9a-f]{12}.*'s$/);
+    const other = tmp(); fs.writeFileSync(path.join(other, 'index.html'), '<p>another</p>');
+    assert.equal((await node([REL, '--site', site, '--reuse', other])).code, 3, 'a base with no set up: 3 (stills.yml bakes)');
+    assert.equal((await node([REL, '--site', site, '--reuse', site])).code, 2, 'the base is this very build: refused');
+    for (const d of [was, other]) fs.rmSync(d, { recursive: true, force: true });
   } finally { srv.close(); for (const d of [site, bk]) fs.rmSync(d, { recursive: true, force: true }); }
 });
 
@@ -213,4 +226,35 @@ test('stills: the hour reaches the canvas only through its opening (bake-stills.
   assert.match(sky, /var g = \/\*\* @type \{any\} \*\/ \(SKY\.land\[HOUR\] \? HOUR : 'day'\)/, 'the band picks only the skies that land on it');
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8');
   assert.match(y, /bake-stills\.js --soft --mesa --same --procs 3 --shard "\$I\/16"/, 'the bake: llvmpipe, the hours that open alike drawn once, three browsers, whole openings a job');
+});
+
+// What a still can see (2026-11-30, the hub: a change the stills cannot see reaches live minutes after its gate):
+// seenDiff sorts two builds' differing files; stills.yml reuses the base's set when no canvas file differs and
+// tools/stills-same.mjs finds the DOM the world reads the same; the bake never loads the ink birds.
+test('stills: a style.css-only and an inkbirds.js-only change keep the set; a world change, or a file not named, bakes', async () => {
+  const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
+  const mk = (o) => { const d = tmp(); for (const [f, t] of Object.entries(o)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); } return d; };
+  const B = { 'index.html': '<h1>x</h1>', 'world.js': 'w', 'realm-kit.js': 'k', 'plan.js': 'p', 'hour.js': 'h', 'style.css': 'a{}', 'inkbirds.js': 'b', 'model.js': 'm', 'sound.js': 's', 'robots.txt': 'r', 'assets/fonts/G.woff2': 'f', 'assets/still/day-0-hi-1x1.avif': 'z', 'build.txt': '1' };
+  const base = mk(B), at = (ch) => S.seenDiff(base, mk(Object.assign({}, B, ch)));
+  const none = { canvas: [], page: [], birds: [], unseen: [] };
+  assert.deepEqual(at({ 'style.css': 'a{b:c}' }), { ...none, page: ['style.css'] }, 'the stylesheet: a page file (stills-same.mjs measures what the world reads of it)');
+  assert.deepEqual(at({ 'inkbirds.js': 'b2', 'model.js': 'm2' }), { ...none, birds: ['inkbirds.js', 'model.js'] }, 'the ink birds: never in a still');
+  assert.deepEqual(at({ 'robots.txt': 'r2', 'assets/still/day-0-hi-1x1.avif': 'y', 'build.txt': '2' }), { ...none, unseen: ['robots.txt'] }, 'unseen, and the stills and build.txt are no inputs at all');
+  assert.deepEqual(at({ 'world.js': 'w2' }).canvas, ['world.js'], 'the world');
+  for (const f of ['realm-kit.js', 'plan.js', 'hour.js', 'index.html']) assert.deepEqual(at({ [f]: 'x' }).canvas, [f], f + ': the canvas\'s own');
+  assert.deepEqual(at({ 'new-thing.js': 'n' }).canvas, ['new-thing.js'], 'a file not named: the canvas\'s own, until someone says otherwise');
+  // the bake holds back exactly the ink birds' files; stills.yml asks stills-same.mjs before a bake and reuses the base's set
+  const BS = fs.readFileSync(path.join(ROOT, 'tools/gpu/bake-stills.js'), 'utf8'), m = /const NOBIRDS = new RegExp\('\/\(' \+ \[([^\]]*)\]/.exec(BS);
+  assert.ok(m, 'bake-stills.js holds the ink birds back');
+  assert.deepEqual(m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '') + '.js').sort(), S.BIRD_FILES.slice().sort(), 'the files it holds back are BIRD_FILES');
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8');
+  assert.match(y, /if node tools\/stills-same\.mjs served\/base served\/head; then\n\s+said=\$\(node tools\/stills-release\.mjs --site served\/head --reuse served\/base --status "\$SHA" \|\| true\)/, 'stills.yml: the base\'s set again when the first frames are the same');
+  // every layout read the world and realms make is one stills-same.mjs measures: a new one is a change this pin makes someone look at
+  const want = { 'src/world/000-head.js': 3, 'src/world/226-moonlit-stay.js': 2, 'src/world/228-browser-bars.js': 2, 'src/world/345-input-each-step.js': 1, 'src/world/380-targets-for-window.js': 1,
+    'src/world/386-frustum-resize.js': 2, 'src/world/390-words.js': 10, 'src/world/470-reduced-motion-one-still-frame.js': 2, 'src/world/520-start.js': 4 }, got = {};
+  for (const d of ['src/world', 'src']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.js') && (d !== 'src' || x.startsWith('realm-')))) {
+    const n = (fs.readFileSync(path.join(ROOT, d, f), 'utf8').match(/getBoundingClientRect|getClientRects|getComputedStyle|getBBox|offset(Width|Height|Top|Left)\b|client(Width|Height)\b|scroll(Top|Height|Width)\b|querySelector(All)?\(/g) || []).length;
+    if (n) got[d + '/' + f] = n;
+  }
+  assert.deepEqual(got, want, 'the DOM reads, file by file (tools/stills-same.mjs READ measures each)');
 });

@@ -37,6 +37,33 @@ export function worldKey(dir) {
   return h.digest('hex');
 }
 
+// What a still can see (2026-11-30, the hub: a change the stills cannot see should reach live minutes after its gate).
+// A still is the world's canvas, read back at its first shown frame (bake-stills.js: canvas.sky's drawing buffer), so
+// the page's own words and footer are never in it. Of a plain build's files:
+//   BIRD_FILES   the ink birds (drawn on the canvas, but never in a first frame: their flights begin from beyond an
+//                edge once the world shows, 495-birds-host-loading); the bake never loads them (bake-stills.js), so a
+//                still cannot depend on them;
+//   PAGE_FILES   the page around the canvas (the stylesheet, its fonts, the sound's and the email's scripts): they reach
+//                a still only through the DOM the world reads (the canvas's box, the words' boxes the moon's plan keeps
+//                clear of, the name's drawing, --svh, --still, <html>'s attributes), which tools/stills-same.mjs measures
+//                in every window the bake draws;
+//   UNSEEN_FILES never loaded by the page the bake draws (the 404, robots, the sound's notes, the icons, licences);
+//   anything else (world.js, the realms, plan.js, hour.js, index.html, _headers, a file not named here) is the
+//   canvas's own: a byte of it changed and the stills are baked again.
+export const BIRD_FILES = ['inkbirds.js', 'facetform.js', 'facetpose.js', 'wingmodel.js', 'model.js', 'labbird.js', 'birdwing.js'];
+export const PAGE_FILES = [/^style\.css$/, /^assets\/fonts\/[^/]+\.woff2$/, /^(sound|score|site)\.js$/];
+export const UNSEEN_FILES = [/^404\.html$/, /^robots\.txt$/, /^\.well-known\//, /^assets\/sound\//, /^assets\/(favicon\.(png|svg)|apple-touch-icon\.png)$/, /^assets\/fonts\/OFL\.txt$/];
+// two plain builds' files that differ, by what a still can see of them: { canvas, page, birds, unseen } (each a list)
+export function seenDiff(baseDir, headDir) {
+  const a = new Set(files(baseDir)), b = new Set(files(headDir)), out = { canvas: [], page: [], birds: [], unseen: [] };
+  for (const r of [...new Set([...a, ...b])].sort()) {
+    if (r === 'build.txt' || r === STILL_DIR || r.startsWith(STILL_DIR + '/')) continue;
+    if (a.has(r) && b.has(r) && fs.readFileSync(path.join(baseDir, r)).equals(fs.readFileSync(path.join(headDir, r)))) continue;
+    (BIRD_FILES.includes(r) ? out.birds : PAGE_FILES.some((x) => x.test(r)) ? out.page : UNSEEN_FILES.some((x) => x.test(r)) ? out.unseen : out.canvas).push(r);
+  }
+  return out;
+}
+
 // a bake folder (bake.json and its stills) as one pack for the key; only the bake's own stills, each its recorded sha256
 export function pack(bakeDir, key) {
   const man = JSON.parse(fs.readFileSync(path.join(bakeDir, 'bake.json'), 'utf8')), names = {}, blobs = new Map();
