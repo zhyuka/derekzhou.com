@@ -186,6 +186,8 @@ package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; n
 .github/workflows/validate.yml  CI checks: tools/check.mjs on five runners (--shard i/5), every check a file of tools/checks/
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
+.github/ci/flood.mjs         The Work link's flood in the gates' browser (gate.yml's flood job): no pixel darker than the twin, the
+                             cover all paper, no flash, the fall-throughs, a lost context, Back's ebb
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
 tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel):
                              tools/checks/00-assemble.sh, tools/checks/01-build.sh (the build every check reads),
@@ -215,6 +217,7 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/sound/cpu.mjs)
                              tools/checks/50-props.sh (the ink birds' renamed properties cross no script boundary: tools/props.mjs; the shipped birds the source's, frame for frame: tools/birds/twin.mjs)
                              tools/checks/51-footer.sh (the footer: Work, Email, LinkedIn and the sound icon on six windows: tools/footer.mjs)
+                             tools/checks/52-flood.sh (the flood's shape: one pageshow, one link click(), never location. or history.)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),

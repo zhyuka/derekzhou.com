@@ -11,6 +11,8 @@
    score (score.js, loaded deferred), which fills its room and air a step at a time and then plays on them,
    following the sky; this keeps it going, about twice a second, on the audio context's own clock. The level rises over four seconds. A second press takes it down over
    1.5 s and then lets the audio device go (suspend); a third resumes it and brings it back.
+   The Work link's flood (work-flood) asks the same let-go, shortened to LETGO s, so the score is under -60 dBFS by the
+   paper (SOUND_LETGO: with the sound off it does nothing, makes nothing and fetches nothing). /work is silent.
    The button's pressed state is always the truth: a fetch or decode that fails, no score, or a device that will not
    start in 3 s turns it off. Nothing is remembered between visits. The icon's two states are two drawings, swapped at
    once by aria-pressed: no fade, no transition. */
@@ -23,6 +25,7 @@
   var SHEET = '/assets/sound/notes-4.mp3';   // (tools/sound/sheet.py writes it; a new name when its bytes change: changed-bytes-new-name)
   var ON_FADE = 4;      // s: the level rises over this
   var OFF_FADE = 1.5;   // s: and falls over this
+  var LETGO = 1.3;      // s: the flood's let-go (the paper at 1.4 s)
   var BPS = 12000;      // (the sheet's bytes a second: 96 kbps, tools/sound/sheet.py)
   var ctx = null, level = null, loading = null, first = null, sc = null, score = null, on = false, timer = 0;
 
@@ -82,12 +85,14 @@
     });
   }
   function decode(a) { return new Promise(function (ok, no) { ctx.decodeAudioData(a, ok, no); }); }
-  function stop() {
+  function stop(s) {
+    s = s || OFF_FADE;
     on = false; mark();
-    ramp(0, OFF_FADE);
+    ramp(0, s);
     clearTimeout(timer);
-    timer = setTimeout(function () { if (!on && ctx) ctx.suspend(); }, OFF_FADE * 1000 + 100);
+    timer = setTimeout(function () { if (!on && ctx) ctx.suspend(); }, s * 1000 + 100);
   }
+  window.SOUND_LETGO = function () { if (on) stop(LETGO); };   // (the Work link's flood: 346)
   function off() { if (on) stop(); }
   function ramp(to, s) {   // (from wherever the level is now)
     var p = level.gain, t = ctx.currentTime;

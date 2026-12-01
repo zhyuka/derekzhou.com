@@ -9,6 +9,7 @@ layout(location = 3) in vec4 aD;   // the beat (Hz), its phase at 0; the glide f
                                    // front's (a settled bird): its way e = aD.y C + aD.z (1 - (1 - C)^4), gliding, flared home
 uniform vec2 uOut;                 // the canvas (device px)
 uniform float uT;                  // ms since the click
+uniform vec3 uEbb;                 // the ebb (Back): the name's centre (device px, y down), every bird pushed out from it by z
 uniform highp sampler2D uPose;
 flat out vec3 vE0, vE1, vE2;
 flat out int vB;
@@ -46,6 +47,7 @@ void main() {
   float u = clamp((T - aB.z) / max(aB.w - aB.z, 1.0), 0.0, 1.0), C = bez(T / aB.w), e = front ? clamp(aD.y * C + aD.z * (1.0 - pow(1.0 - C, 4.0)), 0.0, 1.0) : 1.0 - (1.0 - u) * (1.0 - u);
   vec2 c = mix(aA.xy, aA.zw, e);
   c.y = uOut.y - c.y;   // (y up, as gl_FragCoord)
+  if (uEbb.z > 0.0) { vec2 d = c - vec2(uEbb.x, uOut.y - uEbb.y); float l = length(d); c += (l > 1e-3 ? d / l : vec2(0.0, 1.0)) * uEbb.z; }   // (the hole from the name, by geometry)
   float s = aB.x * pow(aB.y / aB.x, e);
   float fl = front ? smoothstep(0.7, 1.0, e) : smoothstep(aD.w, aD.w + 260.0, T);
   float h = mix(aC.x, aC.y, fl), P = mix(aC.z, aC.w, fl);

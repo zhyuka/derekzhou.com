@@ -301,6 +301,36 @@ never under reduced motion or forced colours; they only store, and the
 birds do the rest in their own step. The words and the links react to
 nothing.
 
+THE FLOOD (work-flood; the owner, 2026-11-30: "clicking/navigating to work page makes the screen fill up w birds until
+full page is white"; src/birds/inkbirds/245-flood.js, src/world/346-work-flood.js). A plain primary click or Enter on
+the Work link, while the world runs, the context is alive and the program birds:flood is linked and warmed (it is in
+LATE_ALWAYS: compiled after the show, never in the click's frame), is held by the world's one click listener; anything
+else (a modified or middle click, reduced motion, forced colours, no WebGL2, a lost context) goes to /work at once, a
+cut. Held, the flood is planned once (a pure function of the visit's seed through its own stream, the window and the
+name's and the link's boxes) and drawn by one instanced pass over every other bird: gulls only, one form, flat paper
+#fdfcf7 from their first pixel (premultiplied, the outline's edges box-filtered, the form's inner edges hard), timed by
+the frame's own clock from the click, never a frame count.
+  - The settled birds are a staggered lattice of gulls in one fixed flare pose (the gull's flexing form at its widest
+    beat phase, pitched 60 degrees to the glass): rows of one span each, the rows above the name turned head down, those
+    below head up, their seam on the name's line. The band a row covers is proved by the period-cell test (FL_BAND,
+    made again by test/unit/flood.mjs, which also rasterises the cover frame: no pixel centre of 12 windows x 500 seeds
+    under 1 device px inside a bird). The rows ride the cover curve (a cubic through (0.825, 0.12) and (0.575, 1) over
+    1,400 ms): each row's leading edge at the front, born just beyond the top or bottom edge, larger, shrinking to its
+    place, gliding, flared as it comes home; the last gap is one band closing on the name from above and below.
+  - The far and middle flocks come over the side and top edges (65 % of the far on the click's side), beating at
+    2.2-2.6 Hz, shrinking toward the name, under 0.6 window widths a second on a laptop and 0.9 on a phone.
+  - From 35 % paper the world is held (its last composite put up again, the ink birds stepped over it; at once on a
+    device already over 0.85 of its pace), and flood frames stay out of the governor's ring.
+  - At 1,400 ms every device pixel is the paper; in that frame's task the page sets data-white (the words and the canvas
+    hidden, the ground the paper), the theme colour is the paper, the loop stops, and the link's own click() follows
+    its href. A resize, a lost context or the 2,400 ms backstop cut to the paper at once; Back (pageshow, persisted
+    only) takes the paper away.
+  The flood's exceptions, each this one time only: its birds come within 14 m of the eye, fill the window and cross its
+  edge; they are born beyond the view's edge; they are planned once against the held camera, not flown by the one
+  integrator; and the world goes above the light ceiling (the paper). .github/ci/flood.mjs (check 52) measures it in
+  the gates' browser: no pixel darker than the no-flood twin before the hold, every pixel the paper from the cover
+  frame to /work, no flash, the fall-throughs not held, a lost context cut to /work.
+
 The birds fly for as long as the page is open, as the world moves. That
 is automatic motion over five seconds beside content, which WCAG 2.2.2
 (Level A) answers with a pause control; the owner chose a page without

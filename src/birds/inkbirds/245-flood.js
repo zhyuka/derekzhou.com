@@ -235,6 +235,12 @@
     if (!P) return false;
     gl.bindBuffer(GL_ARRAY_BUFFER, FLD.vbo); gl.bufferSubData(GL_ARRAY_BUFFER, 0, P.inst, 0, P.n * FL_NF); gl.bindBuffer(GL_ARRAY_BUFFER, null);
     FLD.n = P.n; FLD.on = true;
+    /* the birds on the words leap: each perched bird startles (its own startle and take-off, 264), rippling out from
+       the link, 40 ms apart (the perches' feet and the link in CSS px) */
+    if (lk) {
+      var row = PERCHED.filter(function (o) { return o.st === 'perch' && o.P; }).sort(function (a, c) { return Math.abs(a.P.foot[0] - lk.x) - Math.abs(c.P.foot[0] - lk.x); });
+      for (var i = 0; i < row.length; i++) row[i].P.startleT = t + 0.04 * i;
+    }
     return P;
   }
   /* a frame of it: 3 uniforms, 1 draw, no upload */
@@ -244,7 +250,9 @@
     HOST.target();
     gl.useProgram(P.p);
     if (!FLD.samp) { gl.uniform1i(u.uPose, FLD.unit); FLD.samp = true; }
+    var eb = HOST.floodEbb ? HOST.floodEbb() : null, k = VW.outW / Math.max(1, W);   // (the ebb: the name's centre and the hole's radius, CSS px)
     gl.uniform2f(u.uOut, VW.outW, VW.outH); gl.uniform1f(u.uT, T);
+    gl.uniform3f(u.uEbb, eb ? eb[0] * k : 0, eb ? eb[1] * k : 0, eb ? eb[2] * k : 0);
     gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, FLD.tex); gl.activeTexture(GL_TEXTURE0);
     gl.bindVertexArray(FLD.vao);
     gl.disable(GL_DEPTH_TEST); gl.disable(GL_CULL_FACE); gl.depthMask(false);

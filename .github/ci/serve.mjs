@@ -40,6 +40,7 @@ export function serve(dir, { port = 0, host = '127.0.0.1' } = {}) {
   const server = http.createServer((req, res) => {
     let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); res.end(); return; }
     let file = p === '/' ? path.join(root, 'index.html') : path.join(root, p);
+    if (!path.extname(file) && fs.existsSync(file + '.html')) file += '.html';   // (Pages' own: /work is work.html)
     let status = 200;
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile() || path.basename(file).startsWith('_')) {
       status = 404; file = path.join(root, '404.html');

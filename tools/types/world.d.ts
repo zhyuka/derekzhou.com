@@ -42,7 +42,7 @@ interface EventsApi {
 }
 // WORLD.sky() (512): the score's read-only copy of the sky (docs/sound.md)
 interface SkyFeed { t: number; seq: { id: string; at: number; hold: number; move: number; far: boolean }[]; wc: number; still: boolean; seed: number }
-interface Window { WORLD: WorldApi; SCORE: ScoreApi; FACETFORM: FacetForm; FACETPOSE: FacetPoseFn; WINGMODEL: WingModelFn; WINGMODEL_DATA: WingModelData;
+interface Window { WORLD: WorldApi; SCORE: ScoreApi; SOUND_LETGO?: () => void; FACETFORM: FacetForm; FACETPOSE: FacetPoseFn; WINGMODEL: WingModelFn; WINGMODEL_DATA: WingModelData;
   LABBIRD: LabBirdFn; BIRDWING: BirdWingFn }
 // WORLD.birds: the engine takes the ink birds' factory by it (490); inkbirds.js's hooks (300) set feed on it, the score's
 // read of the birds (266): o.f the nearest flocks, o.w the nearest birds, o.kinds their kinds' order, written into o

@@ -497,7 +497,7 @@ footer a, .back-link {
 /* the flood's hand-off (work-flood): the cover frame's task sets data-white on the home page; the ground is the paper
    the flood ended on, the words and the canvas hidden (no pixel changes: the words were the paper's own light) */
 :root[data-white],
-:root[data-white] body {
+:root:root:root[data-white] body {   /* (over every sky's own ground, :root[data-sky]:has(canvas.sky) body: 0,3,2) */
   background: #fdfcf7;
 }
 
