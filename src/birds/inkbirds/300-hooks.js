@@ -16,6 +16,7 @@
       if (FORCED) { HOST.view(VW); forcedCam(); }
       drawPaper();
       if (FLD.on) floodDraw(HOST.floodT());   // (the Work link's flood, over every bird: 245)
+      else if (!FLD.posed && !FLD.broken) floodReady();   // (its pose table baked once its program is linked, after the show)
     },
     visit: function () { clearAll(); },
     after: function (s) { afterCut(s >>> 0); },   // (the host, the frame after the cut: the visit's own read)

@@ -195,7 +195,7 @@
     return out;
   }
   var VS_FLOOD = HOST.glsl.HEAD + FL_TOPO + `@glsl vs-flood`, FS_FLOOD = HOST.glsl.HEAD + `@glsl fs-flood`;
-  var FLD = { prog: null, broken: false, vao: null, vbo: null, tex: null, n: 0, on: false, unit: 7, samp: false };
+  var FLD = { prog: null, broken: false, vao: null, vbo: null, tex: null, n: 0, on: false, unit: 7, samp: false, posed: false };
   function floodProgram() { if (!FLD.prog && !FLD.broken) FLD.prog = HOST.program(VS_FLOOD, FS_FLOOD, 'flood'); }
   function floodBoot() {
     if (FLD.vao) return;
@@ -208,8 +208,7 @@
     FLD.tex = gl.createTexture(); gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, FLD.tex);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 46, 66);
-    gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 46, 66, GL_RGBA, GL_FLOAT, floodPoses(), 0);
+    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 46, 66);   // (filled once the program is linked, after the show: floodReady)
     gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
     if (HOST.warm && FLD.prog) HOST.warm({ n: 'birds.flood', p: FLD.prog, vao: FLD.vao, mode: 4, cnt: 3 * FL_TOPO_N, inst: 1, bl: [GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE] });
   }
@@ -221,6 +220,11 @@
     var r = HOST.linked(FLD.prog);
     if (r !== true) { if (r === false && FLD.prog.u && !FLD.prog.ok) FLD.broken = true; return false; }
     if (!FLD.vao) floodBoot();
+    if (!FLD.posed) {   // (the pose table baked once, never before the show)
+      gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, FLD.tex);
+      gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 46, 66, GL_RGBA, GL_FLOAT, floodPoses(), 0);
+      gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0); FLD.posed = true;
+    }
     return true;
   }
   /* the click: the plan built (window and name in device px) and its instances uploaded once */
@@ -250,4 +254,4 @@
     gl.bindVertexArray(null);
     gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
   }
-  function floodLost() { FLD.prog = null; FLD.vao = null; FLD.vbo = null; FLD.tex = null; FLD.on = false; FLD.n = 0; FLD.broken = false; FLD.samp = false; floodProgram(); }
+  function floodLost() { FLD.prog = null; FLD.vao = null; FLD.vbo = null; FLD.tex = null; FLD.on = false; FLD.n = 0; FLD.broken = false; FLD.samp = false; FLD.posed = false; floodProgram(); }
