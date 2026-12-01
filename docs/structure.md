@@ -21,19 +21,21 @@ site/inkbirds.js          The ink birds: the living sky, every flock on its own 
 site/sound.js             The sound icon's switch: silent until pressed (docs/sound.md) (built)
 site/score.js             The score the sound icon plays, following the sky (docs/sound.md) (built)
 site/404.html                Custom 404 page (the hour's still sky, no world, no birds)
+site/work.html               /work (2026-11-30): the paper the flood leaves, ink on #fdfcf7; site.js alone, no hour, world or birds
+                             (served at /work; /work.html and /work/ 308 to it: Pages' own pretty URLs)
 site/assets/favicon.svg      Adaptive circle favicon (dark in light mode, inverse in dark)
 site/assets/favicon.png      PNG fallback favicon (32x32)
 site/assets/apple-touch-icon.png  180x180 iOS icon
 site/assets/sound/           The sound icon's sheet of notes (notes-N.mp3: fetched only at the press; docs/sound.md)
 site/assets/fonts/           Self-hosted WOFF2: Geist and Geist Mono, full faces (the subsets'
-                             sources; served too, loaded by no page) + two .sub3 subsets (the pages' letters)
+                             sources; served too, loaded by no page) + two subsets, Geist .sub4 and Geist Mono .sub3 (the pages' letters)
                              (loaded), and OFL.txt (their licence)
 site/robots.txt              Allow search engines, block AI crawlers
 site/.well-known/security.txt  Vulnerability reporting
 site/\_headers               Cloudflare Pages security + caching + Early Hints headers
 site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com)
 CLAUDE.md                    The short version; docs/ the full record, one file an area
-subset-fonts.sh              Regenerates the .sub3 font subsets (the pages' letters: tools/fontglyphs.mjs) in site/assets/fonts (manual tooling)
+subset-fonts.sh              Regenerates the font subsets (Geist .sub4, Geist Mono .sub3) (the pages' letters: tools/fontglyphs.mjs) in site/assets/fonts (manual tooling)
 download-fonts.sh            Fetches the full source fonts into site/assets/fonts (manual tooling)
 src/                         The scripts the site serves minified, as written (the world, the kit and
                              the realms, the ink birds, the sound icon's switch and its score): the realms,
@@ -83,7 +85,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              skies), test/unit/sound.mjs (the score), test/unit/still-pick.mjs (hour.js's still), test/unit/hold.mjs (the first-paint hold's gates, by browser), test/unit/paint.mjs (the paint trend's runners pooled and judged),
                              test/unit/stills.mjs (the baked stills), test/unit/streams.mjs (the random streams and
                              hashes), test/unit/t1.mjs (T1's DOM hash), test/unit/verdict.mjs (the gate's verdict), test/unit/virga.mjs (virga's strands: the share by sky, the lowest point, the tilt by the air against its body),
-                             test/unit/where.mjs (tools/where.mjs), test/unit/ruler.mjs (the visit ruler), test/unit/seams.mjs (no seam round the circle in any shader: every atan audited, every read by an angle whole periods)
+                             test/unit/where.mjs (tools/where.mjs), test/unit/work.mjs (/work: the paper's contrasts, site.js where home's elements are absent, no sky or hour), test/unit/ruler.mjs (the visit ruler), test/unit/seams.mjs (no seam round the circle in any shader: every atan audited, every read by an angle whole periods)
 test/fakepage.cjs            The one fake browser the static checks and the shader census share (devices, the page's scripts)
 test/sims/boot.mjs           The boot on the fake page, each device profile once: its frames to the show and its GPU work before it
                              (3D texels, draws; test/golden/boot-bakes.json) (tools/checks/39-boot-frames.sh)
@@ -171,6 +173,8 @@ tools/sound/page.mjs         The sound icon pressed in headless Chromium against
 tools/sound/world.mjs        The world running in headless Chromium for the sound's tools (SwiftShader under a GPU's name)
 tools/sound/cpu.mjs          The score's CPU with the world running: the audio thread's and the score's ticks, the main
                              thread slowed (tools/checks/49-sound-cpu.sh)
+tools/footer.mjs             The home page's footer laid out in Chromium on six windows: the sound icon shown or hidden moves
+                             nothing, 44 px targets clear, the stack's edges (tools/checks/51-footer.sh)
 tools/still-words.mjs        The words' boxes in each bake window and its band's smallest, measured in Chromium against a
                              build (a layout only): 226's STILL_WORDS (their union) and test/golden/still-words.json
                              (--check, tools/checks/70-still-words.sh; --write after a stylesheet change)
@@ -210,6 +214,7 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/49-sound-cpu.sh (the score's CPU under its bars, the world running:
                              tools/sound/cpu.mjs)
                              tools/checks/50-props.sh (the ink birds' renamed properties cross no script boundary: tools/props.mjs; the shipped birds the source's, frame for frame: tools/birds/twin.mjs)
+                             tools/checks/51-footer.sh (the footer: Work, Email, LinkedIn and the sound icon on six windows: tools/footer.mjs)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
@@ -276,7 +281,7 @@ copied, src/ assembled, the built scripts written into the copy) and then
 stylesheet by its content: world.js becomes world.<sha8>.js, the first 8
 hex of the sha256 of its final bytes, files that load others by name (the
 world, after its plan worker) named after them, and every
-reference rewritten (index.html, 404.html, \_headers, the plan
+reference rewritten (index.html, 404.html, work.html, \_headers, the plan
 worker's URL); node tools/build.mjs OUT writes that, with OUT/build.txt holding the
 commit. CI step "The build, the same bytes every time; site/ holds no
 built file" (node tools/build.mjs --check) builds twice and fails unless both

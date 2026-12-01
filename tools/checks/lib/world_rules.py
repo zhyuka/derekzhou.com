@@ -3,11 +3,11 @@
 # Exit 1 on any failure. (The world's scripts are served minified: rules 2, 4, 7 and 7b read them as written, in the
 # second folder, whose build validate.yml checks site/'s are; the pages, _headers and a worker file are site/'s.)
 # Each rule prints OK or the files and lines that break it.
-#   1  Rocket Loader: every <script> with a src in index.html and 404.html carries data-cfasync="false" (the JSON-LD
+#   1  Rocket Loader: every <script> with a src in index.html, 404.html and work.html carries data-cfasync="false" (the JSON-LD
 #      block is data, not script), so Rocket Loader leaves the scripts as served, in their order.
 #   2  Worker targets: every target of `new Worker(` and `importScripts(` in the world's files exists and has an
 #      immutable cache block in _headers (the world starts none today).
-#   3  Production blind: every home-scope CSP block in _headers (/, /index.html, /404.html) and 404.html's meta CSP
+#   3  Production blind: every home-scope CSP block in _headers (/, /index.html, /404.html, /work) and 404.html's meta CSP
 #      say exactly script-src 'self' https://static.cloudflareinsights.com and connect-src
 #      https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum (the home blocks / and /index.html: connect-src
 #      'self' first, for the sound icon's one recording, fetched only at the press, 2026-11-07) (Cloudflare Web Analytics, injected by
@@ -52,7 +52,7 @@ def fail(rule, msg): fails.append(f'{rule}: {msg}')
 def read(p):
     try: return open(R(p), encoding='utf-8').read()
     except FileNotFoundError: return None
-html = {p: read(p) for p in ('index.html', '404.html')}
+html = {p: read(p) for p in ('index.html', '404.html', 'work.html')}
 headers = read('_headers') or ''
 files = sorted(os.listdir(root))
 jsfiles = sorted(os.listdir(JS))
@@ -107,11 +107,11 @@ cur = None
 for line in headers.splitlines():
     if line and not line[0].isspace() and not line.startswith('#'): cur = line.strip(); blocks.setdefault(cur, [])
     elif cur and line.strip(): blocks[cur].append(line.strip())
-for path in ('/', '/index.html', '/404.html'):
+for path in ('/', '/index.html', '/404.html', '/work'):
     csp = [l for l in blocks.get(path, []) if l.startswith('Content-Security-Policy:')]
     if not csp: fail('3 production-blind', f'_headers {path}: no Content-Security-Policy'); continue
     for l in csp:
-        for b in csp_bad(l.split(':', 1)[1], CSP_EXACT if path == '/404.html' else CSP_HOME): fail('3 production-blind', f'_headers {path}: CSP {b}')
+        for b in csp_bad(l.split(':', 1)[1], CSP_EXACT if path in ('/404.html', '/work') else CSP_HOME): fail('3 production-blind', f'_headers {path}: CSP {b}')
 if '/*' in blocks and any(l.startswith('Content-Security-Policy') for l in blocks['/*']): fail('3 production-blind', '_headers: a CSP on /* (it would combine with every page\'s)')
 meta = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html.get('404.html') or '')
 if not meta: fail('3 production-blind', '404.html: no meta CSP')

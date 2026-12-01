@@ -28,8 +28,10 @@ for the Dinamo faces is bought:
 * the words (the line under the name, the links, the 404's line, every
   paragraph to come): Geist 400, 1.0625rem (the footer's links .875rem),
   line height 1.55, -0.006em, a 22.5em measure
-* the facts (the credit row; to come: dates, roles, labels, captions,
+* the facts (the credit row, /work's section labels; to come: dates, roles, labels, captions,
   code): Geist Mono 400, .8125rem, dimmed; no uppercase, no tracking
+* /work (2026-11-30): its h1 "Work" the heading set in type; its entries the words' role
+  (Geist 400, 1.0625rem, 1.55, a 34rem measure), in ink; the same two families and weights
 
 As the site grows, new pages reuse these roles and nothing else: two
 weights only (400, 500), emphasis made by the text colour against the

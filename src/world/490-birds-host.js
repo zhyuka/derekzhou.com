@@ -84,7 +84,7 @@
     /* the grade the composite used this frame (exposure, saturation, lift, gain), and the light (sun, haze) */
     grade: function () { return LASTE; },
     light: function () { var V = SIM.V; return V ? (V.L || V.light) : null; },
-    /* the words: their boxes (name, bio, credit, link, link: x0, y0, x1, y1 in canvas px) and their colours in effect */
+    /* the words: their boxes (name, bio, credit, link, link, link: x0, y0, x1, y1 in canvas px) and their colours in effect */
     words: function () { HW.kind = INK;   /* (stage2: the words' ink, always light: the ink birds' light path) */ HW.text = WORDSETS[HW.kind].text; return HW; },
     /* the scene's depth and the clouds (premultiplied, half resolution), bound on the units the engine's programs use
        (uDepth 2, uCloud 4) */

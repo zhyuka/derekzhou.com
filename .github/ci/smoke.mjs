@@ -6,7 +6,7 @@
 // Served = /build.txt names the commit (once the build writes one), or else every non-HTML file of site/ is served
 // byte for byte and the home page references every file the commit's index.html does (Cloudflare rewrites HTML, so
 // HTML is not compared byte for byte). Then: every file the pages reference answers 200 (immutable, but the HTML);
-// the home page's CSP is _headers' own, with HSTS; an unknown path is the 404 page with status 404; the repository's
+// the home page's CSP is _headers' own, with HSTS; /work answers 200 with its own, /work.html and /work/ 308 to it; an unknown path is the 404 page with status 404; the repository's
 // own files are not served (/CLAUDE.md, /%43LAUDE.md, /.github/..., the font scripts); every file stored as Brotli comes
 // with Content-Encoding: br and the stored bytes, never re-encoded by the zone; the private paths go to the
 // Access sign-in (302 to *.cloudflareaccess.com, or 401/403), never 200. Exit 1 on any failure. A / that Cloudflare's
@@ -87,7 +87,15 @@ const why = (x) => [x.headers.get('cf-mitigated') && 'cf-mitigated: ' + x.header
 if (notFound.status === 404 && notFound.body.toString().includes('404')) ok.push('an unknown path is the 404 page with status 404');
 else if (challenged(notFound)) warn.push(`an unknown path challenged by Cloudflare: can't tell (${notFound.status}; ${why(notFound)})`);
 else fail.push(`an unknown path is the 404 page with status ${notFound.status} (${why(notFound)})`);
-const refs = new Set([...(homeChallenged ? [] : refsOf(home.body.toString())), ...refsOf((await get('/404.html')).body.toString())]);
+// /work (2026-11-30, the paper page): 200 with its own CSP (_headers' /work block); its old spellings 308 to it
+const work = await get('/work'), workCsp = want('/work', 'Content-Security-Policy').join(', ');
+if (challenged(work, workCsp)) warn.push(`/work challenged by Cloudflare: can't tell (${work.status}; ${said(work)})`);
+else {
+  check(work.status === 200, `/work answers ${work.status}`);
+  check((work.headers.get('content-security-policy') || '') === workCsp, `/work's CSP is _headers' own`);
+  for (const p of ['/work.html', '/work/']) { const x = await get(p), loc = x.headers.get('location') || ''; check(!challenged(x) ? x.status === 308 && /\/work$/.test(loc) : true, `${p} -> /work (${x.status}${loc ? ' ' + loc : ''})`); }
+}
+const refs = new Set([...(homeChallenged ? [] : refsOf(home.body.toString())), ...refsOf((await get('/404.html')).body.toString()), ...(challenged(work, workCsp) ? [] : refsOf(work.body.toString()))]);
 for (const r of refs) {
   const x = await get(r);
   const imm = /immutable/.test(x.headers.get('cache-control') || '');

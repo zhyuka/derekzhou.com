@@ -70,7 +70,7 @@
     }
     return (NAME_LEDGES = out);
   }
-  function wBoxes() { var b = HOST.words().boxes, k = 1 / (VW.bdpr || VW.dpr || 1), o = []; for (var i = 0; i < 5; i++) o.push([b[4 * i] * k, b[4 * i + 1] * k, b[4 * i + 2] * k, b[4 * i + 3] * k]); return o; }
+  function wBoxes() { var b = HOST.words().boxes, k = 1 / (VW.bdpr || VW.dpr || 1), o = []; for (var i = 0; i < 6; i++) o.push([b[4 * i] * k, b[4 * i + 1] * k, b[4 * i + 2] * k, b[4 * i + 3] * k]); return o; }
   function nameMap() { var nv = HOST.words().nvb; if (!nv) return null; var k = 1 / (VW.bdpr || VW.dpr || 1); return [nv[0] * k, nv[1] * k, nv[2] * k]; }
   /* every ledge: its surface (CSS px, along x), where its middle is, its slope; the name's from its ink (every column's
      tops, so a curve's and a slope's too), each link's glyph tops and the credit's (made at build time: PERCH_INK) */
@@ -85,7 +85,7 @@
         out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1 });
       }
     }
-    for (var L = 0; L < 2; L++) {
+    for (var L = 0; L < PERCH_INK.links.length; L++) {
       var b = B[3 + L]; if (!(b[2] > b[0])) continue;
       var em = (b[3] - b[1]) / 1.5, base = b[3] - 0.4286 * em, G2 = PERCH_INK.links[L], w = b[2] - b[0];
       for (i = 0; i < G2.length; i++) { var x0 = b[0] + G2[i][0] * w, x1 = b[0] + Math.min(G2[i][1], 1) * w, yl = base - 1.5 - (G2[i][2] - 0.035) * em; out.push({ kind: 'link', pts: [[x0, yl], [x1, yl]], x: 0.5 * (x0 + x1), y: yl, slope: 0, k: P_LINK_K }); }
