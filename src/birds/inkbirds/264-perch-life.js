@@ -6,7 +6,6 @@
     return wr * wr + wf * wf > 1 ? Math.atan2(-wr, -wf) / DEG : b.P.yaw;
   }
   /* its head's turn (deg, about its neck) at time T */
-  function headAt(P, T) { return P.h0 + (P.h1 - P.h0) * ease(clamp((T - P.hT) / P.hD, 0, 1)); }
   /* a walk's foot and hop at time T (the step's, or the frame's own): a hop of a step, then a pause; o[2] 1 once done */
   var WKA = [0, 0, 0];
   function walkAt(P, T, o) {
@@ -67,15 +66,11 @@
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
       else if (u < 0.7) { to = P.yaw + (u < 0.4 && Math.abs(off) > 30 ? (off > 0 ? 1 : -1) : r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
       if (to !== null) { P.yaw0 = P.yaw; P.yawTo = to; P.yawT = t; }
-      else if (u < 0.82 && P.kind === 'name' && !roost) { P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * perchSpan(b, P.k), t, 0.6 * perchSpan(b, P.k)); }
+      else if (u < 0.82 && P.kind === 'name' && !roost) { P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * perchSpan(b, P.k), t, 0.7 * perchSpan(b, P.k)); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
     if (P.act && t - P.act.t0 > P.act.T) P.act = null;
     /* it leaves: by its own wish, or to a flock of its kind passing */
-    /* its head scans (the hub's audit, 2026-11-30: statues between moves): a turn of the head alone about its neck, to
-       15-40 deg from where it looked (within 50 of ahead), over 0.15-0.3 s, every 0.5-2 s (roosting, 3-8 s): an alert
-       perched bird moves its head about once a second (doi:10.3390/ani16010087, CC BY 4.0) */
-    if (!P.leaving && t >= P.hN) { P.h0 = headAt(P, t); P.h1 = clamp(P.h0 + (r() < 0.5 ? -1 : 1) * pick(r, [15, 40]), -50, 50); P.hT = t; P.hD = pick(r, [0.15, 0.3]); P.hN = t + P.hD + pick(r, roost ? [3, 8] : [0.5, 2]); }
     if (roost || P.wake) return;   // (a roosting crow, or one waiting its turn in the morning's departure)
     if (t >= P.stay) { leave(b, 'wish'); return; }
     if (P.kind !== 'pointer' && t - P.tt > PDWELL && STEPS % 20 === b.id % 20) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }

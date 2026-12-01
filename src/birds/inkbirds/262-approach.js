@@ -204,7 +204,7 @@
   }
   /* a newcomer between two: its neighbours step aside (3 steps at most) */
   function makeRoom(b) {
-    var P = b.P, w = 0.6 * perchSpan(b, P.k);   // (its individual distance, 0.6 of a perched span: 260 pickLedge)
+    var P = b.P, w = 0.7 * perchSpan(b, P.k);   // (its individual distance, 0.7 of a perched span: 260 pickLedge)
     for (var i = 0; i < PERCHED.length; i++) {
       var o = PERCHED[i]; if (o === b || o.st !== 'perch' || !o.P || o.P.kind !== P.kind || o.P.li < 0) continue;
       var dx = o.P.x - P.x; if (Math.abs(dx) < w && Math.abs(o.P.fy - P.fy) < 1.2 * w) { o.P.walk = newWalk(o.P, dx >= 0 ? 1 : -1, 1 + Math.floor(o.r() * 3), 0.13 * w, t + o.lat, w); }
