@@ -63,7 +63,7 @@
     /* the flight: the view's yaw (the way the camera looks), its heading and speed, its climb rate, its clearance band */
     flight: function (o) {
       var V = SIM.V; o.ok = !!V; if (!V) return o;
-      o.x = CS.x; o.y = CS.y; o.z = CS.z; o.psi = CS.psi; o.view = CS.yawV + CS.phi; o.speed = V.speed; o.camk = CAMK; o.vy = CS.vy;
+      o.x = CS.x; o.y = CS.y; o.z = CS.z; o.psi = CS.psi; o.view = CS.yawV; o.speed = V.speed; o.camk = CAMK; o.vy = CS.vy;
       o.ground = groundAt(V, CS.x, CS.z, false); o.clear = V.clear; o.u = SIM.u; o.D = V.D; o.k = V.k; o.realm = V.id; o.alpha = SIM.alpha;
       return o;
     },

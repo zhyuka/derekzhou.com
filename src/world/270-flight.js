@@ -1,9 +1,8 @@
   /* ---------------------------------------------------------------- the flight */
   /* The camera flies on, simulated in fixed steps of 1/60 s (the same flight whatever the display's rate; drawn
-     between the last two steps). Its state: where it is; the view's yaw (only the drags and the phone's motion turn it: design-v5 Revision 3) and the
-     phone's turn on top of it; the flight's heading, which follows the view within about half a second; the pitch the
-     visitor gives (a drag's tilt, kept after the release (E1.1); the phone's tilt, held while the phone is); the
-     clearance it keeps over the ground (climbing as the view looks up, diving as it looks down, between the realm's
+     between the last two steps). Its state: where it is; the view's yaw (only the drags turn it: design-v5 Revision 3);
+     the flight's heading, which follows the view within about half a second; the pitch the visitor gives (a drag's
+     tilt, kept after the release (E1.1)); the clearance it keeps over the ground (climbing as the view looks up, diving as it looks down, between the realm's
      least and its ceiling). Its height follows the ground and what stands ahead in time: the ground read back about
      the camera (groundAt), the landmarks' solids and the clouds' cores of the cells about it (climbed over when the
      ceiling allows, passed beside by a slip sideways when not, the heading held). Whatever the input, no step leaves the camera in the ground, in a landmark's
@@ -41,12 +40,12 @@
   }
   var VY_J = 2, VY_TV = 0.6;   // (the height's spring: its acceleration's own rate, m/s3, and the time its speed limits are approached over)
   function freshState() {
-    return { x: 0, y: 0, z: 0, psi: 0, yawV: 0, phi: 0, thU: 0, thP: 0, thPraw: 0, c: 0, vy: 0, om: 0, omP: 0, since: 9, roll: 0, rollV: 0, lift: 0, lq: 0, ls: 0, bank: 0, bankV: 0, yawRate: 0,
+    return { x: 0, y: 0, z: 0, psi: 0, yawV: 0, thU: 0, c: 0, vy: 0, om: 0, omP: 0, since: 9, roll: 0, rollV: 0, lift: 0, lq: 0, ls: 0, bank: 0, bankV: 0, yawRate: 0,
       lastIn: -1e9, idleAfter: 8, auto: 1, cy: 0, hl: 0, pf: NaN, pfT: 0, sv: 0,
       lat: 0, latT: 0, latT2: 0, tsw: -1, fpsi: NaN, vs: 0, acc: 0, pt: -1e9, climbs: null, gV: null, pfE: 0, cw: NaN };
   }
   var CS = freshState(), CSP = freshState();
-  function copyState(a, b) { b.x = a.x; b.y = a.y; b.z = a.z; b.yawV = a.yawV; b.phi = a.phi; b.thU = a.thU; b.thP = a.thP; b.roll = a.roll; b.psi = a.psi; b.cy = a.cy; b.pf = a.pf; b.pfT = a.pfT; b.cw = a.cw; }
+  function copyState(a, b) { b.x = a.x; b.y = a.y; b.z = a.z; b.yawV = a.yawV; b.thU = a.thU; b.roll = a.roll; b.psi = a.psi; b.cy = a.cy; b.pf = a.pf; b.pfT = a.pfT; b.cw = a.cw; }
   /* the flight begins at the landing (world6: once, for the page's life; no cloud to come down out of) */
   function arrive(V) {
     planVisit(V);
@@ -62,7 +61,7 @@
     if (DEVMODE && POSE && POSE[3] !== undefined && POSE[3] >= 0) CS.c = clamp(POSE[3], cl[0], cl[2]);
     if (DEVMODE && POSE && (CS.x || CS.z)) groundCache(V, CS.x, CS.z, true);   // (world6 step B fix, dev: a pose's own ground before its first height: it read the landing's, and the hard rule lifted the camera 46 times in the film's first 3 s)
     CS.y = (V.g0max !== undefined && !CS.x && !CS.z ? V.g0max : groundAt(V, CS.x, CS.z, true)) + CS.c;
-    CS.yawV = CS.psi - CS.phi;
+    CS.yawV = CS.psi;
     if (BIRDS) BIRDS.visit(V.k);
     climateLight(V);
     copyState(CS, CSP);   // (the arrival is the previous step too, its heading and tilt included: the first frame, drawn between the two, was turned 4-5 deg toward the fresh state's heading and snapped on the next)
@@ -76,8 +75,7 @@
      at its 7 m floor, where the height's spring cannot follow the dunes, and the hard ground rule lifted the camera in
      one-tick steps 18-44 times a visit (vlong.js; c6b 0-16, no drag 0). A floor of 1.5 x the least (10.5 m) still left
      15 pushes on seed 5 and 4 after a passage into DUNES, at 11-12 m; flown left alone at the cruise there are none.
-     While the finger is down (or the phone tilted: thP) the dive goes to the least as before. A tilt up climbs to the
-     ceiling as before */
+     While the finger is down the dive goes to the least as before. A tilt up climbs to the ceiling as before */
   var KEEP_FLOOR = 1, KEEP_UP = 2.2;
   function keptFloor(cl) { return cl[0] + KEEP_FLOOR * (cl[1] - cl[0]); }
   function keptTilt(th, c, cl, held) {
@@ -102,9 +100,9 @@
     applyInput(dt, t, V);
     // (hotfix H1, design-v5 Revision 3: "should keep flying same-ish direction unless user drags") left alone, the view
     // holds the heading the visitor last set (at the landing, the landing's own): no autopilot, no aim at places or
-    // beacons, no weave, no turn from rising ground or round what stands ahead. Only a drag (or the phone's motion)
-    // turns it. CS.auto now says only how long the flight has been left alone (6-10 s, eased in over 3 s): the
-    // clearance then eases back to the realm's cruise height, level
+    // beacons, no weave, no turn from rising ground or round what stands ahead. Only a drag turns it. CS.auto now says
+    // only how long the flight has been left alone (6-10 s, eased in over 3 s): the clearance then eases back to the
+    // realm's cruise height, level
     var idle = t - CS.lastIn;
     if (idle > CS.idleAfter) CS.auto = Math.min(1, CS.auto + dt / 3); else CS.auto = 0;
     // what stands ahead and cannot be climbed over: passed beside, the heading held (a slip sideways, never a turn)
@@ -113,7 +111,7 @@
     // the first-order follow before it did; at most HEAD_MAX, 143 deg/s, well over a drag's turn), level with it about
     // 0.2 s after a drag stops: the way goes where the visitor looks, the heading the visitor chose (it trailed the view
     // by 14 deg in a turn and more than 1.3 s after it, banking all the while)
-    var want = CS.yawV + CS.phi, hd = damped2(0, CS.yawRate, angDiff(want, CS.psi), HEAD_T, dt);
+    var want = CS.yawV, hd = damped2(0, CS.yawRate, angDiff(want, CS.psi), HEAD_T, dt);
     CS.yawRate = clamp(hd[1], -HEAD_MAX, HEAD_MAX); CS.psi += Math.abs(hd[1]) > HEAD_MAX ? CS.yawRate * dt : hd[0];
     // (world6 step B) one framing everywhere (basePitch: no weight, no mode); the cruise clearance a smooth function of
     // the maps ahead (the cloud sea's weight on the held line), followed at most CW_V a second, never by a clock
@@ -121,7 +119,7 @@
     envSolids(V, CS.x, CS.z);   // (fix: the formations' cones in the surface flown, this step's)
     // the clearance: the visitor's tilt climbs or dives; left alone it eases back to the cruise height (level: the
     // autopilot's height line, a swell of up to 38 m, is gone with the autopilot)
-    var tilt = keptTilt(CS.thU, CS.c, cl, INP.down) + CS.thP;
+    var tilt = keptTilt(CS.thU, CS.c, cl, INP.down);
     if (Math.abs(tilt) > 0.02) CS.c += v * Math.sin(tilt) * dt * 0.9;
     if (!INP.down && CS.thU < -0.02 && CS.c < keptFloor(cl)) CS.c = Math.min(keptFloor(cl), CS.c + KEEP_UP * dt);   // (E1.1 Fix 2: below the kept tilt's floor once the finger is up: back up to it)
     if (CS.auto > 0) CS.c += clamp(cl[1] - CS.c, -2.2 * dt, 2.2 * dt) * CS.auto;

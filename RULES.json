@@ -160,11 +160,15 @@
     {
       "id": "steer-only-by-drag",
       "area": "motion",
-      "rule": "Left alone the view holds its heading; nothing turns it by itself. Only a drag (or, on iOS once asked, the phone's turn) steers. A pointer's moves are read only while it is pressed; no hover, no key.",
+      "rule": "Left alone the view holds its heading; nothing turns it by itself. Only a drag steers. A pointer's moves are read only while it is pressed; no hover, no key.",
       "source": [
         {
           "quote": "should keep flying same-ish direction unless user drags their mouse/finger to change direction.",
           "doc": "docs/design.md; docs/world.md: THE FLIGHT AND THE CAMERA"
+        },
+        {
+          "quote": "remove anything around using phone tilt stuff completely pls",
+          "date": "2026-12-01"
         }
       ],
       "enforced_by": [

@@ -71,7 +71,7 @@
   function meteorStep(t) {   // (226's moonStep, the sky's step) the stay's list, planned once; a meteor's path when its time comes
     var E = SKY.seq[SKY.i]; if (!E || reduced() || !SIM.V) return;
     if (E.met === undefined) { var first = E === SKY.seq[0]; E.met = meteorList(E, AFTER && !first ? SEEDR : J.seed, meteorFrom(E, t, first), E.at + E.hold); }
-    for (var i = 0; i < E.met.length; i++) { var M = E.met[i]; if (!M.plan && t >= M.at && t < M.at + M.dur) M.plan = meteorPlan(M, (CS.yawV + CS.phi) / DEG, basePitchT(SIM.V) / DEG, FRT.tanX, FRT.tanY); }
+    for (var i = 0; i < E.met.length; i++) { var M = E.met[i]; if (!M.plan && t >= M.at && t < M.at + M.dur) M.plan = meteorPlan(M, CS.yawV / DEG, basePitchT(SIM.V) / DEG, FRT.tanX, FRT.tanY); }
   }
   function meteorUniforms(u) {   // (226's skyNightUniforms) the one meteor on show at the drawn time: uMetH head and its light (Y), uMetT tail, uMetC its colour (luminance 1)
     if (!u.uMetH) return;

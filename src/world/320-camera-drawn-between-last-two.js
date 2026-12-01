@@ -4,7 +4,7 @@
   function camPose(V, u, a, out) {
     var A = CSP, Bs = CS;   // (at the junction too, CSP being the arrival's own place: arrive)
     var x = lerp(A.x, Bs.x, a), y = lerp(A.y, Bs.y, a), z = lerp(A.z, Bs.z, a);
-    var yaw = A.yawV + A.phi + angDiff(Bs.yawV + Bs.phi, A.yawV + A.phi) * a, uth = lerp(A.thU + A.thP, Bs.thU + Bs.thP, a), roll = lerp(A.roll, Bs.roll, a);
+    var yaw = A.yawV + angDiff(Bs.yawV, A.yawV) * a, uth = lerp(A.thU, Bs.thU, a), roll = lerp(A.roll, Bs.roll, a);
     y += (SV.u > 0 ? lerp(CAMLIFT, SV.cl, SV.u) : CAMLIFT) * Math.min(V.clear[1], 12);   // (A2: the still's lift, eased)
     // the pitch: the realm's framing for this window's shape, a look at the ground ahead, the visitor's tilt
     var look = V.def.look || 90, fx = Math.sin(yaw), fz = Math.cos(yaw);

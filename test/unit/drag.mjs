@@ -1,7 +1,7 @@
 // test/unit/drag.mjs: the drag: where it starts, how far it turns
 // (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
-// plant: {"file": "src/world/340-input-drag-anywhere-phone-turn.js", "find": "if (dx * dx + dy * dy < 64) return;", "with": "if (dx * dx + dy * dy < 16) return;", "why": "a drag that starts after 4 px, not 8"}
-// plant: {"file": "src/world/340-input-drag-anywhere-phone-turn.js", "find": " DRAG.y = DRAG.y0; REL.n = 0;", "with": " DRAG.y = DRAG.y0;", "why": "the last drag's samples kept at the start: its catch-up counted in the release's speed, a small drag coasts at the cap"}
+// plant: {"file": "src/world/340-input-drag-anywhere.js", "find": "if (dx * dx + dy * dy < 64) return;", "with": "if (dx * dx + dy * dy < 16) return;", "why": "a drag that starts after 4 px, not 8"}
+// plant: {"file": "src/world/340-input-drag-anywhere.js", "find": " DRAG.y = DRAG.y0; REL.n = 0;", "with": " DRAG.y = DRAG.y0;", "why": "the last drag's samples kept at the start: its catch-up counted in the release's speed, a small drag coasts at the cap"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "CS.thU = clamp(CS.thU + ay, -TH_MAX, TH_MAX); CSP.thU = clamp(CSP.thU + ay, -TH_MAX, TH_MAX);", "with": "CS.thU = CS.thU + ay; CSP.thU = CSP.thU + ay;", "why": "the drag's tilt not held within 35 deg"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "CS.thU = clamp(CS.thU + cp, -TH_MAX, TH_MAX); CSP.thU = clamp(CSP.thU + cp, -TH_MAX, TH_MAX);", "with": "CS.thU = CS.thU + cp; CSP.thU = CSP.thU + cp;", "why": "the coast's tilt not held within 35 deg"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "clamp(REL.vx * GR, -OM_MAX, OM_MAX)", "with": "clamp(REL.vx * GR, -0.8, 0.8)", "why": "the release's speed cut at the lift (the old 0.8 rad/s cap): a fast flick snaps to a quarter of its speed"}
@@ -12,13 +12,13 @@
 // plant: {"file": "src/world/345-input-each-step.js", "find": "    if (Math.max(REL.tl, tU) - tS >= REL_STOP) return;", "with": "    if (false) return;", "why": "no stop: a glance let go 24 ms or more after it rested runs on"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "    var b, det = m > 2 ? ", "with": "    var b, det = m > 1e9 ? ", "why": "the release's speed a line's, not a quadratic's: a glance easing out runs on more"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "    return b * (A[j0] - A[j]) > 0 ? b : 0;", "with": "    return b;", "why": "the release's speed against the drag: a glance settling back as it lifts coasts back"}
-// plant: {"file": "src/world/340-input-drag-anywhere-phone-turn.js", "find": "    if (was) { REL.tl = e.timeStamp;", "with": "    if (was) { REL.tl = -1e9;", "why": "no lift time: a rest with no moves before the lift is not seen"}
+// plant: {"file": "src/world/340-input-drag-anywhere.js", "find": "    if (was) { REL.tl = e.timeStamp;", "with": "    if (was) { REL.tl = -1e9;", "why": "no lift time: a rest with no moves before the lift is not seen"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "    REL.vx = relFit(REL.x, j0, m, tU) * share;", "with": "    REL.vx = relFit(REL.x, j0, m, tU);", "why": "a short drag coasts at its whole speed, not its share"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "if (tU - REL.t[j] > REL_H && nt >= 3) break;", "with": "if (tU - REL.t[j] > REL_H) break;", "why": "a long frame's one move: no speed"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "    if (REL.rs && (INP.down || INP.rel) && REL.n) {", "with": "    if (false) {", "why": "the finger drawn where its newest move put it (main's): uneven touch judders, 60 Hz touch on a 120 Hz screen standing still every other frame"}
 // plant: {"file": "src/world/345-input-each-step.js", "find": "var RS_MAX = 24, RS_DECAY = 5, RS_TOUCH = 20;", "with": "var RS_MAX = 24, RS_DECAY = 200, RS_TOUCH = 20;", "why": "the latency eased down at once: it is never enough for the next late move"}
-// plant: {"file": "src/world/340-input-drag-anywhere-phone-turn.js", "find": "REL.st = DRAG.type === 'mouse' ? Infinity : e.timeStamp - RS_TOUCH; if (DRAG.type !== 'mouse') REL.lat = Math.max(REL.lat, RS_TOUCH);", "with": "REL.st = Infinity;", "why": "a finger's drag started as today (#430): the latency from 0 and the catch-up drawn whole, the drawn finger standing still a frame early in the drag"}
-// plant: {"file": "src/world/340-input-drag-anywhere-phone-turn.js", "find": "REL.st = DRAG.type === 'mouse' ? Infinity : e.timeStamp - RS_TOUCH; if (DRAG.type !== 'mouse')", "with": "REL.st = e.timeStamp - RS_TOUCH; if (true)", "why": "a mouse's drag started late too: a desktop's catch-up no longer drawn at once, and the finger drawn RS_TOUCH ms behind"}
+// plant: {"file": "src/world/340-input-drag-anywhere.js", "find": "REL.st = DRAG.type === 'mouse' ? Infinity : e.timeStamp - RS_TOUCH; if (DRAG.type !== 'mouse') REL.lat = Math.max(REL.lat, RS_TOUCH);", "with": "REL.st = Infinity;", "why": "a finger's drag started as today (#430): the latency from 0 and the catch-up drawn whole, the drawn finger standing still a frame early in the drag"}
+// plant: {"file": "src/world/340-input-drag-anywhere.js", "find": "REL.st = DRAG.type === 'mouse' ? Infinity : e.timeStamp - RS_TOUCH; if (DRAG.type !== 'mouse')", "with": "REL.st = e.timeStamp - RS_TOUCH; if (true)", "why": "a mouse's drag started late too: a desktop's catch-up no longer drawn at once, and the finger drawn RS_TOUCH ms behind"}
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
 // ------------------------------------------------------------------ the drag: where it starts, how far it turns
@@ -63,11 +63,11 @@ const MOVE2 = cut(WORLD, '  function onMove(e) {', '  function onClick(e) {');  
 function flying(phase, boot = false) {   // boot: not yet landed (no frame before the pre-roll; arrive, its first step, sets the yaw and keeps the tilt)
   return vm.runInThisContext('(function (PHASE, BOOT) {\n  \'use strict\';\n' +
     '  var PI = Math.PI, DEG = PI / 180, SIM_DT = 1 / 60, DTMAX = 0.1, NMAX = Math.ceil(DTMAX / SIM_DT) + 2, TH_MAX = 35 * DEG, DEVMODE = false, shown = true, SEEDR = 1, J = { seed: 1 };\n' +
-    '  var CLK = new Float64Array([0, -1]), SIM = { acc: PHASE * SIM_DT, alpha: 0, t: 0, V: BOOT ? null : {} }, OUT = { cssW: 1000 }, MOTION = { on: false };\n' +
+    '  var CLK = new Float64Array([0, -1]), SIM = { acc: PHASE * SIM_DT, alpha: 0, t: 0, V: BOOT ? null : {} }, OUT = { cssW: 1000 };\n' +
     '  var INP = { dx: 0, dy: 0, down: true, rel: false, evT0: 0, fx: 0, fy: 0, ft: 0, relAny: false, held: false, qx: 0, qy: 0 }, DRAG = { id: 1, x0: 0, y0: 0, x: 0, y: 0, on: true, type: \'mouse\' };\n' +
-    '  var TOUCHMODE = \'none\', DOMQ = {}, running = true, REC = null, root = {}, coast = null, drawnTh = 0, HOLD_S = 0.5, FCOL = { on: false }, CLICKQ = [], SUPPRESS = false, SUPPRESS_F = 0, SUPPRESS_N = 0, FRAMEN = 0, MOTIONASK = {}, window = { removeEventListener: function () {} };\n' +
+    '  var TOUCHMODE = \'none\', DOMQ = {}, running = true, REC = null, root = {}, coast = null, drawnTh = 0, HOLD_S = 0.5, FCOL = { on: false }, CLICKQ = [], SUPPRESS = false, SUPPRESS_F = 0, SUPPRESS_N = 0, FRAMEN = 0, window = { removeEventListener: function () {} };\n' +
     '  function onLink() { return false; }\n' +
-    '  function S() { return { yawV: 0, thU: 0, ring: new Float32Array(12), ringP: new Float32Array(12), ringT: new Float32Array(12), ri: 0, om: 0, omP: 0, since: 0, lastIn: 0, auto: 0, idleAfter: 0, phi: 0, thP: 0, thPraw: 0 }; }\n' +
+    '  function S() { return { yawV: 0, thU: 0, ring: new Float32Array(12), ringP: new Float32Array(12), ringT: new Float32Array(12), ri: 0, om: 0, omP: 0, since: 0, lastIn: 0, auto: 0, idleAfter: 0 }; }\n' +
     '  var CS = S(), CSP = S();\n' +
     '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function angDiff(a, b) { return a - b; }\n  function hfl() { return 0.5; }\n  function ihash(x) { return x; }\n' +
     '  function domNext() {}\n' +

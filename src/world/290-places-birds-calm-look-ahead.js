@@ -2,7 +2,7 @@
   /* (Fix 2 of round E1, design-v5 Revision 3 #1 and 13.4: the tour is retired) Round 3b's autopilot flew on, left
      alone, toward the places the cells hold, with a weave, a turn from rising ground and a way round what stood ahead.
      All of it is gone (apChoose, apPath, apAim, apDone, apAlt, the clear way's search, autopilot, WEAVE, calmCap,
-     calmSlew, avoid, avoidS): nothing turns the view but the visitor's drag and the phone's motion */
+     calmSlew, avoid, avoidS): nothing turns the view but the visitor's drag */
   /* the camera's look at the ground ahead (the realm's pitchFollow of its slope over V.def.look m). S.pfT: the look
      now; S.pf: as followed */
   var CALM_PITCH = 1.6, PF_EASE = 1.5, PF_K = 0.3;
@@ -12,7 +12,7 @@
      camera bound being 0.5 deg a frame); now followed over PF_EASE s at CALM_PITCH x PF_K (0.48 s), the following
      itself eased out over its last 0.5 s */
   function pitchLook(V, S, dt) {
-    var look = V.def.look || 90, yaw = S.yawV + S.phi, ga = groundAt(V, S.x + Math.sin(yaw) * look, S.z + Math.cos(yaw) * look, false), gh = groundAt(V, S.x, S.z, false);
+    var look = V.def.look || 90, yaw = S.yawV, ga = groundAt(V, S.x + Math.sin(yaw) * look, S.z + Math.cos(yaw) * look, false), gh = groundAt(V, S.x, S.z, false);
     S.pfT = Math.atan2(ga - gh, look) * pfK(V);
     if (GROUND.V === V && GROUND.ok && S.gV !== V) { S.gV = V; if (S.pf === S.pf) S.pfE = PF_EASE; }   // (the visit's own ground arrived)
     var kk = S.pfE > 0 ? PF_K * Math.min(1, S.pfE / 0.5) : 0; if (S.pfE > 0) S.pfE -= dt;   // (its last 0.5 s eased out: ended at once, the lag of a look still moving stepped the pitch 0.5-0.9 deg: seeds 8, 19, 20)

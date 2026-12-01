@@ -220,7 +220,7 @@ test('merge bot: a built script both a PR and main grew, the PR near its load bu
   // 183 B over its base's 124,742; main since its base had grown world.js (#433's 340-input-drag) and #432 had changed
   // a comment in 215; merged, main d5314482 built 125,005 B, 77 B over
   const pr437 = ['src/world/286-hard-rule.js', 'test/unit/flight-sim.mjs'];
-  const main = ['.github/ci/merge-bot.mjs', 'src/world/215-air.js', 'src/world/340-input-drag-anywhere-phone-turn.js', 'tools/visit/looks.mjs', 'docs/world.md'];
+  const main = ['.github/ci/merge-bot.mjs', 'src/world/215-air.js', 'src/world/340-input-drag-anywhere.js', 'tools/visit/looks.mjs', 'docs/world.md'];
   const b437 = { '/world.js': { size: 124925, base: 124742, line: 124928 }, '/inkbirds.js': { size: 30362, base: 30362, line: 31744 } };
   assert.deepEqual(budgetShared({ prFiles: pr437, mainFiles: main, budget: b437 }), ['build:/world.js'], '#437: world.js, 3 B under its line, on a main that grew it');
   const rg = regateAnswer({ shared: [], same: budgetShared({ prFiles: pr437, mainFiles: main, budget: b437 }), approved: true });

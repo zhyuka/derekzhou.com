@@ -45,7 +45,7 @@
       upAfter: { clientTex: 0, clientTexBytes: 0, pboTex: 0, bufBytes: 0, bufN: 0, overCap: 0 },
       keys: { full: 0, metal: 0, fullAfter: 0, metalAfter: 0, first: [] },   // pipeline keys first drawn: in all, and after the world shows (8.2)
       perSec: { miss: new Uint16Array(1800), frames: new Uint16Array(1800) }, stageCpu: {}, profLast: 0, profName: null,
-      rung: [], cadence: [], period: [], flips: [], firstFlip: null, lat: [], ori: [], oriF: [], minute: [], sw: [], ab: null,
+      rung: [], cadence: [], period: [], flips: [], firstFlip: null, lat: [], minute: [], sw: [], ab: null,
       shownAt: -1, dissolveEnd: -1, readyAt: -1, bootStartAt: -1, course: null, halted: false, ctl: null, lowPower: null,
       hold: { n: 0, frames: 0, ms: 0, longestMs: 0, list: [] }, holdCur: null, holdFirstTs: -1, waitsAtJ: 0, heldAtJ: 0,   // (the flight's holds at junctions)
       longest: [[], [], [], [], [], []]   // a phase each: [interval ms, kP, tags, sim t, callback ms, sync ms, frame index, phase, why]
@@ -401,7 +401,6 @@
     R.P = GOVN[13] > 0 ? GOVN[13] : 1000 / 60;
     if (!R.rung.length || R.rung[R.rung.length - 1][1] !== RUNG) R.rung.push([+SIM.t.toFixed(2), RUNG]);
     var p = +R.P.toFixed(1); if (!R.period.length || R.period[R.period.length - 1][1] !== p) R.period.push([+SIM.t.toFixed(2), p]);
-    if (MOTION.on && R.oriF.length < 6000 && FRAMEN % 2 === 0) R.oriF.push([+ts.toFixed(1), +(MOTION.sy / DEG).toFixed(2), +(MOTION.sp / DEG).toFixed(2), +(MOTION.yaw / DEG).toFixed(2), +(MOTION.pitch / DEG).toFixed(2)]);
     var m = Math.floor((clockNow() - R.started) / 60000);
     if (R.minute.length <= m) R.minute.push(recSnap());
   }
@@ -524,9 +523,9 @@
       flips: R.flips, firstFlipAfterDissolve: R.firstFlip,
       tod: recTod(R),   // (tod: the cycle each second (t, sky, next, k, q, q again where the structure's own clock stood, group, words, ceiling), the landing, the bars' writes, the ceiling's engaged share, the boot's thumbnail)
       keepout: null, contrast: null,   // (the keep-out and the statistics pass do not exist yet)
-      inputLatencyMs: R.lat, orientRaw: R.ori, orientFiltered: R.oriF,
+      inputLatencyMs: R.lat,
       device: { renderer: EXT.renderer, floatRT: FLOAT_RT, f32: FLOAT32_RT, aa: AAS, memPlan: memRec(), vol16: VOL16, filtErr: +FILTERR.toFixed(5), par: !!EXT.par, out: [OUT.w, OUT.h, +OUT.dpr.toFixed(3)], full: [FULL.w, FULL.h, +FULL.dpr.toFixed(3)], css: [Math.round(OUT.cssW), Math.round(OUT.cssH)], dpr: window.devicePixelRatio || 1, mem: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null, classGuess: null, hints: DEVHINT, warmup: { pinned: GS.pinned, mediansMs: GS.med, rung: GS.rung, period: GS.P ? +GS.P.toFixed(2) : null } },
-      context: { top: recTop(), touch: TOUCHMODE, motion: MOTION.st, viewport: [window.innerWidth, window.innerHeight], reduced: reduced(), forced: forced(), lost: LOST, dead: DEAD, gaveUp: GAVEUP, ready: READY, shown: shown, hiddenTimes: R.hidden, error: FAILMSG ? String(FAILMSG).slice(0, 2000) : null },
+      context: { top: recTop(), touch: TOUCHMODE, viewport: [window.innerWidth, window.innerHeight], reduced: reduced(), forced: forced(), lost: LOST, dead: DEAD, gaveUp: GAVEUP, ready: READY, shown: shown, hiddenTimes: R.hidden, error: FAILMSG ? String(FAILMSG).slice(0, 2000) : null },
       switches: SW, switchLog: R.sw, course: R.course ? { drags: R.course.n, ab: R.course.name, halves: R.course.ab } : null, control: R.ctl,
       lowPowerInferred: lp, callbackMedianMs: +cpuMed.toFixed(2), state: { t: +SIM.t.toFixed(1), realm: SIM.V ? SIM.V.id : null, visit: SIM.V ? SIM.V.k : -1, words: WORDCOL },
       ints: full ? ints : undefined, callbackMs: full ? cbs : undefined, intPhases: full ? phs : undefined, intSimT: full ? sts : undefined, intArms: full ? ars : undefined

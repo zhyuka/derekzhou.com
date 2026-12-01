@@ -45,7 +45,7 @@ const CELLOFF = cut(WORLD, '  function cellOff(', '\n  }\n', true);
 const MAKE_SRC = ('(function (G, OBST, AW) {\n  \'use strict\';\n' +
   '  function airW() { return AW; }\n  function cellLift() { return 0; }\n' + CELLOFF + '\n' +
   '  var PI = Math.PI, DEG = PI / 180, DEVMODE = false, POSE = null, NOAUTO = false, shown = true, STILLMODE = false, SEEDR = 1, J = { seed: 1 }, VSTAGES = [], BIRDS = null, DTMAX = 0.1, SW = {};\n' +
-  '  var OUT = { cssW: 1000 }, MOTION = { on: false }; var REC = null, REL = { n: 0 }, px = 0, py = 0, pd = false, CLK = new Float64Array([0, -1]);\n' +
+  '  var OUT = { cssW: 1000 }; var REC = null, REL = { n: 0 }, px = 0, py = 0, pd = false, CLK = new Float64Array([0, -1]);\n' +
   '  var INP = { dx: 0, dy: 0, down: false, rel: false, n: 0, lastDx: 0, evT0: 0, fx: 0, fy: 0, ft: 0, relAny: false, held: false, qx: 0, qy: 0 };\n' +
   '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function lerp(a, b, t) { return a + (b - a) * t; }\n  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }\n' +
   '  function angDiff(a, b) { var d = (a - b) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; }\n  function hfl() { return 0.5; }\n  function ihash(x) { return x; }\n' +
@@ -210,7 +210,7 @@ test('flight-sim: left alone the flight never turns itself, and its height cross
       if (t > 1 && t < 2.5) F.drag(0, 6, false); else if (t >= 2.5 && t < 2.52) F.drag(0, 0, true);   // (a dive, let go)
       if (t > 30 && t < 31) F.drag(8, 0, false); else if (t >= 31 && t < 31.02) F.drag(0, 0, true);   // (back to the finger)
       if (!F.step()) continue;
-      Y.push(CS.y); view.push(CS.yawV + CS.phi); way.push(CS.psi); auto.push(CS.auto);
+      Y.push(CS.y); view.push(CS.yawV); way.push(CS.psi); auto.push(CS.auto);
     }
     const a0 = auto.findIndex((x, i) => i > 3 * 60 && x > 0);
     assert.ok(a0 > 0 && a0 < 29 * 60, `seed ${seed}: left alone, the ease never began`);
