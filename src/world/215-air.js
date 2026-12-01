@@ -283,7 +283,7 @@
     V = V || SIM.V; var F = AIR_SKYF; if (!V || !V.light) return F;
     tS = tS === undefined ? SIM.t + (SKY.dt || 0) : tS;
     var S = airSvSet(V), E = S.E, Q = S.Q, P = S.P, c;
-    var lst = S.lst0 + SKY_RATE * 2 * PI / AIR_SIDEREAL * tS * (1 + 0.5 * Math.sin(tS / 40)), cl = Math.cos(lst), sl = Math.sin(lst);
+    var lst = S.lst0 + SKY_RATE * 2 * PI / AIR_SIDEREAL * tS, cl = Math.cos(lst), sl = Math.sin(lst);
     for (c = 0; c < 3; c++) { F.M[c] = cl * Q[c] - sl * E[c]; F.M[3 + c] = sl * Q[c] + cl * E[c]; F.M[6 + c] = P[c]; }   // (right ascension 0 and 90 deg at local sidereal time lst; the hour angle west)
     airSphereW(S.eq.ecl, F.ecl); airSphereW(S.eq.gp, F.galPole); airSphereW(S.eq.gc, F.galCentre); airSphereW(S.eq.sun, F.sun);
     for (c = 0; c < 3; c++) F.pole[c] = P[c];
