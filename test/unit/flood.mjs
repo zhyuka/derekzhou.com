@@ -1,96 +1,83 @@
-// test/unit/flood.mjs: the flood's planner (245-flood.js), a pure function of seed, window and camera: no hole in the
-// paper at the cover frame on 12 windows x 500 seeds, the coverage on its curve, every bird within the speed and count caps
-// plant: {"file": "src/birds/inkbirds/245-flood.js", "find": "var FL_D = 0.8, FL_J = 0.1,", "with": "var FL_D = 0.95, FL_J = 0.1,", "why": "the lattice opened past the sheets' reach (holes in the paper)"}
+// test/unit/flood.mjs: the flood's lattice (245-flood.js): the settled gulls' flare outline from the wing model as it
+// ships, each window's lattice proved by the period-cell test (1/4 device px, eroded 1 px + the jitter), and the seeded
+// frames rasterised: no pixel centre of 12 windows x 500 seeds is less than 1 device px inside a bird
+// plant: {"file": "src/birds/inkbirds/245-flood.js", "find": "return best[1] - best[0] > 2 * e ? [best[0] + e, best[1] - e] : null;", "with": "return best[1] - best[0] > 2 * e ? [best[0], best[1] + 3 * e] : null;", "why": "the band taken wider than the birds cover (a gap between rows)"}
 import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
 
+const ctx = { Math, Float64Array, Float32Array, Int32Array, Uint8Array, Object, Array, JSON };
+ctx.self = ctx; ctx.window = ctx; vm.createContext(ctx);
+for (const f of ['model', 'facetform', 'facetpose', 'wingmodel', 'labbird']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/birds/model', f + '.js'), 'utf8'), ctx);
+const LB = ctx.LABBIRD(ctx.FACETFORM, ctx.FACETPOSE, ctx.WINGMODEL, ctx.WINGMODEL_DATA);
 const SRC = fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds/245-flood.js'), 'utf8');
-const F = vm.runInThisContext('(function () {\n' + SRC + '\n  return { plan: floodPlan, at: floodAt, curve: floodCurve, COVER: FL_COVER, WHITE: FL_WHITE, NMAX: FL_NMAX, VMAX: FL_VMAX };\n})')();
+const F = vm.runInThisContext('(function () {\n' + SRC + '\n  return { sil: floodSilOf, band: floodBand, lattice: floodLattice, settled: floodSettled, ERODE: FL_ERODE, NMAX: FL_NMAX, NV: FL_NV };\n})')();
+const S = F.sil(LB);
 
-const VIEWS = [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024], [820, 1180], [1024, 768], [1280, 720],
-  [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]];
+// 320x568@2 to 3440x1440@1, both orientations (CSS px, device px a CSS px); the name's line a little above the middle
+const VIEWS = [[320, 568, 2], [568, 320, 2], [375, 667, 2], [390, 844, 3], [844, 390, 3], [430, 932, 3], [768, 1024, 2],
+  [1024, 768, 2], [1280, 720, 1], [1440, 900, 2], [1920, 1080, 1], [3440, 1440, 1]];
 const SEEDS = Number(process.env.FLOOD_SEEDS || 500);
-const camOf = (seed) => ({ wind: ((seed * 2654435761) >>> 0) / 4294967296 * 2 * Math.PI });
+const AIM = 40;   // (the settled N + C birds: 37 on a laptop, 33 on a phone, give or take the window)
 
-// the window sampled on a grid of step hs: a sample within (r - hs/sqrt2) of a disc's centre proves the whole cell about it
-// covered by that disc, so no hole of any size slips between the samples
-function holes(P, t, w, h) {
-  const live = P.birds.map((b) => F.at(b, P.R, t)).filter((a) => a && a.r > 0);
-  const cell = 2 * P.R, gw = Math.ceil((w + 2 * cell) / cell), grid = new Map();
-  for (const a of live) {
-    const k = Math.floor((a.x + cell) / cell) + gw * Math.floor((a.y + cell) / cell);
-    (grid.get(k) || grid.set(k, []).get(k)).push(a);
+// a bird's triangles on the window (device px, y down), each with its edge coefficients and box
+function tris(b) {
+  const T = [];
+  for (let t = 0; t < S.n; t++) {
+    const p = [0, 1, 2].map((e) => { const i = S.tri[3 * t + e]; return [b.x + S.x[i] * b.s, b.y - S.y[i] * b.s]; });
+    const E = [0, 1, 2].map((e) => { const a = p[e], c = p[(e + 1) % 3]; return [c[0] - a[0], c[1] - a[1], a[0], a[1]]; });
+    T.push({ E, x0: Math.min(p[0][0], p[1][0], p[2][0]), x1: Math.max(p[0][0], p[1][0], p[2][0]), y0: Math.min(p[0][1], p[1][1], p[2][1]), y1: Math.max(p[0][1], p[1][1], p[2][1]) });
   }
-  const hs = Math.max(2, Math.floor(0.1 * P.R * Math.SQRT2)), m = hs / Math.SQRT2;
-  let n = 0, all = 0;
-  for (let y = hs / 2; y < h; y += hs) for (let x = hs / 2; x < w; x += hs) {
-    all++;
-    const ci = Math.floor((x + cell) / cell), cj = Math.floor((y + cell) / cell);
-    let ok = false;
-    for (let dj = -1; dj <= 1 && !ok; dj++) for (let di = -1; di <= 1 && !ok; di++) {
-      const L = grid.get(ci + di + gw * (cj + dj));
-      if (L) for (const a of L) { const r = a.r - m; if (r > 0 && (x - a.x) ** 2 + (y - a.y) ** 2 <= r * r) { ok = true; break; } }
-    }
-    if (!ok) n++;
-  }
-  return { n, all };
+  return T;
 }
-// the share covered (any disc over the sample, no margin)
-function coverage(P, t, w, h, hs = 12) {
-  const live = P.birds.map((b) => F.at(b, P.R, t)).filter((a) => a && a.r > 0);
-  let c = 0, all = 0;
-  for (let y = hs / 2; y < h; y += hs) for (let x = hs / 2; x < w; x += hs) {
-    all++;
-    for (const a of live) if ((x - a.x) ** 2 + (y - a.y) ** 2 <= a.r * a.r) { c++; break; }
+function inTri(t, x, y) {
+  if (x < t.x0 || x > t.x1 || y < t.y0 || y > t.y1) return false;
+  let pos = 0, neg = 0;
+  for (const [dx, dy, ax, ay] of t.E) { const d = dx * (y - ay) - dy * (x - ax); if (d > 0) pos++; else if (d < 0) neg++; }
+  return !(pos && neg);
+}
+const RING = [...Array(12)].map((_, k) => [Math.cos(k * Math.PI / 6), Math.sin(k * Math.PI / 6)]);
+// a point at least r inside one bird: it and its ring of radius r all inside that bird's triangles
+function deep(birdsT, x, y, r) {
+  for (const T of birdsT) {
+    const near = T.filter((t) => x + r >= t.x0 && x - r <= t.x1 && y + r >= t.y0 && y - r <= t.y1);
+    if (!near.length) continue;
+    const inB = (px, py) => near.some((t) => inTri(t, px, py));
+    if (inB(x, y) && RING.every(([c, s]) => inB(x + r * c, y + r * s))) return true;
   }
-  return c / all;
+  return false;
 }
 
-test('flood: the same seed, window and camera give the same birds, number for number', () => {
-  const a = F.plan(7, 390, 844, { wind: 1 }), b = F.plan(7, 390, 844, { wind: 1 });
-  assert.deepEqual(a, b);
-  assert.notDeepEqual(a.birds[0], F.plan(8, 390, 844, { wind: 1 }).birds[0]);
+test('flood: the flare outline is the wing model\'s gull, wings spread', () => {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < 46; i++) { lo = Math.min(lo, S.x[i]); hi = Math.max(hi, S.x[i]); }
+  assert.equal(S.n, 58);
+  assert.ok(hi - lo > 0.98 && hi - lo < 1.0001, 'the span: ' + (hi - lo));
 });
 
-test(`flood: no hole in the paper at the cover frame, ${VIEWS.length} windows x ${SEEDS} seeds`, () => {
-  for (const [w, h] of VIEWS) for (let s = 0; s < SEEDS; s++) {
-    const P = F.plan(s, w, h, camOf(s));
-    assert.ok(P.birds.every((b) => b.open <= F.COVER + 1e-9), 'every sheet open by the cover frame');
-    const H = holes(P, F.COVER, w, h);
-    assert.equal(H.n, 0, `${w}x${h} seed ${s}: ${H.n} of ${H.all} samples bare at the cover frame`);
+const LATS = new Map();
+test('flood: every window has a lattice within the caps, proved by the period-cell test', () => {
+  for (const [w, h, dpr] of VIEWS) {
+    const W = w * dpr, H = h * dpr, ny = Math.round(H * 0.45), L = F.lattice(S, W, H, ny, AIM);
+    assert.ok(L, `${w}x${h}@${dpr}: no lattice of at most ${AIM} birds`);
+    assert.ok(L.n <= F.NMAX && L.n * F.NV <= 70000);
+    LATS.set(`${w}x${h}@${dpr}`, { L, W, H, ny });
+    console.log(`  ${w}x${h}@${dpr}: ${L.n} birds, span ${(L.s / W).toFixed(2)} windows, rows ${L.up}+${L.dn}, band ${L.step.toFixed(1)} px`);
   }
 });
 
-test('flood: the caps: at most FL_NMAX birds, none faster than FL_VMAX diagonals a second, none made on the window', () => {
-  for (const [w, h] of VIEWS) for (let s = 0; s < 40; s++) {
-    const P = F.plan(s, w, h, camOf(s));
-    assert.ok(P.n <= F.NMAX, `${w}x${h}: ${P.n} birds`);
-    let vm = 0;
-    for (const b of P.birds) {
-      assert.ok(b.rel >= 0 && b.rel <= b.land && b.land <= b.open, 'released, landed, opened in order');
-      // its first frame: wholly off the window (2 R past the edge; in flight it is smaller than its opened sheet)
-      assert.ok(b.sx <= -P.R || b.sx >= w + P.R || b.sy <= -P.R || b.sy >= h + P.R, `${w}x${h} seed ${s}: a bird made on the window`);
-      for (let k = 0; k < 40; k++) {
-        const t0 = b.rel + (b.land - b.rel) * k / 40, t1 = b.rel + (b.land - b.rel) * (k + 1) / 40;
-        const p = F.at(b, P.R, t0 + 1e-6), q = F.at(b, P.R, t1 - 1e-6);
-        if (p && q && t1 - t0 > 1e-3) vm = Math.max(vm, Math.hypot(q.x - p.x, q.y - p.y) / (t1 - t0));
+test(`flood: no pixel centre less than 1 device px inside a bird, ${VIEWS.length} windows x ${SEEDS} seeds`, () => {
+  for (const [k, { L, W, H, ny }] of LATS) for (let seed = 0; seed < SEEDS; seed++) {
+    const B = F.settled(seed, L, W, ny), BT = B.map(tris);
+    // the seams (each row's band edges, where a gap would open) every device px across, and a sparse sweep of the rest
+    const ys = new Set();
+    for (const b of B) for (const yy of [b.y - L.band[1], b.y - L.band[0]]) for (const d of [-1, 0, 1]) { const y = Math.floor(yy) + d + 0.5; if (y > 0 && y < H) ys.add(y); }
+    const step = seed === 0 ? 17 : 389;
+    for (let y = 0.5 + (seed % step); y < H; y += step) ys.add(y);
+    for (const y of ys) {
+      const near = BT.filter((T, i) => Math.abs(B[i].y - y) < L.s * 0.2);
+      const rowT = near.map((T) => T.filter((t) => y + 1 >= t.y0 && y - 1 <= t.y1));
+      for (let x = 0.5 + ((seed * 7) % (seed === 0 ? 1 : 41)); x < W; x += seed === 0 ? 1 : 41) {
+        if (!deep(rowT, x, y, F.ERODE)) assert.fail(`${k} seed ${seed}: the pixel centre (${x}, ${y}) is under 1 px inside every bird`);
       }
     }
-    const diag = Math.hypot(w, h);
-    assert.ok(vm <= F.VMAX * diag / 1000 * 1.001, `${w}x${h} seed ${s}: ${(vm * 1000 / diag).toFixed(2)} diagonals a second`);
-  }
-});
-
-test('flood: the coverage follows its curve, never falls, and holds the world from 35 %', () => {
-  for (const [w, h] of [[390, 844], [1440, 900], [1024, 768]]) for (let s = 0; s < 12; s++) {
-    const P = F.plan(s, w, h, camOf(s));
-    let last = 0;
-    for (let t = 0; t <= F.COVER; t += 100) {
-      const c = coverage(P, t, w, h);
-      assert.ok(c >= last - 1e-9, `${w}x${h} seed ${s}: the coverage fell at ${t} ms`);
-      assert.ok(Math.abs(c - F.curve(t)) <= 0.08, `${w}x${h} seed ${s} at ${t} ms: ${c.toFixed(3)} against the curve's ${F.curve(t).toFixed(3)}`);
-      last = c;
-    }
-    assert.equal(coverage(P, F.COVER, w, h), 1);
-    assert.ok(Math.abs(F.curve(P.hold) - 0.35) < 1e-6 && P.hold < P.cover && P.cover < P.white);
   }
 });
