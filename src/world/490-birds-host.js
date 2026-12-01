@@ -28,6 +28,7 @@
       return P.st === 3 ? P.ok && (FRUN && !STILLMODE || lateReady(P)) : false;   // (fast500 step 9: a late one's not yet; never 'broken' while P.ok; forced colours draw with it once linked)
     },
     /* (E1) an entry for the warm table (design-v5 8.2): the module's own draw, its real VAO and state */
+    floodT: function () { return FLOOD.T; },   // (the Work link's flood: ms since its first frame, 346)
     warm: function (e) { if (LATEB.on) LATEB.W.push(e); else WARMX.push(e); },   // (fast500 4a: a module made late warms its own, birdsLate)
     frameUniforms: function (P) { if (SIM.V) setFrameUniforms(P, SIM.V); },
     /* the window: the canvas in device px (out), its size in CSS px, and the scene's and the cloud's uv scales (the

@@ -494,6 +494,19 @@ footer a, .back-link {
    under #fdfcf7 (11.2 : 1, 8.6 : 1, 11.2 : 1). No dark mode; it scrolls.
    ------------------------------------------------ */
 
+/* the flood's hand-off (work-flood): the cover frame's task sets data-white on the home page; the ground is the paper
+   the flood ended on, the words and the canvas hidden (no pixel changes: the words were the paper's own light) */
+:root[data-white],
+:root[data-white] body {
+  background: #fdfcf7;
+}
+
+:root[data-white] main,
+:root[data-white] footer,
+:root[data-white] canvas {
+  visibility: hidden;
+}
+
 :root.paper {
   --color-text: #173a63;
   --color-dimmed: #544460;

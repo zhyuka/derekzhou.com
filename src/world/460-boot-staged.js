@@ -46,7 +46,9 @@
     domFlush();
     if (REC) recStart(ts);
     if (BIRDF && !BIRDS && !LATEB.dead) birdsLate();   // (fast500 4a: the ink birds' module made, and if late linked and warmed, here)
+    if (FLOOD.on) floodFrame(ts);   // (the Work link's flood: its clock, 346)
     frameBody(ts);
+    if (FLOOD.on) floodAfter();
     if (REC) recEnd(ts);
   }
   /* (E1) the read-back's rhythm (the switch fence): 1 at the frame's start every frame (the design's), 2 every second

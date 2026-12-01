@@ -30,6 +30,7 @@
   function onLink(el) { for (var e = el; e && e !== root; e = e.parentNode) if (e.tagName === 'A' || e.tagName === 'BUTTON') return true; return false; }
   function onDown(e) {
     if (inert()) return;
+    if (FLOOD.on) return;   // (from the Work click to the paper a drag steers nothing: 346)
     if (DRAG.id !== -1) { if (e.pointerId !== DRAG.id) { DRAG.multi = true; endDrag(false); } return; }   // (a second finger: no steering)
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType === 'touch' && TOUCHMODE === 'zoom') return;   // (zoomed in: the finger is the browser's)
@@ -68,6 +69,7 @@
     window.removeEventListener('pointermove', onMove, true); window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onCancel, true);
   }
   function onClick(e) {
+    if (floodClick(e)) return;   // (the Work link's flood: 346)
     if (SUPPRESS && e.detail !== 0) { SUPPRESS = false; e.preventDefault(); e.stopPropagation(); askMotion(); return; }
     if (!onLink(e.target)) askMotion();   // (a tap on the page, never on a link)
   }
