@@ -253,7 +253,7 @@ function verify(out, map) {   // the deploy build's checks; returns a list of er
   }
   const texts = files(out).filter((r) => /\.(js|css|html|json)$|^_headers$/.test(r)).map((r) => [r, readB(path.join(out, r))]);
   for (const [old] of map) for (const [r, t] of texts) if (refRe(old).test(t)) err.push(r + ' still names /' + old);
-  const has = (ref) => { const p = path.join(out, ref.slice(1)); return fs.existsSync(p) && fs.statSync(p).isFile(); };
+  const has = (ref) => { const p = path.join(out, ref.slice(1)); return (fs.existsSync(p) && fs.statSync(p).isFile()) || (/^\/[a-z0-9-]+$/.test(ref) && fs.existsSync(p + '.html')); };   // (a page by its pretty URL, as Pages serves it: /work is work.html)
   const refs = [];
   for (const f of ['index.html', '404.html', 'work.html']) {
     if (!fs.existsSync(path.join(out, f))) continue;

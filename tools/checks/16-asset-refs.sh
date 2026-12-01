@@ -12,7 +12,7 @@ refs=$(grep -ohE '(href|src)="/[^"#]+"' index.html 404.html work.html | sed -E '
 refs="$refs $(grep -oE 'Link: <[^>]+>' _headers | sed -E 's/Link: <//; s/>//')"
 refs="$refs $(grep -oE '^/[A-Za-z0-9._-]+\.(css|js|woff2|svg|png)$' _headers)"
 for ref in $refs; do
-  if [ ! -f ".${ref}" ]; then
+  if [ ! -f ".${ref}" ] && ! { [[ "$ref" =~ ^/[a-z0-9-]+$ ]] && [ -f ".${ref}.html" ]; }; then   # (a page by its pretty URL: /work is work.html)
     echo "::error::Reference $ref does not exist as a file"
     fail=1
   else
