@@ -35,10 +35,14 @@
     var P = b.P, r = b.r, cl = skyCls(), roost = b.kind === 'crow' && P.kind !== 'pointer' && (cl === 'moon' || cl === 'glow' || cl === 'blue');   // (a crow on the name from dusk to dawn roosts: it stays, tucked, still but for a rare rouse; the end birds face out, wantYaw)
     if (P.wake && t >= P.wake) { P.wake = 0; if (P.wakeNew) RO.F = null; leave(b, 'roost'); return; }   // (a new group: its first up leads it)
     if (P.kind === 'pointer') {   /* on the tip: the feet the tip's, the body a pendulum to its motion; off when it moves fast, steers, goes or nears the edge */
-      var ax = PW.pax, ay = PW.pay, w0 = TAU * 2.5;
-      P.swingV += (-w0 * w0 * P.swing - 2 * 0.35 * w0 * P.swingV - 0.002 * ax) * dt; P.swing += P.swingV * dt; P.swing = clamp(P.swing, -0.6, 0.6);
+      /* it leans to the tip's pull as a bird on a moving perch does, atan(a / g) of it (a at the perch's depth, m/s2; up
+         to 60 deg), beats its wings to keep its balance past 1 g and lets go past 2 g (the hub's audit, 2026-11-30: a
+         200 px/s sweep pulled 4 g and it leaned 0.5 deg: https://pmc.ncbi.nlm.nih.gov/articles/PMC4831827) */
+      P.swingP = P.swing; var aw = PW.psx * P.D * VW.tanX / (W / 2), ag = Math.abs(aw) / G, w0 = TAU * 2.5;
+      P.swingV += (w0 * w0 * (-Math.atan(aw / G) / 0.8 - P.swing) - 1.4 * w0 * P.swingV) * dt; P.swing += P.swingV * dt; P.swing = clamp(P.swing, -1.3, 1.3);
+      if (ag > 1 && !P.act) P.act = { k: 'wings', t0: t, T: 0.6 };
       var sp = Math.sqrt(PW.pvx * PW.pvx + PW.pvy * PW.pvy);
-      if (PTR.gone || PTR.steer || sp > PJ.jerk || PTR.x < 20 || PTR.y < 20 || PTR.x > W - 20 || PTR.y > H - 20) { leave(b, 'tip'); return; }
+      if (PTR.gone || PTR.steer || sp > PJ.jerk || ag > 2 || PTR.x < 20 || PTR.y < 20 || PTR.x > W - 20 || PTR.y > H - 20) { leave(b, 'tip'); return; }
     }
     if (P.walk && t >= P.walk.t0) {   /* a side-step (or a walk along the stroke): a hop of a step, pausing between */
       walkAt(P, t, WKA); P.x = WKA[0]; P.hop = WKA[1]; if (WKA[2]) P.walk = null;
@@ -161,11 +165,11 @@
     var was = !PTR.gone, ox = PTR.x, oy = PTR.y;
     PW.qx = PTR.x; PW.qy = PTR.y;   // (the pointer as the last step read it: a bird riding it is posed at the frame's time, between the two)
     if (HOST.pointer) HOST.pointer(PTR); else PTR.gone = true;
-    if (PTR.gone || !was) { PW.pvx = PW.pvy = PW.pax = PW.pay = 0; PW.ptrStill = 0; }
+    if (PTR.gone || !was) { PW.pvx = PW.pvy = PW.pax = PW.pay = PW.psx = 0; PW.ptrStill = 0; }
     else {
       var vx = (PTR.x - ox) / dt, vy = (PTR.y - oy) / dt, k = Math.min(1, dt / 0.05);
       var nvx = PW.pvx + (vx - PW.pvx) * k, nvy = PW.pvy + (vy - PW.pvy) * k;
-      PW.pax = (nvx - PW.pvx) / dt; PW.pay = (nvy - PW.pvy) / dt; PW.pvx = nvx; PW.pvy = nvy;
+      PW.pax = (nvx - PW.pvx) / dt; PW.pay = (nvy - PW.pvy) / dt; PW.pvx = nvx; PW.pvy = nvy; PW.psx += (PW.pax - PW.psx) * Math.min(1, dt / 0.1);   // (psx: its pull as the bird on it feels it, over 0.1 s)
       var sp = Math.sqrt(nvx * nvx + nvy * nvy);
       PW.ptrStill = sp < PJ.slow ? PW.ptrStill + dt : 0;
       if (sp > PJ.jab) jab(PTR.x, PTR.y, sp);
@@ -183,7 +187,6 @@
     var row = PERCHED.filter(function (o) { return o.st === 'perch' && o.P && o.P.kind !== 'pointer'; }).sort(function (a, c) { return Math.abs(a.P.x - hit.P.x) - Math.abs(c.P.x - hit.P.x); });
     var at = 0;
     for (i = 0; i < row.length; i++) { var o = row[i]; if (o !== hit && o.r() < 0.15) continue; o.P.startleT = t + at; at += pick(o.r, [0.12, 0.25]); }
-    if (hit.P.kind === 'pointer') hit.P.startleT = t;
   }
   /* a click: a bird of the sky where it was clicked, in the world (at a gull's distance there), off on its way */
   var CQ = [0, 0, 0];

@@ -35,7 +35,7 @@
   var PSTAY = [25, 90];        // s on a perch, by its own wish
   var PFIRST = 6;              // s: the first noticing
   var PJ = { slow: 40, setout: 1.0, first: 3, gap: [12, 22], jerk: 900, jab: 300 };
-  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ.first, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
+  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ.first, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, psx: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
   var PTR = { x: 0, y: 0, n: 0, gone: true, down: false, steer: false, touch: false };
 
   /* ---------------- the ledges (the words' ink, on this window) ---------------- */
@@ -141,7 +141,7 @@
     return { kind: kind, lk: kind, li: li, x: x, fy: fy, k: k, foot: new Float64Array(2), at: new Float64Array(3), af: new Float64Array(3), v: new Float64Array(3), ok: false,
       t0: 0, tries: 0, d0: 0, tau0: 0, ts: 0, go: 0, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
       tt: 0, yaw: 0, yaw0: 0, yawT: 0, yawTo: undefined, yawD: 0, hopTurn: false, pitch: 0, stay: 0, wake: 0, wakeNew: false, nextAct: 0, act: null, rz: 0, sw: 0, walk: null,
-      swing: 0, swingV: 0, hop: 0, crouch: 0, leaving: null, lastComfort: 0, startleT: undefined, landYaw: false, h0: 0, h1: 0, hT: 0, hD: 1, hN: 0, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
+      swing: 0, swingV: 0, swingP: 0, hop: 0, crouch: 0, leaving: null, lastComfort: 0, startleT: undefined, landYaw: false, h0: 0, h1: 0, hT: 0, hD: 1, hN: 0, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
   }
   function perchCount() { var n = 0; for (var i = 0; i < PERCHED.length; i++) if (PERCHED[i].P && PERCHED[i].P.kind !== 'pointer') n++; return n; }
   var VPN = [0, 0, 0];

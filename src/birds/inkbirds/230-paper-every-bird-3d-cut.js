@@ -188,14 +188,14 @@
     else gmix(s.P22, Q.foldLoose, Q.fold, smoothK(0.6, 0.95, u));
     var br = 2.4 * wave(b.vK + 7, AD / 3.1), bh = 1.8 * wave(b.vK + 19, AD / 2.3);
     s.P22[0] += br; s.P22[NP] += br; s.P22[4] += bh; s.P22[NP + 4] += bh;
-    var A = P.act; s.shS = 1;
+    var A = P.act; s.shS = 1; s.shG = undefined;
     if (A) {
       var ua = (TD - A.t0) / A.T, wa = Math.sin(Math.PI * clamp(ua, 0, 1));
       var e = A.k === 'wings' ? ease(1.4 * wa) : 0.32 * wa; s.shS = 1 - e * e;   // (its wings out of the body as they lift, a little as it shakes, and back: flat at both ends, as an act may end a step early)
       if (A.k === 'wings') gmix(s.P22, s.P22, Q.open, 0.7 * ease(1.4 * wa));   // (both wings raised: a lifted M, and let down)
       else { var sk = 7 * wa * Math.sin(TAU * 1.5 * ua * A.T); s.P22[0] += sk; s.P22[NP] += sk; s.P22[4] -= 0.7 * sk; s.P22[NP + 4] -= 0.7 * sk; }   // (a rouse: a slow shake (1.5 Hz, drawn under 4 Hz), never a flicker (a real one is 10+ Hz, at a few px glitter))
     }
-    if (P.leaving) { var lv = ease((TD - P.leaving.t0) / Math.max(0.05, P.leaving.tc)); gmix(s.P22, s.P22, Q.open, lv); s.shS *= 1 - lv; }   // (out of the body as its wings open for the leap)
+    if (P.leaving) { var lv = (TD - P.leaving.t0) / Math.max(0.05, P.leaving.tc); gmix(s.P22, s.P22, Q.open, smoothK(0.25, 1, lv)); s.shS *= 1 - smoothK(0, 0.7, lv); s.shG = 1 - smoothK(0.25, 1, lv); }   // (out of the body over most of the crouch, its wings opening from a quarter in, the leg's top with them (shG): the body blended with spread wings closed a loop of sky, and gone in a quarter of a short crouch it jumped at 144 Hz)
     s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = 0;
   }
   /* the perched pose's scratch; tilt turns a vector by the perch's elevation (PERCH.el, in TCE/TSE) about the camera's right */
@@ -225,7 +225,7 @@
     }
   }
   function restSolve(b, C, s, fxp, fyp, lift, V, at) {
-    if (!V) { LB.geom(s.kind, s.P22, s.B3, s.V46, 'this'); V = s.V46; if (b.st === 'perch') shapeV(V, s.shS, s.hA); }
+    if (!V) { LB.geom(s.kind, s.P22, s.B3, s.V46, 'this'); V = s.V46; if (b.st === 'perch') shapeV(V, s.shS, s.hA, s.shG); }
     var P = b.P, sp = perchSpan(b, P.k), up = P.rest || 0.42 * sp, k2 = (W / 2) / VW.tanX, lg = P.kind === 'pointer' ? null : ledges()[P.li], i, fw = 3;   // (fw: a ledge's ink fades to none over this many px past its ends)
     if (lg) nbLedges(P, lg, sp);
     if (at !== undefined) { rayAt(C, fxp, fyp - at - lift * sp, P.D, RQ); placeAt(b, s, C, RQ[0], RQ[1], RQ[2], V); return at; }   // (placed at a rest given, not solved)
@@ -272,8 +272,9 @@
   var SH = [-2, 3, 0, 0, 3, 0, 0, 2, 0, -2, 2, 0, 3, 17, 0, -26, 8, -6, 6, 8, 7, -20, 6, -6, 3, 14, 6, 4, 11, 0, 14,
     24, 0, 21, 18, -2, 10, 22, 2, 7, 18, -2, 12, 19, 1, 16, 16, -4, 10, 14, 6, 14, 24, 0, 21, 18, -2, 12, 19, 1, 16,
     16, -4], HEADK = 2022400;   // (the head's places: 14-16, 31, 32 and 34-37's)
-  function shapeV(V, S, H) {   // (H: the head's turn about its neck, rad: its points in HEADK)
-    if (!(S > 0)) return;
+  function shapeV(V, S, H, G) {   // (H: the head's turn about its neck, rad: its points in HEADK; G: the leg's top's own weight, leaving)
+    if (G === undefined) G = 1 - (1 - S) * (1 - S) * (1 - S) * (1 - S);
+    if (!(S > 0 || G > 0)) return;
     var th = PERCH.pitch * DEG, ct = Math.cos(th), st = Math.sin(th), hc = Math.cos(H || 0), hs = Math.sin(H || 0), k, j, sd;
     for (k = 0; k < 21; k++) {
       var f = SH[3 * k] / 100, u = SH[3 * k + 1] / 100, w = SH[3 * k + 2] / 100;
@@ -282,7 +283,8 @@
         if (H && HEADK >> k & 1) { var dx = f - 0.09; g = 0.09 + dx * hc - wv * hs; wv = dx * hs + wv * hc; }
         var x = g * ct + u * st, z = u * ct - g * st;
         j = k < 13 ? 4 + k + 13 * sd : 30 + (k - 13) + 8 * sd;
-        V[3 * j] += (x - V[3 * j]) * S; V[3 * j + 1] += (wv - V[3 * j + 1]) * S; V[3 * j + 2] += (z - V[3 * j + 2]) * S;
+        var e = k < 4 ? G : S;   // (the leg's top keeps its place the longest: eased out with the rest, or with the M's opening wings, the two legs parted and showed sky between them)
+        V[3 * j] += (x - V[3 * j]) * e; V[3 * j + 1] += (wv - V[3 * j + 1]) * e; V[3 * j + 2] += (z - V[3 * j + 2]) * e;
       }
     }
   }
@@ -316,7 +318,7 @@
     var turning = TD - P.yawT < P.yawD && TD >= P.yawT, hopL = Math.max(turning ? (P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : 0, wh * 0.05);   // (a turn in a walk: the walk's hop kept)
     var L = P.leaving, crouch = L ? Math.sin(0.5 * Math.PI * clamp((TD - L.t0) / Math.max(L.tc, 1e-3), 0, 1)) : (P.crouch || 0);   // (the crouch at the frame's own time)
     if (L && L.hop0 && !turning) hopL = L.hop0 * 0.05 * (1 - ease((TD - L.t0) / Math.max(L.tc, 1e-3)));   // (a hop it left in: its lift eased out with the crouch)
-    var pt = (P.pitch + 3 * wave(b.vK + 31, AD / 3.7) - crouch * 10 + (P.swing || 0) * 20) * DEG, rl = (P.swing || 0) * 0.8;
+    var sw = (P.swing || 0) - ((P.swing || 0) - (P.swingP || 0)) * QB, pt = (P.pitch + 3 * wave(b.vK + 31, AD / 3.7) - crouch * 10 + sw * 20) * DEG, rl = sw * 0.8;   // (its lean at the frame's time, between the last two steps', as the tip it stands on)
     perchBasis(C, yawNow, pt, rl, PB9);
     basis(s, PB9[0], PB9[1], PB9[2], PB9[3], PB9[4], PB9[5], PB9[6], PB9[7], PB9[8]);
     var up;

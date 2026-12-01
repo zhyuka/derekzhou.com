@@ -728,6 +728,22 @@ test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60
   assert.ok(worst <= 15, `a take-off turned ${worst.toFixed(1)} deg in a 1/60 s frame (${at})`);
 });
 
+/* background pixels enclosed by a drawn bird's facets (pixel centres, at 2 device px a CSS px) */
+function enclosed(D, T) {
+  const R = 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
+  const W = Math.ceil((x1 - x0) * R) + 4, H = Math.ceil((y1 - y0) * R) + 4, g = new Uint8Array(W * H), X = (i) => (D[2 * i] - x0) * R + 2, Y = (i) => (D[2 * i + 1] - y0) * R + 2;
+  for (let t = 0; t < T.length; t += 3) {
+    const ax = X(T[t]), ay = Y(T[t]), bx = X(T[t + 1]), by = Y(T[t + 1]), cx = X(T[t + 2]), cy = Y(T[t + 2]), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-12) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
+      const px = x + 0.5, py = y + 0.5, l1 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, l2 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d;
+      if (l1 >= 0 && l2 >= 0 && 1 - l1 - l2 >= 0) g[y * W + x] = 1;
+    }
+  }
+  const q = [0]; g[0] = 2; while (q.length) { const v = q.pop(), x = v % W, y = (v - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, w = y + dy; if (u >= 0 && u < W && w >= 0 && w < H && !g[w * W + u]) { g[w * W + u] = 2; q.push(w * W + u); } } }
+  let holes = 0; for (let i = 0; i < W * H; i++) if (!g[i]) holes++;
+  return holes;
+}
 /* (the hub's audit, 2026-11-30, 8) no sky through the perched body's seams: every settled perched frame of the perch
    scenes, its facets filled as drawn (pixel centres, at 2 device px a CSS px), no background pixel enclosed by bird */
 test('no sky shows through a perched bird: no pixel of background enclosed by its facets', () => {
@@ -738,18 +754,7 @@ test('no sky shows through a perched bird: no pixel of background enclosed by it
       sim.step(); if (k % 6) continue; const B = sim.B;
       for (const b of B.PERCHED) {
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || sim.t - P.tt < 2 || P.leaving) continue;
-        const T = B.LB.flexKind(b.kind).tri, D = s.D46, R = 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-        for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
-        const W = Math.ceil((x1 - x0) * R) + 4, H = Math.ceil((y1 - y0) * R) + 4, g = new Uint8Array(W * H), X = (i) => (D[2 * i] - x0) * R + 2, Y = (i) => (D[2 * i + 1] - y0) * R + 2;
-        for (let t = 0; t < T.length; t += 3) {
-          const ax = X(T[t]), ay = Y(T[t]), bx = X(T[t + 1]), by = Y(T[t + 1]), cx = X(T[t + 2]), cy = Y(T[t + 2]), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-12) continue;
-          for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
-            const px = x + 0.5, py = y + 0.5, l1 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, l2 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d;
-            if (l1 >= 0 && l2 >= 0 && 1 - l1 - l2 >= 0) g[y * W + x] = 1;
-          }
-        }
-        const q = [0]; g[0] = 2; while (q.length) { const v = q.pop(), x = v % W, y = (v - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, w = y + dy; if (u >= 0 && u < W && w >= 0 && w < H && !g[w * W + u]) { g[w * W + u] = 2; q.push(w * W + u); } } }
-        let holes = 0; for (let i = 0; i < W * H; i++) if (!g[i]) holes++;
+        const holes = enclosed(s.D46, B.LB.flexKind(b.kind).tri);
         n++; if (holes > worst) { worst = holes; at = `${size} ${seed} t ${sim.t.toFixed(2)} yaw ${P.yaw.toFixed(0)}`; }
       }
     }
@@ -757,6 +762,63 @@ test('no sky shows through a perched bird: no pixel of background enclosed by it
   console.log(`# settled perched frames ${n}: enclosed background pixels at most ${worst} (${at})`);
   assert.ok(n > 1000, 'too few settled perched frames');
   assert.equal(worst, 0, `sky through a perched bird: ${worst} enclosed pixels (${at})`);
+});
+
+/* (the hub's audit, 2026-11-30, 5) a bird on the moving pointer leans to its pull: the pointer swung side to side at 0.6 Hz
+   once the bird stands on it, from rest (at its depth, a peak pull of 0.5, 1.5 or 2.5 g): its lean (the swing's roll) peaks within
+   30% of atan(a / g); past 1 g it beats its wings to keep its balance; past 2 g it lets go. Below 2 g it stays */
+function ptrSwing(seed, gPeak) {
+  const sc = SCENES.cursor(seed, '960x600'); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
+  const f = 0.6, w = 2 * Math.PI * f; let t0 = -1, A = 0, x0 = 0, y0 = 0, last = { x: 480, y: 200 };
+  const base = sc.opt.pointer; sc.opt.pointer = (t) => { if (t0 < 0) return (last = base(t)); return { x: x0 + A * (1 - Math.cos(w * (t - t0))), y: y0 }; };
+  const sim = makeSim(sc.opt); const [b] = sc.setup(sim) || [];
+  let lean = 0, flap = false, left = false, on = 0;
+  for (let k = 0; k < 40 * 60; k++) {
+    sim.frame(1 / 60); if (!sim.B) continue; const P = b.P;
+    if (t0 < 0 && b.st === 'perch' && P && P.kind === 'pointer' && sim.t - P.tt > 1.5) { const mpp = P.D * sim.B.VW.tanX / (sim.W / 2); A = gPeak * 9.81 / (w * w * mpp); x0 = last.x; y0 = last.y; t0 = sim.t; }
+    if (t0 < 0) continue;
+    if (sim.t - t0 > 4 / f) break;
+    if (b.st !== 'perch' || !P || P.kind !== 'pointer' || P.leaving) { left = true; break; }
+    if (sim.t - t0 > 1 / f) { on++; lean = Math.max(lean, Math.abs(P.swing) * 0.8); if (P.act && P.act.k === 'wings') flap = true; }
+  }
+  return { ok: t0 >= 0, lean, want: Math.atan(gPeak), flap, left, on };
+}
+test('a bird on the moving pointer leans to its pull (within 30% of atan(a/g)), beats its wings past 1 g, lets go past 2 g', () => {
+  for (const [g, stays] of [[0.5, true], [1.5, true], [2.5, false]]) {
+    let n = 0;
+    for (let seed = 1; seed <= 6 && n < 3; seed++) {
+      const r = ptrSwing(seed, g); if (!r.ok) continue; n++;
+      console.log(`# ${g} g (seed ${seed}): lean ${(r.lean * 180 / Math.PI).toFixed(1)} deg against atan(a/g) ${(r.want * 180 / Math.PI).toFixed(1)}; ${r.left ? 'let go' : 'stayed'}${r.flap ? ', beat its wings' : ''}`);
+      if (stays) {
+        assert.ok(!r.left, `at ${g} g it let go`);
+        assert.ok(Math.abs(r.lean - r.want) <= 0.3 * r.want, `at ${g} g it leaned ${(r.lean * 180 / Math.PI).toFixed(1)} deg, atan(a/g) ${(r.want * 180 / Math.PI).toFixed(1)}`);
+        assert.equal(r.flap, g > 1, `at ${g} g ${r.flap ? 'it beat its wings' : 'no balancing beats'}`);
+      } else assert.ok(r.left, `at ${g} g it held on`);
+    }
+    assert.ok(n >= 2, `too few birds on the pointer at ${g} g`);
+  }
+});
+
+/* (the hub's review of #564, 2026-12-01: a pinhole of sky inside the crouch, 0.17 s before the take-off) leaving, the
+   body goes out over most of the crouch while its wings open from a quarter in, the leg's top with them (the body
+   blended with spread wings closed a loop of sky: 148 px at 2x in the worst frame; before #564's body, 53; gone in a
+   quarter of the crouch, a short crouch jumped at 144 Hz). While any of the body is left, enclosed background at most
+   10 px at 2 device px a CSS px, the perch and drop scenes' leaves (measured 9) */
+test('leaving, little sky shows through the crouch while the body is still blended (at most 10 px at 2x)', () => {
+  let n = 0, worst = 0, at = '';
+  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [];
+    for (let k = 0; k < 40 * 60; k++) {
+      sim.frame(1 / 60); if (!sim.B) continue; const DF = sim.B.DF();
+      for (const b of tags) {
+        const s = b.s, P = b.P; if (!s || s.seenF !== DF || b.st !== 'perch' || !P || !P.leaving || !(s.shS > 0)) continue;
+        const h = enclosed(s.D46, sim.B.LB.flexKind(b.kind).tri); n++; if (h > worst) { worst = h; at = `${cs} ${size} ${seed}, ${(sim.t - P.leaving.t0).toFixed(3)} s into the leave`; }
+      }
+    }
+  }
+  console.log(`# frames leaving with the body still blended: ${n}; enclosed background at most ${worst} px at 2x (${at})`);
+  assert.ok(n >= 40, 'too few leaving frames');
+  assert.ok(worst <= 10, `sky through a leaving bird: ${worst} px at 2x (${at})`);
 });
 
 /* (the stands-on-top test's bar, its riskiest pose held) the half-folded wing is drawn only for the quarter second
@@ -824,11 +886,13 @@ test('every walk planned along the name ends on its stroke (ink at its own heigh
   assert.equal(off, 0, `${off} of ${walks} planned walks ended off the name's stroke (${at})`);
 });
 
-/* (the hub's re-review 3, #227) a bird riding the pointer, the pointer round a 60 px circle at 200 px/s (the cursor
+/* (the hub's re-review 3, #227) a bird riding the pointer, the pointer round a 60 px circle at 90 px/s (the cursor
    scene's own 28 px/s is too slow to show it), drawn at 144 Hz: posed at the frame's time, its body moves every frame
-   within the bound (posed from the step's pointer it stood still on 56 % of frames and jumped on the rest: 2.69x) */
+   within the bound (posed from the step's pointer it stood still on 56 % of frames and jumped on the rest: 2.69x).
+   (200 px/s until the pointer's physics, 2026-12-01: round that circle the tip pulls about 4 g at the bird's depth, and
+   it lets go past 2 g, as the hub's audit asked; at 90 px/s about 1 g, and it rides) */
 test('144 Hz: a bird riding a moving pointer moves smoothly with it (posed at the frame\'s time)', () => {
-  const hz = 144, V = 200, k60 = (60 / hz) ** 2; let worst = 0, at = '', frames = 0, rides = 0;
+  const hz = 144, V = 90, k60 = (60 / hz) ** 2; let worst = 0, at = '', frames = 0, rides = 0;
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
     const sc = SCENES.cursor(seed, size), Z = size === '390x844' ? [390, 844] : [960, 600];
     const slow = sc.opt.pointer; let t0 = -1, p0 = null;

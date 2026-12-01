@@ -2,7 +2,7 @@
 # check: The ink birds' behaviour, simulated
 # test/birds.mjs (about 20 s): the real ink birds module run headless (tools/birds/sim.mjs) over random scenes at
 # 960x600 and 390x844, against the research's numbers. The full run: BIRDS_N=16 BIRDS_LONG=1 node test/birds.mjs.
-# plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "if (b.st === 'perch') shapeV(V, s.shS, s.hA); }", "with": "if (b.st === 'perch') shapeV(V, 0, s.hA); }", "why": "the perched body taken away: the folded M pitched up again, a thin sliver on the letters (the resting-body test: 0.29 wide for 1 tall)"}
+# plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "if (b.st === 'perch') shapeV(V, s.shS, s.hA, s.shG); }", "with": "if (b.st === 'perch') shapeV(V, 0, s.hA, 0); }", "why": "the perched body taken away: the folded M pitched up again, a thin faceted sliver with sky inside it on the letters (no sky shows through a perched bird)"}
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "if ((dark && PW.appr) || t < PW.nextT", "with": "if (PW.appr || t < PW.nextT", "why": "the letters' turns one at a time by day again: a bird far off is a while coming, so the name stands empty (the by-day test: 2.80 arrivals a minute fall under 2)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "function airLo(b) { return 0.45 * b.K.v; }", "with": "function airLo(b) { return 2.5 * b.K.v; }", "why": "a landing that can never happen (#89's own plant)"}
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "if (b.st !== 'fly' || b.offT > t) continue;", "with": "if (b.st !== 'fly') continue;", "why": "a crow that left the roost at first light picked to come down again at once (the roost test: 8 back on the words within a minute)"}
@@ -40,6 +40,10 @@
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "if (perchTaken(Lg.x, Lg.y, 1.2 * w)) continue;", "with": "if (perchTaken(Lg.x, Lg.y, 1.6 * w * 0.35 + 6)) continue;", "why": "perched birds 0.28 of a span apart again, standing inside each other (keep their distance)"}
 # plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "LVT = 0.8;", "with": "LVT = 0.01;", "why": "the take-off's attitude handed to the flight at once: it spins in a frame (a take-off turns out of its perched facing smoothly)"}
 # plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "-20, 6, -6, 3, 14, 6,", "with": "-20, 6, 3, 3, 14, 6,", "why": "the tail's width not crossed: sky through the middle of the body seen from behind (no sky shows through a perched bird)"}
+# plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "var thr = 0.6 * Math.atan(b.V * b.K.w * DEG / G);", "with": "var thr = GLIDE_BANK;", "why": "the turn glide at 15 deg alone: geese and herons, their bank held under it, never glide in a turn (glide in their turns)"}
+# plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "ag > 2 ||", "with": "ag > 9 ||", "why": "a bird on the pointer held on past 2 g (lets go past 2 g)"}
+# plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "(-Math.atan(aw / G) / 0.8 - P.swing)", "with": "(-0.01 * aw - P.swing)", "why": "a bird on the pointer barely leaning to its pull, a sticker (leans to its pull)"}
+# plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "var e = k < 4 ? G : S;", "with": "var e = S;", "why": "the leg's top eased out with the rest: the legs part and show sky in the crouch (no sky shows through the crouch)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each

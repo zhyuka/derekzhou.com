@@ -143,7 +143,9 @@ speck birds pause their wing (BW.skip: it goes on from where it paused).
 THE KEY LIGHT (physics map, disconnect 3; #399, closed). The ink birds carry no key light, on purpose: their paper is lit
 by the sky's ambient and bounce only (230 lightFrame takes the sky's sunVis, 0 in every sky). To the birds every one of
 the six skies is night (HOST.night(): the zenith's luminance under 0.04), so each bird is drawn at the larger of its
-graded tone and the night floor (GLOW_ENC 0.72, as encoded): the floor stands above the brightest tone the key could give
+graded tone and the night floor (GLOW_ENC 0.72, as encoded), each facet then a fixed step of its own about it (+-6 %,
+by its index: 21 tones over a perched bird's 27 facets, the folded planes read as planes; the hub's audit, 2026-11-30:
+all 638 px of a perched bird exactly 184; fs-paper-2.glsl, test/unit/bird-paper.mjs): the floor stands above the brightest tone the key could give
 (white paper's lit side at afterglow, 0.37 linear), so the stroke's tone hides it and the key would change no pixel
 (#399's crops: base and head identical with gulls at 9 m and 40 m).
 
@@ -201,6 +203,13 @@ top of the ink and no drawn point hangs below it (the hub's re-review 3, option 
 included); turns only by bank; births and removals unseen; no object made in a
 frame's step or draw, and no wing history growing without end.
 
+THE TURN GLIDES (the hub's audit, 2026-11-30). Geese and herons never
+glided in a turn (the owner: "only on descents and turns"): their turn rates hold their bank to 14 and 8 deg, under the
+turn glide's 15. A bird now glides rolling into a turn once its bank passes 15 deg or 0.6 of the bank its turn rate
+allows (glideWhen, 212; geese and herons only, every other kind as before), once a turn toward a way over 20 deg off
+(again once it levels off or banks the other way): geese glide in 92 % of their
+turns over 30 deg (from 15 %) and beat 93 % of the time (from 97 %), herons in 93 % (from 20 %) (test/birds-flock.mjs).
+
 THE PERCHED BODY (the owner, 2026-11-28: "Y do the birds look like that when perched lol wtf?"; and, of a small body
 and head only while perched, flying always the M: "Yes, only when perched"; 2026-11-30: "Why do the birds look fat when
 perched lol. And why r they always either facing left/right? Shouldn't they be 360°"). On a perch the folded M, pitched
@@ -225,7 +234,13 @@ Larus argentatus 63.2 mm, against 56-66 cm overall: https://animaldiversity.org/
 0.47-0.49 wide for 1 tall, behind 0.52-0.53 (0.3-0.6). How far it is eased (S) is geometry, never alpha: over the
 flare's second half 0 to 1 by the touch; on the perch 1; lifting its wings it opens out of the body as the wings rise
 and back (the act's ease squared, flat at both ends, as an act may end a step early); a rouse only a ruffle (a tenth
-at most); and as its wings open for the leap, back to 0 by the time it goes, so flying is always the M.
+at most); and leaving, back to 0 over 70 % of the crouch, its wings opening from a quarter in (the leg's top eased
+with them), so flying is always the M (blended with spread wings, or with the legs eased apart, the body closed a loop
+of sky: 148 px at 2x in the worst frame, 53 before #564's body; now 9; gone in a quarter of a short crouch, it jumped
+at 144 Hz). The leg's
+top eases out with the wings' opening (shG), so the leap keeps the legs together as long as it can; what sky the plain
+flying M then shows between its legs (13 px in the leap's worst frame) it shows in flight too (21 px half a second
+after a take-off): the M's own, the owner's shape.
 THE WAY IT FACES: any way round. Each landing picks its heading over the whole circle (touchYaw, 262: in a wind over
 1 m/s two in five within 70 deg of into it; the rest anywhere); on the perch its step turns go through any angle
 (10-40 deg; a hop round 90-180 deg; no clamp to a profile), toward the wind now and then (wantYaw: a bias, never a
@@ -288,7 +303,12 @@ curious, not skittish:
   edge may bring a bird of the sky to its tip (from 3 s into the visit,
   12-22 s apart), flying the same approach, the tip led, never chased: on
   it its feet are the tip's every frame and its body swings to the tip's
-  motion; it leaves when the tip moves fast (over 900 px/s), on a press,
+  motion: it leans to the tip's pull, atan(a / g) of it (a, the tip's
+  acceleration over 0.1 s at the perch's depth; up to 60 deg), beats its
+  wings to keep its balance past 1 g and lets go past 2 g (the hub's audit,
+  2026-11-30: a 200 px/s sweep pulled 4 g and it leaned 0.5 deg; it lets go
+  no longer at a 300 px/s jab, which startles the letters' birds only); it
+  leaves too when the tip moves fast (over 900 px/s), on a press,
   a drag or the pointer leaving the window. On a phone a press held
   0.8 s without a drag stands for a resting pointer above the fingertip.
 - only a fast jab (over 300 px/s) at a bird on the letters startles it,
