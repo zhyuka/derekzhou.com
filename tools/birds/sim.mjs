@@ -19,11 +19,11 @@ import { loadGround } from '../../test/ground.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const DT = 0.05;
-/* the words' boxes (CSS px: name ink, line, credit, link, link) and the name's viewBox (x, y, scale) as the served page
-   lays them out, measured in Chromium (2026-11-06); the perches' tables (255-perch-ink.js) are in the name's units */
+/* the words' boxes (CSS px: name ink, line, credit, link, link, link) and the name's viewBox (x, y, scale) as the served page
+   lays them out, measured in Chromium (2026-11-06; the links again 2026-11-30: Work, Email, LinkedIn on main's inset); the perches' tables (255-perch-ink.js) are in the name's units */
 export const SIZES = {
-  '960x600': { W: 960, H: 600, boxes: [279.25, 120.24, 680.69, 214.56, 278, 247.84, 660.5, 326.88, 278, 358.88, 682, 378.38, 28.8, 550.2, 64, 571.2, 88, 550.2, 142.3, 571.2], nvb: [278.018, 119.016, 0.30837] },
-  '390x844': { W: 390, H: 844, boxes: [25.05, 253.41, 364.89, 333.25, 24, 366.34, 366, 445.37, 24, 477.37, 366, 496.87, 20, 803, 55.2, 824, 79.2, 803, 133.5, 824], nvb: [24.014, 252.37, 0.261047] },
+  '960x600': { W: 960, H: 600, boxes: [279.25, 120.24, 680.69, 214.56, 278, 247.84, 660.5, 326.88, 278, 358.88, 682, 378.38, 38.39, 550.2, 72.09, 571.2, 96.09, 550.2, 131.3, 571.2, 155.3, 550.2, 209.59, 571.2], nvb: [278.018, 119.016, 0.30837] },
+  '390x844': { W: 390, H: 844, boxes: [25.05, 253.41, 364.89, 333.25, 24, 366.34, 366, 445.37, 24, 477.37, 366, 496.87, 24, 803, 57.7, 824, 81.7, 803, 116.91, 824, 140.91, 803, 195.2, 824], nvb: [24.014, 252.37, 0.261047] },
 };
 const TANX = Math.tan(36 * Math.PI / 180), G = 9.81;
 /* the land: the world's real ground, recorded on the 4090 (tools/gpu/record-ground.mjs: world seed 11, the camera's
