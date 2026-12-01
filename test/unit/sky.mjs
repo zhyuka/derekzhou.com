@@ -160,9 +160,9 @@ test('night: an opening\'s moon stands in frame at the cut, clear of the words, 
   const R = cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END');
   const M = vm.runInThisContext('(function () {' + R + ' return { moonPlan, moonAt, mrCam, mrProj, mrPix, mrRay, mrAng, MRK }; })')();
   const WIN = [   // [name, css w, css h, dpr, tanY, pitch, boxes (css px)], measured at 01:00 on opening 1
-    ['lo-1080x1080', 393, 393, 3, 0.727, 4.2, [[24, 64, 369, 147], [24, 162, 369, 241], [24, 257, 369, 277], [20, 356, 55, 377], [79, 356, 134, 377]]],
-    ['lo-1350x1080', 491, 393, 3, 0.582, 12.3, [[44, 57, 448, 154], [44, 169, 426, 248], [44, 264, 448, 284], [20, 356, 55, 377], [79, 356, 134, 377]]],
-    ['lo-1920x1080', 699, 393, 3, 0.408, 11.3, [[148, 57, 552, 154], [148, 169, 530, 248], [148, 264, 552, 284], [21, 356, 56, 377], [80, 356, 134, 377]]],
+    ['lo-1080x1080', 393, 393, 3, 0.727, 4.2, [[25, 65, 368, 146], [24, 162, 369, 241], [24, 257, 369, 277], [24, 356, 58, 377], [82, 356, 117, 377], [141, 356, 195, 377]]],
+    ['lo-1350x1080', 491, 393, 3, 0.582, 12.3, [[45, 58, 446, 152], [44, 169, 426, 249], [44, 264, 448, 284], [24, 356, 58, 377], [82, 356, 117, 377], [141, 356, 195, 377]]],
+    ['lo-1920x1080', 699, 393, 3, 0.408, 11.3, [[149, 58, 550, 152], [148, 169, 530, 249], [148, 264, 552, 284], [28, 356, 62, 377], [86, 356, 121, 377], [145, 356, 199, 377]]],
   ];
   for (const [name, w, h, d, tanY, p, boxes] of WIN) for (const sigma of [1, -1]) {
     const W = w * d, H = h * d, I = { psi: 37, pN: p, pL: p, tanX: 0.727, tanY, W, H, boxes: boxes.map((b) => b.map((v) => v * d)), keepPx: 12 * d, coarse: true, noRoom: false, keyAz: 37 + 160, side: 1, sigma, lift: 0, t0: -143, t1: -85.5, t2: 104.5, t3: 162.5, land: 0 };
@@ -245,7 +245,7 @@ test('night: laying out the opening\'s cloud lobes leaves the late programs\' fl
 test('night: the opening moon\'s place is kept off a cloud body, from the lobes alone, in at most 4 plans', () => {
   const R = cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END') + cut(WORLD, '  var CBS = new Float64Array(7)', '  var BIRDF = null;') + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {');
   const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + ' return { moonPlan, moonAt, moonClear, moonVeil, moonBandDir, mrCam, mrProj, mrPix, mrAng, MRK, MOON }; })')();
-  const d = 1, boxes = [[758, 340, 1160, 435], [758, 468, 1090, 545], [758, 578, 1062, 597], [40, 1018, 75, 1040], [99, 1018, 153, 1040]];
+  const d = 1, boxes = [[758, 340, 1160, 435], [758, 468, 1090, 545], [758, 578, 1062, 597], [48, 1018, 82, 1040], [106, 1018, 141, 1040], [165, 1018, 219, 1040]];
   const mk = () => ({ psi: 0, pN: 6, pL: 6, tanX: 0.7265, tanY: 0.4087, W: 1920, H: 1080, boxes, keepPx: 12, coarse: false, noRoom: false, keyAz: 160, side: 1, sigma: 1, lift: 0, t0: -143, t1: -85.5, t2: 104.5, t3: 162.5, land: 0 });
   const eye = [0, 20, 0], E0 = {}, P0 = M.moonClear(E0, mk(), { lob: [], bnd: [] }, eye);
   assert.equal(E0.landX, 1 / 3); assert.equal(E0.landUp, null); assert.ok(M.MOON.landPlans <= 2, `no cloud: ${M.MOON.landPlans} plans`);
@@ -775,7 +775,7 @@ function venusWorld(seed, keyAz, landing) {
 }
 test('night: the evening star\'s plan on the lo still\'s window keeps its whole path down off the words; a window all words has none', () => {
   const SW = JSON.parse(/var STILL_WORDS = (\{.*?\});/.exec(WORLD)[1]), boxes = SW['lo-393x861'];
-  assert.ok(boxes && boxes.length === 5, 'the lo phone still\'s boxes');
+  assert.ok(boxes && boxes.length === 6, 'the lo phone still\'s boxes');
   const tanY = Math.tan(32 * Math.PI / 180), win = (bx) => ({ W: 393, H: 861, tanY, tanX: tanY * 393 / 861, pN: 8, pL: 8, keepPx: 12, boxes: bx });
   let planned = 0, onWords = 0;
   for (let s = 1; s <= 80; s++) for (const sky of ['afterglow', 'bluehour', 'firstlight']) {

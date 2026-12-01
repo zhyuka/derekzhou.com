@@ -33,7 +33,7 @@ echo "checking $JS and $CSS"
 # shipped files only — never to CLAUDE.md prose.
 fail=0
 # (1) chrome: arrows, cookie/analytics vocabulary, loading states, nav roles
-if grep -nE '&rarr;|→|cookie|analytics|gtag|Loading|role="navigation"' index.html 404.html; then
+if grep -nE '&rarr;|→|cookie|analytics|gtag|Loading|role="navigation"' index.html 404.html work.html; then
   echo "::error::internet body language found in the HTML"
   fail=1
 fi

@@ -10,7 +10,8 @@
 # show (tools/fontglyphs.mjs): Geist to every page's text, Geist Mono to
 # the credit row's. Before, both were cut to Latin basic and a few marks
 # (.sub2: 10,932 + 9,320 B); cut to the pages, the first paint waits for
-# about 9 KB fewer. Space is always kept. The name table keeps the
+# about 9 KB fewer. (2026-11-30: Geist .sub4, the Work link's W and the
+# letters /work shows, one shared cut.) Space is always kept. The name table keeps the
 # copyright and the OFL notice (IDs 0, 13 and 14).
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
@@ -28,6 +29,6 @@ f = TTFont('Geist-Variable.woff2')
 f.flavor = None
 instancer.instantiateVariableFont(f, {'wght': (400, 500)}).save(sys.argv[1])
 PY
-pyftsubset "$tmp/Geist-400-500.ttf" "${SUBSET[@]}" --text="$SANS" --output-file=Geist-400-500.sub3.woff2
+pyftsubset "$tmp/Geist-400-500.ttf" "${SUBSET[@]}" --text="$SANS" --output-file=Geist-400-500.sub4.woff2
 pyftsubset GeistMono-Regular.woff2 "${SUBSET[@]}" --text="$MONO" --output-file=GeistMono-Regular.sub3.woff2
-for f in Geist-400-500 GeistMono-Regular; do echo "$f.sub3.woff2: $(wc -c < "$f.sub3.woff2") bytes"; done
+for f in Geist-400-500.sub4 GeistMono-Regular.sub3; do echo "$f.woff2: $(wc -c < "$f.woff2") bytes"; done

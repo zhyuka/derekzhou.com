@@ -45,3 +45,17 @@ less main's padding), height auto, aspect-ratio 1310 / 314) and
 target given back by its margin, its SVG stroked in currentColor (1.4 units, round
 ends), shown once sound.js lifts `hidden`; `.sound[aria-pressed]` hides one of its two
 drawings, at once (no transition).
+
+The footer (2026-11-30: Work, Email, LinkedIn, then the sound icon at the line's right end): flex, wrapping,
+baseline-aligned, 1.5rem apart; its inline inset main's, clamp(1.5rem, 4vw, 3rem), so the first link's left edge and
+the speaker's right edge stand on the stack's edges, and its block inset clamp(1.25rem, 3vw, 2.5rem) (under 500 px tall
+clamp(0.5rem, 4vh, 1.25rem)), each side at least the safe-area inset. `footer a` is position: relative with no tap
+highlight (iOS would paint a grey box: a darkening), and its `::after` (inset -11.5px -12px) makes each link a 44 px
+target without growing the link's box (the perches read it). `.sound` is always inline-block and `.sound[hidden]` is
+visibility: hidden, so its slot is kept and showing it moves nothing (tools/checks/51-footer.sh measures all of it).
+
+`:root.paper` is /work's page (docs/design.md): the one fixed set of ink on #fdfcf7 (text #173a63, dimmed #544460,
+the ring #173a63, selection #173a63 under #fdfcf7), touch-action auto so it scrolls; its body a column of header (the
+lettered name as the home link, 7.5rem wide, 9.5rem from 48rem), main (padding-top clamp(3rem, 10vh, 8rem); the h1,
+then sections clamp(3rem, 8vh, 5rem) apart, entries 1.75rem; from 56rem a grid of 10rem and minmax(0, 32rem), 2rem
+apart, the labels left) and the footer, at the footer's inline inset.

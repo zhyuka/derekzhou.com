@@ -11,7 +11,7 @@
 // The windows as tools/gpu/bake-stills.js sizes them (hi: the shape's own CSS size, 3x when tall; lo: 393 CSS px on its
 // short side, 3x, touch); the smallest windows at the same density and touch. A layout only: the page's scripts are not
 // run (the words are laid out by the stylesheet alone), no world, no clock. The boxes are 390-words.js's own arithmetic,
-// in CSS px: the lettered name's ink (its path's bounds where its svg stands), the line, the credit and the two links.
+// in CSS px: the lettered name's ink (its path's bounds where its svg stands), the line, the credit and the three links.
 // Needs playwright-core and a Chromium (PW_CORE, CHROME_PATH).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,7 +33,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 async function boxes(b, url, w, h, dpr, mobile) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile, javaScriptEnabled: false, locale: 'en-US' });
   const page = await ctx.newPage();
-  await ctx.route(/\.css(\?.*)?$/, async (route) => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replace(/font-display:\s*optional/g, 'font-display: block') }); });
+  await ctx.route(/\.css(\?.*)?$/, async (route) => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replace(/font-display:\s*optional/g, 'font-display: block') + '\nnoscript{display:none}' }); });   // (the plans run only where scripts do: the noscript address is never there; 2026-11-30, the footer wraps)
   await page.goto(url, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const out = await page.evaluate(() => {
@@ -43,7 +43,7 @@ async function boxes(b, url, w, h, dpr, mobile) {
     if (p) { const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), bb = p.getBBox(), sc = Math.min(r.width / vb.width, r.height / vb.height), ox = r.left + (r.width - vb.width * sc) / 2, oy = r.top + (r.height - vb.height * sc) / 2;
       name = [ox + (bb.x - vb.x) * sc, oy + (bb.y - vb.y) * sc, ox + (bb.x + bb.width - vb.x) * sc, oy + (bb.y + bb.height - vb.y) * sc]; }
     const links = document.querySelectorAll('footer a');
-    return [name, box(document.querySelector('.words')), box(document.querySelector('.credit')), box(links[0]), box(links[1])];
+    return [name, box(document.querySelector('.words')), box(document.querySelector('.credit')), box(links[0]), box(links[1]), box(links[2])];
   });
   await ctx.close();
   return out;

@@ -25,7 +25,7 @@
 # growth raises its line here, in the PR that grows it, with the reason. Measure a change in under a minute:
 #   node tools/build.mjs --plain build/site && node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11
 # The runner's Chrome, driven by playwright-core (pinned as W7's; PW_CORE and CHROME_PATH name others where set).
-# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub3.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
+# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub4.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
 # plant: {"file": "build/site/index.html", "find": "<script data-cfasync=\"false\" src=\"/hour.js\"></script>", "with": "<script data-cfasync=\"false\" src=\"/hour.js\"></script><script data-cfasync=\"false\" src=\"/world.js\"></script>", "why": "the world's script in the head: the first paint waits for it"}
 # plant: {"file": "build/site/hour.js", "find": "hold.remove()", "with": "void 0", "why": "the first-paint hold left on for the phone profile"}
 if [ -z "${PW_CORE:-}" ]; then
@@ -112,5 +112,21 @@ for (const r of m.res) if (r.blocking === 'blocking' && !PAINT_BLOCK.includes(r.
 if (!m.holdAll || m.holdAll.length !== m.runs) err('the load measure did not report the hold\'s link for every run');
 if (!(m.fcp <= PAINT)) err(`the first paint at ${Math.round(m.fcp)} ms, later than ${PAINT} ms (Lighthouse's mobile profile, cold, the median of 3)`);
 if (!fail) console.log(`load budget: ${m.res.length + 1} files, ${(total / K).toFixed(1)} KB of ${TOTAL / K}, the first paint's ${(first / K).toFixed(1)} KB of ${FIRST / K}, painted at ${Math.round(m.fcp)} ms of ${PAINT}`);
+process.exit(fail);
+JS
+# /work (2026-11-30, the paper page): its document at most 6 KB as sent, the bytes its first paint waits for (the
+# document, the stylesheet, the fonts) at most 20 KB, nothing from another origin, and its largest contentful paint
+# (the median of 3, the same mobile profile) by 1,000 ms (496 ms here, 2026-11-30)
+node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --path /work --json "$RUNNER_TEMP/work.json"
+node - "$RUNNER_TEMP/work.json" <<'JS'
+const m = require(process.argv[2])['mobile cold'], K = 1024;
+let fail = 0, first = m.doc.encoded;
+const err = (s) => { console.log('::error::/work: ' + s); fail = 1; };
+if (m.doc.encoded > 6 * K) err(`the document is ${m.doc.encoded} B, over 6 KB`);
+for (const r of m.res) { if (/^[a-z]+:/.test(r.name)) err(`a file from another origin: ${r.name}`); if (/\.woff2$/.test(r.name) || r.name === '/style.css') first += r.encoded; }
+if (first > 20 * K) err(`the first paint waits for ${first} B, over 20 KB`);
+if (m.res.some((r) => /^\/(hour|world|realm-|inkbirds|sound|score|plan)/.test(r.name))) err('loads the home page\'s hour, world, birds or sound');
+if (!(m.lcp <= 1000)) err(`the largest contentful paint at ${Math.round(m.lcp)} ms, later than 1,000 ms`);
+console.log(`/work: the document ${m.doc.encoded} B, the first paint's ${first} B, LCP ${Math.round(m.lcp)} ms`);
 process.exit(fail);
 JS

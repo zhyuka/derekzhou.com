@@ -10,12 +10,12 @@
     dirty = false;
   }
   /* the window or the words changed since they were measured (no garbage a step: numbers compared in place) */
-  var WK = new Float64Array(22);
+  var WK = new Float64Array(26);
   function changed() {
     HOST.view(VW);
-    var b = HOST.words().boxes, ch = WK[20] !== VW.cssW || WK[21] !== VW.cssH, i, v;
-    for (i = 0; i < 20; i++) { v = Math.round(b[i]); if (WK[i] !== v) { WK[i] = v; ch = true; } }
-    WK[20] = VW.cssW; WK[21] = VW.cssH;
+    var b = HOST.words().boxes, ch = WK[24] !== VW.cssW || WK[25] !== VW.cssH, i, v;
+    for (i = 0; i < 24; i++) { v = Math.round(b[i]); if (WK[i] !== v) { WK[i] = v; ch = true; } }
+    WK[24] = VW.cssW; WK[25] = VW.cssH;
     return ch;
   }
 
