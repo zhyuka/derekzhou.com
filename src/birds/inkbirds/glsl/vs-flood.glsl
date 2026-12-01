@@ -6,13 +6,13 @@
 layout(location = 0) in vec4 aA;   // the start, its place (device px, y down)
 layout(location = 1) in vec4 aB;   // sMin, sLat (device px); t0 (ms); the glide from (ms)
 layout(location = 2) in vec4 aC;   // the heading in flight, home (rad, 0 head up); the beat (Hz), its phase at 0
-layout(location = 3) in vec4 aD;   // off its place by (x, y) device px until the last HOME ms; -, -
+layout(location = 3) in vec4 aD;   // behind its place by (x, y) device px until the last HOME ms; its flight (ms); -
 uniform vec2 uOut;                 // the canvas (device px)
 uniform float uT;                  // ms since the click
 uniform highp sampler2D uPose;
 flat out vec3 vE0, vE1, vE2;
 flat out int vB;
-const float COVER = 1400.0, TAU = 200.0, TURN = 400.0, HOME = 250.0;
+const float COVER = 1400.0, TAU = 200.0, TURN = 400.0, HOME = 250.0, EASE = 0.3, PEAK = 1.0 / (1.0 - 0.5 * EASE);
 
 vec2 corner(int vi, float r0, float r1, float w, float g, float h, vec2 c, float s) {
   vec3 v = mix(mix(texelFetch(uPose, ivec2(vi, int(r0)), 0).xyz, texelFetch(uPose, ivec2(vi, int(r1)), 0).xyz, w), texelFetch(uPose, ivec2(vi, 64), 0).xyz, g);
@@ -31,7 +31,8 @@ void main() {
   float T = uT;
   vB = FL_BND[t];
   if (T < aB.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vE0 = vE1 = vE2 = vec3(0.0); return; }
-  float u = clamp((T - aB.z) / max(COVER - aB.z, 1.0), 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u);   // (slowing all the way home)
+  float u = clamp((T - aB.z) / max(aD.z, 1.0), 0.0, 1.0), x = (u - (1.0 - EASE)) / EASE;   // (its flight: aD.z ms)
+  float e = x <= 0.0 ? PEAK * u : PEAK * (1.0 - EASE + EASE * (x - 0.5 * x * x));   // (even, then slowing over the last EASE)
   vec2 c = mix(aA.xy, aA.zw, e) + aD.xy * e * (1.0 - smoothstep(COVER - HOME, COVER, T));   // (off its place until the last HOME ms)
   c.y = uOut.y - c.y;   // (y up, as gl_FragCoord)
   float s = max(aB.x, aB.y * exp2(-max(COVER - T, 0.0) / TAU));   // (nearer the eye: doubling no faster than every TAU ms)
