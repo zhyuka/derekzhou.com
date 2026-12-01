@@ -74,7 +74,7 @@
       step = band[1] - band[0];
       up = Math.ceil(ny / step) + 1; dn = Math.ceil((H - ny) / step) + 1;   // (one cell past each edge)
       per = FL_P * s; cols = Math.floor((W + s) / per) + 2;
-      if ((up + dn) * cols <= aim) return { s: s, band: band, step: step, up: up, dn: dn, per: per, cols: cols, n: (up + dn) * cols };
+      if ((up + dn) * cols <= aim) return { s: s, flBand: band, step: step, flUp: up, flDn: dn, flPer: per, flCols: cols, n: (up + dn) * cols };
     }
     return null;
   }
@@ -90,13 +90,13 @@
       z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
       return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
     }
-    for (r = 0; r < L.up + L.dn; r++) {
-      var above = r < L.up, i = above ? r : r - L.up;
-      var yl = above ? ny - i * L.step + L.band[0] : ny + i * L.step + L.band[1];   // (the row's line: its band's edge on the seam, then a step a row)
-      var x0 = W / 2 - (L.cols - 1) / 2 * L.per + (rnd() - 0.5) * L.per;
-      for (c = 0; c < L.cols; c++) {
+    for (r = 0; r < L.flUp + L.flDn; r++) {
+      var above = r < L.flUp, i = above ? r : r - L.flUp;
+      var yl = above ? ny - i * L.step + L.flBand[0] : ny + i * L.step + L.flBand[1];   // (the row's line: its band's edge on the seam, then a step a row)
+      var x0 = W / 2 - (L.flCols - 1) / 2 * L.flPer + (rnd() - 0.5) * L.flPer;
+      for (c = 0; c < L.flCols; c++) {
         var jr = FL_JIT * Math.sqrt(rnd()), ja = rnd() * 2 * Math.PI;
-        out.push({ x: x0 + c * L.per + jr * Math.cos(ja), y: yl + jr * Math.sin(ja), s: L.s, row: r, above: above, ring: i });
+        out.push({ x: x0 + c * L.flPer + jr * Math.cos(ja), y: yl + jr * Math.sin(ja), s: L.s, row: r, flAbove: above, flRing: i });
       }
     }
     return out;

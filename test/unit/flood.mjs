@@ -9,7 +9,7 @@ ctx.self = ctx; ctx.window = ctx; vm.createContext(ctx);
 for (const f of ['model', 'facetform', 'facetpose', 'wingmodel', 'labbird']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/birds/model', f + '.js'), 'utf8'), ctx);
 const LB = ctx.LABBIRD(ctx.FACETFORM, ctx.FACETPOSE, ctx.WINGMODEL, ctx.WINGMODEL_DATA);
 const SRC = fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds/245-flood.js'), 'utf8');
-const F = vm.runInThisContext('(function () {\n' + SRC + '\n  return { sil: floodSilOf, band: floodBand, lattice: floodLattice, settled: floodSettled, ERODE: FL_ERODE, NMAX: FL_NMAX, NV: FL_NV };\n})')();
+const F = vm.runInThisContext('(function () {\n' + SRC + '\n  return { sil: floodSilOf, flBand: floodBand, lattice: floodLattice, settled: floodSettled, ERODE: FL_ERODE, NMAX: FL_NMAX, NV: FL_NV };\n})')();
 const S = F.sil(LB);
 
 // 320x568@2 to 3440x1440@1, both orientations (CSS px, device px a CSS px); the name's line a little above the middle
@@ -60,7 +60,7 @@ test('flood: every window has a lattice within the caps, proved by the period-ce
     assert.ok(L, `${w}x${h}@${dpr}: no lattice of at most ${AIM} birds`);
     assert.ok(L.n <= F.NMAX && L.n * F.NV <= 70000);
     LATS.set(`${w}x${h}@${dpr}`, { L, W, H, ny });
-    console.log(`  ${w}x${h}@${dpr}: ${L.n} birds, span ${(L.s / W).toFixed(2)} windows, rows ${L.up}+${L.dn}, band ${L.step.toFixed(1)} px`);
+    console.log(`  ${w}x${h}@${dpr}: ${L.n} birds, span ${(L.s / W).toFixed(2)} windows, rows ${L.flUp}+${L.flDn}, band ${L.step.toFixed(1)} px`);
   }
 });
 
@@ -69,7 +69,7 @@ test(`flood: no pixel centre less than 1 device px inside a bird, ${VIEWS.length
     const B = F.settled(seed, L, W, ny), BT = B.map(tris);
     // the seams (each row's band edges, where a gap would open) every device px across, and a sparse sweep of the rest
     const ys = new Set();
-    for (const b of B) for (const yy of [b.y - L.band[1], b.y - L.band[0]]) for (const d of [-1, 0, 1]) { const y = Math.floor(yy) + d + 0.5; if (y > 0 && y < H) ys.add(y); }
+    for (const b of B) for (const yy of [b.y - L.flBand[1], b.y - L.flBand[0]]) for (const d of [-1, 0, 1]) { const y = Math.floor(yy) + d + 0.5; if (y > 0 && y < H) ys.add(y); }
     const step = seed === 0 ? 17 : 389;
     for (let y = 0.5 + (seed % step); y < H; y += step) ys.add(y);
     for (const y of ys) {
