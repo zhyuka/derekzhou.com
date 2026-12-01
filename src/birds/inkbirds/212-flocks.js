@@ -302,10 +302,10 @@
   }
 
   /* (physics: birds/glides) a leader (or a bird on its own) glides, whatever its kind, when its way goes down steeper than
-     a glide's (5 deg) for over a second, or as it banks past 15 deg rolling into a turn: 1.5-6 s, then at least 4 s on its
+     a glide's (5 deg) for over a second, or as it banks past 15 deg rolling into a turn (a goose or a heron, 0.6 of the bank its turn rate allows): 1.5-6 s, then at least 4 s on its
      wings. Its flock glides after it, each bird as it reaches the point its leader began from (its distance back over its
      speed, and its own reaction, b.lat) */
-  var GLIDE_DN = -5 * DEG, GLIDE_BANK = 15 * DEG;
+  var GLIDE_DN = -5 * DEG, GLIDE_BANK = 15 * DEG, EVG = { goose: 1, heron: 1 };
   /* how long its wing takes from now to glide, asked now: the rest of the beat it is in, and the ramp out (RAMP.E_OUT) */
   function toGlide(b) { var g = b.w.wing, p = BW.psiAt(g, b.age); return (1 - (p - Math.floor(p)) + 0.1 + BW.LB.RAMP.E_OUT) / Math.max(g.f, 0.5); }
   function glideWhen(F, b, wv, dt) {
@@ -313,8 +313,13 @@
     b.dsT = dn ? b.dsT + dt : 0;
     var soar = b.soarT === t;   // (soaring: its glide asked on and on, twice a second, its flock after it)
     if (!b.w || b.wOff || b.burst || (b.flap !== 1 && !soar) || t < b.gOK) return;
-    var roll = Math.abs(b.phi) > GLIDE_BANK && Math.abs(b.phi) > Math.abs(b.phi0) + 1e-4;
+    var ab = Math.abs(b.phi), roll = ab > GLIDE_BANK && ab > Math.abs(b.phi0) + 1e-4;
+    if (EVG[b.kind]) {   // (geese and herons, whose turn rates hold their bank to 14 and 8 deg, under 15: they glided in 15-20 % of their turns, against the owner's "only on descents and turns" (2026-11-04); now at 0.6 of the bank they can reach, once a turn toward a way over 20 deg off, again once level or banked the other way: the hub's audit, 2026-11-30)
+      var thr = 0.6 * Math.atan(b.V * b.K.w * DEG / G); if (ab < 0.5 * thr) b.tg = 0;
+      roll = ab > thr && b.tg !== (b.phi > 0 ? 1 : -1) && !!F.goal && Math.abs(angDiff(F.goal.psi, b.psi)) > 20 * DEG;
+    }
     if (b.dsT < 1 && !roll && !soar) return;
+    if (roll && EVG[b.kind]) b.tg = b.phi > 0 ? 1 : -1;
     var dur = soar ? 2 : pick(b.r, [1.5, 6]), t0 = t + toGlide(b); BW.glide(b.w.wing, b.age, dur); b.gOK = soar ? t + 0.5 : t + dur + 4; F.gD = dur;
     for (var j = 0; j < F.m.length; j++) { var q = F.m[j]; if (q !== b && q.st === 'fly') q.gAt = t0 + Math.max(0, q.slot[0] * b.sz) / Math.max(b.V, 3) + q.lat; }
   }

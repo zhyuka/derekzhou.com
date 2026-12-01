@@ -186,3 +186,40 @@ test('at night only geese, gulls and herons fly, about 4 flocks (crows, swallows
   console.log(`# 4 min into the night: ${n} crow, swallow or finch flocks near, ${up} of them not roosting or leaving`);
   assert.equal(up, 0, `${up} day kinds still about their day 4 min into the night`);
 });
+
+/* (the hub's audit, 2026-11-30, 7; the owner, 2026-11-04: geese and herons glide "only on descents and turns") a skein of
+   geese and a lone heron commuting, their way turned 40-90 deg every 20 s, 4 seeds of 240 s: at least half of their
+   turns over 30 deg include a glide of the leader's, and the geese still beat 85-95 % of the time (before: their bank,
+   held to 14 and 8 deg by their turn rates, never passed the turn glide's 15: 15 and 20 % of turns, geese beating 97 %) */
+function turnGlides(kind, pat, n) {
+  let turns = 0, withG = 0, fl = 0, all = 0;
+  for (let seed = 1; seed <= 4; seed++) {
+    const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.wind = [0, 0];
+    const sim = makeSim(sc.opt); sc.setup(sim); for (let k = 0; k < 60; k++) sim.step();
+    const B = sim.B, C = sim.C, BW = B.BW, psi0 = Math.atan2(C.f[0], C.f[2]) + Math.PI / 2;
+    const F = B.newFlock(C.pos[0] + 400 * C.f[0], C.pos[1] + 60, C.pos[2] + 400 * C.f[2], psi0, 'day', [pat, kind, n]);
+    const g = B.newGoal(F, 'commute', F.r, 'day'); g.psi = psi0; g.T = 1e9; g.y = F.lead.p[1]; F.goal = g; F.lead.goal = g;
+    const ST = {}, g0 = BW.glide; let asked = false; BW.glide = (w, age, dur) => { if (F.lead.w && w === F.lead.w.wing) asked = true; return g0(w, age, dur); };
+    let r = seed * 7, ps = F.lead.psi, inTurn = false, acc = 0, got = false;
+    try {
+      for (let k = 0; k < 60 * 240; k++) {
+        if (k % (60 * 20) === 600) { r = (r * 9301 + 49297) % 233280; g.psi += (r / 233280 < 0.5 ? -1 : 1) * (40 + 50 * ((r * 7) % 100) / 100) * Math.PI / 180; g.T = 1e9; }
+        sim.step(); if (F.out) break;
+        let d = F.lead.psi - ps; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; ps = F.lead.psi;
+        if (Math.abs(d) * 60 * 180 / Math.PI > 2) { if (!inTurn) { inTurn = true; acc = 0; got = false; asked = false; } acc += Math.abs(d) * 180 / Math.PI; if (asked) got = true; }
+        else if (inTurn) { inTurn = false; if (acc > 30) { turns++; if (got || asked) withG++; } }
+        for (const b of F.m) { const w = b.w && b.w.wing; if (!w || b.st !== 'fly') continue; all++; if (BW.state(w, b.age, ST).flap > 0.5) fl++; }
+      }
+    } finally { BW.glide = g0; }
+  }
+  return { turns, share: withG / Math.max(1, turns), flap: fl / Math.max(1, all) };
+}
+test('geese and herons glide in their turns (at least half of turns over 30 deg), geese beating 85-95 % of the time', () => {
+  for (const [kind, pat, n] of [['goose', 'skein', 5], ['heron', 'single', 1]]) {
+    const r = turnGlides(kind, pat, n);
+    console.log(`# ${kind}: ${r.turns} turns over 30 deg, ${(100 * r.share).toFixed(0)} % with a glide; beating ${(100 * r.flap).toFixed(1)} %`);
+    assert.ok(r.turns >= 8, `${kind}: too few turns (${r.turns})`);
+    assert.ok(r.share >= 0.5, `${kind}: ${(100 * r.share).toFixed(0)} % of its turns over 30 deg with a glide (half at least)`);
+    if (kind === 'goose') assert.ok(r.flap >= 0.85 && r.flap <= 0.95, `geese beating ${(100 * r.flap).toFixed(1)} % of the time (85-95)`);
+  }
+});
