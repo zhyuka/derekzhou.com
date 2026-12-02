@@ -1,0 +1,4 @@
+{
+  "_": "/work's projects, the one source (docs/content.md, 'Adding a project to /work'). Each: year (four digits), title, line (one sentence), and optionally client (a client or company) and link (https only). The page shows them in this order, newest first. After an edit: npm run work, then npm run check.",
+  "projects": []
+}

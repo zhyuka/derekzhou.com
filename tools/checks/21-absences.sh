@@ -32,8 +32,13 @@ echo "checking $JS and $CSS"
 # (rather than remembers) if any of it comes back. Scoped to the
 # shipped files only — never to CLAUDE.md prose.
 fail=0
-# (1) chrome: arrows, cookie/analytics vocabulary, loading states, nav roles
-if grep -nE '&rarr;|→|cookie|analytics|gtag|Loading|role="navigation"' index.html 404.html work.html; then
+# (1) chrome: arrows, cookie/analytics vocabulary, loading states, nav roles. (2026-12-02) /work's projects are the
+# owner's own words about his work (src/work/projects.json, the section tools/work.mjs writes): a project may be an
+# analytics platform, so the vocabulary is read on /work without that section; arrows and nav roles everywhere
+# (tools/work.mjs refuses an arrow in a project)
+sed '/<!-- the projects: /,/^    <\/section>$/d' work.html > "$RUNNER_TEMP/work-frame.html"
+if grep -nE '&rarr;|→|role="navigation"' index.html 404.html work.html \
+  || grep -nE 'cookie|analytics|gtag|Loading' index.html 404.html "$RUNNER_TEMP/work-frame.html"; then
   echo "::error::internet body language found in the HTML"
   fail=1
 fi

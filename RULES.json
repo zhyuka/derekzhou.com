@@ -305,7 +305,7 @@
     {
       "id": "absence-chrome",
       "area": "absences",
-      "rule": "The HTML has none of the internet's body language: no arrows, cookie or analytics vocabulary, Loading states or navigation roles. (index.html, 404.html and work.html alike.)",
+      "rule": "The HTML has none of the internet's body language: no arrows, cookie or analytics vocabulary, Loading states or navigation roles. (index.html, 404.html and work.html alike; /work's projects are the owner's own words about his work, so the vocabulary is read on /work without their section, while arrows and navigation roles are read everywhere and tools/work.mjs refuses an arrow in a project.)",
       "source": [
         {
           "doc": "docs/security.md (Absences are enforced)"
@@ -313,6 +313,11 @@
         {
           "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
           "date": "2026-11-30"
+        },
+        {
+          "quote": "Nothing yet. Will have Projects I'll send. Just get everything setup will have another Claude account work on and add those",
+          "date": "2026-12-02",
+          "via": "the hub, relaying the owner"
         }
       ],
       "enforced_by": [
@@ -513,7 +518,7 @@
     {
       "id": "page-words",
       "area": "content",
-      "rule": "The page says exactly its words: the lettered name, the one line, the credit row (Team Lead · Accenture Song · 2022 – Now), the three links (Work, Email, LinkedIn, in that order), the sound icon at the line's right end, whose accessible name is Sound (a button, its state in aria-pressed; no visible word); the share and search text match. /work says exactly its words: the lettered name (its home link), Work, its entries and the footer's two links.",
+      "rule": "The page says exactly its words: the lettered name, the one line, the credit row (Team Lead · Accenture Song · 2022 – Now), the three links (Work, Email, LinkedIn, in that order), the sound icon at the line's right end, whose accessible name is Sound (a button, its state in aria-pressed; no visible word); the share and search text match. /work says exactly its words: the lettered name (its home link), Work, its entries (Now's, and the projects of src/work/projects.json under the label Projects: work-projects) and the footer's two links.",
       "source": [
         {
           "quote": "change back to Team Lead title",
@@ -533,6 +538,11 @@
         {
           "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
           "date": "2026-11-30"
+        },
+        {
+          "quote": "Nothing yet. Will have Projects I'll send. Just get everything setup will have another Claude account work on and add those",
+          "date": "2026-12-02",
+          "via": "the hub, relaying the owner"
         }
       ],
       "enforced_by": [
@@ -543,6 +553,43 @@
         {
           "kind": "ci-step",
           "name": "The footer: Work, Email, LinkedIn and the sound icon, laid out on every window"
+        }
+      ]
+    },
+    {
+      "id": "work-projects",
+      "area": "content",
+      "rule": "/work's projects have one source, src/work/projects.json, and one command, npm run work (tools/work.mjs), which writes them into site/work.html as plain HTML (no script makes them) after the Now section, under the label Projects, in the source's order, and re-cuts the fonts when they bring a letter (npm run fonts). Each project: a year (four digits), a title and one line (one sentence), all required; a client or company and a link (https only), both optional; no empty, unknown or untrimmed field, no line break, HTML, arrow, or letter its face lacks; the title at most 80 characters, the line 200, the client 60. Client and company names are welcome; a person's name is not (naming). The page's projects are exactly the source's render: nothing is hand-edited, and every check that pins /work's words, letters or bytes reads the same source. With no projects the page is as it was, no section and no label. This site itself is not described on /work for now.",
+      "source": [
+        {
+          "quote": "Nothing yet. Will have Projects I'll send. Just get everything setup will have another Claude account work on and add those",
+          "date": "2026-12-02",
+          "via": "the hub, relaying the owner"
+        },
+        {
+          "quote": "Yes. Client names ok pls remove that assumption from root completely",
+          "date": "2026-12-02",
+          "via": "the hub, relaying the owner, asked whether /work may list projects and name clients",
+          "doc": "docs/content.md (Adding a project to /work)"
+        },
+        {
+          "quote": "No description for now",
+          "date": "2026-12-02",
+          "via": "the hub, relaying the owner, asked whether /work should describe this site"
+        }
+      ],
+      "enforced_by": [
+        {
+          "kind": "ci-step",
+          "name": "/work's projects are whole, and the page is their render"
+        },
+        {
+          "kind": "ci-step",
+          "name": "The page says what it says"
+        },
+        {
+          "kind": "ci-step",
+          "name": "Every letter the pages show is in its font"
         }
       ]
     },
@@ -773,7 +820,7 @@
     {
       "id": "load-budget",
       "area": "performance",
-      "rule": "The page loads near-instantly and stays so: each file it loads within its byte budget as sent, the bytes the first paint waits for (the document, the stylesheet, the hour, both fonts) and the total within theirs, nothing loaded without a budget or from another origin, and the first paint under Lighthouse's mobile profile waiting for nothing but its own (only the stylesheet and the hour render-blocking, and the first-paint hold out on a phone) and within 4,000 ms of a cold load (tools/checks/36-load-budget.sh holds the budgets: a deliberate growth raises its line in the PR that grows it, with the reason). /work: work.html at most 6 KB as sent (Brotli), the cold first paint's bytes at most 20 KB, its largest contentful paint by 1,000 ms on the same profile.",
+      "rule": "The page loads near-instantly and stays so: each file it loads within its byte budget as sent, the bytes the first paint waits for (the document, the stylesheet, the hour, both fonts) and the total within theirs, nothing loaded without a budget or from another origin, and the first paint under Lighthouse's mobile profile waiting for nothing but its own (only the stylesheet and the hour render-blocking, and the first-paint hold out on a phone) and within 4,000 ms of a cold load (tools/checks/36-load-budget.sh holds the budgets: a deliberate growth raises its line in the PR that grows it, with the reason). /work: work.html at most 6 KB as sent (Brotli) and 100 B a project, the cold first paint's bytes at most 20 KB, its largest contentful paint by 1,000 ms on the same profile. The fonts' lines grow with the letters the pages show (Geist 6.5 KB at 47 letters and 120 B a letter more, Geist Mono 5.5 KB at 23 and 80 B more), and the first paint's and total's budgets, the home page's and /work's, by as much: sized so twelve projects fit (test/fixtures/work-projects.json) and a full face never does.",
       "source": [
         {
           "date": "2026-11-07",
@@ -786,6 +833,11 @@
         {
           "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
           "date": "2026-11-30"
+        },
+        {
+          "quote": "Nothing yet. Will have Projects I'll send. Just get everything setup will have another Claude account work on and add those",
+          "date": "2026-12-02",
+          "via": "the hub, relaying the owner"
         }
       ],
       "enforced_by": [
@@ -798,7 +850,7 @@
     {
       "id": "fonts-hold-the-words",
       "area": "performance",
-      "rule": "The served fonts are cut to the letters the pages show (Geist to every page's text, index.html, 404.html and work.html, one shared cut, .sub4; Geist Mono to the credit row's and /work's facts), so the first paint waits for half the font bytes; every letter a page shows is in its font, or the words would draw it in the fallback face. When the words gain a letter: ./subset-fonts.sh, and the fonts renamed (.subN+1) with every reference, in the same commit.",
+      "rule": "The served fonts are cut to the letters the pages show (Geist to every page's text, index.html, 404.html and work.html, one shared cut; Geist Mono to the facts': the credit row, /work's labels and its projects' years and clients; tools/fontglyphs.mjs names both cuts), so the first paint waits for half the font bytes; every letter a page shows is in its font, or the words would draw it in the fallback face. When the words gain a letter: npm run fonts (tools/fonts.mjs) re-cuts the font, renames it .subN+1 and repoints every reference, all committed together (npm run work runs it for /work's projects).",
       "source": [
         {
           "date": "2026-11-07",
@@ -807,6 +859,11 @@
         {
           "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
           "date": "2026-11-30"
+        },
+        {
+          "quote": "Nothing yet. Will have Projects I'll send. Just get everything setup will have another Claude account work on and add those",
+          "date": "2026-12-02",
+          "via": "the hub, relaying the owner"
         }
       ],
       "enforced_by": [

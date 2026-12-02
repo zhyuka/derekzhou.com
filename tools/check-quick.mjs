@@ -6,6 +6,7 @@
 //   - site/ holds none of the files the build writes (built-files-uncommitted)
 //   - no name declared twice in one scope of a served script (tools/dup-names.mjs: no-duplicate-names)
 //   - no author-style citation in a tracked file (tools/checks/lib/citations.mjs: naming)
+//   - /work's projects are whole and site/work.html is their render (tools/work.mjs --check: work-projects)
 //   - RULES.json, .claude/settings.json and every parts.json parse; RULES.json's references exist (rules_check.py,
 //     when python3 is there)
 //   node tools/check-quick.mjs           run; exit 1 on a failure
@@ -74,8 +75,15 @@ try {
     if (r.status !== 0) fail('author-style citations (tools/checks/lib/citations.mjs): ' + out.split('\n').filter((l) => /::error::/.test(l)).map((l) => l.replace('::error::', '')).slice(0, 5).join(' | ') + ' (' + out.trim().split('\n').pop() + ')');
     else ok(out.trim().split('\n').pop());
   }
+  // /work's projects whole, and site/work.html their render (tools/work.mjs --check: work-projects)
+  {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'work.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });
+    const out = ((r.stdout || '') + (r.stderr || '')).trim();
+    if (r.status !== 0) fail('/work\'s projects (tools/work.mjs --check): ' + out.split('\n').slice(0, 6).join(' | '));
+    else ok(out.split('\n').pop());
+  }
   // the data
-  const jsons = ['RULES.json', '.claude/settings.json', 'package.json', '.github/ci/areas.json'];
+  const jsons = ['RULES.json', '.claude/settings.json', 'package.json', '.github/ci/areas.json', 'src/work/projects.json'];
   (function walk(d) { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) walk(p); else if (e.name === 'parts.json') jsons.push(p); } })('src');
   for (const j of jsons) { const p = path.join(ROOT, j); if (!fs.existsSync(p)) continue; try { JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { fail(j + ' does not parse: ' + e.message); } }
   ok(jsons.length + ' JSON files parse');
