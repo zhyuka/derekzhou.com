@@ -207,7 +207,6 @@
     if (FORCED || HOST.reduced()) return;
     notice(C); noticePointer(C);
     for (var i = PERCHED.length - 1; i >= 0; i--) { var b = PERCHED[i]; if (b.P && b.P.startleT !== undefined && t >= b.P.startleT && b.st === 'perch') { var why = b.P.callW || 'startle'; b.P.startleT = undefined; b.P.callW = undefined; leave(b, why); } }
-    for (i = 0; i < FLOCKS.length; i++) { var Fc = FLOCKS[i]; if (Fc.callT !== undefined && t >= Fc.callT) { Fc.callT = undefined; if (Fc.lead) { Fc.goal = null; var gc = newGoal(Fc, 'commute', Fc.r, skyCls()); gc.psi = Fc.callPsi; gc.T = 60; } } }   // (the call reaching a flock: onto B)
     for (i = 0; i < PERCHED.length; i++) { var Pp = PERCHED[i].P; if (!Pp || Pp.pressT === undefined || Pp.leaving) continue; var u = t - Pp.pressT; Pp.crouch = u < 0.4 ? 0.45 * smoothK(0, 0.09, u) : 0.45 * (1 - smoothK(0.4, 0.6, u)); if (u >= 0.6) { Pp.pressT = undefined; Pp.crouch = 0; } }   // (the press's crouch, let go by its own idle when no click comes)
   }
   /* the Work link's flood (245, 346): the press and the call. lk: the link's box (CSS px: its centre x, y and w, h) */
@@ -218,7 +217,7 @@
      first); with none there, one ordinary bird from the link (the click-spawn rule on this one link). Then the call: a
      front from the link at 2,000 px/s (+-20 %), each perched bird lifting with its own take-off as it reaches it, 45-75 ms
      a hop at least, nearest first ("a call, never a flush") */
-  var CQ2 = { x: 0, y: 0, z: 0, n: 0 };
+  var CALLB = null;   // (BIRDS.call(B, ox, oy, speed): the flying birds' turn, set once BIRDS' PR lands)
   function floodCall(lk, key, C, psiB) {
     if (FORCED || HOST.reduced()) return;
     var r = vstream(8000 + (++PW.k)), v = 2000 * (0.8 + 0.4 * r()), row = [], n = 0, i;
@@ -227,16 +226,9 @@
     row.sort(function (a, c) { return Math.hypot(a.P.foot[0] - lk.x, a.P.foot[1] - lk.y) - Math.hypot(c.P.foot[0] - lk.x, c.P.foot[1] - lk.y); });
     var at = 0.03;
     for (i = 0; i < row.length; i++) { var b = row[i], d = Math.hypot(b.P.foot[0] - lk.x, b.P.foot[1] - lk.y) / v; at = Math.max(at + pick(b.r, [0.045, 0.075]), 0.06 + d); b.P.startleT = t + at; b.P.callW = 'call'; }
-    /* the sky's flocks in view: each turns onto the flood's bearing (psiB, the world's) as the front reaches its image,
-       an ordinary goal flown by the one integrator, banked as it turns (B) */
-    if (psiB !== undefined) {
-      var kk = W / Math.max(1, VW.cssW || W);
-      for (i = 0; i < FLOCKS.length; i++) {
-        var F = FLOCKS[i], Lf = F.lead; if (!Lf || Lf.st !== 'fly') continue;
-        projReal(Lf.p[0], Lf.p[1], Lf.p[2], C, CQ2); if (!(CQ2.z > 1) || !inView(CQ2.x, CQ2.y, 0, 0)) continue;
-        F.callT = t + Math.hypot(CQ2.x / kk - lk.x, CQ2.y / kk - lk.y) / v; F.callPsi = psiB;
-      }
-    }
+    /* the sky's flying birds turn onto the flood's bearing (psiB, the world's) as the front reaches their images: B,
+       BIRDS' own (BIRDS.call, 210/212, its own PR: the hub, 2026-12-02 15:58Z); until it lands, CALLB is null */
+    if (psiB !== undefined && CALLB) CALLB(psiB, lk.x, lk.y, v);
   }
   function perchStep(b, dt, C) {
     if (b.st === 'appr') approachStep(b, dt, C);
