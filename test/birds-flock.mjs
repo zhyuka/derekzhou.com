@@ -127,7 +127,7 @@ test('a take-off\'s burst hands over to the schedule at its own phase (gap at mo
       if (b.st === 'perch' && perchT < 0) perchT = sim.t;
       if (perchT >= 0 && !left && sim.t - perchT > delay && b.st === 'perch') { B.leave(b, 'own'); left = true; }
       if (bu && !b.burst && b.st === 'fly' && b.w && b.w.wing) {
-        const nb = (B.TD() - bu.t0) * (b.w.f || 3) * 1.2, g0 = B.BW.psiAt(b.w.wing, B.AD()) - nb, g = Math.abs(g0 - Math.round(g0));
+        const nb = (B.TD() - bu.t0) * (b.w.f || 3) * 1.2, g0 = B.BW.psiAt(b.w.wing, b.age - (b.stT - B.TD())) - nb, g = Math.abs(g0 - Math.round(g0));   // (its own age as drawn (240 poseDrawn's AD, back from its last step to the frame's time): B.AD() is the last bird drawn's, another's when the sky holds more)
         gaps.push(g); if (g > worst) { worst = g; at = `seed ${seed}, left ${delay} s down, a ${(B.TD() - bu.t0).toFixed(3)} s burst of ${bu.n}`; }
         break;
       }

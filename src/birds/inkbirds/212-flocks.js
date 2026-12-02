@@ -511,7 +511,7 @@
         else wingNow(b);
         if (b.st !== 'fly') { perchStep(b, dt, C); continue; }
         var wv = b === L ? goalVel(F, b, dt) : placeVel(F, b);
-        clearOfEye(b, wv);
+        clearOfEye(b, wv, true);
         if (b === L) glideWhen(F, b, wv, dt); else if (b.gAt && b.w && !b.wOff && t + toGlide(b) >= b.gAt - 0.5 / Math.max(b.w.wing.f, 0.5)) { b.gAt = 0; if (!b.burst) BW.glide(b.w.wing, b.age, F.gD); }   // (asked as its beat takes to end, at the beat's end nearest its time: it glides from its own time)
         flyTo(b, dt, wv[0], wv[1], wv[2]);
       }

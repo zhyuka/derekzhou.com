@@ -34,6 +34,8 @@
   var CLEAR = 15;              // m: the least height over the land under a bird (the owner, 2026-11-06: never below the land)
   var SEA_DEEP = 18;           // m: a bird this far under the sea's top (and its span) is wholly hidden
   var AVOID_TAN = Math.tan(36 * Math.PI / 180);   // (the half-angle aside AVOID was set on: a landscape window's)
+  var AVOID_KV = 1.35;   // (at most: a flock bird on a tall phone keeps 1.35 times as far, not the 1.9 its narrower view would ask: B17's drag needs 1.3 or more, and
+                          //  from 1.7 a gull the pointer will call is turned out of view before it is called, coming into view 8 m from its perch; B2)
   var AVOID = 14;              // m: no bird lets the eye pass nearer than this or 4 of its spans (it banks away, clearOfEye: the near plane never cuts one, nor does a bird fill the window)
   var CONTRAST = 0.4;          // the most a bird's ink differs from the sky behind it (linear): what unseen() bounds
   var UNSEEN = 0.4 / 255;      // a pixel changed by less than this is not changed
@@ -182,11 +184,11 @@
      (after its own latency, 80-250 ms, as a bird reads a car coming: by distance and closing speed) and turns its own
      way away, by its own bank (the integrator's: never pushed, never a lerp). It never follows the view: it only ever
      turns away from where the eye is going, and only while that threat lasts */
-  function clearOfEye(b, o) {
+  function clearOfEye(b, o, wide) {
     var rx = b.p[0] - LVC.x, ry = b.p[1] - LVC.y, rz = b.p[2] - LVC.z, d2 = rx * rx + ry * ry + rz * rz;
     if (d2 > 160 * 160) { b.evT = -1; return; }
     var vx = o[0] - LVC.vx, vy = o[1] - LVC.vy, vz = o[2] - LVC.vz, vv = vx * vx + vy * vy + vz * vz, tc = vv > 1e-3 ? clamp(-(rx * vx + ry * vy + rz * vz) / vv, 0, 4) : 0;
-    var cx = rx + vx * tc, cy = ry + vy * tc, cz = rz + vz * tc, dm = Math.sqrt(cx * cx + cy * cy + cz * cz), kv = VW.tanX > 0 ? Math.max(1, AVOID_TAN / VW.tanX) : 1, R = Math.max(AVOID, 4 * b.sz) * kv + b.sz;   // (kv: as far again as the window sees narrower than 36 deg aside, so no bird fills more of a phone's window (72 deg across its longer side, tall: 21 deg aside) than of a laptop's; B2 (a))
+    var cx = rx + vx * tc, cy = ry + vy * tc, cz = rz + vz * tc, dm = Math.sqrt(cx * cx + cy * cy + cz * cz), kv = wide && VW.tanX > 0 ? clamp(AVOID_TAN / VW.tanX, 1, AVOID_KV) : 1, R = Math.max(AVOID, 4 * b.sz) * kv + b.sz;   // (kv, for a bird of a flock (wide): as far again as the window sees narrower than 36 deg aside; a bird coming down to a perch keeps the plain radius, its perch near the eye, so no bird fills more of a phone's window (72 deg across its longer side, tall: 21 deg aside) than of a laptop's; B2 (a))
     if (dm >= (b.evT >= 0 ? 1.6 * R : R)) { b.evT = -1; return; }   // (once turning away it keeps clear, past the threat: its goal would turn it back in)
     if (!(b.evT >= 0)) b.evT = t;
     if (t - b.evT < b.lat) return;   // (its own moment to notice)
