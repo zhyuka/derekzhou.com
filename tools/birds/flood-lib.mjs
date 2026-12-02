@@ -19,7 +19,7 @@ export function loadFlood() {
   const grab = (src, name) => { const m = new RegExp('var ' + name + ' = ([^;]*);').exec(src); if (!m) throw new Error('flood-lib: no ' + name); return m[1]; };
   const PURE = rd('src/birds/flood/010-plan.js');   // (the flood's plan: no GL, no host)
   const head = `var DEG = Math.PI / 180, TAU = 2 * Math.PI, G = 9.81, B_SPAN = ${grab(rd('src/birds/inkbirds/020-3d-birds-in-world.js'), 'B_SPAN')}, MODEL_K = ${grab(rd('src/birds/inkbirds/230-paper-every-bird-3d-cut.js'), 'MODEL_K')}, SIZE_VAR = ${grab(C010, 'SIZE_VAR')};\nvar SORTS = ${grab(C010, 'SORTS')};\n`;
-  const names = ['FL_FEATHER', 'floodFeatherAt', 'floodPlan', 'floodAt', 'floodCoreOf', 'floodPoses', 'floodTone', 'floodRnd', 'floodSheet', 'floodWaveT', 'floodCoreD', 'flPath', 'flAttitude', 'flProj', 'flRay', 'flPlanes', 'floodPack',
+  const names = ['FLR', 'FL_FEATHER', 'floodFeatherAt', 'floodPlan', 'floodAt', 'floodCoreOf', 'floodPoses', 'floodTone', 'floodRnd', 'floodSheet', 'floodWaveT', 'floodCoreD', 'flPath', 'flAttitude', 'flProj', 'flRay', 'flPlanes', 'floodPack',
     'FL_TC', 'FL_NF', 'FL_KINDS', 'FL_ROWS', 'FL_CORE', 'FL_CAST', 'FG', 'FL_FAR', 'FL_PAPER', 'FL_PAGE_D', 'FL_V', 'FL_WHIFF', 'FL_GLIDE_PX', 'FL_ZN'];
   const F = vm.runInThisContext('(function (LB) {\n' + head + PURE + '\n  return { ' + names.map((n) => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ') + ' };\n})')(LB);
   F.LB = LB;
@@ -94,7 +94,7 @@ export function floodFrame(F, V, P, PT, T, SKY, o = {}) {
     if (!F.floodAt(P.B, i, t, t, PT, X)) continue;
     const kind = F.FL_KINDS[P.B[i * F.FL_NF + 19]], near = P.B[i * F.FL_NF + 31] >= F.FG.close, FF = F.FL_FEATHER, S = [], Z = [], Q = [];
     let tri = Array.from(F.tri(kind)), tf = Array.from(F.tf(kind)), np = 46;
-    if (near) { np += F.floodFeatherAt(X, F.floodAt.fl || 0, Y); for (let k = 0; k < FF.T.length; k++) tri.push(46 + FF.T[k]); for (let k = 0; k < FF.F.length; k++) tf.push(FF.F[k]); }
+    if (near) { np += F.floodFeatherAt(X, F.FLR.fl, Y); for (let k = 0; k < FF.T.length; k++) tri.push(46 + FF.T[k]); for (let k = 0; k < FF.F.length; k++) tf.push(FF.F[k]); }
     const XX = near ? Float64Array.from([...X, ...Y.subarray(0, 3 * FF.n)]) : X;
     for (let j = 0; j < np; j++) { const q = [XX[3 * j] - V.vc[0] * t, XX[3 * j + 1] - V.vc[1] * t, XX[3 * j + 2] - V.vc[2] * t]; F.flProj(V, q, pr); S.push([pr[0], V.H - pr[1]]); Z.push(pr[2]); Q.push(q); }
     let drawn = 0, xmin = 1e9, xmax = -1e9;

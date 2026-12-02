@@ -284,13 +284,14 @@
   var FL_FEATHER = (function () { var T = [], O = [], F = []; for (var q = 0; q < FL_NQ; q++) { var a = 6 * q; T.push(a, a + 4, a + 5, a, a + 5, a + 3, a + 4, a + 1, a + 2, a + 4, a + 2, a + 5); O.push(1, 6, 3, 2); F.push(30 + 2 * q, 30 + 2 * q, 31 + 2 * q, 31 + 2 * q); } return { n: 6 * FL_NQ, T: T, O: O, F: F }; })();
 
   /* a bird's 46 points posed at t (L, m) into X; false before its birth or after it retires. PT the pose table */
+  var FLR = { fl: 0 };   // (the last bird floodAt posed: its flare, for its feathers)
   var FLA = {}, FLP = [0, 0, 0], FLV = [0, 0, 0], FLC = [0, 0, 0];
   function floodAt(B, i, t, tw, PT, X) {
     var o = i * FL_NF;
     if (t < B[o + 27] || t > B[o + 46]) return false;
     flPath(B, o, t, FLP, FLV, FLC);
     var A = flAttitude(B, o, t, tw, FLP, FLV, FLC, FLA), kr = B[o + 19] * FL_ROWS, sp = B[o + 23];
-    floodAt.fl = A.flr;
+    FLR.fl = A.flr;
     if (B[o + 31] <= FG.other) { var sd = B[o + 43]; FLP[0] += 0.3 * sp * Math.sin(TAU * (0.13 * t + sd)); FLP[1] += 0.15 * sp * Math.sin(TAU * (0.17 * t + 2 * sd)); FLP[2] += 0.3 * sp * Math.sin(TAU * (0.11 * t + 3 * sd)); }   // (each flock bird's slow wander, +-0.3 span)
     var f = A.ph * 64, r0 = Math.floor(f), r1 = (r0 + 1) % 64, w = f - r0, tr = A.trim, rt = tr >= 0 ? 0 : 32, at = Math.abs(tr), j, k;
     for (j = 0; j < 46; j++) {
@@ -380,7 +381,7 @@
     var tri = LB.flexKind(kind).tri, X = new Float64Array(138), Y = new Float64Array(18 * FL_NQ), q = [], s = [], pr = [0, 0, 0], mx = 0, t, j, k, n;
     for (t = FL_TC; t <= FL_TC + 0.15 + 1e-9; t += 0.075) {
       if (!floodAt(B, i, t, t, PT, X)) continue;
-      floodFeatherAt(X, floodAt.fl || 0, Y);
+      floodFeatherAt(X, FLR.fl, Y);
       n = 46 + 6 * FL_NQ;
       for (j = 0; j < n; j++) {
         var src = j < 46 ? X : Y, o = j < 46 ? 3 * j : 3 * (j - 46), p = [src[o] - V.vc[0] * t, src[o + 1] - V.vc[1] * t, src[o + 2] - V.vc[2] * t];
