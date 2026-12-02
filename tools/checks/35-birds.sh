@@ -19,7 +19,7 @@
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "var y = surfY(Lg.pts, P.x); o[0] = P.x; o[1] = y === y ? y : Lg.y;", "with": "var y = surfY(Lg.pts, P.x); o[0] = P.x; o[1] = (y === y ? y : Lg.y) + 2.5 * (P.li % 2);", "why": "a ledge's support 2.5 px off its neighbour's: a walk handing on from one to the next snaps its body (the walk-across-ledges test: 2.39x the 144 Hz bound)"}
 # plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "(P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : 0, wh * 0.05);", "with": "(P.hopTurn ? 0.16 : 0.035) : 0, wh * 0.05);", "why": "a hop-turn's lift in at once, not along its arc: the body kinks at the turn's start and end (the narrow hop-turn test: 5.38x the 144 Hz bound)"}
 # plant: {"file": "src/birds/inkbirds/210-one-bird.js", "find": "vy = b.V * Math.sin(b.gam) + b.lift, vz", "with": "vy = b.V * Math.sin(b.gam), vz", "why": "the rising air over a windward face carries no bird: a soaring gull sinks in the lift (slope soaring)"}
-# plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "if (!L || L.st !== 'fly' || F.passage || (F.goal", "with": "if (!L || L.st !== 'fly' || (F.goal", "why": "the night passage sent on passes by the eye (recruit): it circles near the eye for minutes, 5 of 20 flown on (the night passage test, bar 75 %)"}
+# plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "if (!L || L.st !== 'fly' || F.passage || F.crossA || (F.goal", "with": "if (!L || L.st !== 'fly' || F.crossA || (F.goal", "why": "the night passage sent on passes by the eye (recruit): it circles near the eye for minutes, 5 of 20 flown on (the night passage test, bar 75 %)"}
 # plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "s.haloE = s.spanPx < SPECK_W ? 0 : (W < 600", "with": "s.haloE = (W < 600", "why": "a night speck given its halo again: a skein's specks sum into one glowing streak (at night a speck draws no halo)"}
 # plant: {"file": "src/birds/inkbirds/glsl/vs-paper-2.glsl", "find": "uMode.x > 0.5 || aM.x <= 0.0 ? 0.0", "with": "uMode.x > 0.5 ? 0.0", "why": "the paper shader draws a halo at a 0 e-folding (at night a speck draws no halo)"}
 # plant: {"file": "src/birds/inkbirds/210-one-bird.js", "find": "      else return newGoal(F, 'commute', r, cls);", "with": "      else { g.R = 50; g.cx = x; g.cz = z; }", "why": "a wheel round a drifting patch of air at dusk and first light: a thermal with no sun-heated ground (no bird wheels in a thermal)"}
@@ -74,7 +74,23 @@ for f in test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wi
     node --test --test-reporter=tap --test-name-pattern="$pat" "$f" > "$RUNNER_TEMP/b$i" 2>&1 & pids+=($!); i=$((i + 1))
   done
 done
-rc=0; for p in "${pids[@]}"; do wait "$p" || rc=1; done
+rc=0
+if [ -n "${CHECK_PLANT_AT:-}" ]; then
+  # (the hub, 2026-12-02) a plant's run needs one failing test to be caught: so its tests are waited on as they end, and at
+  # the first that fails the rest are stopped and its tail printed. A caught plant costs its quickest failing test, not
+  # the slowest test's 388 s; a missed plant, or one expected to pass, still runs every test
+  declare -A who; for j in "${!pids[@]}"; do who[${pids[$j]}]=$j; done
+  left=${#pids[@]}
+  while [ "$left" -gt 0 ]; do
+    fin=; st=0; wait -n -p fin || st=$?; [ -n "$fin" ] || break; left=$((left - 1))   # (any of them: wait -n with ids a finished one no longer names fails "no such job")
+    if [ "$st" -ne 0 ] && [ -n "$fin" ]; then
+      for q in "${pids[@]}"; do pkill -TERM -P "$q" 2>/dev/null || true; kill "$q" 2>/dev/null || true; done; wait 2>/dev/null || true   # (node --test runs each file in a child: it is stopped too; every step || true, check.mjs running this under bash -e)
+      tail -n 60 "$RUNNER_TEMP/b${who[$fin]}"; echo "birds: a plant's run stopped at its first failing test (of $total)"; exit 1
+    fi
+  done
+else
+  for p in "${pids[@]}"; do wait "$p" || rc=1; done
+fi
 if [ "${#clock[@]}" -eq 2 ]; then node --test --test-reporter=tap --test-name-pattern="${clock[0]}" "${clock[1]}" > "$RUNNER_TEMP/b$i" 2>&1 || rc=1; fi
 cat "$RUNNER_TEMP"/b*
 ran=$(cat "$RUNNER_TEMP"/b* | grep -cE '^(ok|not ok) [0-9]+ - ' || true)
