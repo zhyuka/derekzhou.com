@@ -27,7 +27,7 @@
     var s = { tex: gl.createTexture(), vf: gl.createVertexArray(), vn: gl.createVertexArray(), bf: gl.createBuffer(), bn: gl.createBuffer(), P: null, on: false, nf: 0, ids: new Uint16Array(FL_NEAR), V: null };
     gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 16, FL_NMAX);
+    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 17, FL_NMAX);
     gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
     [[s.vf, s.bf, FL_NMAX], [s.vn, s.bn, FL_NEAR]].forEach(function (a) {
       gl.bindVertexArray(a[0]); gl.bindBuffer(GL_ARRAY_BUFFER, a[1]); gl.bufferData(GL_ARRAY_BUFFER, 2 * a[2], GL_DYNAMIC_DRAW);
@@ -91,7 +91,7 @@
     if (!P || P.n > FL_NMAX) return null;
     var s = FLD.slots[si];
     gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex);
-    gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 16, P.n, GL_RGBA, GL_FLOAT, P.B, 0);
+    gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 17, P.n, GL_RGBA, GL_FLOAT, P.B, 0);
     gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
     gl.bindBuffer(GL_ARRAY_BUFFER, s.bf); gl.bufferSubData(GL_ARRAY_BUFFER, 0, new Uint16Array(P.far)); gl.bindBuffer(GL_ARRAY_BUFFER, null);
     s.P = P; s.V = V; s.F = F; s.on = true; s.nf = P.far.length; s.T = 0; s.ebb = null;

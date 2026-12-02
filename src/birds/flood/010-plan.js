@@ -14,7 +14,7 @@
      (c(t) = vc t, its heading held). The pass (vs-flood) poses each bird from the kinds' pose table (64 beat phases, the
      glide and the flare) along its way through the air, banked as it turns, and projects it through the camera; floodAt
      below is its CPU mirror, line for line, for the tests and tools/birds/flood-frames.mjs. */
-  var FL_TC = 1.4, FL_NF = 64, FL_NEAR = 64, FL_NMAX = 600;   // s the cover (a first flood); floats a bird; the near range's ids at most; birds at most
+  var FL_TC = 1.4, FL_NF = 68, FL_NEAR = 64, FL_NMAX = 600;   // s the cover (a first flood); floats a bird; the near range's ids at most; birds at most
   var FL_KINDS = ['gull', 'goose', 'crow', 'ibis', 'heron'];
   var FL_V = { gull: 12, goose: 16.7, crow: 12, ibis: 14, heron: 10 };   // m/s through the air (goose and gull: doi:10.1371/journal.pbio.0050197)
   /* flap-glide bouts: beats [min, max], then a glide of [min, max] s; null: continuous */
@@ -98,7 +98,7 @@
     for (k = 0; k < 3; k++) { vel[k] = 3 * (b[e + 12 + k] - b[e + 8 + k]) / D; pos[k] = b[e + 12 + k] + vel[k] * (t - T[2 * last + 1]); acc[k] = 0; }
   }
 
-  /* ---- the bird's floats (16 x vec4) ----
+  /* ---- the bird's floats (17 x vec4) ----
      0 P0 t0 | 1 P1 t1 | 2 P2 t2 | 3 P3 t3          the first cubic on [t0, t1] (P), its points' times
      4 Q0 kind | 5 Q1 span | 6 Q2 birth | 7 Q3 group  the second on [t2, t3] (Q: Q0 on the line from P3); kind, span (m)
      8 rate (Hz), phase at 0, bout (s; 0 continuous), flap share
@@ -106,6 +106,7 @@
      10 roll at (s), roll (rad, + right wing down), whiffle at (s; the hero: let go at), trim seed
      11 bank trim (rad), arm trim, retire (s), flare (the flare row's most)
      12 R0 t4 | 13 R1 t5 | 14 R2 brake off from | 15 R3 brake off by   the third cubic on [t4, t5] (R: R0 on the line from Q3; t4 FL_FAR: none); the brake row's let-go (0: none)
+     16 braking: yaw (rad, about the world's up), bank (rad), the tail's twist (rad), -: each with the brake's weight
      (the path: a line, P, a line, Q, a line, R, a line; each line the cubic before it's end velocity) */
   var FL_FAR = 1e9;
   function floodPack(B, i, d) {
@@ -121,6 +122,7 @@
     var R = d.R || d.Q, tr = d.R ? d.tR : [FL_FAR, FL_FAR + 1];
     for (k = 0; k < 3; k++) { B[o + 48 + k] = R[0][k]; B[o + 52 + k] = R[1][k]; B[o + 56 + k] = R[2][k]; B[o + 60 + k] = R[3][k]; }
     B[o + 51] = tr[0]; B[o + 55] = tr[1]; B[o + 59] = d.bk ? d.bk[0] : 0; B[o + 63] = d.bk ? d.bk[1] : 0;
+    B[o + 64] = d.yaw || 0; B[o + 65] = d.bank || 0; B[o + 66] = d.twist || 0; B[o + 67] = 0;
   }
   /* a path as one line (p at time ta, velocity v): the cubics' points on it */
   function flLine(d, p, v, ta) {
@@ -176,6 +178,7 @@
   /* the bird's frame at t (forward, left, up: unit, in L) and its pose's mix: { f, l, u, ph, g, trim, fl } */
   function flAttitude(b, o, t, tw, pos, vel, acc, A) {
     var vh2 = vel[0] * vel[0] + vel[2] * vel[2], vl = Math.sqrt(vh2 + vel[1] * vel[1]), f = [vel[0] / vl, vel[1] / vl, vel[2] / vl];
+    var bkw = b[o + 63] > 0 ? flSm(b[o + 38], b[o + 39], t) * (1 - flSm(b[o + 59], b[o + 63], t)) : 0;   // (the brake's weight)
     if (b[o + 47] >= 1) {   // (the hero, flared: its body held to its hold's heading, not its way: a braking bird's body is not along its velocity)
       var hw = flSm(b[o + 38], b[o + 39], t) * (1 - flSm(b[o + 42], b[o + 42] + 0.15, t));
       if (hw > 0) { flPath(b, o, b[o + 15], FLQ0, FLQ1, FLQ2); var hx = vel[0] + (FLQ1[0] - vel[0]) * hw, hy = vel[1] + (FLQ1[1] - vel[1]) * hw, hz = vel[2] + (FLQ1[2] - vel[2]) * hw, hl = Math.hypot(hx, hy, hz) || 1; f = [hx / hl, hy / hl, hz / hl]; }
@@ -190,6 +193,10 @@
     if (!hero && b[o + 42] < FL_FAR && t > b[o + 42]) { var uw = Math.min(1, (t - b[o + 42]) / 0.7); phi += 160 * DEG * 0.5 * (1 - Math.cos(TAU * uw)); }
     var pk = b[o + 37] * flSm(b[o + 38], b[o + 39], t) * (hero ? 1 - flSm(b[o + 42], b[o + 42] + 0.15, t) : 1);
     if (hero) phi *= 1 - flSm(b[o + 38], b[o + 39], t) * (1 - flSm(b[o + 42], b[o + 42] + 0.15, t));   // (its flare level: no bank in the hold)
+    if (bkw > 0) {   // (braking, seen whole: yawed off the view and banked, as a real bird turns; none by the hold)
+      var ya = b[o + 64] * bkw, cy = Math.cos(ya), sy = Math.sin(ya), fx = f[0] * cy + f[2] * sy, fz = -f[0] * sy + f[2] * cy; f = [fx, f[1], fz];
+    }
+    A.tw = b[o + 66] * bkw;
     /* left: f x Y; up: left x f; pitched up by pk about left; banked by phi about forward (+: the right wing down) */
     var l = [-f[2], 0, f[0]], ll = Math.hypot(l[0], l[2]) || 1; l[0] /= ll; l[2] /= ll;
     var u = [l[1] * f[2] - l[2] * f[1], l[2] * f[0] - l[0] * f[2], l[0] * f[1] - l[1] * f[0]];
@@ -198,6 +205,12 @@
     for (k = 0; k < 3; k++) { f2[k] = f[k] * cp + u[k] * sp; u2[k] = u[k] * cp - f[k] * sp; }
     A.f = f2; A.l = []; A.u = [];
     for (k = 0; k < 3; k++) { A.l[k] = l[k] * cb + u2[k] * sb; A.u[k] = u2[k] * cb - l[k] * sb; }
+    var tb = b[o + 65] * bkw;
+    if (tb !== 0) {   // (the bank of the brake: the whole bird rolled about its way (the level heading), so the nose-up body leans in the view)
+      var ct = Math.cos(tb), st = Math.sin(tb);
+      [A.f, A.l, A.u].forEach(function (v) { var d = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], cx = f[1] * v[2] - f[2] * v[1], cyy = f[2] * v[0] - f[0] * v[2], cz = f[0] * v[1] - f[1] * v[0];
+        var r0 = v[0] * ct + cx * st + f[0] * d * (1 - ct), r1 = v[1] * ct + cyy * st + f[1] * d * (1 - ct), r2 = v[2] * ct + cz * st + f[2] * d * (1 - ct); v[0] = r0; v[1] = r1; v[2] = r2; });
+    }
     /* the wing: the beat's phase (wall time), the glide's share (the bout's, the forced glide's, the roll's), the arm's
        trim, the flare */
     A.ph = ((b[o + 33] + b[o + 32] * tw) % 1 + 1) % 1;
@@ -207,7 +220,7 @@
     if (b[o + 40] < FL_FAR) g = Math.max(g, flSm(b[o + 40] - 0.15, b[o + 40], t) * (1 - flSm(b[o + 40] + 0.7, b[o + 40] + 0.85, t)));
     A.g = g; A.trim = b[o + 45] * flTrim(seed, tw, 0.53, 0.19);
     A.flr = b[o + 47] * flSm(b[o + 38], b[o + 39], t) * (hero ? 1 - flSm(b[o + 42], b[o + 42] + 0.15, t) : 1);
-    A.bk = b[o + 63] > 0 ? flSm(b[o + 38], b[o + 39], t) * (1 - flSm(b[o + 59], b[o + 63], t)) : 0;   // (the brake: with the flare, let go of from o+59 to o+63)
+    A.bk = bkw;   // (the brake: with the flare, let go of from o+59 to o+63)
     return A;
   }
   /* the pose table: per kind 66 rows of 46 points (body frame: x forward, y left, z up; spans): 64 beat phases, the
@@ -245,18 +258,19 @@
   /* the four corners of feather quad q (0 .. FL_NQ - 1) from the placed points X (3 a point), into o (12) */
   /* the body (the hub, 2026-12-02 19:18Z: a near bird whole: head, body, the fanned tail, feet down): its part b
      (0 .. FL_NB - 1) as 4 corners in the bird's own frame from its root's leading point, in root chords (x forward, y
-     left, z up): the body a spindle (3 x 6 quads), the head a cone (6), the tail 10 feathers fanning +-15 deg, +-60 deg
+     left, z up): the body a spindle (3 x 6 quads), the head a blunt cone (6: never a spire), the tail 10 feathers fanning +-15 deg, +-60 deg
      at the full flare, the feet (2) hanging down with the flare. The shader's bodyPart, line for line */
-  var FLBA = [0, 0.35, 0.75, 1], FLBR = [0.55, 1, 0.8, 0.35];
+  var FLBA = [0, 0.35, 0.75, 1], FLBR = [0.7, 1, 0.8, 0.35];
   function flBody(b, fl, o) {
     var R = 0.9, j, st, kk, P = [];
     function pt(x, rr, ph) { return [x, rr * Math.cos(ph), rr * Math.sin(ph)]; }
     if (b < 18) { var sg = (b / 6) | 0, k = b % 6; P = [[sg, k], [sg, k + 1], [sg + 1, k + 1], [sg + 1, k]].map(function (a) { return pt(1.5 - 5.5 * FLBA[a[0]], R * FLBR[a[0]], a[1] * Math.PI / 3 + Math.PI / 6); }); }
-    else if (b < 24) { var kh = b - 18; P = [[0, kh], [0, kh + 1], [1, kh + 1], [1, kh]].map(function (a) { return pt(a[0] ? 3.2 : 1.5, R * (a[0] ? 0.06 : 0.55), a[1] * Math.PI / 3 + Math.PI / 6); }); }
+    else if (b < 24) { var kh = b - 18; P = [[0, kh], [0, kh + 1], [1, kh + 1], [1, kh]].map(function (a) { return pt(a[0] ? 2.5 : 1.5, R * (a[0] ? 0.25 : 0.7), a[1] * Math.PI / 3 + Math.PI / 6); }); }
     else if (b < 34) {
       var it = b - 24, th = (15 + 45 * fl) * DEG, ps = -th + 2 * th * (it + 0.5) / 10, dx = -Math.cos(ps), dy = Math.sin(ps), px = Math.sin(ps), py = Math.cos(ps);
       var Bx = -4, By = 0.25 * ps, Bz = -0.1 * R, Tx = Bx + 3.2 * dx, Ty = By + 3.2 * dy, Tz = Bz - 3.2 * 0.17;
       P = [[Bx - 0.28 * px, By - 0.28 * py, Bz], [Bx + 0.28 * px, By + 0.28 * py, Bz], [Tx + 0.4 * px, Ty + 0.4 * py, Tz], [Tx - 0.4 * px, Ty - 0.4 * py, Tz]];
+      var ct = Math.cos(FLR.tw), stw = Math.sin(FLR.tw); P = P.map(function (q) { return [q[0], q[1] * ct - q[2] * stw, q[1] * stw + q[2] * ct]; });   // (twisted with the turn)
     } else { var sgn = b === 34 ? 1 : -1, zt = -0.3 * R, zb = zt - 1.6 * fl - 0.1; P = [[-2, sgn * 0.5 - 0.17, zt], [-2, sgn * 0.5 + 0.17, zt], [-2, sgn * 0.5 + 0.17, zb], [-2, sgn * 0.5 - 0.17, zb]]; }
     for (j = 0; j < 4; j++) for (st = 0; st < 3; st++) o[3 * j + st] = P[j][st];
     return o;
@@ -284,15 +298,19 @@
     var row = 0, base = 0;
     while (row < 4 && f >= base + FL_ARM[row][0] * FL_ARM[row][8]) { base += FL_ARM[row][0] * FL_ARM[row][8]; row++; }
     if (row < 4) {
-      var Rw = FL_ARM[row], n = Rw[0], np = Rw[8], ip = f - base, pg = ip % np, i = (ip - pg) / np, s0 = (i + 0.5 + Rw[7]) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
-      var tpr = row ? 0.8 : 0.3, ce = Rw[2] + (row ? 0 : 0.09 * ((i & 1) * 2 - 1));   // (the secondaries' tips tapered and in two lengths: the trailing edge a row of feather tips, never a line)
+      var Rw = FL_ARM[row], n = Rw[0], np = Rw[8], ip = f - base, pg = ip % np, i = (ip - pg) / np, h1 = (i * 0.6180339) % 1, h2 = (i * 0.7548777 + 0.3) % 1;
+      /* the secondaries (never a comb: the hub, 2026-12-02 20:08Z): spaced by their own irregular widths (the place
+         jittered 0.6 of a pitch by a golden sequence), each a length of its own (long and short in turn, 0.2 chord apart, and a golden 0.1 across: neighbours at least
+         5 % apart), their tips rounded (wide until near the end) */
+      var s0 = (i + 0.5 + Rw[7] + (row ? 0 : 0.6 * (h1 - 0.5))) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
+      var tpr = row ? 0.8 : 0.2, ce = Rw[2] + (row ? 0 : 0.1 * (h2 - 0.5) + 0.1 * ((i & 1) * 2 - 1));
       var cl = Rw[1] - (row === 3 ? 0.16 * Math.sin(Math.PI * Math.min(1, s0)) + 0.05 * (i & 1) : 0);   // (the lesser coverts bowed forward, every other a little more: the arm's leading edge a scalloped curve)
       /* piece pg of np along the feather (a 0 base .. 1 tip): its chord, its half width (tapering to tp), its sweep toward the tip and, in pieces, a bend */
       var A0 = pg / np, A1 = (pg + 1) / np, bn = np > 1 ? hw : 0;
       function ch(a) { return cl + (ce - cl) * a; }
       function sw(a) { return Rw[6] * a + bn * a * a; }
       function hh(a) { return Rw[4] + Rw[5] * a; }
-      function wd(a) { return hw * (1 - (1 - tpr) * a); }
+      function wd(a) { return hw * (1 - (1 - tpr) * (row ? a : a * a * a)); }
       S(s0 - wd(A0) + sw(A0), ch(A0), hh(A0), 0); S(s0 + wd(A0) + sw(A0), ch(A0), hh(A0), 3); S(s0 + wd(A1) + sw(A1), ch(A1), hh(A1), 6); S(s0 - wd(A1) + sw(A1), ch(A1), hh(A1), 9);
       return o;
     }
@@ -303,11 +321,11 @@
       var qo = 0.95 * f / (FL_NPRI - 1) * (OL.length - 1), jj = Math.min(OL.length - 2, Math.floor(qo)), u2 = qo - jj, cb = 0.08 + 0.75 * f / (FL_NPRI - 1), hp = 0.55 - 0.04 * f, tw = 0.12 + 0.2 * fl, A0 = pg / FL_PSEG, A1 = (pg + 1) / FL_PSEG;
       for (k = 0; k < 3; k++) {
         var L2 = P(R2[0], k), T2 = P(R2[2], k), lf = P(R2[1], k) - P(R2[3], k), tp = P(OL[jj], k) + (P(OL[jj + 1], k) - P(OL[jj], k)) * u2, tg = P(OL[jj + 1], k) - P(OL[jj], k);
-        var bs = L2 + (T2 - L2) * cb, ex = tp + 0.08 * (tp - bs);
+        var bs = L2 + (T2 - L2) * cb, ex = tp + (0.08 + 0.07 * (((f * 0.7548777) % 1) - 0.5)) * (tp - bs);   // (graded: each its own length)
         /* its shaft at a (0 base .. 1 tip), curled toward the trailing side by 0.25 of the chord at its tip; its half width
-           from the base's 0.05 chord to the tip's tw */
+           from the base's 0.05 chord to the tip's tw, emarginated (0.6 of it) two thirds out */
         var c0 = bs + (ex - bs) * A0 + 0.25 * (T2 - L2) * A0 * A0 + (hp + 0.2 * A0) * lf, c1 = bs + (ex - bs) * A1 + 0.25 * (T2 - L2) * A1 * A1 + (hp + 0.2 * A1) * lf;
-        var w0 = 0.05 * (T2 - L2) * (1 - A0) + tw * tg * A0, w1 = 0.05 * (T2 - L2) * (1 - A1) + tw * tg * A1;
+        var e0 = pg === 2 ? 0.6 : 1, e1 = pg === 1 ? 0.6 : 1, w0 = (0.05 * (T2 - L2) * (1 - A0) + tw * tg * A0) * e0, w1 = (0.05 * (T2 - L2) * (1 - A1) + tw * tg * A1) * e1;
         o[k] = c0 - w0; o[3 + k] = c0 + w0; o[6 + k] = c1 + w1; o[9 + k] = c1 - w1;
       }
       return o;
@@ -348,14 +366,14 @@
   var FL_FEATHER = (function () { var T = [], O = [], F = []; for (var q = 0; q < FL_NQ; q++) { var a = 6 * q; T.push(a, a + 4, a + 5, a, a + 5, a + 3, a + 4, a + 1, a + 2, a + 4, a + 2, a + 5); O.push(1, 6, 3, 2); F.push(30 + 2 * q, 30 + 2 * q, 31 + 2 * q, 31 + 2 * q); } return { n: 6 * FL_NQ, T: T, O: O, F: F }; })();
 
   /* a bird's 46 points posed at t (L, m) into X; false before its birth or after it retires. PT the pose table */
-  var FLR = { fl: 0 };   // (the last bird floodAt posed: its flare, for its feathers)
+  var FLR = { fl: 0, tw: 0 };   // (the last bird floodAt posed: its flare, for its feathers)
   var FLA = {}, FLP = [0, 0, 0], FLV = [0, 0, 0], FLC = [0, 0, 0];
   function floodAt(B, i, t, tw, PT, X) {
     var o = i * FL_NF;
     if (t < B[o + 27] || t > B[o + 46]) return false;
     flPath(B, o, t, FLP, FLV, FLC);
     var A = flAttitude(B, o, t, tw, FLP, FLV, FLC, FLA), kr = B[o + 19] * FL_ROWS, sp = B[o + 23];
-    FLR.fl = A.flr;
+    FLR.fl = A.flr; FLR.tw = A.tw;
     if (B[o + 31] <= FG.other) { var sd = B[o + 43]; FLP[0] += 0.3 * sp * Math.sin(TAU * (0.13 * t + sd)); FLP[1] += 0.15 * sp * Math.sin(TAU * (0.17 * t + 2 * sd)); FLP[2] += 0.3 * sp * Math.sin(TAU * (0.11 * t + 3 * sd)); }   // (each flock bird's slow wander, +-0.3 span)
     var f = A.ph * 64, r0 = Math.floor(f), r1 = (r0 + 1) % 64, w = f - r0, tr = A.trim, rt = tr >= 0 ? 0 : 32, at = Math.abs(tr), j, k;
     for (j = 0; j < 46; j++) {
@@ -570,8 +588,8 @@
        name's height (the focus of contraction: the vanishing point of their parallel ways), each at its kind's air
        speed (only kinds faster than the eye overtake: geese, gulls in a descending glide) */
     var focY = V.H * flU(r, 0.6, 0.66), ovK = flPick(r, C.over);
-    function overtaker(g, tEnter, pxEnter, angLo, angHi, sMax) {
-      var kind = flPick(r, C.over), span = flSpan(kind, r), focX = V.W * flU(r, 0.4, 0.6), dir = flRay(V, focX, focY + flU(r, -0.04, 0.04) * V.H);
+    function overtaker(g, tEnter, pxEnter, angLo, angHi, sMax, wide) {
+      var kind = flPick(r, C.over), span = flSpan(kind, r), focX = V.W * (wide ? flU(r, 0.25, 0.75) : flU(r, 0.4, 0.6)), dir = flRay(V, focX, focY + (wide ? flU(r, -0.16, 0) : flU(r, -0.04, 0.04)) * V.H);
       var Va = (kind === 'gull' ? flU(r, 13, 15) : FL_V.goose * flU(r, 0.96, 1.04)) * (sMax > 6 ? 1.08 : 1);
       /* |vc + s dir| = Va */
       var bq = 2 * (V.vc[0] * dir[0] + V.vc[1] * dir[1] + V.vc[2] * dir[2]), cq = vcl * vcl - Va * Va, s = (-bq + Math.sqrt(Math.max(0, bq * bq - 4 * cq))) / 2;
@@ -595,9 +613,19 @@
       birds.push(d);
     }
     var nO = ph > 0.5 ? 10 : 6, pxO = ph > 0.5 ? [200, 1000] : [100, 500];
+    /* never a border of same-size Ms along the top (the hub, 2026-12-02 20:08Z): their sizes log-spread over the whole
+       range (the largest first), their entries spread in time, their headings each toward its own point about the name's height */
+    var szO = []; for (i = 0; i < nO; i++) szO.push(nO - 1 - i);   // (the nearest, largest, first: a far small one moves slowly in the image, so it enters late, never seen at the click)
     for (i = 0; i < nO; i++) {
-      var a0 = i % 3 === 0 ? [0.05, 0.3] : i % 3 === 1 ? [0.7, 0.95] : [0.35, 0.65];
-      birds.push(overtaker(FG.over, flU(r, 0.35, 1.05), flU(r, (pxO[0] + pxO[1]) / 2, pxO[1]), a0[0] * Math.PI, a0[1] * Math.PI, 6));
+      var a0 = i % 2 ? [-0.12, 0] : [1, 1.12];   // (in over the side edges about the focus's height: the top edge is the heralds' alone, never more than 3 there at once)
+      var pxL = Math.max(pxO[0], 0.25 * pxO[1]), pxi = pxL * Math.pow(pxO[1] / pxL, (szO[i] + flU(r, 0, 0.6)) / nO), tEi = 0.3 + 0.8 * (i + flU(r, 0.15, 0.85)) / nO;
+      var dO = null;
+      for (var tr0 = 0; tr0 < 5; tr0++, tEi += 0.12) {   // (never seen at the click: a later entry until it is out of view then)
+        dO = overtaker(FG.over, tEi, pxi, a0[0] * Math.PI, a0[1] * Math.PI, 6, true);
+        var sO = floodSeen(V, PL, dO, 0.55 * dO.span, 9, 0.01);
+        if (sO[0] < 0 || sO[0] > 0.05) break;
+      }
+      birds.push(dO);
     }
 
     /* 4. the closers (the hub, 2026-12-02 19:18Z: whole birds passing near at the sides, never a plank from the top
@@ -638,11 +666,15 @@
     for (k = 0; k < 3; k++) qc[k] = V.f[k] * dc - hs * (core[2] * HA.f[k] - wing * core[1] * HA.l[k]);
     /* whole: its image flU(0.62, 0.74) of the window's width (the brake row reaches about +-0.3 of the span: the model's
        span is the bird's own length scale, a gull's about 4 m, so this is 4-7 m off, not the 1.5-3 m of a real gull) */
-    var fW = Math.min(flU(r, 0.62, 0.74), 0.8 * (V.H / V.W) / 0.93);   // (and its height, 0.93 of its width with the head and the fanned tail, at most 0.8 of the window's)
+    var fW = Math.min(flU(r, 0.5, 0.58), 0.76 * (V.H / V.W) / 0.93);   // (and its height, 0.93 of its width with the head and the fanned tail, at most 0.8 of the window's)
+    /* never an emblem (the hub, 2026-12-02 20:08Z): its body in the left or right third (15.5-18 % of the width off the
+       centre, the side drawn), yawed 20-35 deg off the view, banked 10-20 deg, the tail twisted with the turn */
+    var sB = -wing, fOff = flU(r, 0.155, 0.18);   // (its side its hold's: the body stays on it as it comes on)
+    d.yaw = sB * flU(r, 20, 35) * DEG; d.bank = sB * flU(r, 10, 20) * DEG; d.twist = sB * flU(r, 15, 30) * DEG;
     var Dw = Math.max(1.5, Math.min(6, 0.61 * hs / (2 * V.tanX * fW)));
     for (k = 0; k < 3; k++) {
       qs[k] = -0.3 * V.f[k] + 1.0 * V.u[k] - 0.25 * wing * V.r[k]; vs[k] = 6 * V.f[k] - 1.5 * V.u[k];   // (born above and behind the eye, out of view)
-      qw[k] = Dw * V.f[k] + 0.04 * Dw * V.u[k]; vw[k] = -2 * V.f[k];
+      qw[k] = Dw * V.f[k] + (V.W > V.H ? -0.01 : 0.04) * Dw * V.u[k] + sB * fOff * 2 * Dw * V.tanX * V.r[k]; vw[k] = -2 * V.f[k];
     }
     flCubic(d, qs, vs, qw, vw, hE, hW);
     var qB = qw.map(function (x, j) { return x + vw[j] * (tB - hW); }), dq = Math.hypot(qB[0] - qc[0], qB[1] - qc[1], qB[2] - qc[2]) || 1, vE = 0.15;
@@ -653,7 +685,7 @@
     flCubic3(d, tL, tL2, qe2, ve2);
     flWorld(d, V.vc);
     d.bout = 0; d.flap = 0; d.glide = -FL_FAR; d.trimB = 0.5 * DEG; d.trimA = 0.02;
-    d.pitch = pH; d.pf = hE + 0.3; d.pF = hW + 0.05; d.flare = 1; d.whiff = tL; d.bk = [tB, tA - 0.08];   // (flared and square to the eye from before it is whole: braking, seen from behind and below)
+    d.pitch = pH; d.pf = hE + 0.3; d.pF = hW + (V.W > V.H ? 0.2 : 0.05); d.flare = 1; d.whiff = tL; d.bk = [tB, tA - 0.08];   // (flared and square to the eye from before it is whole: braking, seen from behind and below)
     d.birth = Math.max(0, hE - 0.25);
     birds.push(d);
     var hero = birds.length - 1;

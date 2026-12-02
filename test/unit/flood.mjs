@@ -140,6 +140,67 @@ test('flood: the hero seen whole for 120 ms at half the width or more; no closer
   }
 });
 
+/* the hub's bars of 2026-12-02 20:08Z, phone and laptop, 12 seeds: (1) never an emblem: the hero's silhouette at
+   1,000-1,200 ms never mirror-symmetric about any vertical axis (its IoU with its own mirror at most 0.75), its body at
+   least 15 % of the width off the centre; (2) never a comb: along the trailing edge the secondaries' tips spaced
+   irregularly (coefficient of variation at least 0.25) and no two neighbours the same length within 5 %; (3) the top
+   row: at most 3 of the heralds and overtakers in the top 15 % of the window at once, their sizes at least 2x apart */
+function heroMask(V, P, t) {
+  const q = allPoints(V, P, P.hero, t); if (!q) return null;
+  const kind = F.FL_KINDS[P.B[P.hero * NF + 19]], tri = Array.from(F.tri(kind)); for (const k of F.FL_FEATHER.T) tri.push(46 + k);
+  const img = image(V.W, V.H);
+  for (let k = 0; k < tri.length; k += 3) { const a = q[tri[k]], b = q[tri[k + 1]], c = q[tri[k + 2]]; if (Math.max(a[2], b[2], c[2]) >= F.FL_ZN) triangle(img, a, b, c, [1, 1, 1]); }
+  return { img, root: q[0] };
+}
+function mirrorIoU(img) {
+  const W = img.W, H = img.H; let x0 = W, x1 = -1;
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x++) if (img.m[y * W + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  if (x1 < 0) return 0;
+  let best = 0;
+  for (let c2 = 2 * x0; c2 <= 2 * x1; c2 += 2) {   // (axis x = c2 / 2)
+    let I = 0, U = 0;
+    for (let y = 0; y < H; y += 2) for (let x = x0; x <= x1; x += 2) { const xm = c2 - x, a = !!img.m[y * W + x], b = xm >= 0 && xm < W && !!img.m[y * W + xm]; if (a && b) I++; if (a || b) U++; }
+    if (U && I / U > best) best = I / U;
+  }
+  return best;
+}
+test('flood: never an emblem, never a comb, never a border (the hub of 20:08Z; phone and laptop, 12 seeds)', () => {
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1));
+    for (const T of [1000, 1100, 1200]) {
+      const m = heroMask(V, P, T / 1000); if (!m) continue;
+      const iou = mirrorIoU(m.img), off = Math.abs(m.root[0] / V.W - 0.5);
+      assert.ok(iou <= 0.75, `${w}x${h} seed ${seed} at ${T} ms: the hero's silhouette ${iou.toFixed(2)} like its mirror`);
+      assert.ok(off >= 0.15, `${w}x${h} seed ${seed} at ${T} ms: the hero's body ${(100 * off).toFixed(1)} % of the width off the centre`);
+    }
+    /* the trailing edge at 1,300 ms: wing 0's secondaries (row 0: 22 feathers of 4 pieces), each tip the middle of its
+       last piece's far end, its length from the middle of its first piece's near end */
+    if (F.floodAt(P.B, P.hero, 1.3, 1.3, PT, XW)) {
+      F.floodFeatherAt(XW, F.FLR.fl, YW);
+      const mid = (q, a, b) => [0, 1, 2].map((k) => (YW[18 * q + 3 * a + k] + YW[18 * q + 3 * b + k]) / 2), tips = [], lens = [];
+      for (let i = 0; i < 22; i++) { const tp = mid(4 * i + 3, 2, 3), bs = mid(4 * i, 0, 1); tips.push(tp); lens.push(Math.hypot(tp[0] - bs[0], tp[1] - bs[1], tp[2] - bs[2])); }
+      const gaps = []; for (let i = 1; i < 22; i++) gaps.push(Math.hypot(tips[i][0] - tips[i - 1][0], tips[i][1] - tips[i - 1][1], tips[i][2] - tips[i - 1][2]));
+      const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length, sd = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length);
+      assert.ok(sd / mean >= 0.25, `${w}x${h} seed ${seed}: the tips' spacing varies by ${(sd / mean).toFixed(2)}`);
+      for (let i = 1; i < 22; i++) assert.ok(Math.abs(lens[i] - lens[i - 1]) >= 0.05 * Math.max(lens[i], lens[i - 1]), `${w}x${h} seed ${seed}: secondaries ${i - 1} and ${i} the same length within 5 %`);
+    }
+    /* the top row */
+    const tops = P.near.filter((i) => P.B[i * NF + 31] === F.FG.over || P.B[i * NF + 31] === F.FG.herald), wid = new Map();
+    for (let T = 300; T <= 1400; T += 20) {
+      let n = 0;
+      for (const i of tops) {
+        const t = T / 1000; if (!F.floodAt(P.B, i, t, t, PT, XW)) continue;
+        let inTop = false, x0 = 1e9, x1 = -1e9;
+        for (let j = 0; j < 46; j++) { F.flProj(V, [XW[3 * j] - V.vc[0] * t, XW[3 * j + 1] - V.vc[1] * t, XW[3 * j + 2] - V.vc[2] * t], PW); if (PW[2] <= 0) continue; x0 = Math.min(x0, PW[0]); x1 = Math.max(x1, PW[0]); if (PW[0] >= 0 && PW[0] <= V.W && V.H - PW[1] >= 0 && V.H - PW[1] <= 0.15 * V.H) inTop = true; }
+        if (inTop) n++;
+        if (x1 > x0) wid.set(i, Math.max(wid.get(i) || 0, x1 - x0));
+      }
+      assert.ok(n <= 3, `${w}x${h} seed ${seed} at ${T} ms: ${n} birds in the top 15 % at once`);
+    }
+    const ws = [...wid.values()]; if (ws.length > 1) assert.ok(Math.max(...ws) >= 2 * Math.min(...ws), `${w}x${h} seed ${seed}: the top row's sizes ${Math.min(...ws).toFixed(0)}-${Math.max(...ws).toFixed(0)} px, under 2x apart`);
+  }
+});
+
 test('flood: kinematics: air speed at most 23 m/s, each bird born outside the view, the wave in hop order, one roll a bird', () => {
   const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0];
   for (const [w, h, d] of [[390, 844, 3], [1440, 900, 2]]) for (let seed = 0; seed < 10; seed++) {
