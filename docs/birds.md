@@ -359,13 +359,23 @@ concurrent flood) goes to /work at once, a cut.
   - Its light: the ink birds' path line for line (the air, the grade, the night's floor, each facet's +-6 % step: one
     function, birdTone in grade-glsl.glsl, both passes), then the page's light, a light at the eye: (0.6 m / d)^2 on
     the side facing it, d each triangle's nearest corner, added in linear light and clamped at the paper, each facet held
-    under the paper by its own step (darker only, up to 6 %) from 0.9 m in and none from 0.45 m in, so a near wing keeps
-    its folds and the hold is the paper. Distance
+    under the paper by its own step (darker only, 2-10 %: its facet and its facing) until its least depth along the
+    view comes inside the hold's reach (fo: the plan measures it, flReach, the largest least depth of the hero's
+    triangles on the window over the hold, 2 % out), stepping to none over 15 mm, so a near wing keeps its folds and
+    the hold is the paper. Position
     alone, never time; nothing at 14 m (under 0.5/255). No halos in the flood.
   - The pass: a bird table (12 texels a bird, RGBA32F) and the pose table (46 points x 66 rows x 5 kinds); two draws a
     plan slot (the far birds back to front, the near ones sorted each frame); no depth buffer. A corner nearer than
     6 cm is seen as if 6 cm off along its own offset (no cut at a near plane, so nothing pops), a triangle all nearer
-    is none.
+    is none. A close bird and the hero draw alone, in their place in that order, with their feathers.
+  - The feathers (the hub, 2026-12-02): every near wing (the closers' and the hero's) is a fan of separate feathers
+    over its 58 triangles, never one broad plane: four arm rows shingled (secondaries 22, greater coverts 26, median
+    18, lesser 22 a wing), 10 primaries from the hand's ring to past its outline (the slots closing as the flare
+    spreads them) and 6 primary coverts; each feather two vanes at their own angles (its shaft raised 0.12 of its
+    width), each vane its own facet, so its own off-white, the edges fine tone steps. The hero's way in scales with
+    its hold (its run and approach by 0.175 m / d_c, 0.8-1.2), so it comes inside the reach only in the last 100 ms.
+    The bar, a proof in test/unit/flood.mjs: before 1,300 ms no one tone (8-bit, the paper's included) covers more
+    than 1/6 of the window, phone and laptop.
   - The clock (346): each flood a slot with its own story time off the frames' timestamps (a gap over 100 ms counted
     as one frame: the story pauses, never jumps), rate 1 on a page's first flood and 1.556 after (the cover at 900
     ms); a second click re-times the rest to land within 350 ms (a monotone warp). The world is held 200 ms before the
