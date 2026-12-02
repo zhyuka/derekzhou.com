@@ -402,7 +402,7 @@ jobs:
     needs: plan
     if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55   # (37 min on c82ac57; the near birds' bodies and feathers took the window's pass from 25 to 31 min on SwiftShader, 2026-12-02)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -419,7 +419,7 @@ jobs:
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: node .github/ci/handoff.mjs get served "$RUNNER_TEMP/served" --pinned
       - name: The flood whitens (test/unit/flood.mjs; .github/ci/flood.mjs)
-        run: node .github/ci/flood.mjs "$RUNNER_TEMP/served/head" --vp 390x844x1   # (one phone window: each takes ~12 min on SwiftShader)
+        run: node .github/ci/flood.mjs "$RUNNER_TEMP/served/head" --vp 390x844x1   # (one phone window: about 31 min on SwiftShader, then Back and the fall-throughs)
 
   verdict:
     needs: [static, plan, t1, looks, paint, flood]
