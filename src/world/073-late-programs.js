@@ -46,8 +46,8 @@
   /* (world-perf lane) the late programs nothing draws before the world shows (LATE_HELD: the creatures,
      the virga) are not even issued before it, where programs are late at all (lateCan): their compiles leave the boot's
      threads to the show's own; issued in the first frame after it (lateStep), finished and warmed as the late ones are */
-  var LATE_HELD = ['engine.creature', 'engine.virga'];   // (virga: none before the show, 231)
-  function lateSeen(n) { return LATE_HELD.indexOf(n) >= 0 && !!LATEK[n.slice(7)]; }   // (one of its kind laid out: it is needed)
+  var LATE_HELD = ['engine.creature', 'engine.virga', 'birds:flood'];   // (virga: none before the show, 231; the flood: none before a Work click, its feathered shader's compile out of the boot: the gate's paint, 2026-12-02, +327 ms of main-thread work with it in)
+  function lateSeen(n) { return LATE_HELD.indexOf(n) >= 0 && n.indexOf('engine.') === 0 && !!LATEK[n.slice(7)]; }   // (one of its kind laid out: it is needed)
   function lateHeld(P) { return !shown && LATE_HELD.indexOf(P.name) >= 0 && lateCan() && !lateSeen(P.name); }
   function lateSeenReady() {   // the show's own: every held program one of whose kind is laid out, finished and warmed
     for (var i = 0; i < PROGS.length; i++) { var P = PROGS[i]; if (lateSeen(P.name) && !lateReady(P)) { lateStep(); lateWarmProgs(); return false; } }   // (the frame loop runs these only once shown: before the show the gate drives them)
