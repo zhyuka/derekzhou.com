@@ -96,7 +96,7 @@
   /* a bird out of its flock (its leader gone: another leads); the flock it left */
   function leaveFlock(b) { var F = b.F, j = F.m.indexOf(b); if (j >= 0) F.m.splice(j, 1); b.F = null; F.lk = true; if (b.w) BW.relock(b.w.wing, null); if (F.lead === b) relead(F); return F; }
   /* a flock record, empty */
-  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, cross: 0, crossA: 0, crossL: undefined, crossV: 0, crossDue: 0, crossS: false, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
+  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, cross: 0, crossA: 0, callN: 0, callAt: 0, crossL: undefined, crossV: 0, crossDue: 0, crossS: false, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
   /* a bird on its own: a flock of one */
   function soloFlock(b) { var F = flockRec(++POP.k, b.kind, 'single', b.r); F.m.push(b); F.lead = b; b.F = F; FLOCKS.push(F); return F; }
   /* a place at the end of a flock's pattern (spans: back, aside, up) */
@@ -289,14 +289,14 @@
     var ch, sh, dy = clamp(0.12 * (g.y - b.p[1]), -v * 0.4, v * 0.25) + v * g.ec;
     /* soaring (the kinds that slope-soar, in lift past their glide's sink, on a way of their own): straight along the face
        (across its slope), the way of the two nearer its heading; its height the lift's to give, never flown down */
-    if (SOAR_K[b.kind] && !b.P && !F.passage && !F.cross && b.lift > (b.soarT >= 0 && t - b.soarT < 1 ? SOAR_W[0] : SOAR_W[1]) && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
+    if (SOAR_K[b.kind] && !b.P && !F.passage && !F.cross && !g.call && b.lift > (b.soarT >= 0 && t - b.soarT < 1 ? SOAR_W[0] : SOAR_W[1]) && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
       var gx = lvGround(x + LIFT_D, z) - lvGround(x - LIFT_D, z), gz = lvGround(x, z + LIFT_D) - lvGround(x, z - LIFT_D); h = Math.atan2(-gz, gx); if (Math.abs(angDiff(h, t - b.soarT < 1 ? b.soarH : b.psi)) > Math.PI / 2) h += Math.PI;   // (the face's own line: across its slope, held the way it chose)
       var ax = 30 * Math.sin(h), az = 30 * Math.cos(h); if (slopeW(x + ax, b.p[1], z + az) < SOAR_W[1] && slopeW(x - ax, b.p[1], z - az) >= SOAR_W[1]) h += Math.PI;   // (the face ending ahead and good behind: it turns back along it, beating to and fro)
       b.soarH = h;
       var gl = Math.sqrt(gx * gx + gz * gz) || 1, ux = gx / gl * 15, uz = gz / gl * 15, y = b.p[1], dl = slopeW(x + ux, y, z + uz) - slopeW(x - ux, y, z - uz), sd = angDiff(Math.atan2(gx, gz), h) > 0 ? 1 : -1;
       h += sd * clamp(dl / 0.3, -1, 1) * 25 * DEG;   // (kept over the face's best lift: turned up or down the slope toward the stronger, 15 m each way)
       dy = Math.max(dy, 0); b.soarT = t; b.soarX = x; b.soarZ = z;
-    } else if (SOAR_K[b.kind] && !b.P && !F.cross && b.soarT >= 0 && t - b.soarT < 10 && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
+    } else if (SOAR_K[b.kind] && !b.P && !F.cross && !g.call && b.soarT >= 0 && t - b.soarT < 10 && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
       var sx = b.soarX - x, sz = b.soarZ - z; if (sx * sx + sz * sz < 200 * 200) h = Math.atan2(sx, sz);   // (lift just lost: back to where it last soared, as a gull works a face)
     }
     ch = Math.cos(h); sh = Math.sin(h);

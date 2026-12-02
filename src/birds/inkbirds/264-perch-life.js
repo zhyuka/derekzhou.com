@@ -217,7 +217,6 @@
      first); with none there, one ordinary bird from the link (the click-spawn rule on this one link). Then the call: a
      front from the link at 2,000 px/s (+-20 %), each perched bird lifting with its own take-off as it reaches it, 45-75 ms
      a hop at least, nearest first ("a call, never a flush") */
-  var CALLB = null;   // (BIRDS.call(B, ox, oy, speed): the flying birds' turn, set once BIRDS' PR lands)
   function floodCall(lk, key, C, psiB) {
     if (FORCED || HOST.reduced()) return;
     var r = vstream(8000 + (++PW.k)), v = 2000 * (0.8 + 0.4 * r()), row = [], n = 0, i;
@@ -226,9 +225,9 @@
     row.sort(function (a, c) { return Math.hypot(a.P.foot[0] - lk.x, a.P.foot[1] - lk.y) - Math.hypot(c.P.foot[0] - lk.x, c.P.foot[1] - lk.y); });
     var at = 0.03;
     for (i = 0; i < row.length; i++) { var b = row[i], d = Math.hypot(b.P.foot[0] - lk.x, b.P.foot[1] - lk.y) / v; at = Math.max(at + pick(b.r, [0.045, 0.075]), 0.06 + d); b.P.startleT = t + at; b.P.callW = 'call'; }
-    /* the sky's flying birds turn onto the flood's bearing (psiB, the world's) as the front reaches their images: B,
-       BIRDS' own (BIRDS.call, 210/212, its own PR: the hub, 2026-12-02 15:58Z); until it lands, CALLB is null */
-    if (psiB !== undefined && CALLB) CALLB(psiB, lk.x, lk.y, v);
+    /* the sky's flying birds turn onto the flood's bearing (psiB, the world's) as the same front reaches their images:
+       B, BIRDS' own (BIRDS.call: 212's birdsCall, #584); the link's centre and the front's speed in CSS px */
+    if (psiB !== undefined) birdsCall(psiB, lk.x, lk.y, v);
   }
   function perchStep(b, dt, C) {
     if (b.st === 'appr') approachStep(b, dt, C);

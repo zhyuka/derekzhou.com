@@ -75,6 +75,7 @@ interface Ext { cbf: EXT_color_buffer_float | null; cbh: EXT_color_buffer_half_f
 // BIRDS, the boot's, and BIRDL, one made late (495)
 interface BirdsModule { step(dt: number): void; draw(): void; visit(k: number): void; lost(): void; boot?(): void; prepare?(): boolean;
   after?(seed: number): void;   // (after: the frame after the opening's cut, the visit's own read, 460)
+  call?(B: number, ox: number, oy: number, speed: number): void;   // (the flood's call: 212 birdsCall)
   flood?: { ready(): boolean; start(seed: number, lk: { x: number; y: number; w: number; h: number }, key: boolean): { slot: number; tc: number; n: number } | null; ebb(slot: number, T: number): void; done(slot: number, T: number): boolean; end(slot: number): void; press(lk: { x: number; y: number; w: number; h: number }): void } }   // (flood: the Work link's, 245 and 346)
 // WORLD.kit (510's KITAPI): the engine's mesh builders and helpers, as the realm scripts call them. A mesh is built
 // into a Builder (110), a colour is linear RGB (030), a vector is [x, y, z], a stream is 020's RNG
