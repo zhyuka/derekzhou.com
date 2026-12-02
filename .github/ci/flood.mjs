@@ -1,9 +1,14 @@
 // flood.mjs: the Work link's flood (work-flood), measured in the gates' browser (harness.mjs: SwiftShader, the page's
 // clock paused and stepped a frame at a time; no hook of the page). On the build:
 //   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...]
-// Each window: a Work click while the world runs, frame by frame to /work, beside a twin page (the same seed, the same
-// frames, no click) up to the hold (35 % paper, where the flood's page holds its world):
-//   - no darkening: no canvas pixel's luminance under the twin's, frame for frame, to the hold;
+// Each window: a Work click while the world runs, frame by frame to /work, beside a twin page up to the hold (35 %
+// paper, where the flood's page holds its world). The twin is the world with no birds at all (the rule's own text:
+// nothing may ever be darker than the world without birds under it; the hub, 2026-12-02): the same seed and frames,
+// its ink birds' and flood's scripts never answered (request interception, no hook of the page), and no click:
+//   - the twin proved first, on every window: a third page, with its birds and no click, against the bird-less twin
+//     over the same frames: 0 darker pixel-frames (the world's frames the same without the birds, and no ink bird ever
+//     darker than the sky under it); else the twin is not trusted and the window fails;
+//   - no darkening: no canvas pixel's luminance under the bird-less twin's, frame for frame, to the hold;
 //   - the cover: every pixel of the page the paper (#fdfcf7) from the cover frame to /work's first paint;
 //   - no flash: no 341 x 256 window of the page flashes more than three times within a second, a flash a pair of
 //     opposing changes of 10 % or more (the darker under 0.8) over a quarter of its area at once (WCAG 2.3.1);
@@ -21,6 +26,7 @@ const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--
 const VPS = args.reduce((l, a, i) => (a === '--vp' ? l.concat([args[i + 1].split('x').map(Number)]) : l), []);
 if (!VPS.length) VPS.push([390, 844, 1], [1024, 640, 1]);
 const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345], PAPER = [253, 252, 247];
+const BIRDLESS = /\/(?:inkbirds|flood)(?:\.[0-9a-f]{8})?\.js(?:\?.*)?$/;   // (the twin's: the ink birds' and the flood's scripts, plain or hashed)
 const fails = [];
 const fail = (m) => { fails.push(m); console.log('::error::flood: ' + m); };
 
@@ -87,8 +93,9 @@ for (const vp of VPS) {
   const tag = vp.join('x');
   // ---------------------------------------------------------------- the flood beside its twin
   const A = await openPage(bfBrowser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });
-  const B = await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });
-  await toShown(A, 90); await toShown(B, 90);
+  const B = await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS, block: BIRDLESS });   // (the twin: the world without birds)
+  const V = await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });   // (the twin's proof: the page with its birds, no click)
+  await toShown(A, 90); await toShown(B, 90); await toShown(V, 90);
   let nav = -1, cover = null; A.page.on('framenavigated', (f) => { if (f === A.page.mainFrame() && nav < 0) nav = A.frames; });
   /* the cover frame, read in its own task: when data-white is set (the hand-off, then the link's click()), the canvas
      read back and the page's computed paint, before the navigation can take the page away; told over the console */
@@ -108,16 +115,20 @@ for (const vp of VPS) {
   const clickAt = A.frames;
   if (await held(A) !== true) { fail(`${tag}: a plain Work click was not held (the world running)`); continue; }
   const flash = [];   // per frame: the page's luminance, on a grid of 4 px
-  let darker = 0, worst = 0, frame = 0;
+  let darker = 0, worst = 0, frame = 0, vDark = 0, vWorst = 0, vAt = null;
   for (; frame < 140 && nav < 0; frame++) {
     await step(A);
     const t = frame * DT;
     if (t < 900) {   // up to the hold (the plan's, past 1 s on every window): per pixel against the twin
-      await step(B);
-      const a = await canvasPixels(A), b = await canvasPixels(B);
+      await step(B); await step(V);
+      const a = await canvasPixels(A), b = await canvasPixels(B), c = await canvasPixels(V);
       if (a && b && a.w === b.w) for (let i = 0; i < a.px.length; i += 4) {
         const la = lum(a.px[i], a.px[i + 1], a.px[i + 2]), lb = lum(b.px[i], b.px[i + 1], b.px[i + 2]);
         if (la < lb - 1e-9) { darker++; worst = Math.max(worst, lb - la); }
+      }
+      if (c && b && c.w === b.w) for (let i = 0; i < c.px.length; i += 4) {
+        const lc = lum(c.px[i], c.px[i + 1], c.px[i + 2]), lb = lum(b.px[i], b.px[i + 1], b.px[i + 2]);
+        if (lc < lb - 1e-9) { vDark++; vWorst = Math.max(vWorst, lb - lc); if (!vAt) vAt = [frame, (i / 4) % c.w, c.h - 1 - Math.floor(i / 4 / c.w)]; }
       }
     }
     if (cover || nav >= 0) break;
@@ -127,7 +138,9 @@ for (const vp of VPS) {
     flash.push({ w: Math.ceil(sh.w / 4), h: Math.ceil(sh.h / 4), g });
   }
   for (let i = 0; i < 60 && nav < 0; i++) { await step(A).catch(() => {}); await new Promise((ok) => setTimeout(ok, 20)); }
-  if (darker) fail(`${tag}: ${darker} pixel-frames darker than the twin before the hold (worst ${worst.toFixed(4)} in luminance)`);
+  console.log(`flood ${tag}: the twin's proof (birds, no click, against the bird-less twin): ${vDark} darker pixel-frames` + (vDark ? ` (worst ${vWorst.toFixed(4)}, first at frame ${vAt[0]}, px ${vAt[1]},${vAt[2]})` : ''));
+  if (vDark) fail(`${tag}: the bird-less twin not proved: the page with its birds and no click is darker than it in ${vDark} pixel-frames (worst ${vWorst.toFixed(4)}, first at frame ${vAt[0]}, px ${vAt[1]},${vAt[2]})`);
+  else if (darker) fail(`${tag}: ${darker} pixel-frames darker than the world without birds before the hold (worst ${worst.toFixed(4)} in luminance)`);
   const P = 'rgb(253, 252, 247)';
   if (!cover) fail(`${tag}: no cover frame (data-white never set)`);
   else if (cover.bad || cover.canvas !== 'hidden' || cover.main !== 'hidden' || cover.footer !== 'hidden' || cover.bg !== P || cover.root !== P)
@@ -198,7 +211,7 @@ for (const vp of VPS) {
       console.log(`flood ${tag}: Back restored from the cache (${JSON.stringify(r.restored)}); the name ${nm.n} px paper at 150 ms; ${all.n} px at 3,000 ms`);
     }
   }
-  await A.ctx.close(); await B.ctx.close();
+  await A.ctx.close(); await B.ctx.close(); await V.ctx.close();
 
   // ---------------------------------------------------------------- the fall-throughs and a lost context
   for (const [what, o, mods] of [['reduced motion', { reducedMotion: 'reduce' }, {}], ['no WebGL2', { nowebgl: true }, {}], ['a ctrl-click', {}, { ctrlKey: true }], ['a middle click', {}, { button: 1 }]]) {

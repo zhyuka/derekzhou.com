@@ -64,7 +64,7 @@ const INIT = (o) => `(() => {
 })();`;
 
 // One page of one arm. vp = [w, h, dpr]; mobile adds touch and a phone's UA-free mobile viewport.
-export async function openPage(browser, url, { vp, persona = 'generic', epoch, seeds, census = false, nowebgl = false, mobile = false, reducedMotion = 'no-preference' }) {
+export async function openPage(browser, url, { vp, persona = 'generic', epoch, seeds, census = false, nowebgl = false, mobile = false, reducedMotion = 'no-preference', block = null }) {
   const [width, height, deviceScaleFactor] = vp;
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: mobile, hasTouch: mobile, timezoneId: 'UTC', locale: 'en-US', reducedMotion });
   const page = await ctx.newPage();
@@ -82,6 +82,7 @@ export async function openPage(browser, url, { vp, persona = 'generic', epoch, s
     const r = await route.fetch();
     route.fulfill({ response: r, body: (await r.text()).replace(/font-display:\s*optional/g, 'font-display: block') });
   });
+  if (block) await ctx.route(block, (route) => route.abort());   // (block: requests never answered, e.g. flood.mjs's bird-less twin: the ink birds' and the flood's scripts)
   await page.goto(url, { waitUntil: 'load', timeout: 120000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   return { ctx, page, logs, frames: 0 };
