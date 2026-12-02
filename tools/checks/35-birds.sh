@@ -44,17 +44,19 @@
 # plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "ag > 2 ||", "with": "ag > 9 ||", "why": "a bird on the pointer held on past 2 g (lets go past 2 g)"}
 # plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "(-Math.atan(aw / G) / 0.8 - P.swing)", "with": "(-0.01 * aw - P.swing)", "why": "a bird on the pointer barely leaning to its pull, a sticker (leans to its pull)"}
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "  var SIDE = 20;", "with": "  var SIDE = 0;", "why": "perched birds rest side on again, a small sliver about 1/9 of perched time (faces any way round but rests off side on)"}
+# plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "    if (FORCED) return;\n    if (first) { var fl", "with": "    return;\n    if (first) { var fl", "why": "no crossings: a moving eye leaves the sky's flocks behind and sees none for minutes, 374 s on a long stay (a long stay keeps birds on every sky)"}
+# plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD)) {", "with": "STEPS % 20 === b.id % 20) {", "why": "a perched bird leaves to join a passing flock in the middle of a hop-turn: the turn stopped in a frame, 1.12x the 240 Hz bound (no landing or perched bird's drawn form or body jumps)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each
-# the tests whose place in the list (over all four files) falls to it, so three shards take them side by side (177 s on
+# the tests whose place in the list (over all five files) falls to it, so three shards take them side by side (177 s on
 # one runner: the gate's long pole). The clock test is part 0's. Unset (plants, --only, a run by hand): every test.
 # parts: 3
 # inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json
 part=0; parts=1
 if [[ "${CHECK_PART:-}" =~ ^([0-9]+)/([0-9]+)$ ]]; then part=${BASH_REMATCH[1]}; parts=${BASH_REMATCH[2]}; fi
 pids=(); i=0; total=0; clock=(); k=0
-for f in test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wind.mjs; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind)
+for f in test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wind.mjs test/birds-population.mjs; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind; birds-population.mjs: the sky's birds about a moving eye)
   mapfile -t names < <(node -e "for (const m of require('fs').readFileSync(process.argv[1], 'utf8').matchAll(/^test\('((?:[^'\\\\]|\\\\.)*)'/gm)) console.log(m[1].replace(/\\\\(.)/g, '\$1'))" "$f")
   [ "${#names[@]}" -gt 0 ] || { echo "::error::no test found in $f"; exit 1; }
   ! grep -nE 'test\(`' "$f" || { echo "::error::$f: a test named by a template is never run here (give it a plain name)"; exit 1; }
