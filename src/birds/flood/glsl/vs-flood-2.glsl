@@ -2,6 +2,7 @@
 const vec3 PAPER = vec3(253.0, 252.0, 247.0) / 255.0;
 const float ZN = 0.06, FAR = 1.0e8, BH = 0.15, G = 9.81, TAU = 6.2831853, DEG = 0.017453293;
 vec4 B[12];
+int gR0, gR1, gKr, gRt; float gW, gG, gAt, gFl;   // (the pose's rows and weights, set once a corner)
 
 void path(float t, out vec3 p, out vec3 v) {
   float t0 = B[0].w, t1 = B[1].w, t2 = B[2].w, t3 = B[3].w;
@@ -29,6 +30,47 @@ float rollEnv(float T, float t) {
   return u < 0.25 ? sm(0.0, 0.25, u) : u < 0.4 ? 1.0 : 1.0 - sm(0.4, 0.7, u);
 }
 vec3 pt(int i, int r) { return texelFetch(uPose, ivec2(i, r), 0).xyz; }
+/* point i of the bird's 46, posed (its frame: forward, left, up; spans) */
+vec3 posed(int i) {
+  vec3 bt = mix(pt(i, gR0), pt(i, gR1), gW), gt = mix(pt(i, gKr + 64), pt(i, gRt), gAt);
+  return mix(mix(bt, gt, gG), pt(i, gKr + 65), gFl);
+}
+/* the near wing's feathers (010-plan.js's flFeather, line for line, in the bird's own frame): the arm's surface at s
+   (root 0 .. the hand's ring 1), chord c (leading 0 .. trailing 1), h of the ring's thickness */
+vec3 armAt(int sd, float sv, float c, float h) {
+  float qq = clamp(sv * 2.0, 0.0, 1.999), kk = floor(qq), u = qq - kk; int a = 12 * sd + 4 * int(kk), b = a + 4;
+  vec3 L = mix(posed(FL_RING[a]), posed(FL_RING[b]), u), T = mix(posed(FL_RING[a + 2]), posed(FL_RING[b + 2]), u);
+  vec3 U = mix(posed(FL_RING[a + 1]), posed(FL_RING[b + 1]), u), D = mix(posed(FL_RING[a + 3]), posed(FL_RING[b + 3]), u);
+  return L + (T - L) * c + h * (U - D);
+}
+void feather(int q, out vec3 c[4]) {
+  int sd = q >= FL_QW ? 1 : 0, f = q - sd * FL_QW, row = 0, base = 0;
+  while (row < 4 && f >= base + int(FL_ARM[8 * row])) { base += int(FL_ARM[8 * row]); row++; }
+  if (row < 4) {
+    int o = 8 * row; float n = FL_ARM[o], off = FL_ARM[o + 7], s0 = (float(f - base) + 0.5 + off) / (n + off), hw = FL_ARM[o + 3] / (n + off);
+    c[0] = armAt(sd, s0 - hw, FL_ARM[o + 1], FL_ARM[o + 4]); c[1] = armAt(sd, s0 + hw, FL_ARM[o + 1], FL_ARM[o + 4]);
+    c[2] = armAt(sd, s0 + 0.8 * hw + FL_ARM[o + 6], FL_ARM[o + 2], FL_ARM[o + 4] + FL_ARM[o + 5]); c[3] = armAt(sd, s0 - 0.8 * hw + FL_ARM[o + 6], FL_ARM[o + 2], FL_ARM[o + 4] + FL_ARM[o + 5]);
+    return;
+  }
+  f -= base;
+  int r2 = 12 * sd + 8, ol = 5 * sd;
+  vec3 L2 = posed(FL_RING[r2]), T2 = posed(FL_RING[r2 + 2]), lf = posed(FL_RING[r2 + 1]) - posed(FL_RING[r2 + 3]);
+  if (f < FL_NPRI) {   // a primary
+    float ff = float(f), qo = 0.95 * ff / float(FL_NPRI - 1) * 4.0, cb = 0.08 + 0.75 * ff / float(FL_NPRI - 1), hp = 0.55 - 0.04 * ff, tw = 0.12 + 0.2 * gFl;
+    int jj = min(3, int(floor(qo))); float u2 = qo - float(jj);
+    vec3 o0 = posed(FL_OL[ol + jj]), o1 = posed(FL_OL[ol + jj + 1]), tp = mix(o0, o1, u2), tg = o1 - o0, bs = L2 + (T2 - L2) * cb, ex = tp + 0.08 * (tp - bs);
+    c[0] = bs - 0.05 * (T2 - L2) + hp * lf; c[1] = bs + 0.05 * (T2 - L2) + hp * lf; c[2] = ex + tw * tg + (hp + 0.2) * lf; c[3] = ex - tw * tg + (hp + 0.2) * lf;
+    return;
+  }
+  f -= FL_NPRI;   // a primary covert
+  float a0 = float(f) / float(FL_NPC), a1 = (float(f) + 1.2) / float(FL_NPC), hc = 0.9 - 0.05 * float(f);
+  vec3 tip = posed(FL_OL[ol]), o2 = posed(FL_OL[ol + 2]);
+  for (int j = 0; j < 4; j++) {
+    float aa = j == 0 || j == 3 ? a0 : a1, cc = j < 2 ? -0.05 : 0.45, hh = j < 2 ? hc : hc + 0.1;
+    vec3 Lc = L2 + (T2 - L2) * cc;
+    c[j] = Lc + ((tip + (o2 - tip) * cc) - Lc) * aa + hh * lf;
+  }
+}
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 edge(vec2 a, vec2 b, float sg) {
   vec2 n = sg * vec2(a.y - b.y, b.x - a.x);
@@ -65,14 +107,23 @@ void main() {
   g = max(g, sm(B[9].x, B[9].x + 0.15, t));
   if (B[10].x < FAR) g = max(g, sm(B[10].x - 0.15, B[10].x, t) * (1.0 - sm(B[10].x + 0.7, B[10].x + 0.85, t)));
   float tr = B[11].y * trim(seed, tw, 0.53, 0.19), fl = B[11].w * sm(B[9].z, B[9].w, t) * (hero ? 1.0 - sm(B[10].z, B[10].z + 0.15, t) : 1.0);
-  float fr = ph * 64.0, r0f = floor(fr), w = fr - r0f; int kr = kind * 66, r0 = kr + int(r0f), r1 = kr + int(mod(r0f + 1.0, 64.0)), rt = kr + (tr >= 0.0 ? 0 : 32); float at = abs(tr);
-  /* the three corners (topology by kind), seen */
-  int vi[3];
-  for (int k = 0; k < 3; k++) vi[k] = slot ? FL_TRI1[3 * tri + k] : FL_TRI0[3 * tri + k];
+  float fr = ph * 64.0, r0f = floor(fr); gW = fr - r0f; gKr = kind * 66; gR0 = gKr + int(r0f); gR1 = gKr + int(mod(r0f + 1.0, 64.0)); gRt = gKr + (tr >= 0.0 ? 0 : 32); gAt = abs(tr); gG = g; gFl = fl;
+  /* the three corners (topology by kind; past its 58, a near bird's feathers: 4 a feather, its two vanes), seen */
+  vec3 oc[3]; int facet, bnd;
+  if (tri < FL_NT) {
+    for (int k = 0; k < 3; k++) oc[k] = posed(slot ? FL_TRI1[3 * tri + k] : FL_TRI0[3 * tri + k]);
+    facet = slot ? FL_TF1[tri] : FL_TF0[tri]; bnd = slot ? FL_BND1[tri] : FL_BND0[tri];
+  } else {
+    int ft = tri - FL_NT, fq = ft / 4, fv = ft - 4 * fq; vec3 c4[4]; feather(fq, c4);
+    vec3 nf = cross(c4[2] - c4[0], c4[3] - c4[1]); nf /= max(length(nf), 1e-9);
+    vec3 e = 0.5 * (c4[0] + c4[1]) + 0.12 * length(c4[1] - c4[0]) * nf, h = 0.5 * (c4[3] + c4[2]) + 0.12 * length(c4[2] - c4[3]) * nf;   // (its shaft's ends, raised: the vanes at their own angles)
+    if (fv == 0) { oc[0] = c4[0]; oc[1] = e; oc[2] = h; } else if (fv == 1) { oc[0] = c4[0]; oc[1] = h; oc[2] = c4[3]; }
+    else if (fv == 2) { oc[0] = e; oc[1] = c4[1]; oc[2] = c4[2]; } else { oc[0] = e; oc[1] = c4[2]; oc[2] = h; }
+    facet = 30 + 2 * fq + (fv < 2 ? 0 : 1); bnd = fv == 0 ? 1 : fv == 1 ? 6 : fv == 2 ? 3 : 2;
+  }
   vec3 q[3]; vec2 s[3];
   for (int k = 0; k < 3; k++) {
-    vec3 bt = mix(pt(vi[k], r0), pt(vi[k], r1), w), gt = mix(pt(vi[k], kr + 64), pt(vi[k], rt), at), o = mix(bt, gt, g);
-    o = mix(o, pt(vi[k], kr + 65), fl);
+    vec3 o = oc[k];
     vec3 X = p + sp * (o.x * f2 + o.y * L2 + o.z * U2) - uEye;
     q[k] = vec3(dot(X, uCr), dot(X, uCu), dot(X, uCf));
     s[k] = uOut * 0.5 + uOut * 0.5 * q[k].xy / (max(q[k].z, ZN) * uTan);   // (a corner nearer than ZN seen as if ZN off along its own offset: no cut, no pop)
@@ -84,11 +135,10 @@ void main() {
   float d = length(c), fc = abs(dot(n, c)) / max(length(n) * d, 1e-9);
   vec3 B0 = vec3(0.0); float A0 = 1.0;
   if (uGr.w > 0.0) { vec3 rd = uLW * (c.x * uCr + c.y * uCu + c.z * uCf) / d; B0 = atmos(vec3(0.0), rd, d); A0 = atmos(vec3(1.0), rd, d).g - B0.g; }
-  int facet = slot ? FL_TF1[tri] : FL_TF0[tri];
   vec3 col = birdTone(gradeOut(A0 * uLt.rgb + B0), uLt.w, facet);
   float Gp = (0.36 / (d * d)) * fc;
-  vCol = min(enc(lin(col) + Gp * lin(PAPER)), PAPER * (1.0 - 0.06 * fract(float(facet) * 0.618034) * sm(0.45, 0.9, d)));   // (a near wing keeps its folds, darker only; none in the hold: distance alone)
-  vB = slot ? FL_BND1[tri] : FL_BND0[tri];
+  vCol = min(enc(lin(col) + Gp * lin(PAPER)), PAPER * (1.0 - 0.1 * (0.2 + 0.5 * fract(float(facet) * 0.618034) + 0.3 * (1.0 - fc)) * sm(uFold.x, uFold.y, min(q[0].z, min(q[1].z, q[2].z)))));   // (a near wing keeps its folds, darker only; none in the hold: by its least depth alone)
+  vB = bnd;
   float A = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x), sg = A < 0.0 ? -1.0 : 1.0;
   vE0 = edge(s[0], s[1], sg); vE1 = edge(s[1], s[2], sg); vE2 = edge(s[2], s[0], sg);
   if (abs(A) < 1e-4) { none(); return; }

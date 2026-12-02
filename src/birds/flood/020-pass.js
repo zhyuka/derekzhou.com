@@ -10,14 +10,18 @@
       for (i = 0; i < nT; i++) { var o = 0; for (j = 0; j < 3; j++) if (E[key(T[3 * i + j], T[3 * i + (j + 1) % 3])] === 1) o |= 1 << j; bnd.push(o); }
       return 'const int FL_TRI' + n + '[' + T.length + '] = int[' + T.length + '](' + Array.prototype.join.call(T, ', ') + ');\nconst int FL_BND' + n + '[' + nT + '] = int[' + nT + '](' + bnd.join(', ') + ');\nconst int FL_TF' + n + '[' + nT + '] = int[' + nT + '](' + F.tf.join(', ') + ');\n';
     }
-    return topo('gull', 0) + topo('goose', 1);
+    function ints(a) { return a.join(', '); }
+    var R = [], O = []; FL_RING.forEach(function (sd) { sd.forEach(function (r) { R.push.apply(R, r); }); }); FL_OL.forEach(function (o) { O.push.apply(O, o); });
+    var A = []; FL_ARM.forEach(function (r) { r.forEach(function (x) { A.push(x.toFixed(4)); }); });
+    return topo('gull', 0) + topo('goose', 1) + 'const int FL_NT = ' + LB.flexKind('gull').tri.length / 3 + ', FL_QW = ' + FL_QW + ', FL_NPRI = ' + FL_NPRI + ', FL_NPC = ' + FL_NPC + ';\n' +
+      'const int FL_RING[24] = int[24](' + ints(R) + ');\nconst int FL_OL[10] = int[10](' + ints(O) + ');\nconst float FL_ARM[32] = float[32](' + A.join(', ') + ');\n';
   })();
-  var FL_NT = LB.flexKind('gull').tri.length / 3;
+  var FL_NT = LB.flexKind('gull').tri.length / 3, FL_NTF = FL_NT + 4 * FL_NQ;   // (triangles: a far bird's; a near one's with its feathers, 4 a feather)
   var VS_FLOOD = HOST.glsl.HEAD + HOST.glsl.FRAME_U + (HOST.glsl.AIR || HOST.glsl.LIB) + `@glsl vs-flood` + FL_TOPO + GRADE_GLSL + `@glsl vs-flood-2`, FS_FLOOD = HOST.glsl.HEAD + `@glsl fs-flood`;
   var FL_UNIT = [7, 8];   // the pose table's unit, the plan's
   /* two plan slots (an ebbing flood's tail and a new one); each: its table, its far ids (static, back to front) and its
      near ids (sorted each frame), its view */
-  var FLD = { prog: null, broken: false, posed: 0, tex: null, PT: null, samp: false, slots: [null, null], on: false, warm: false };
+  var FLD = { prog: null, broken: false, posed: 0, tex: null, PT: null, samp: false, slots: [null, null], vk: null, on: false, warm: false };
   function floodProgram() { if (!FLD.prog && !FLD.broken) FLD.prog = HOST.program(VS_FLOOD, FS_FLOOD, 'flood'); }
   function flSlot() {
     var s = { tex: gl.createTexture(), vf: gl.createVertexArray(), vn: gl.createVertexArray(), bf: gl.createBuffer(), bn: gl.createBuffer(), P: null, on: false, nf: 0, ids: new Uint16Array(FL_NEAR), V: null };
@@ -39,7 +43,7 @@
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 46, FL_KINDS.length * FL_ROWS);   // (baked in chunks after the show: floodReady)
     gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
-    FLD.slots[0] = flSlot(); FLD.slots[1] = flSlot();
+    FLD.slots[0] = flSlot(); FLD.slots[1] = flSlot(); FLD.vk = gl.createVertexArray();   // (vk: no arrays, the bird's id a constant)
     if (HOST.warm && FLD.prog) HOST.warm({ n: 'birds.flood', p: FLD.prog, vao: FLD.slots[0].vf, mode: 4, cnt: 3 * FL_NT, inst: 1, bl: [GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE] });   // (a bird of row 0 at a zeroed table: born at 0, retired at 0, drawn as none)
   }
   /* ready: linked and warmed (never compiled in the click's frame: the host's lateReady) and its pose table baked, 8
@@ -83,7 +87,7 @@
     var C = HOST.camera(), F = flFrame(C, {}), fl = HOST.flight(FLFL), k = VW.outW / Math.max(1, H.W());
     var vw = fl.ok ? [Math.sin(fl.psi) * fl.speed, fl.vy || 0, Math.cos(fl.psi) * fl.speed] : [C.f[0] * 12, 0, C.f[2] * 12];
     var V = { W: VW.outW, H: VW.outH, dpr: VW.dpr, tanX: VW.tanX, tanY: VW.tanY, r: F.r, u: F.u, f: F.f, vc: F.toL(vw), ground: fl.ok ? fl.ground - C.pos[1] : -1e3 };
-    var P = floodPlan(seed, V, skyCls(), lk ? { x: lk.x * k, y: lk.y * k } : null);
+    var P = floodPlan(seed, V, skyCls(), lk ? { x: lk.x * k, y: lk.y * k } : null, FLD.PT);
     if (!P || P.n > FL_NMAX) return null;
     var s = FLD.slots[si];
     gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex);
@@ -129,10 +133,18 @@
     for (k = 0; k < 3; k++) { FLLW[k] = s.F.ax[0][k]; FLLW[3 + k] = s.F.ax[1][k]; FLLW[6 + k] = s.F.ax[2][k]; }
     gl.uniformMatrix3fv(u.uLW, false, FLLW);
     gl.uniform2f(u.uFT, T, Tw);
+    gl.uniform2f(u.uFold, P.fold[0], P.fold[1]);
     gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex); gl.activeTexture(GL_TEXTURE0);
     gl.bindVertexArray(s.vf); gl.drawArraysInstanced(4, 0, 3 * FL_NT, s.nf);
-    if (n) { gl.bindBuffer(GL_ARRAY_BUFFER, s.bn); gl.bufferSubData(GL_ARRAY_BUFFER, 0, s.ids, 0, n); gl.bindBuffer(GL_ARRAY_BUFFER, null); gl.bindVertexArray(s.vn); gl.drawArraysInstanced(4, 0, 3 * FL_NT, n); }
-    HOST.count(n ? 2 : 1, s.nf + n);
+    var dr = 1, j = 0, j0;
+    if (n) { gl.bindBuffer(GL_ARRAY_BUFFER, s.bn); gl.bufferSubData(GL_ARRAY_BUFFER, 0, s.ids, 0, n); }
+    while (j < n) {   // (back to front: a run of near birds in one instanced draw; a close one, with its feathers, alone)
+      if (P.B[s.ids[j] * FL_NF + 31] >= FG.close) { gl.bindVertexArray(FLD.vk); gl.vertexAttribI4ui(0, s.ids[j], 0, 0, 0); gl.drawArrays(4, 0, 3 * FL_NTF); j++; dr++; continue; }
+      j0 = j; while (j < n && P.B[s.ids[j] * FL_NF + 31] < FG.close) j++;
+      gl.bindVertexArray(s.vn); gl.vertexAttribIPointer(0, 1, 5123, 2, 2 * j0); gl.drawArraysInstanced(4, 0, 3 * FL_NT, j - j0); dr++;
+    }
+    gl.bindBuffer(GL_ARRAY_BUFFER, null);
+    HOST.count(dr, s.nf + n);
   }
   /* a frame: each slot on, at its story time (346: HOST.floodT(slot)) */
   var FLUGR = new Float32Array(4), FLLT = new Float32Array(4);
@@ -161,4 +173,4 @@
   /* a slot's birds all retired at T (its tail done) */
   function floodDone(si, T) { var s = FLD.slots[si]; if (!s || !s.on) return true; var B = s.P.B; for (var i = 0; i < s.P.n; i++) if (B[i * FL_NF + 46] > T) return false; return true; }
   function floodEnd(si) { var s = FLD.slots[si]; if (s) { s.on = false; s.P = null; } FLD.on = !!(FLD.slots[0] && FLD.slots[0].on) || !!(FLD.slots[1] && FLD.slots[1].on); }
-  function floodLost() { FLD.prog = null; FLD.tex = null; FLD.PT = FLD.PT; FLD.posed = 0; FLD.slots = [null, null]; FLD.on = false; FLD.broken = false; FLD.samp = false; floodProgram(); }
+  function floodLost() { FLD.prog = null; FLD.tex = null; FLD.PT = FLD.PT; FLD.posed = 0; FLD.slots = [null, null]; FLD.vk = null; FLD.on = false; FLD.broken = false; FLD.samp = false; floodProgram(); }

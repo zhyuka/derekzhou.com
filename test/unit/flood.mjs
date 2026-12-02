@@ -7,7 +7,7 @@
 // 0.5/255 at 14 m; a function of distance alone. The plan: one seed, one plan, byte for byte; the caps.
 // plant: {"file": "src/birds/flood/010-plan.js", "find": "core = floodCoreD(V, hk, hs), dc = core[0];", "with": "core = floodCoreD(V, hk, hs), dc = 1.6 * core[0];", "why": "the hero held too far off to hold the window"}
 import { test, assert } from '../unit-lib.mjs';
-import { loadFlood, view } from '../../tools/birds/flood-lib.mjs';
+import { loadFlood, view, floodFrame } from '../../tools/birds/flood-lib.mjs';
 
 const F = loadFlood(), PT = F.floodPoses(), NF = F.FL_NF;
 const VIEWS = [[320, 568, 2], [568, 320, 2], [375, 667, 2], [390, 844, 3], [844, 390, 3], [430, 932, 3], [768, 1024, 2],
@@ -60,7 +60,7 @@ function heroHolds(V, P, t) {
     const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     if (Math.abs(ar) < 1e-6) continue;
     const s = ar > 0 ? 1 : -1, E = [[a, b], [b, c], [c, a]].map(([p, r]) => { const nx = s * (p[1] - r[1]), ny = s * (r[0] - p[0]), l = Math.hypot(nx, ny); return [nx / l, ny / l, -(nx * p[0] + ny * p[1]) / l]; });
-    T.push({ E, x0: Math.min(a[0], b[0], c[0]), x1: Math.max(a[0], b[0], c[0]), y0: Math.min(a[1], b[1], c[1]), y1: Math.max(a[1], b[1], c[1]), paper: [0, 1, 2].every((m) => Math.round(255 * F.floodTone(0, 0.72, F.tf(kind)[k / 3], dd, fc, m)) === [253, 252, 247][m]), dd, fc });
+    T.push({ E, x0: Math.min(a[0], b[0], c[0]), x1: Math.max(a[0], b[0], c[0]), y0: Math.min(a[1], b[1], c[1]), y1: Math.max(a[1], b[1], c[1]), paper: [0, 1, 2].every((m) => Math.round(255 * F.floodTone(0, 0.72, F.tf(kind)[k / 3], dd, fc, m, P.fold, Math.min(a[2], b[2], c[2]))) === [253, 252, 247][m]), dd, fc });
   }
   // (inside: the union of its in-view triangles holds the pixel's centre and a ring 1 px about it; its colour the last
   // drawn of the triangles there: the pass draws a bird's in order)
@@ -90,6 +90,17 @@ test('flood: the near plane: a corner nearer than FL_ZN (seen pushed out along i
       for (const p of seen(V, t)) if (p[2] < F.FL_ZN && p[0] > 0 && p[0] < V.W && p[1] > 0 && p[1] < V.H)
         assert.fail(`${w}x${h} seed ${seed}: bird ${i} (group ${P.B[i * NF + 31]}) at ${(t * 1000).toFixed(0)} ms: a corner ${p[2].toFixed(3)} m from the eye on the window`);
     }
+  }
+});
+
+/* the hub's bar (2026-12-02): before 1,300 ms no one flat region (one exact 8-bit tone, the paper's included) covers
+   more than 1/6 of the window: the near wings are fans of feathers, each vane its own tone. Phone and laptop, 4 seeds
+   (one a sky), the Node raster at 1 dpr over the glow's sky */
+test('flood: no flat region over 1/6 of the window before 1,300 ms (phone and laptop, 4 seeds)', () => {
+  const SKY = [[0.98, 0.72, 0.55], [0.55, 0.45, 0.62]];
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 4; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed], link(w, h, 1));
+    for (const T of [1150, 1200, 1250, 1280]) { const { st } = floodFrame(F, V, P, PT, T, SKY); assert.ok(st.flat <= 1 / 6, `${w}x${h} seed ${seed} at ${T} ms: one tone over ${(100 * st.flat).toFixed(1)} % of the window`); }
   }
 });
 

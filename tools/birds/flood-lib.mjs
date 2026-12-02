@@ -19,10 +19,11 @@ export function loadFlood() {
   const grab = (src, name) => { const m = new RegExp('var ' + name + ' = ([^;]*);').exec(src); if (!m) throw new Error('flood-lib: no ' + name); return m[1]; };
   const PURE = rd('src/birds/flood/010-plan.js');   // (the flood's plan: no GL, no host)
   const head = `var DEG = Math.PI / 180, TAU = 2 * Math.PI, G = 9.81, B_SPAN = ${grab(rd('src/birds/inkbirds/020-3d-birds-in-world.js'), 'B_SPAN')}, MODEL_K = ${grab(rd('src/birds/inkbirds/230-paper-every-bird-3d-cut.js'), 'MODEL_K')}, SIZE_VAR = ${grab(C010, 'SIZE_VAR')};\nvar SORTS = ${grab(C010, 'SORTS')};\n`;
-  const names = ['floodPlan', 'floodAt', 'floodCoreOf', 'floodPoses', 'floodTone', 'floodRnd', 'floodSheet', 'floodWaveT', 'floodCoreD', 'flPath', 'flAttitude', 'flProj', 'flRay', 'flPlanes', 'floodPack',
+  const names = ['FL_FEATHER', 'floodFeatherAt', 'floodPlan', 'floodAt', 'floodCoreOf', 'floodPoses', 'floodTone', 'floodRnd', 'floodSheet', 'floodWaveT', 'floodCoreD', 'flPath', 'flAttitude', 'flProj', 'flRay', 'flPlanes', 'floodPack',
     'FL_TC', 'FL_NF', 'FL_KINDS', 'FL_ROWS', 'FL_CORE', 'FL_CAST', 'FG', 'FL_FAR', 'FL_PAPER', 'FL_PAGE_D', 'FL_V', 'FL_WHIFF', 'FL_GLIDE_PX', 'FL_ZN'];
   const F = vm.runInThisContext('(function (LB) {\n' + head + PURE + '\n  return { ' + names.map((n) => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ') + ' };\n})')(LB);
   F.LB = LB;
+  { const plan = F.floodPlan; let pt = null; F.floodPlan = (seed, V, cls, lk, PT) => plan(seed, V, cls, lk, PT === null ? undefined : PT || (pt = pt || F.floodPoses())); }   // (the pass's own: the table is baked before a flood starts)
   F.tri = (kind) => LB.flexKind(kind).tri;
   F.tf = (kind) => LB.flexKind(kind).tf;
   return F;
@@ -72,6 +73,63 @@ export function triangle(img, a, b, c, col, mark = 1) {   // a, b, c: [x, y] dev
     n++;
   }
   return n;
+}
+
+/* one frame of the flood rasterised (flat tones over a sky: SKY [top, bottom] linear-ish RGB 0-1) at story ms T: each
+   bird by floodAt and its 58 triangles (the near ones' feathers too), each facet its tone; returns the image and its
+   numbers: cover, paper, flat (the largest connected region of one exact 8-bit tone among the covered pixels: the
+   hub's bar, at most 1/6 of the window before 1,300 ms), birds drawn. o.dbg paints that region red and logs its facet */
+const FX = new Float64Array(46 * 3), FY = new Float64Array(3 * 2000), FPR = [0, 0, 0], FLOOR = 0.72;
+export function floodFrame(F, V, P, PT, T, SKY, o = {}) {
+  const X = FX, Y = FY, pr = FPR, A = { flatdbg: o.dbg };
+  const t = T / 1000, img = image(V.W, V.H);
+  for (let y = 0; y < V.H; y++) { const k = y / (V.H - 1); for (let x = 0; x < V.W; x++) { const o = (y * V.W + x) * 3; for (let c = 0; c < 3; c++) img.c[o + c] = SKY[1][c] + (SKY[0][c] - SKY[1][c]) * k; } }
+  // the far range in its order, the near range back to front by its depth now
+  const nearD = [];
+  for (const i of P.near) { if (F.floodAt(P.B, i, t, t, PT, X)) { let z = 0; for (let j = 0; j < 46; j++) z += (X[3 * j] - V.vc[0] * t) * V.f[0] + (X[3 * j + 1] - V.vc[1] * t) * V.f[1] + (X[3 * j + 2] - V.vc[2] * t) * V.f[2]; nearD.push([i, z / 46]); } }
+  nearD.sort((a, b) => b[1] - a[1]);
+  const order = P.far.concat(nearD.map((x) => x[0]));
+  const st = { birds: 0, sep: 0, spans: [], tris: [] };
+  for (const i of order) {
+    if (!F.floodAt(P.B, i, t, t, PT, X)) continue;
+    const kind = F.FL_KINDS[P.B[i * F.FL_NF + 19]], near = P.B[i * F.FL_NF + 31] >= F.FG.close, FF = F.FL_FEATHER, S = [], Z = [], Q = [];
+    let tri = Array.from(F.tri(kind)), tf = Array.from(F.tf(kind)), np = 46;
+    if (near) { np += F.floodFeatherAt(X, F.floodAt.fl || 0, Y); for (let k = 0; k < FF.T.length; k++) tri.push(46 + FF.T[k]); for (let k = 0; k < FF.F.length; k++) tf.push(FF.F[k]); }
+    const XX = near ? Float64Array.from([...X, ...Y.subarray(0, 3 * FF.n)]) : X;
+    for (let j = 0; j < np; j++) { const q = [XX[3 * j] - V.vc[0] * t, XX[3 * j + 1] - V.vc[1] * t, XX[3 * j + 2] - V.vc[2] * t]; F.flProj(V, q, pr); S.push([pr[0], V.H - pr[1]]); Z.push(pr[2]); Q.push(q); }
+    let drawn = 0, xmin = 1e9, xmax = -1e9;
+    for (let k = 0; k < tri.length; k += 3) {
+      const a = tri[k], b = tri[k + 1], c = tri[k + 2];
+      if (Math.max(Z[a], Z[b], Z[c]) < F.FL_ZN) continue;   // (the pass's own: a corner nearer seen as if FL_ZN off)
+      const e1 = [0, 1, 2].map((m) => Q[b][m] - Q[a][m]), e2 = [0, 1, 2].map((m) => Q[c][m] - Q[a][m]);
+      const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], nl = Math.hypot(...n) || 1;
+      const cen = [Q[a], Q[b], Q[c]].reduce((x, y) => (Math.hypot(...y) < Math.hypot(...x) ? y : x)), d = Math.hypot(...cen), fc = Math.abs((n[0] * cen[0] + n[1] * cen[1] + n[2] * cen[2]) / (nl * d));
+      const col = [0, 1, 2].map((m) => F.floodTone(0, FLOOR, tf[k / 3], d, fc, m, P.fold, Math.min(Z[a], Z[b], Z[c])));
+      const dn = triangle(img, S[a], S[b], S[c], col); drawn += dn;
+      if (A.flatdbg && dn) st.tris.push([i, k / 3, tf[k / 3], S[a], S[b], S[c], d.toFixed(3), fc.toFixed(2)]);
+      for (const v of [a, b, c]) { xmin = Math.min(xmin, S[v][0]); xmax = Math.max(xmax, S[v][0]); }
+    }
+    if (drawn) { st.birds++; st.spans.push((xmax - xmin) / V.dpr); if (P.B[i * F.FL_NF + 31] >= 2 && xmax - xmin >= 12 * V.dpr) st.sep++; }
+  }
+  let cov = 0, paper = 0;
+  for (let i = 0; i < V.W * V.H; i++) { if (img.m[i]) cov++; const o = 3 * i; if (Math.round(img.c[o] * 255) === 253 && Math.round(img.c[o + 1] * 255) === 252 && Math.round(img.c[o + 2] * 255) === 247) paper++; }
+  st.cover = cov / (V.W * V.H); st.paper = paper / (V.W * V.H);
+  /* the largest connected region of one tone (exact 8-bit RGB) among the covered pixels: the hub's bar, at most 1/6 of
+     the window before 1,300 ms */
+  const lab = new Int32Array(V.W * V.H).fill(-1), b8 = (i) => (Math.round(img.c[3 * i] * 255) << 16) | (Math.round(img.c[3 * i + 1] * 255) << 8) | Math.round(img.c[3 * i + 2] * 255);
+  let big = 0; const stk = [];
+  for (let s0 = 0; s0 < V.W * V.H; s0++) {
+    if (!img.m[s0] || lab[s0] >= 0) continue;
+    const tone = b8(s0); let n = 0; lab[s0] = s0; stk.push(s0);
+    while (stk.length) { const p = stk.pop(), x = p % V.W; n++;
+      for (const q of [x > 0 ? p - 1 : -1, x < V.W - 1 ? p + 1 : -1, p - V.W, p + V.W]) if (q >= 0 && q < V.W * V.H && img.m[q] && lab[q] < 0 && b8(q) === tone) { lab[q] = s0; stk.push(q); } }
+    if (n > big) { big = n; st.bigAt = s0; }
+  }
+  if (A.flatdbg && st.bigAt !== undefined) for (let i = 0; i < V.W * V.H; i++) if (lab[i] === st.bigAt) { img.c[3 * i] = 1; img.c[3 * i + 1] = 0; img.c[3 * i + 2] = 0; }
+  if (A.flatdbg && st.bigAt !== undefined) { const px = st.bigAt % V.W + 0.5, py = Math.floor(st.bigAt / V.W) + 0.5, sd = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let j = st.tris.length - 1; j >= 0; j--) { const [bi, ti, fa, a, b, c, dd, cc] = st.tris[j], P0 = [px, py], s1 = sd(a, b, P0), s2 = sd(b, c, P0), s3 = sd(c, a, P0); if ((s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0)) { (o.log || (() => {}))(`  flat at bird ${bi} tri ${ti} facet ${fa} d ${dd} c ${cc}`); break; } } }
+  st.flat = big / (V.W * V.H);
+  return { img, st };
 }
 
 // PNG (8-bit RGB), from an image or raw bytes

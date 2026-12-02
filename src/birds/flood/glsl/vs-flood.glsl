@@ -16,6 +16,7 @@ uniform vec2 uOut, uTan;            // the canvas (device px); the frustum's tan
 uniform vec2 uFT;                   // story s, wall s (the beat)
 uniform vec4 uGr;                   // the composite's exposure, saturation; -; the air (1 on)
 uniform vec3 uLift, uGain;
+uniform vec2 uFold;                 // the folds: exact paper from x in, each facet its own step from y in (m)
 uniform vec4 uLt;                   // the paper's light (linear); the night's floor (as encoded)
 flat out vec3 vE0, vE1, vE2, vCol;
 flat out int vB;

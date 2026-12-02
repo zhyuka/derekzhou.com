@@ -29,7 +29,7 @@
   var FG = { flock: 0, other: 1, over: 2, herald: 3, close: 4, hero: 5 };
   var FL_WHIFF = 0.25;   // a flood in four: one goose of the skein whiffles (https://en.wikipedia.org/wiki/Whiffling); 0 turns it off
   var FL_PAGE_D = 0.6;   // m: the page's light, (FL_PAGE_D / d)^2 on a facet facing the eye
-  var FL_FOLD = [0.45, 0.9];   // m: in the page's light a facet is held under the paper by its own step (up to 6 %, darker only) from FL_FOLD[1] in, none from FL_FOLD[0] in: a near wing keeps its folds, the hold is the paper; distance alone
+  var FL_FOLD = [0.27, 0.6];   // m: in the page's light a facet is held under the paper by its own step (2-10 %: its facet and its facing, darker only) from fold[1] in, none from fold[0] in, by its least depth along the view (a plan's own: the hold's reach and 15 mm beyond; this, the tools' default): a near wing keeps its folds, the hold is the paper; distance alone
   var FL_GLIDE_PX = 0.2;
   var FL_ZN = 0.06;   // m: a corner nearer the eye is seen as if this far along its own offset (no cut at a near plane, so no triangle pops as it crosses one); a triangle all of whose corners are nearer is none   // a bird glides once its image spans this share of the window's short side (WCAG 2.3.1)
   function floodRnd(seed) {   // the flood's own stream (on the visit's seed): no Math.random, no clock
@@ -208,6 +208,81 @@
     for (var r = a; r < z; r++) floodPoseRow(FL_KINDS[(r / FL_ROWS) | 0], r % FL_ROWS, T, r * 46 * 4);
     return T;
   }
+  /* ---- the near wing: feathers (the hub, 2026-12-02: "a wing at 0.17 m is not one plane: it is feathers") ----
+     A bird nearer than about 2 m (the closers and the hero) draws the M and over it, per wing, rows of feathers as a
+     real wing has them: 14 secondaries shingled along the arm's trailing half, over them 14 greater, 18 median and 22
+     lesser coverts toward the leading edge, and on the hand 10 primaries fanning to the fingers and 6 primary coverts:
+     84 quads a wing, each its own tapered plane lifted off the wing by its row's share of the M's thickness (so each
+     has its own normal, and the page's light gives each its own off-white). Every corner is worked out from the M's
+     posed points (its rings: the root, the elbow, the hand; the hand's outline to the tip), so the feathers follow the
+     measured wing in every pose; a primary's tip widens with the flare (fl), the slots between the fingers closing as
+     the hand spreads. vs-flood-2 has the same sums (featherCorner) */
+  var FL_ARM = [[22, 0.6, 1.3, 0.75, 0.15, 0.25, 0.03, 0], [26, 0.35, 0.95, 0.7, 0.5, 0.1, 0.02, 0.5], [18, 0.12, 0.58, 0.7, 0.62, 0.08, 0.01, 0], [22, -0.06, 0.3, 0.7, 0.72, 0.05, 0, 0.5]];   // rows: n, chord from, to, half width (of the spacing), lift, its rise to the tip, the tip's sweep out, the row's offset
+  var FL_NPRI = 10, FL_NPC = 6, FL_QW = 22 + 26 + 18 + 22 + FL_NPRI + FL_NPC, FL_NQ = 2 * FL_QW;   // quads a wing; both wings
+  var FL_RING = [[[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]], [[0, 1, 2, 3], [17, 18, 19, 20], [21, 22, 23, 24]]], FL_OL = [[16, 14, 15, 13, 10], [29, 27, 28, 26, 23]];   // per side: the rings (leading, up, trailing, down), the hand's outline from the tip
+  /* the four corners of feather quad q (0 .. FL_NQ - 1) from the placed points X (3 a point), into o (12) */
+  function flFeather(q, X, fl, o) {
+    var sd = q >= FL_QW ? 1 : 0, f = q - sd * FL_QW, R = FL_RING[sd], OL = FL_OL[sd], k, j;
+    function P(i, m) { return X[3 * i + m]; }
+    function S(s, c, h, oi) {   // the arm's surface: s 0 the root .. 1 the hand's ring; c 0 leading .. 1 trailing; h of the ring's thickness
+      var qq = Math.max(0, Math.min(1.999, s * 2)), kk = Math.floor(qq), u = qq - kk, A = R[kk], B2 = R[kk + 1];
+      for (var m = 0; m < 3; m++) {
+        var L = P(A[0], m) + (P(B2[0], m) - P(A[0], m)) * u, T = P(A[2], m) + (P(B2[2], m) - P(A[2], m)) * u, U = P(A[1], m) + (P(B2[1], m) - P(A[1], m)) * u, D = P(A[3], m) + (P(B2[3], m) - P(A[3], m)) * u;
+        o[oi + m] = L + (T - L) * c + h * (U - D);
+      }
+    }
+    var row = 0, base = 0;
+    while (row < 4 && f >= base + FL_ARM[row][0]) { base += FL_ARM[row][0]; row++; }
+    if (row < 4) {
+      var Rw = FL_ARM[row], n = Rw[0], i = f - base, s0 = (i + 0.5 + Rw[7]) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
+      S(s0 - hw, Rw[1], Rw[4], 0); S(s0 + hw, Rw[1], Rw[4], 3); S(s0 + 0.8 * hw + Rw[6], Rw[2], Rw[4] + Rw[5], 6); S(s0 - 0.8 * hw + Rw[6], Rw[2], Rw[4] + Rw[5], 9);
+      return o;
+    }
+    f -= base;
+    var R2 = R[2];
+    if (f < FL_NPRI) {   // a primary: from the hand's ring to its outline, 8 % past it; tapered; the tip by the flare
+      var qo = 0.95 * f / (FL_NPRI - 1) * (OL.length - 1), jj = Math.min(OL.length - 2, Math.floor(qo)), u2 = qo - jj, cb = 0.08 + 0.75 * f / (FL_NPRI - 1), hp = 0.55 - 0.04 * f, tw = 0.12 + 0.2 * fl;
+      for (k = 0; k < 3; k++) {
+        var L2 = P(R2[0], k), T2 = P(R2[2], k), lf = P(R2[1], k) - P(R2[3], k), tp = P(OL[jj], k) + (P(OL[jj + 1], k) - P(OL[jj], k)) * u2, tg = P(OL[jj + 1], k) - P(OL[jj], k);
+        var bs = L2 + (T2 - L2) * cb, ex = tp + 0.08 * (tp - bs);
+        o[k] = bs - 0.05 * (T2 - L2) + hp * lf; o[3 + k] = bs + 0.05 * (T2 - L2) + hp * lf; o[6 + k] = ex + tw * tg + (hp + 0.2) * lf; o[9 + k] = ex - tw * tg + (hp + 0.2) * lf;
+      }
+      return o;
+    }
+    f -= FL_NPRI;   // a primary covert: from the hand's ring out along its leading edge toward the tip
+    var a0 = f / FL_NPC, a1 = (f + 1.2) / FL_NPC, hc = 0.9 - 0.05 * f, AC = [[a0, -0.05, hc], [a1, -0.05, hc], [a1, 0.45, hc + 0.1], [a0, 0.45, hc + 0.1]];
+    for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) {
+      var Lk = P(R2[0], k), Tk = P(R2[2], k), tipK = P(OL[0], k), olK = P(OL[2], k), c2 = AC[j][1], a = AC[j][0];
+      o[3 * j + k] = (Lk + (Tk - Lk) * c2) + ((tipK + (olK - tipK) * c2) - (Lk + (Tk - Lk) * c2)) * a + AC[j][2] * (P(R2[1], k) - P(R2[3], k));
+    }
+    return o;
+  }
+  /* every feather's corners (4 a quad, 3 floats a corner) from a bird's 46 placed points X and its flare, into Y */
+  var FLQ = new Float64Array(12);
+  /* every feather's corners from a bird's 46 placed points X and its flare, into Y: 6 a feather (3 floats a corner),
+     its quad a b c d, then its shaft's two ends (the midpoints of a b and of d c) raised off the quad by 0.12 of its
+     width, so its two vanes lie at their own angles and take their own tones */
+  function floodFeatherAt(X, fl, Y) {
+    for (var q = 0; q < FL_NQ; q++) {
+      flFeather(q, X, fl, FLQ);
+      var o = 18 * q, j, m, nx = 0, ny = 0, nz = 0, w = 0;
+      for (j = 0; j < 12; j++) Y[o + j] = FLQ[j];
+      var e = [FLQ[6] - FLQ[0], FLQ[7] - FLQ[1], FLQ[8] - FLQ[2]], g = [FLQ[9] - FLQ[3], FLQ[10] - FLQ[4], FLQ[11] - FLQ[5]];
+      nx = e[1] * g[2] - e[2] * g[1]; ny = e[2] * g[0] - e[0] * g[2]; nz = e[0] * g[1] - e[1] * g[0];
+      var nl = Math.hypot(nx, ny, nz) || 1;
+      w = Math.hypot(FLQ[3] - FLQ[0], FLQ[4] - FLQ[1], FLQ[5] - FLQ[2]);
+      for (m = 0; m < 3; m++) {
+        var nm = [nx, ny, nz][m] / nl;
+        Y[o + 12 + m] = 0.5 * (FLQ[m] + FLQ[3 + m]) + 0.12 * w * nm;
+        Y[o + 15 + m] = 0.5 * (FLQ[9 + m] + FLQ[6 + m]) + 0.12 * Math.hypot(FLQ[6] - FLQ[9], FLQ[7] - FLQ[10], FLQ[8] - FLQ[11]) * nm;
+      }
+    }
+    return 6 * FL_NQ;
+  }
+  /* the feathers as triangles (corner ids into floodFeatherAt's: a feather's corners a b c d and its shaft's ends e f;
+     its two vanes a e f d and e b c f, 2 triangles each), their outline bits and facets (one a vane) */
+  var FL_FEATHER = (function () { var T = [], O = [], F = []; for (var q = 0; q < FL_NQ; q++) { var a = 6 * q; T.push(a, a + 4, a + 5, a, a + 5, a + 3, a + 4, a + 1, a + 2, a + 4, a + 2, a + 5); O.push(1, 6, 3, 2); F.push(30 + 2 * q, 30 + 2 * q, 31 + 2 * q, 31 + 2 * q); } return { n: 6 * FL_NQ, T: T, O: O, F: F }; })();
+
   /* a bird's 46 points posed at t (L, m) into X; false before its birth or after it retires. PT the pose table */
   var FLA = {}, FLP = [0, 0, 0], FLV = [0, 0, 0], FLC = [0, 0, 0];
   function floodAt(B, i, t, tw, PT, X) {
@@ -215,6 +290,7 @@
     if (t < B[o + 27] || t > B[o + 46]) return false;
     flPath(B, o, t, FLP, FLV, FLC);
     var A = flAttitude(B, o, t, tw, FLP, FLV, FLC, FLA), kr = B[o + 19] * FL_ROWS, sp = B[o + 23];
+    floodAt.fl = A.flr;
     if (B[o + 31] <= FG.other) { var sd = B[o + 43]; FLP[0] += 0.3 * sp * Math.sin(TAU * (0.13 * t + sd)); FLP[1] += 0.15 * sp * Math.sin(TAU * (0.17 * t + 2 * sd)); FLP[2] += 0.3 * sp * Math.sin(TAU * (0.11 * t + 3 * sd)); }   // (each flock bird's slow wander, +-0.3 span)
     var f = A.ph * 64, r0 = Math.floor(f), r1 = (r0 + 1) % 64, w = f - r0, tr = A.trim, rt = tr >= 0 ? 0 : 32, at = Math.abs(tr), j, k;
     for (j = 0; j < 46; j++) {
@@ -234,9 +310,10 @@
   var FL_PAPER = [253 / 255, 252 / 255, 247 / 255];
   function flLin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
   function flEnc(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
-  function floodTone(tone0, floor, facet, d, c, k) {
+  function floodTone(tone0, floor, facet, d, c, k, fold, z) {   // (z: the triangle's least depth along the view, the folds' measure; d when not given)
+    fold = fold || FL_FOLD; if (z === undefined) z = d;
     var x = Math.max(tone0, floor) * (1 + 0.06 * (2 * ((facet * 0.618034) % 1) - 1)), G2 = (FL_PAGE_D / d) * (FL_PAGE_D / d) * c;
-    return Math.min(flEnc(flLin(x) + G2 * flLin(FL_PAPER[k])), FL_PAPER[k] * (1 - 0.06 * ((facet * 0.618034) % 1) * flSm(FL_FOLD[0], FL_FOLD[1], d)));
+    return Math.min(flEnc(flLin(x) + G2 * flLin(FL_PAPER[k])), FL_PAPER[k] * (1 - 0.1 * (0.2 + 0.5 * ((facet * 0.618034) % 1) + 0.3 * (1 - c)) * flSm(fold[0], fold[1], z)));
   }
 
   /* ---- the flock's body: a thin sheet of birds (spans, its own frame: a along its long axis, b across) ---- */
@@ -296,7 +373,30 @@
      DOM's); n the flood's count in this page life (rate 1.556 after the first, 346); o.d_c the hero's hold distance
      (from FL_CORE, else measured here). Returns { B (FL_NF floats a bird), n, far: the flock and the other flock (ids),
      near (ids), hero (id), tc, dc, side, cast } */
-  function floodPlan(seed, V, cls, lk) {
+  /* the hold's reach: over the hold (the cover through 150 ms past it), the largest least depth (along the view) of the
+     hero's triangles (its 58 and its feathers') that touch the window: the folds' own measure (floodTone's z), so inside
+     it every triangle of the hold is exact paper */
+  function flReach(V, B, i, kind, PT) {
+    var tri = LB.flexKind(kind).tri, X = new Float64Array(138), Y = new Float64Array(18 * FL_NQ), q = [], s = [], pr = [0, 0, 0], mx = 0, t, j, k, n;
+    for (t = FL_TC; t <= FL_TC + 0.15 + 1e-9; t += 0.075) {
+      if (!floodAt(B, i, t, t, PT, X)) continue;
+      floodFeatherAt(X, floodAt.fl || 0, Y);
+      n = 46 + 6 * FL_NQ;
+      for (j = 0; j < n; j++) {
+        var src = j < 46 ? X : Y, o = j < 46 ? 3 * j : 3 * (j - 46), p = [src[o] - V.vc[0] * t, src[o + 1] - V.vc[1] * t, src[o + 2] - V.vc[2] * t];
+        flProj(V, p, pr); q[j] = pr[2]; s[j] = [pr[0], pr[1], pr[2]];
+      }
+      var T = Array.prototype.slice.call(tri); for (k = 0; k < FL_FEATHER.T.length; k++) T.push(46 + FL_FEATHER.T[k]);
+      for (k = 0; k < T.length; k += 3) {
+        var a = s[T[k]], b = s[T[k + 1]], c = s[T[k + 2]];
+        if (Math.max(a[2], b[2], c[2]) < FL_ZN) continue;
+        if (Math.max(a[0], b[0], c[0]) < 0 || Math.min(a[0], b[0], c[0]) > V.W || Math.max(a[1], b[1], c[1]) < 0 || Math.min(a[1], b[1], c[1]) > V.H) continue;
+        mx = Math.max(mx, Math.min(q[T[k]], q[T[k + 1]], q[T[k + 2]]));
+      }
+    }
+    return mx;
+  }
+  function floodPlan(seed, V, cls, lk, PT) {
     var r = floodRnd(seed), C = FL_CAST[cls] || FL_CAST.glow, birds = [], PL = flPlanes(V), k, i;
     var cssW = V.W / V.dpr, cssH = V.H / V.dpr, ph = Math.max(0, Math.min(1, (cssW - 390) / (1440 - 390)));
     var fpx = (V.W / 2) / V.tanX, sh = Math.min(V.W, V.H), lx = lk ? lk.x : V.W * 0.2, ly = lk ? V.H - lk.y : V.H * 0.06;   // (fpx: device px a m at 1 m; the link's centre, Y up)
@@ -459,7 +559,8 @@
        of seeds), braking at constant deceleration onto the window's centre ray to d_c at FL_TC - 40 ms; its flare (nose
        up, its wing root square to the eye's ray) held through FL_TC + 150 ms; then the let-go (Back) */
     var hk = flPick(r, C.hero), hs = flSpan(hk, r), d = base(hk, FG.hero, hs, r), core = floodCoreD(V, hk, hs), dc = core[0];
-    var tA = FL_TC - 0.04, tS = tA - flU(r, 0.55, 0.6), wing = r() < 0.7 ? 1 : -1;   // (wing 1: its right wing holds the window, its body left of centre)
+    var kd = Math.max(0.8, Math.min(1.2, 0.175 / dc));   // (its way in scaled to its hold: from the same multiple of d_c, closing as fast in d_c a second, no faster through the air)
+    var tA = FL_TC, tS = tA - kd * flU(r, 0.55, 0.6), wing = r() < 0.7 ? 1 : -1;   // (wing 1: its right wing holds the window, its body left of centre)
     var vp = Math.asin(Math.max(-1, Math.min(1, V.f[1]))), pH = (90 - 8) * DEG + vp;   // its hold attitude: nose up, the wing square to the centre ray within 8 deg
     /* its frame in the hold (flAttitude's, at the eye's velocity, pitched pH, level): forward, left */
     var hf = V.vc.slice(), hn = Math.hypot(hf[0], hf[1], hf[2]); hf = [hf[0] / hn, hf[1] / hn, hf[2] / hn];
@@ -470,17 +571,18 @@
     for (k = 0; k < 3; k++) qc[k] = V.f[k] * dc - hs * (core[2] * HA.f[k] - wing * core[1] * HA.l[k]);
     /* its way in: from 0.7-1.0 m over the lens and behind it, on its own side, gliding down and ahead onto the hold at
        constant deceleration (tau-dot 0.5: the cubic's last two points the hold) */
-    var up = flU(r, 0.7, 0.95), ah = flU(r, 1.1, 1.4), qa = [];
-    for (k = 0; k < 3; k++) { qs[k] = qc[k] + up * V.u[k] - 0.35 * V.f[k]; qa[k] = qc[k] + 0.45 * up * V.u[k] + ah * V.f[k]; }
+    var up = kd * flU(r, 0.9, 1.1), ah = kd * flU(r, 1.75, 1.95), qa = [];
+    for (k = 0; k < 3; k++) { qs[k] = qc[k] + up * V.u[k] - 0.1 * V.f[k]; qa[k] = qc[k] + 0.9 * up * V.u[k] + ah * V.f[k]; }
     flCubic(d, qs, vz, qc, vz, tS, tA);
-    d.P[1] = qa; d.P[2] = qc.slice();   // (over the eye and ahead, then back onto the hold: its last two points the hold, so its end r0 (1 - u)^2, constant deceleration)
+    var dq = Math.hypot(qa[0] - qc[0], qa[1] - qc[1], qa[2] - qc[2]) || 1, vE = 0.15;   // (over the eye and ahead, then back onto the hold, braking: at the hold 0.15 m/s still, under 0.3)
+    d.P[1] = qa; d.P[2] = qc.map(function (x, j) { return x + (qa[j] - qc[j]) / dq * vE * (tA - tS) / 3; });
     /* the let-go (Back): its nose drops and it dives ahead and down, its image off the bottom (the top uncovers first) */
     var tL = FL_TC + 0.15, tL2 = tL + 0.7, qe2 = [], ve2 = [];
     for (k = 0; k < 3; k++) { qe2[k] = qc[k] + 2.2 * V.f[k] - 2.4 * V.u[k]; ve2[k] = 5 * V.f[k] - 3 * V.u[k]; }
     flCubic2(d, tL, tL2, qe2, ve2);
     flWorld(d, V.vc);
     d.bout = 0; d.flap = 0; d.glide = -FL_FAR; d.trimB = 0.5 * DEG; d.trimA = 0.02;
-    d.pitch = pH; d.pf = tA - 0.32; d.pF = tA - 0.08; d.flare = 1; d.whiff = tL;   // (square to the eye before its wing is near it)
+    d.pitch = pH; d.pf = tA - 0.42; d.pF = tA - 0.2; d.flare = 1; d.whiff = tL;   // (square to the eye while still 0.4 m out or more: then it drifts back onto the eye braking, its feathers growing)
     d.birth = Math.max(0, tS - 0.25);
     birds.push(d);
     var hero = birds.length - 1;
@@ -494,12 +596,19 @@
       b.retire = sn[1] < 0 ? -1 : sn[1] + 0.25;
       if (b.glide === FL_FAR) b.glide = glideFrom(b);
     }
+    /* the folds' edge fo: the hold's own reach. Without the pose table, d_c along the window's diagonal, 1.12 of it (the
+       in-view triangles' nearest corners come to at most 1.10 of that over test/unit/flood.mjs's 672 holds); with it
+       (PT: the pass's, baked before a flood starts), 2 % past the reach itself (flReach). Inside fo exact paper, a steep
+       4 cm out: the hero closes from about twice it over its last 150 ms, so its feathers keep their steps until then */
+    var fo = 1.12 * dc * Math.sqrt(1 + V.tanX * V.tanX + V.tanY * V.tanY);
     var B = new Float32Array(birds.length * FL_NF), far = [], near = [];
     for (i = 0; i < birds.length; i++) { floodPack(B, i, birds[i]); if (i < nFar) far.push(i); else near.push(i); }
+    if (PT) { var rc = flReach(V, B, hero, hk, PT); if (rc > 0) fo = 1.02 * rc; }
     /* the far range back to front by its mean depth over the flood */
     var dep = far.map(function (j) { var b = birds[j], pp = [0, 0, 0], vv = [0, 0, 0], aa = [0, 0, 0]; flPath(B, j * FL_NF, 1, pp, vv, aa); return (pp[0] - V.vc[0]) * hd[0] + (pp[2] - V.vc[2]) * hd[2]; });
     far = far.map(function (j, q) { return [j, dep[q]]; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (x) { return x[0]; });
-    return { B: B, n: birds.length, far: far, near: near, hero: hero, nFlock: nFlock, tc: FL_TC, dc: dc, side: side, dF: dF, cast: { flock: fk, other: ok, hero: hk, over: ovK } };
+    return { B: B, n: birds.length, far: far, near: near, hero: hero, nFlock: nFlock, tc: FL_TC, dc: dc, side: side, dF: dF, fold: [fo, fo + 0.015],   // (the folds held to the hero's own hold: exact paper only from fo in)
+      cast: { flock: fk, other: ok, hero: hk, over: ovK } };
   }
   /* the hero's hold: the M has no body, its chord pinching to nothing at the root, so the window is held by the broadest
      part of one wing, the arm by the wrist. FL_CORE[kind] (the heroes' kinds, gull and goose): for 12 window shapes
