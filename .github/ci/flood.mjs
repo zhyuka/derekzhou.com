@@ -8,7 +8,9 @@
 //   - the twin proved first, on every window: a third page, with its birds and no click, against the bird-less twin
 //     over the same frames: 0 darker pixel-frames (the world's frames the same without the birds, and no ink bird ever
 //     darker than the sky under it); else the twin is not trusted and the window fails;
-//   - no darkening: no canvas pixel's luminance under the bird-less twin's, frame for frame, to the hold;
+//   - no darkening: no canvas pixel's luminance under the bird-less twin's, frame for frame, to the hold; a pixel whose
+//     bird-less luminance is over the darkest bird facet's (a bird crossing the moon: a silhouette) not counted, but
+//     printed, and each such pixel within the moon's footprint, else a failure;
 //   - the cover: every pixel of the page the paper (#fdfcf7) from the cover frame to /work's first paint;
 //   - no flash: no 341 x 256 window of the page flashes more than three times within a second, a flash a pair of
 //     opposing changes of 10 % or more (the darker under 0.8) over a quarter of its area at once (WCAG 2.3.1);
@@ -19,6 +21,8 @@
 import { launch, openPage, DT, SWIFTSHADER, loadPlaywright } from './harness.mjs';
 import { serve } from './serve.mjs';
 import zlib from 'node:zlib';
+import fs from 'node:fs';
+import { frustum } from '../../tools/birds/flood-lib.mjs';
 // (a context closed while the harness's stylesheet route is still answering: its rejection is no failure of the flood)
 process.on('unhandledRejection', (e) => { if (!/disposed|closed/i.test(String(e && e.message))) { console.log('::error::flood: ' + e); process.exit(1); } });
 
@@ -37,6 +41,33 @@ const browser = await launch();
 const bfBrowser = await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] },
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.PW_CORE ? { channel: 'chromium' } : {}));
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+/* The silhouette's bound (the hub, 2026-12-02 17:31Z, the owner's OK: a bird crossing the moon is a silhouette in front
+   of a light, not a darkened background). A pixel whose bird-less luminance is above the darkest bird facet's is not
+   counted: there no bird can be lighter than the sky. That luminance from the birds' own code: their night floor
+   (GLOW_ENC, 230) less the facet's largest step down (birdTone, grade-glsl). Bounded: every pixel so excluded must lie
+   within the moon's footprint (MOON_FOOT, 225) about the bird-less frame's brightest pixel, on the window's own
+   frustum; else the window fails (some other sky got that bright) */
+const SRC = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+const GRAB = (f, re) => { const m = re.exec(SRC(f)); if (!m) throw new Error('flood.mjs: ' + re + ' not in ' + f); return Number(m[1]); };
+const FLOOR_ENC = GRAB('src/birds/inkbirds/230-paper-every-bird-3d-cut.js', /var GLOW_ENC = ([0-9.]+)/);
+const FACET_STEP = GRAB('src/birds/inkbirds/glsl/grade-glsl.glsl', /c \*= 1\.0 \+ ([0-9.]+) \* \(2\.0 \* fract/);
+const MOON_FOOT = GRAB('src/world/225-night-sky-moon-path.js', /MOON_FOOT = ([0-9.]+)/);
+const SIL = lum(...Array(3).fill(255 * FLOOR_ENC * (1 - FACET_STEP)));   // (the darkest bird facet's luminance)
+/* one frame x against the bird-less twin b: [darker px, worst, first [x, y] (y up), excluded px, excluded outside the
+   moon's footprint]; fr: the window's frustum */
+function against(x, b, fr) {
+  let n = 0, w = 0, at = null, ex = 0, out = 0, mi = -1, ml = -1;
+  for (let i = 0; i < b.px.length; i += 4) { const l = lum(b.px[i], b.px[i + 1], b.px[i + 2]); if (l > ml) { ml = l; mi = i / 4; } }
+  const cx = mi % b.w, cy = Math.floor(mi / b.w), R = Math.tan(MOON_FOOT * Math.PI / 180) * (b.h / 2) / fr.tanY;   // (the footprint's radius in px: the frustum's scale at the centre)
+  for (let i = 0; i < x.px.length; i += 4) {
+    const lx = lum(x.px[i], x.px[i + 1], x.px[i + 2]), lb = lum(b.px[i], b.px[i + 1], b.px[i + 2]);
+    if (!(lx < lb - 1e-9)) continue;
+    const px = (i / 4) % x.w, py = Math.floor(i / 4 / x.w);
+    if (lb > SIL) { ex++; if (Math.hypot(px - cx, py - cy) > R) out++; continue; }
+    n++; w = Math.max(w, lb - lx); if (!at) at = [px, py];
+  }
+  return [n, w, at, ex, out];
+}
 
 async function canvasPixels(arm) {   // the canvas read back (preserveDrawingBuffer: the harness's)
   return arm.page.evaluate(() => {
@@ -115,21 +146,16 @@ for (const vp of VPS) {
   const clickAt = A.frames;
   if (await held(A) !== true) { fail(`${tag}: a plain Work click was not held (the world running)`); continue; }
   const flash = [];   // per frame: the page's luminance, on a grid of 4 px
-  let darker = 0, worst = 0, frame = 0, vDark = 0, vWorst = 0, vAt = null;
+  let darker = 0, worst = 0, frame = 0, vDark = 0, vWorst = 0, vAt = null, exA = 0, exV = 0, outA = 0, outV = 0;
+  const FR = frustum(vp[0], vp[1]);
   for (; frame < 140 && nav < 0; frame++) {
     await step(A);
     const t = frame * DT;
     if (t < 900) {   // up to the hold (the plan's, past 1 s on every window): per pixel against the twin
       await step(B); await step(V);
       const a = await canvasPixels(A), b = await canvasPixels(B), c = await canvasPixels(V);
-      if (a && b && a.w === b.w) for (let i = 0; i < a.px.length; i += 4) {
-        const la = lum(a.px[i], a.px[i + 1], a.px[i + 2]), lb = lum(b.px[i], b.px[i + 1], b.px[i + 2]);
-        if (la < lb - 1e-9) { darker++; worst = Math.max(worst, lb - la); }
-      }
-      if (c && b && c.w === b.w) for (let i = 0; i < c.px.length; i += 4) {
-        const lc = lum(c.px[i], c.px[i + 1], c.px[i + 2]), lb = lum(b.px[i], b.px[i + 1], b.px[i + 2]);
-        if (lc < lb - 1e-9) { vDark++; vWorst = Math.max(vWorst, lb - lc); if (!vAt) vAt = [frame, (i / 4) % c.w, c.h - 1 - Math.floor(i / 4 / c.w)]; }
-      }
+      if (a && b && a.w === b.w) { const r = against(a, b, FR); darker += r[0]; worst = Math.max(worst, r[1]); exA += r[3]; outA += r[4]; }
+      if (c && b && c.w === b.w) { const r = against(c, b, FR); vDark += r[0]; vWorst = Math.max(vWorst, r[1]); if (r[2] && !vAt) vAt = [frame, r[2][0], c.h - 1 - r[2][1]]; exV += r[3]; outV += r[4]; }
     }
     if (cover || nav >= 0) break;
     const sh = await rawShot(A).catch(() => null);
@@ -138,7 +164,9 @@ for (const vp of VPS) {
     flash.push({ w: Math.ceil(sh.w / 4), h: Math.ceil(sh.h / 4), g });
   }
   for (let i = 0; i < 60 && nav < 0; i++) { await step(A).catch(() => {}); await new Promise((ok) => setTimeout(ok, 20)); }
-  console.log(`flood ${tag}: the twin's proof (birds, no click, against the bird-less twin): ${vDark} darker pixel-frames` + (vDark ? ` (worst ${vWorst.toFixed(4)}, first at frame ${vAt[0]}, px ${vAt[1]},${vAt[2]})` : ''));
+  console.log(`flood ${tag}: the twin's proof (birds, no click, against the bird-less twin): ${vDark} darker pixel-frames` + (vDark ? ` (worst ${vWorst.toFixed(4)}, first at frame ${vAt[0]}, px ${vAt[1]},${vAt[2]})` : '') +
+    `; silhouettes not counted (bird-less luminance over ${SIL.toFixed(4)}, the darkest facet's): ${exV} in the proof, ${exA} in the flood; outside the moon's footprint: ${outV + outA}`);
+  if (outV + outA) fail(`${tag}: ${outV + outA} pixel-frames excluded as silhouettes lie outside the moon's footprint (${MOON_FOOT} deg about the twin's brightest pixel): some other sky got that bright`);
   if (vDark) fail(`${tag}: the bird-less twin not proved: the page with its birds and no click is darker than it in ${vDark} pixel-frames (worst ${vWorst.toFixed(4)}, first at frame ${vAt[0]}, px ${vAt[1]},${vAt[2]})`);
   else if (darker) fail(`${tag}: ${darker} pixel-frames darker than the world without birds before the hold (worst ${worst.toFixed(4)} in luminance)`);
   const P = 'rgb(253, 252, 247)';
