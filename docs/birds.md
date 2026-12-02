@@ -357,7 +357,9 @@ concurrent flood) goes to /work at once, a cut.
     one goose of the skein whiffles (FL_WHIFF).
   - Its light: the ink birds' path line for line (the air, the grade, the night's floor, each facet's +-6 % step: one
     function, birdTone in grade-glsl.glsl, both passes), then the page's light, a light at the eye: (0.6 m / d)^2 on
-    the side facing it, d each triangle's nearest corner, added in linear light and clamped at the paper. Distance
+    the side facing it, d each triangle's nearest corner, added in linear light and clamped at the paper, each facet held
+    under the paper by its own step (darker only, up to 6 %) from 0.9 m in and none from 0.45 m in, so a near wing keeps
+    its folds and the hold is the paper. Distance
     alone, never time; nothing at 14 m (under 0.5/255). No halos in the flood.
   - The pass: a bird table (12 texels a bird, RGBA32F) and the pose table (46 points x 66 rows x 5 kinds); two draws a
     plan slot (the far birds back to front, the near ones sorted each frame); no depth buffer. A corner nearer than

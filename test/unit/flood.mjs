@@ -60,7 +60,7 @@ function heroHolds(V, P, t) {
     const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     if (Math.abs(ar) < 1e-6) continue;
     const s = ar > 0 ? 1 : -1, E = [[a, b], [b, c], [c, a]].map(([p, r]) => { const nx = s * (p[1] - r[1]), ny = s * (r[0] - p[0]), l = Math.hypot(nx, ny); return [nx / l, ny / l, -(nx * p[0] + ny * p[1]) / l]; });
-    T.push({ E, x0: Math.min(a[0], b[0], c[0]), x1: Math.max(a[0], b[0], c[0]), y0: Math.min(a[1], b[1], c[1]), y1: Math.max(a[1], b[1], c[1]), paper: [0, 1, 2].every((m) => Math.round(255 * F.floodTone(0, 0.72, tri.length, dd, fc, m)) === [253, 252, 247][m]), dd, fc });
+    T.push({ E, x0: Math.min(a[0], b[0], c[0]), x1: Math.max(a[0], b[0], c[0]), y0: Math.min(a[1], b[1], c[1]), y1: Math.max(a[1], b[1], c[1]), paper: [0, 1, 2].every((m) => Math.round(255 * F.floodTone(0, 0.72, F.tf(kind)[k / 3], dd, fc, m)) === [253, 252, 247][m]), dd, fc });
   }
   // (inside: the union of its in-view triangles holds the pixel's centre and a ring 1 px about it; its colour the last
   // drawn of the triangles there: the pass draws a bird's in order)

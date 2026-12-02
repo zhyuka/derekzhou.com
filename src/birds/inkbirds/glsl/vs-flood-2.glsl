@@ -87,7 +87,7 @@ void main() {
   int facet = slot ? FL_TF1[tri] : FL_TF0[tri];
   vec3 col = birdTone(gradeOut(A0 * uLt.rgb + B0), uLt.w, facet);
   float Gp = (0.36 / (d * d)) * fc;
-  vCol = min(enc(lin(col) + Gp * lin(PAPER)), PAPER);
+  vCol = min(enc(lin(col) + Gp * lin(PAPER)), PAPER * (1.0 - 0.06 * fract(float(facet) * 0.618034) * sm(0.45, 0.9, d)));   // (a near wing keeps its folds, darker only; none in the hold: distance alone)
   vB = slot ? FL_BND1[tri] : FL_BND0[tri];
   float A = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x), sg = A < 0.0 ? -1.0 : 1.0;
   vE0 = edge(s[0], s[1], sg); vE1 = edge(s[1], s[2], sg); vE2 = edge(s[2], s[0], sg);

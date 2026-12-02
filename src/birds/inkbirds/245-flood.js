@@ -29,6 +29,7 @@
   var FG = { flock: 0, other: 1, over: 2, herald: 3, close: 4, hero: 5 };
   var FL_WHIFF = 0.25;   // a flood in four: one goose of the skein whiffles (https://en.wikipedia.org/wiki/Whiffling); 0 turns it off
   var FL_PAGE_D = 0.6;   // m: the page's light, (FL_PAGE_D / d)^2 on a facet facing the eye
+  var FL_FOLD = [0.45, 0.9];   // m: in the page's light a facet is held under the paper by its own step (up to 6 %, darker only) from FL_FOLD[1] in, none from FL_FOLD[0] in: a near wing keeps its folds, the hold is the paper; distance alone
   var FL_GLIDE_PX = 0.2;
   var FL_ZN = 0.06;   // m: a corner nearer the eye is seen as if this far along its own offset (no cut at a near plane, so no triangle pops as it crosses one); a triangle all of whose corners are nearer is none   // a bird glides once its image spans this share of the window's short side (WCAG 2.3.1)
   function floodRnd(seed) {   // the flood's own stream (on the visit's seed): no Math.random, no clock
@@ -235,7 +236,7 @@
   function flEnc(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
   function floodTone(tone0, floor, facet, d, c, k) {
     var x = Math.max(tone0, floor) * (1 + 0.06 * (2 * ((facet * 0.618034) % 1) - 1)), G2 = (FL_PAGE_D / d) * (FL_PAGE_D / d) * c;
-    return Math.min(flEnc(flLin(x) + G2 * flLin(FL_PAPER[k])), FL_PAPER[k]);
+    return Math.min(flEnc(flLin(x) + G2 * flLin(FL_PAPER[k])), FL_PAPER[k] * (1 - 0.06 * ((facet * 0.618034) % 1) * flSm(FL_FOLD[0], FL_FOLD[1], d)));
   }
 
   /* ---- the flock's body: a thin sheet of birds (spans, its own frame: a along its long axis, b across) ---- */
@@ -322,7 +323,7 @@
        along the click's side of the view on the level (from 18-24 m out to 55-70 m), flying across the view at 75-95 deg
        to the eye's heading; its rim over the click's side at 200-400 ms */
     var fk = flPick(r, C.flock), fs = B_SPAN * SORTS[fk].size * MODEL_K, vF = FL_V[fk] * flU(r, 0.95, 1.05), dF = hrot(hd, -side * flU(r, 75, 95) * DEG);   // (entering from the left it flies right)
-    var elev = flU(r, 8, 16) * DEG, dNear = flU(r, 18, 24), dFar = flU(r, 70, 90), eb = Math.atan(V.tanX) * 0.8, ax = hrot(hd, side * eb + flU(r, -8, 8) * DEG);
+    var elev = flU(r, 16, 26) * DEG, dNear = flU(r, 14, 19), dFar = flU(r, 55, 75), eb = Math.atan(V.tanX) * 0.8, ax = hrot(hd, side * eb + flU(r, -8, 8) * DEG);
     var cD = (dNear + dFar) / 2, A = (dFar - dNear) / 2 / Math.cos(eb) / fs, Bh = A / 2.8, nrm = [ax[2], 0, -ax[0]];
     var S = floodSheet(r, A, Bh, flU(r, 1.05, 1.2), Math.round(220 + 230 * ph)), yF = Math.max(cD * Math.tan(elev), (V.ground || -1e3) + 15);
     var tRim = flU(r, 0.2, 0.4), wF = [dF[0] * vF, 0, dF[2] * vF];
