@@ -7,7 +7,7 @@
 // 0.5/255 at 14 m; a function of distance alone. The plan: one seed, one plan, byte for byte; the caps.
 // plant: {"file": "src/birds/flood/010-plan.js", "find": "core = floodCoreD(V, hk, hs), dc = core[0];", "with": "core = floodCoreD(V, hk, hs), dc = 1.6 * core[0];", "why": "the hero held too far off to hold the window"}
 import { test, assert } from '../unit-lib.mjs';
-import { loadFlood, view, floodFrame } from '../../tools/birds/flood-lib.mjs';
+import { loadFlood, view, floodFrame, image, triangle } from '../../tools/birds/flood-lib.mjs';
 
 const F = loadFlood(), PT = F.floodPoses(), NF = F.FL_NF;
 const VIEWS = [[320, 568, 2], [568, 320, 2], [375, 667, 2], [390, 844, 3], [844, 390, 3], [430, 932, 3], [768, 1024, 2],
@@ -101,6 +101,42 @@ test('flood: no flat region over 1/6 of the window before 1,300 ms (phone and la
   for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 4; seed++) {
     const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed], link(w, h, 1));
     for (const T of [1150, 1200, 1250, 1280]) { const { st } = floodFrame(F, V, P, PT, T, SKY); assert.ok(st.flat <= 1 / 6, `${w}x${h} seed ${seed} at ${T} ms: one tone over ${(100 * st.flat).toFixed(1)} % of the window`); }
+  }
+});
+
+/* the hub's bars of 2026-12-02 19:18Z, phone and laptop, 12 seeds: (1) the hero seen whole (every point of its M,
+   feathers and body in the window, in front of the eye) for at least 120 ms before the cover, at a span of at least
+   half the window's width; (3) no one closer over more than 40 % of the top edge */
+const XW = new Float64Array(138), YW = new Float64Array(18 * 600), PW = [0, 0, 0];
+function allPoints(V, P, i, t) {
+  if (!F.floodAt(P.B, i, t, t, PT, XW)) return null;
+  const n = F.floodFeatherAt(XW, F.FLR.fl, YW), out = [];
+  const add = (A, j) => { F.flProj(V, [A[3 * j] - V.vc[0] * t, A[3 * j + 1] - V.vc[1] * t, A[3 * j + 2] - V.vc[2] * t], PW); out.push([PW[0], V.H - PW[1], PW[2]]); };
+  for (let j = 0; j < 46; j++) add(XW, j);
+  for (let j = 0; j < n; j++) add(YW, j);
+  return out;
+}
+test('flood: the hero seen whole for 120 ms at half the width or more; no closer over 40 % of the top edge (phone and laptop, 12 seeds)', () => {
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1));
+    let whole = 0;
+    for (let T = 600; T < 1400; T += 10) {
+      const q = allPoints(V, P, P.hero, T / 1000); if (!q) continue;
+      const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+      if (q.every((p) => p[2] > F.FL_ZN) && Math.min(...xs) >= 0 && Math.max(...xs) <= V.W && Math.min(...ys) >= 0 && Math.max(...ys) <= V.H && Math.max(...xs) - Math.min(...xs) >= 0.5 * V.W) whole += 10;
+    }
+    assert.ok(whole >= 120, `${w}x${h} seed ${seed}: the hero whole for ${whole} ms`);
+    for (const i of P.near) {
+      if (P.B[i * NF + 31] !== F.FG.close) continue;
+      const tri = Array.from(F.tri(F.FL_KINDS[P.B[i * NF + 19]])); for (const k of F.FL_FEATHER.T) tri.push(46 + k);
+      for (let T = 600; T < 1400; T += 20) {
+        const q = allPoints(V, P, i, T / 1000); if (!q) continue;
+        const img = image(V.W, 2);
+        for (let k = 0; k < tri.length; k += 3) { const a = q[tri[k]], b = q[tri[k + 1]], c = q[tri[k + 2]]; if (Math.max(a[2], b[2], c[2]) >= F.FL_ZN) triangle(img, a, b, c, [1, 1, 1]); }
+        let n = 0; for (let x = 0; x < V.W; x++) if (img.m[x]) n++;
+        assert.ok(n <= 0.4 * V.W, `${w}x${h} seed ${seed}: closer ${i} over ${(100 * n / V.W).toFixed(1)} % of the top edge at ${T} ms`);
+      }
+    }
   }
 });
 

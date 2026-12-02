@@ -213,7 +213,7 @@
   /* the pose table: per kind 66 rows of 46 points (body frame: x forward, y left, z up; spans): 64 beat phases, the
      glide, the flare. Rows 0-63 the beat (LB.cycle at k 1), 64 the glide (the kind's own), 65 the flare (the glide's arm
      and hand brought level and a little forward: the wing spread flat, square to the air it brakes on) */
-  var FL_ROWS = 67, FL_BRAKE = [16, -38, 0, 0, -20];   // (row 66, the brake: the glide's arm raised and swept forward, the hand bent down: cupped, seen whole while it brakes; deltas on pose 0, 1, 4 per side: dihedral, sweep, -, -, the wrist's bend)
+  var FL_ROWS = 67, FL_BRAKE = [16, 30, 0, 0, -20];   // (row 66, the brake: the glide's arm raised and swept forward, the hand bent down: cupped, seen whole while it brakes; deltas on pose 0, 1, 4 per side: dihedral, sweep, -, -, the wrist's bend)
   function floodPoseRow(kind, r, out, o) {
     var pose = LB.P.pose(), body = new Float64Array(3), v = new Float64Array(46 * 3), i;
     if (r < 64) LB.cycle(kind, r / 64, { k: 1, D: 0 }, pose, body);
@@ -240,12 +240,40 @@
      measured wing in every pose; a primary's tip widens with the flare (fl), the slots between the fingers closing as
      the hand spreads. vs-flood-2 has the same sums (featherCorner) */
   var FL_ARM = [[22, 0.6, 1.3, 0.75, 0.15, 0.25, 0.03, 0, 4], [26, 0.35, 0.95, 0.7, 0.5, 0.1, 0.02, 0.5, 1], [18, 0.12, 0.58, 0.7, 0.62, 0.08, 0.01, 0, 1], [22, -0.06, 0.3, 0.7, 0.72, 0.05, 0, 0.5, 1]];   // rows: n, chord from, to, half width (of the spacing), lift, its rise to the tip, the tip's sweep out, the row's offset, its pieces (a secondary in 4, bent toward the tip)
-  var FL_NPRI = 10, FL_PSEG = 3, FL_NPC = 6, FL_QW = 22 * 4 + 26 + 18 + 22 + FL_NPRI * FL_PSEG + FL_NPC, FL_NQ = 2 * FL_QW;   // quads a wing; both wings
+  var FL_NPRI = 10, FL_PSEG = 3, FL_NPC = 6, FL_QW = 22 * 4 + 26 + 18 + 22 + FL_NPRI * FL_PSEG + FL_NPC, FL_NB = 36, FL_NQ = 2 * FL_QW + FL_NB;   // quads a wing; the body's (FL_NB); a near bird's
   var FL_RING = [[[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]], [[0, 1, 2, 3], [17, 18, 19, 20], [21, 22, 23, 24]]], FL_OL = [[16, 14, 15, 13, 10], [29, 27, 28, 26, 23]];   // per side: the rings (leading, up, trailing, down), the hand's outline from the tip
   /* the four corners of feather quad q (0 .. FL_NQ - 1) from the placed points X (3 a point), into o (12) */
+  /* the body (the hub, 2026-12-02 19:18Z: a near bird whole: head, body, the fanned tail, feet down): its part b
+     (0 .. FL_NB - 1) as 4 corners in the bird's own frame from its root's leading point, in root chords (x forward, y
+     left, z up): the body a spindle (3 x 6 quads), the head a cone (6), the tail 10 feathers fanning +-15 deg, +-60 deg
+     at the full flare, the feet (2) hanging down with the flare. The shader's bodyPart, line for line */
+  var FLBA = [0, 0.35, 0.75, 1], FLBR = [0.55, 1, 0.8, 0.35];
+  function flBody(b, fl, o) {
+    var R = 0.9, j, st, kk, P = [];
+    function pt(x, rr, ph) { return [x, rr * Math.cos(ph), rr * Math.sin(ph)]; }
+    if (b < 18) { var sg = (b / 6) | 0, k = b % 6; P = [[sg, k], [sg, k + 1], [sg + 1, k + 1], [sg + 1, k]].map(function (a) { return pt(1.5 - 5.5 * FLBA[a[0]], R * FLBR[a[0]], a[1] * Math.PI / 3 + Math.PI / 6); }); }
+    else if (b < 24) { var kh = b - 18; P = [[0, kh], [0, kh + 1], [1, kh + 1], [1, kh]].map(function (a) { return pt(a[0] ? 3.2 : 1.5, R * (a[0] ? 0.06 : 0.55), a[1] * Math.PI / 3 + Math.PI / 6); }); }
+    else if (b < 34) {
+      var it = b - 24, th = (15 + 45 * fl) * DEG, ps = -th + 2 * th * (it + 0.5) / 10, dx = -Math.cos(ps), dy = Math.sin(ps), px = Math.sin(ps), py = Math.cos(ps);
+      var Bx = -4, By = 0.25 * ps, Bz = -0.1 * R, Tx = Bx + 3.2 * dx, Ty = By + 3.2 * dy, Tz = Bz - 3.2 * 0.17;
+      P = [[Bx - 0.28 * px, By - 0.28 * py, Bz], [Bx + 0.28 * px, By + 0.28 * py, Bz], [Tx + 0.4 * px, Ty + 0.4 * py, Tz], [Tx - 0.4 * px, Ty - 0.4 * py, Tz]];
+    } else { var sgn = b === 34 ? 1 : -1, zt = -0.3 * R, zb = zt - 1.6 * fl - 0.1; P = [[-2, sgn * 0.5 - 0.17, zt], [-2, sgn * 0.5 + 0.17, zt], [-2, sgn * 0.5 + 0.17, zb], [-2, sgn * 0.5 - 0.17, zb]]; }
+    for (j = 0; j < 4; j++) for (st = 0; st < 3; st++) o[3 * j + st] = P[j][st];
+    return o;
+  }
+  var FLBL = new Float64Array(12);
   function flFeather(q, X, fl, o) {
-    var sd = q >= FL_QW ? 1 : 0, f = q - sd * FL_QW, R = FL_RING[sd], OL = FL_OL[sd], k, j;
+    var k, j;
     function P(i, m) { return X[3 * i + m]; }
+    if (q >= 2 * FL_QW) {   // (the body: its frame from the root ring's points, placed: forward from trailing to leading, bup from down to bup)
+      flBody(q - 2 * FL_QW, fl, FLBL);
+      var bfw = [P(0, 0) - P(2, 0), P(0, 1) - P(2, 1), P(0, 2) - P(2, 2)], bcr = Math.hypot(bfw[0], bfw[1], bfw[2]) || 1, bup = [P(1, 0) - P(3, 0), P(1, 1) - P(3, 1), P(1, 2) - P(3, 2)], bul = Math.hypot(bup[0], bup[1], bup[2]) || 1;
+      for (k = 0; k < 3; k++) { bfw[k] /= bcr; bup[k] /= bul; }
+      var blf = [bup[1] * bfw[2] - bup[2] * bfw[1], bup[2] * bfw[0] - bup[0] * bfw[2], bup[0] * bfw[1] - bup[1] * bfw[0]];
+      for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) o[3 * j + k] = P(0, k) + bcr * (FLBL[3 * j] * bfw[k] + FLBL[3 * j + 1] * blf[k] + FLBL[3 * j + 2] * bup[k]);
+      return o;
+    }
+    var sd = q >= FL_QW ? 1 : 0, f = q - sd * FL_QW, R = FL_RING[sd], OL = FL_OL[sd];
     function S(s, c, h, oi) {   // the arm's surface: s 0 the root .. 1 the hand's ring; c 0 leading .. 1 trailing; h of the ring's thickness
       var qq = Math.max(0, Math.min(1.999, s * 2)), kk = Math.floor(qq), u = qq - kk, A = R[kk], B2 = R[kk + 1];
       for (var m = 0; m < 3; m++) {
@@ -257,14 +285,14 @@
     while (row < 4 && f >= base + FL_ARM[row][0] * FL_ARM[row][8]) { base += FL_ARM[row][0] * FL_ARM[row][8]; row++; }
     if (row < 4) {
       var Rw = FL_ARM[row], n = Rw[0], np = Rw[8], ip = f - base, pg = ip % np, i = (ip - pg) / np, s0 = (i + 0.5 + Rw[7]) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
-      var tp = row ? 0.8 : 0.3, ce = Rw[2] + (row ? 0 : 0.09 * ((i & 1) * 2 - 1));   // (the secondaries' tips tapered and in two lengths: the trailing edge a row of feather tips, never a line)
+      var tpr = row ? 0.8 : 0.3, ce = Rw[2] + (row ? 0 : 0.09 * ((i & 1) * 2 - 1));   // (the secondaries' tips tapered and in two lengths: the trailing edge a row of feather tips, never a line)
       var cl = Rw[1] - (row === 3 ? 0.16 * Math.sin(Math.PI * Math.min(1, s0)) + 0.05 * (i & 1) : 0);   // (the lesser coverts bowed forward, every other a little more: the arm's leading edge a scalloped curve)
       /* piece pg of np along the feather (a 0 base .. 1 tip): its chord, its half width (tapering to tp), its sweep toward the tip and, in pieces, a bend */
       var A0 = pg / np, A1 = (pg + 1) / np, bn = np > 1 ? hw : 0;
       function ch(a) { return cl + (ce - cl) * a; }
       function sw(a) { return Rw[6] * a + bn * a * a; }
       function hh(a) { return Rw[4] + Rw[5] * a; }
-      function wd(a) { return hw * (1 - (1 - tp) * a); }
+      function wd(a) { return hw * (1 - (1 - tpr) * a); }
       S(s0 - wd(A0) + sw(A0), ch(A0), hh(A0), 0); S(s0 + wd(A0) + sw(A0), ch(A0), hh(A0), 3); S(s0 + wd(A1) + sw(A1), ch(A1), hh(A1), 6); S(s0 - wd(A1) + sw(A1), ch(A1), hh(A1), 9);
       return o;
     }
@@ -285,7 +313,8 @@
       return o;
     }
     f -= FL_NPRI * FL_PSEG;   // a primary covert: from the hand's ring out along its leading edge toward the tip
-    var a0 = f / FL_NPC, a1 = (f + 1.2) / FL_NPC, hc = 0.9 - 0.05 * f, AC = [[a0, -0.05, hc], [a1, -0.05, hc], [a1, 0.45, hc + 0.1], [a0, 0.45, hc + 0.1]];
+    var a0 = f / FL_NPC, a1 = (f + 1.2) / FL_NPC, hc = 0.9 - 0.05 * f, sc = 0.04 * (f & 1);   // (bowed forward over the hand's own straight leading edge, every other a little more: a scalloped curve)
+    var AC = [[a0, -0.05 - 0.14 * Math.sin(Math.PI * Math.min(1, a0)) - sc, hc], [a1, -0.05 - 0.14 * Math.sin(Math.PI * Math.min(1, a1)) - sc, hc], [a1, 0.45, hc + 0.1], [a0, 0.45, hc + 0.1]];
     for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) {
       var Lk = P(R2[0], k), Tk = P(R2[2], k), tipK = P(OL[0], k), olK = P(OL[2], k), c2 = AC[j][1], a = AC[j][0];
       o[3 * j + k] = (Lk + (Tk - Lk) * c2) + ((tipK + (olK - tipK) * c2) - (Lk + (Tk - Lk) * c2)) * a + AC[j][2] * (P(R2[1], k) - P(R2[3], k));
@@ -598,7 +627,7 @@
        eye comes on to it and its underwing fills the window, braking onto its hold at d_c by FL_TC (left of centre on
        70 % of seeds); held through FL_TC + 150 ms; then the let-go (Back). Its speed through the air stays forward */
     var hk = flPick(r, C.hero), hs = flSpan(hk, r), d = base(hk, FG.hero, hs, r), core = floodCoreD(V, hk, hs), dc = core[0];
-    var tA = FL_TC, tE = tA - 1.3, tW = tA - 0.45, tB = tA - 0.3, wing = r() < 0.7 ? 1 : -1;   // (wing 1: its right wing holds the window, its body left of centre)
+    var tA = FL_TC, hE = tA - 1.3, hW = tA - 0.45, tB = tA - 0.3, wing = r() < 0.7 ? 1 : -1;   // (wing 1: its right wing holds the window, its body left of centre)
     var vp = Math.asin(Math.max(-1, Math.min(1, V.f[1]))), pH = (90 - 8) * DEG + vp;   // its hold attitude: nose up, the wing square to the centre ray within 8 deg
     /* its frame in the hold (flAttitude's, at the eye's velocity, pitched pH, level): forward, left */
     var hf = V.vc.slice(), hn = Math.hypot(hf[0], hf[1], hf[2]); hf = [hf[0] / hn, hf[1] / hn, hf[2] / hn];
@@ -607,15 +636,16 @@
     for (k = 0; k < 3; k++) HA.f[k] = hf[k] * Math.cos(pH) + hu[k] * Math.sin(pH);
     var qc = [], qs = [], vs = [], qw = [], vw = [];
     for (k = 0; k < 3; k++) qc[k] = V.f[k] * dc - hs * (core[2] * HA.f[k] - wing * core[1] * HA.l[k]);
-    /* whole: its image flU(0.62, 0.74) of the window's width (the brake row reaches +-0.34 of the span: the model's
+    /* whole: its image flU(0.62, 0.74) of the window's width (the brake row reaches about +-0.3 of the span: the model's
        span is the bird's own length scale, a gull's about 4 m, so this is 4-7 m off, not the 1.5-3 m of a real gull) */
-    var Dw = Math.max(1.5, Math.min(6, 0.68 * hs / (2 * V.tanX * flU(r, 0.62, 0.74))));
+    var fW = Math.min(flU(r, 0.62, 0.74), 0.8 * (V.H / V.W) / 0.93);   // (and its height, 0.93 of its width with the head and the fanned tail, at most 0.8 of the window's)
+    var Dw = Math.max(1.5, Math.min(6, 0.61 * hs / (2 * V.tanX * fW)));
     for (k = 0; k < 3; k++) {
       qs[k] = -0.3 * V.f[k] + 1.0 * V.u[k] - 0.25 * wing * V.r[k]; vs[k] = 6 * V.f[k] - 1.5 * V.u[k];   // (born above and behind the eye, out of view)
       qw[k] = Dw * V.f[k] + 0.04 * Dw * V.u[k]; vw[k] = -2 * V.f[k];
     }
-    flCubic(d, qs, vs, qw, vw, tE, tW);
-    var qB = qw.map(function (x, j) { return x + vw[j] * (tB - tW); }), dq = Math.hypot(qB[0] - qc[0], qB[1] - qc[1], qB[2] - qc[2]) || 1, vE = 0.15;
+    flCubic(d, qs, vs, qw, vw, hE, hW);
+    var qB = qw.map(function (x, j) { return x + vw[j] * (tB - hW); }), dq = Math.hypot(qB[0] - qc[0], qB[1] - qc[1], qB[2] - qc[2]) || 1, vE = 0.15;
     flCubic2(d, tB, tA, qc, V.f.map(function (x) { return -x * vE; }));   // (on to the hold, braking: at the hold 0.15 m/s still, straight at the eye)
     /* the let-go (Back): its nose drops and it dives ahead and down, its image off the bottom (the top uncovers first) */
     var tL = FL_TC + 0.15, tL2 = tL + 0.7, qe2 = [], ve2 = [];
@@ -623,8 +653,8 @@
     flCubic3(d, tL, tL2, qe2, ve2);
     flWorld(d, V.vc);
     d.bout = 0; d.flap = 0; d.glide = -FL_FAR; d.trimB = 0.5 * DEG; d.trimA = 0.02;
-    d.pitch = pH; d.pf = tE + 0.3; d.pF = tW + 0.05; d.flare = 1; d.whiff = tL; d.bk = [tB, tA - 0.08];   // (flared and square to the eye from before it is whole: braking, seen from behind and below)
-    d.birth = Math.max(0, tE - 0.25);
+    d.pitch = pH; d.pf = hE + 0.3; d.pF = hW + 0.05; d.flare = 1; d.whiff = tL; d.bk = [tB, tA - 0.08];   // (flared and square to the eye from before it is whole: braking, seen from behind and below)
+    d.birth = Math.max(0, hE - 0.25);
     birds.push(d);
     var hero = birds.length - 1;
 

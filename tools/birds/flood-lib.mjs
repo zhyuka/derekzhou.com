@@ -79,7 +79,7 @@ export function triangle(img, a, b, c, col, mark = 1) {   // a, b, c: [x, y] dev
    bird by floodAt and its 58 triangles (the near ones' feathers too), each facet its tone; returns the image and its
    numbers: cover, paper, flat (the largest connected region of one exact 8-bit tone among the covered pixels: the
    hub's bar, at most 1/6 of the window before 1,300 ms), birds drawn. o.dbg paints that region red and logs its facet */
-const FX = new Float64Array(46 * 3), FY = new Float64Array(3 * 2000), FPR = [0, 0, 0], FLOOR = 0.72;
+const FX = new Float64Array(46 * 3), FY = new Float64Array(18 * 600), FPR = [0, 0, 0], FLOOR = 0.72;
 export function floodFrame(F, V, P, PT, T, SKY, o = {}) {
   const X = FX, Y = FY, pr = FPR, A = { flatdbg: o.dbg };
   const t = T / 1000, img = image(V.W, V.H);

@@ -46,7 +46,26 @@ vec3 armAt(int sd, float sv, float c, float h) {
   vec3 U = mix(posed(FL_RING[a + 1]), posed(FL_RING[b + 1]), u), D = mix(posed(FL_RING[a + 3]), posed(FL_RING[b + 3]), u);
   return L + (T - L) * c + h * (U - D);
 }
+/* the body (010-plan.js's flBody, line for line): part b as 4 corners in root chords from the root's leading point */
+vec3 bpt(float x, float rr, float ph) { return vec3(x, rr * cos(ph), rr * sin(ph)); }
+void bodyPart(int b, float fl, out vec3 P[4]) {
+  const float BA[4] = float[4](0.0, 0.35, 0.75, 1.0), BR[4] = float[4](0.55, 1.0, 0.8, 0.35), R = 0.9, PI3 = 1.0471976, PI6 = 0.5235988;
+  if (b < 18) { int sg = b / 6, k = b - 6 * sg; P[0] = bpt(1.5 - 5.5 * BA[sg], R * BR[sg], float(k) * PI3 + PI6); P[1] = bpt(1.5 - 5.5 * BA[sg], R * BR[sg], float(k + 1) * PI3 + PI6);
+    P[2] = bpt(1.5 - 5.5 * BA[sg + 1], R * BR[sg + 1], float(k + 1) * PI3 + PI6); P[3] = bpt(1.5 - 5.5 * BA[sg + 1], R * BR[sg + 1], float(k) * PI3 + PI6); }
+  else if (b < 24) { int kh = b - 18; P[0] = bpt(1.5, R * 0.55, float(kh) * PI3 + PI6); P[1] = bpt(1.5, R * 0.55, float(kh + 1) * PI3 + PI6); P[2] = bpt(3.2, R * 0.06, float(kh + 1) * PI3 + PI6); P[3] = bpt(3.2, R * 0.06, float(kh) * PI3 + PI6); }
+  else if (b < 34) {
+    float th = (15.0 + 45.0 * fl) * DEG, ps = -th + 2.0 * th * (float(b - 24) + 0.5) / 10.0;
+    vec3 d = vec3(-cos(ps), sin(ps), -0.17), pp = vec3(sin(ps), cos(ps), 0.0), B0 = vec3(-4.0, 0.25 * ps, -0.1 * R), T = B0 + 3.2 * d;
+    P[0] = B0 - 0.28 * pp; P[1] = B0 + 0.28 * pp; P[2] = T + 0.4 * pp; P[3] = T - 0.4 * pp;
+  } else { float sgn = b == 34 ? 1.0 : -1.0, zt = -0.3 * R, zb = zt - 1.6 * fl - 0.1; P[0] = vec3(-2.0, sgn * 0.5 - 0.17, zt); P[1] = vec3(-2.0, sgn * 0.5 + 0.17, zt); P[2] = vec3(-2.0, sgn * 0.5 + 0.17, zb); P[3] = vec3(-2.0, sgn * 0.5 - 0.17, zb); }
+}
 void feather(int q, out vec3 c[4]) {
+  if (q >= 2 * FL_QW) {   // (the body: its frame from the root ring's points)
+    vec3 P0 = posed(0), fw = P0 - posed(2), up = posed(1) - posed(3); float cr = max(length(fw), 1e-9); fw /= cr; up /= max(length(up), 1e-9);
+    vec3 lf = cross(up, fw), BP[4]; bodyPart(q - 2 * FL_QW, gFl, BP);
+    for (int j = 0; j < 4; j++) c[j] = P0 + cr * (BP[j].x * fw + BP[j].y * lf + BP[j].z * up);
+    return;
+  }
   int sd = q >= FL_QW ? 1 : 0, f = q - sd * FL_QW, row = 0, base = 0;
   while (row < 4 && f >= base + int(FL_ARM[9 * row]) * int(FL_ARM[9 * row + 8])) { base += int(FL_ARM[9 * row]) * int(FL_ARM[9 * row + 8]); row++; }
   if (row < 4) {
@@ -76,7 +95,7 @@ void feather(int q, out vec3 c[4]) {
   float a0 = float(f) / float(FL_NPC), a1 = (float(f) + 1.2) / float(FL_NPC), hc = 0.9 - 0.05 * float(f);
   vec3 tip = posed(FL_OL[ol]), o2 = posed(FL_OL[ol + 2]);
   for (int j = 0; j < 4; j++) {
-    float aa = j == 0 || j == 3 ? a0 : a1, cc = j < 2 ? -0.05 : 0.45, hh = j < 2 ? hc : hc + 0.1;
+    float aa = j == 0 || j == 3 ? a0 : a1, cc = j < 2 ? -0.05 - 0.14 * sin(3.14159265 * min(1.0, aa)) - 0.04 * float(f & 1) : 0.45, hh = j < 2 ? hc : hc + 0.1;   // (bowed forward, scalloped)
     vec3 Lc = L2 + (T2 - L2) * cc;
     c[j] = Lc + ((tip + (o2 - tip) * cc) - Lc) * aa + hh * lf;
   }
