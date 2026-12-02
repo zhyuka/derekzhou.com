@@ -143,7 +143,9 @@ speck birds pause their wing (BW.skip: it goes on from where it paused).
 THE KEY LIGHT (physics map, disconnect 3; #399, closed). The ink birds carry no key light, on purpose: their paper is lit
 by the sky's ambient and bounce only (230 lightFrame takes the sky's sunVis, 0 in every sky). To the birds every one of
 the six skies is night (HOST.night(): the zenith's luminance under 0.04), so each bird is drawn at the larger of its
-graded tone and the night floor (GLOW_ENC 0.72, as encoded): the floor stands above the brightest tone the key could give
+graded tone and the night floor (GLOW_ENC 0.72, as encoded), each facet then a fixed step of its own about it (+-6 %,
+by its index: 21 tones over a perched bird's 27 facets, the folded planes read as planes; the hub's audit, 2026-11-30:
+all 638 px of a perched bird exactly 184; fs-paper-2.glsl, test/unit/bird-paper.mjs): the floor stands above the brightest tone the key could give
 (white paper's lit side at afterglow, 0.37 linear), so the stroke's tone hides it and the key would change no pixel
 (#399's crops: base and head identical with gulls at 9 m and 40 m).
 
@@ -201,57 +203,60 @@ top of the ink and no drawn point hangs below it (the hub's re-review 3, option 
 included); turns only by bank; births and removals unseen; no object made in a
 frame's step or draw, and no wing history growing without end.
 
-THE PERCHED BODY (the owner, 2026-11-28: "Y do the birds look like that when perched lol wtf?"; and, of a small body
-and head only while perched, flying always the M: "Yes, only when perched"; 2026-11-30: "Why do the birds look fat when
-perched lol. And why r they always either facing left/right? Shouldn't they be 360°"). On a perch the folded M, pitched
-up 70 deg, read as a thin upright sliver; its first body (#559) as a deep faceted blob with two spikes on its back.
-Now from the flare to the leap the same faceted ink is eased into a slim resting bird (shapeV, 230): every point but
-the feet (0-3, which the rest stands on, so the rest and the facing are as they were) moves toward its place on that
-body. The places are a table (SH: ahead, up from the feet, half its width, in hundredths of a span, as seen side on
-facing right), turned back through the perch's pitch, so the basis is untouched: ring 1 (4-7) the top of one short
-leg; ring 2 (8-11) the shoulder, the folded wings' tips, the breast and the tail; the pleats (12-16, 30-37) the neck,
-rising from the shoulder-breast line (its base a hundredth inside the body, so the two overlap), its waist and a round
-head (crown 14, bill 15). The back is one line from the shoulder to the tips (nothing on it but the head rises above
-it), the body about 20 deg nose up (birds carry the trunk about 10-45 deg above the horizontal:
-doi:10.1088/1748-3190/ab7570, CC BY 4.0), 0.14 of a span wide across the breast and the neck's base, so from in front
-or behind it is a body, not a blade. Some widths cross over (w < 0: the wings' tips, as a perched gull's folded
-primaries cross over its tail, the tail, the nape, the chin), so from any side each half covers the middle: the
-widths were searched over every 3 deg of yaw and five head turns until no background pixel lay enclosed by bird.
-Measured from the real geometry (the fold shaped and set on perchBasis at every 45 deg of yaw, filled on a fine grid:
-test/birds-motion.mjs "reads from every side", every perching kind): side on 3.54 times as long (bill to tips) as
-deep (at least 3.2; #559's 1.76), the neck 0.66 of the body's depth (at most 0.7), the leg 0.15-0.17 of its length (at
-most a quarter; a gull's tarsus is about a tenth of its length: AVONET, doi:10.6084/m9.figshare.16586228, CC BY 4.0,
-Larus argentatus 63.2 mm, against 56-66 cm overall: https://animaldiversity.org/accounts/Larus_argentatus/); front on
-0.47-0.49 wide for 1 tall, behind 0.52-0.53 (0.3-0.6). How far it is eased (S) is geometry, never alpha: over the
-flare's second half 0 to 1 by the touch; on the perch 1; lifting its wings it opens out of the body as the wings rise
-and back (the act's ease squared, flat at both ends, as an act may end a step early); a rouse only a ruffle (a tenth
-at most); and as its wings open for the leap, back to 0 by the time it goes, so flying is always the M.
+THE TURN GLIDES (the hub's audit, 2026-11-30). Geese and herons never
+glided in a turn (the owner: "only on descents and turns"): their turn rates hold their bank to 14 and 8 deg, under the
+turn glide's 15. A bird now glides rolling into a turn once its bank passes 15 deg or 0.6 of the bank its turn rate
+allows (glideWhen, 212; geese and herons only, every other kind as before), once a turn toward a way over 20 deg off
+(again once it levels off or banks the other way): geese glide in 92 % of their
+turns over 30 deg (from 15 %) and beat 93 % of the time (from 97 %), herons in 93 % (from 20 %) (test/birds-flock.mjs).
+
+THE PERCHED M (the owner, 2026-11-28: "Y do the birds look like that when perched lol wtf?"; 2026-11-30: "Why do the
+birds look fat when perched lol. And why r they always either facing left/right? Shouldn't they be 360°"; 2026-12-01,
+taking back the small body and head while perched: "nvm don't use the small body/head bump"). A perched bird is his M,
+the same ink form as in flight: the wing model's own vertices for its pose (LB.geom), nothing moved off them, no body
+and no head. The pose (PERCH.poses.fold, 260) is the M settled: pitched up 70 deg as before, the wings drawn in (ext
+0.53), the arms swept up 45 deg so the wrists stand up, raised 25 and twisted 30 deg, the hands swept back down 58 deg,
+the tip's pleats closed (spread -55): a shallow M from the front or behind, 0.66-0.78 of a span wide and 0.09-0.11
+tall, a small chevron side on, never folded flat (the flat fold of before #559, twisted 88 deg, read from most sides
+as a thin upright sliver, one wing behind the other). The pleats closed because their slots, at a perched bird's size
+on the window, read as enclosed dots of sky; the twist and the arm's raise were searched against the same dots seen
+side on, in 14 seeds of the perch scenes (0 on the test's 6, 2 px in 2 of 1,811 frames on the other 8). No point of
+it hangs below its feet for any perching kind, so the rest rule stands it on top of the ink as before; the settling
+keeps #558's timing (touch, half folded, loose, settled at 0.25, 0.6 and 0.95 s), its two in-between poses on the way
+from the touch to the M, their pleats closing with it. Pinned (test/birds-motion.mjs "the M itself", "reads from every
+side", every perching kind): no drawn vertex off the wing model's own (0 on every settled frame); front on and behind
+both wings show, each 0.25-0.33 of a span across, their middles 0.41 apart (the sliver: 0.055 and 0.10); at every 3
+deg of yaw its mean width (its filled area over its length) at least 0.03 of a span (measured 0.035-0.040, the least
+near side on; the sliver 0.014); and no background pixel enclosed by its facets on any settled frame. Leaving, its
+wings open from the settled M from a quarter into the crouch, and the drawing's depth flattening eases out over 70 %
+of it (it went with the body's blend before; held to the leap, the take-off jumped at 144 Hz and up): at most 6 px of
+sky enclosed at 2x through any leaving frame (bound 8; #564's body blended with the spread wings closed 148).
 THE WAY IT FACES: any way round. Each landing picks its heading over the whole circle (touchYaw, 262: in a wind over
 1 m/s two in five within 70 deg of into it; the rest anywhere); on the perch its step turns go through any angle
 (10-40 deg; a hop round 90-180 deg; no clamp to a profile), toward the wind now and then (wantYaw: a bias, never a
 rule; the row's end look-out is gone, for the bytes), and it leaps off the way it faces (toward the eye, half as
-much). Over 1,000 landings of the perch scene (winds 2-6 m/s): by 45 deg octant 11.2-13.6 % at the touch and
-11.1-14.2 % of perched time (the test's bounds 5-25 %). Its depth along the view is drawn at a tenth about its feet
-(placeAt, s.flat: eased in with the body over the flare and out with it at the leave, on the drawn points and never
-the basis, which blends a change through an orthonormal one), as seen, nothing: a bird is near flat at its distance,
+much). It never rests within SIDE 20 deg of side on (the hub, 2026-12-01: side on, the settled M is a small sliver):
+a landing's heading in that band goes out to its nearer edge, and a turn that would end in it goes on through to its
+far edge (restYaw, 260), so it passes through the band in a turn and never rests there. Over 1,000 landings of the
+perch scene (winds 2-6 m/s): by 45 deg octant 10.8-14.2 % at the touch and 11.2-13.6 % of perched time (the test's
+bounds: 10-22 % for the six octants off side on, at most 25 % for the two about it, which keep the band's edges); and
+its drawn silhouette shorter than 0.22 of its span (a sliver: 0.16-0.17 side on, 0.66-0.76 front on, 0.25 at the
+band's edge) on 0.1 % of perched time, from 9.3 % (bound 5 %). Its depth along the view is drawn at a tenth about its feet
+(placeAt, s.flat: eased in over the flare's second half and out over the crouch, on the drawn points and never the basis, which blends a change through an orthonormal one), as seen, nothing: a bird is near flat at its distance,
 and so at any yaw no point of it nearer the eye than its feet hangs below them by perspective (with the depth drawn
 whole, a three-quarter bird low on a phone hung its tips 9.6 px under its feet). The landing turns its target yaw from
 its heading's to the perched one across the flare, and the take-off out of the perched one to its heading over LVT
 (0.8 s, 230 poseFly; 264 toAir keeps lvY, lvT): a blend straight between two attitudes facing far apart flips
 through a degenerate frame (10.7x the form bound at 240 Hz), and the take-off had none (the hub's audit, 2026-11-30:
 80 deg in a step); now its drawn heading turns at most 6.2 deg a 1/60 s frame (bound 15).
-HEAD SCANS AND SPACING (the hub's audit, 2026-11-30: statues between moves; birds standing inside each other). A
-perched bird turns its head alone about its neck (headAt, 264; the head's places HEADK in shapeV), 15-40 deg from
-where it looked and within 50 of ahead, over 0.15-0.3 s, every 0.5-2 s (a roosting crow every 3-8 s): an alert
-perched bird moves its head about once a second (doi:10.3390/ani16010087, CC BY 4.0); the longest still spell
-outside the roost is now 2.0 s (bound 3). It lands 0.6 of a perched span from any other (pickLedge; an individual
+SPACING (the hub's audit, 2026-11-30: birds standing inside each other; its head scans went with the head, 2026-12-01). It lands 0.7 of a perched span from any other, the settled M's own width (0.68; 0.6 with the body) (pickLedge; an individual
 distance, about 0.75 of a body length:
 https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf), makeRoom steps a neighbour aside
-to that, and a walk stops that far short of a neighbour ahead: same-row pairs at first light 0.64 of a span apart at
-the 5th percentile (main 0.43; bound 0.6).
-Pinned by "reads from every side", "faces any way round", "never still for over 3 s", "keep their distance", "a
-take-off turns out of its perched facing smoothly", "no sky shows through a perched bird", "a perched bird is a small
-resting body from any side" (settled frames at least 0.3 wide for 1 tall, the crown above the tips) and the
+to that, and a walk stops that far short of a neighbour ahead: same-row pairs at first light 0.86 of a span apart at
+the 5th percentile, the closest 0.72 (main before #564 0.43; bound 0.7); their drawn silhouettes never touched in 1,831
+same-row samples (at 0.6, 2 % of them drew into each other, by up to 7.5 px).
+Pinned by "the M itself", "reads from every side", "faces any way round", "keep their distance", "a take-off turns out of
+its perched facing smoothly", "no sky shows through a perched bird", "little sky shows through the crouch" and the
 stands-on-top tests (nothing below the feet by more than 2 px, nothing over 2 px into the ink).
 
 THE ROOST ON THE NAME (delight-life 1). Crows come in to roost on the letters
@@ -260,7 +265,7 @@ at dusk and leave as one at first light, on the sky's state, never a timer:
   1-3 down (the letters look every 3-8 s, from up to 40 s away; one landing
   at a time; 6 at most); more crows commute at blue hour;
 - afterglow, blue hour and night: a crow on the name never leaves of its own
-  wish nor to a passing flock; it stays folded, its head scanning slower (every 3-8 s),
+  wish nor to a passing flock; it stays settled,
   with a rare rouse (every 12-30 s at most, no walks);
 - first light after the night: the crouch runs down the row (left to right)
   within 0.25-0.7 s and they leave as one loose flock (each joining the
@@ -288,7 +293,12 @@ curious, not skittish:
   edge may bring a bird of the sky to its tip (from 3 s into the visit,
   12-22 s apart), flying the same approach, the tip led, never chased: on
   it its feet are the tip's every frame and its body swings to the tip's
-  motion; it leaves when the tip moves fast (over 900 px/s), on a press,
+  motion: it leans to the tip's pull, atan(a / g) of it (a, the tip's
+  acceleration over 0.1 s at the perch's depth; up to 60 deg), beats its
+  wings to keep its balance past 1 g and lets go past 2 g (the hub's audit,
+  2026-11-30: a 200 px/s sweep pulled 4 g and it leaned 0.5 deg; it lets go
+  no longer at a 300 px/s jab, which startles the letters' birds only); it
+  leaves too when the tip moves fast (over 900 px/s), on a press,
   a drag or the pointer leaving the window. On a phone a press held
   0.8 s without a drag stands for a resting pointer above the fingertip.
 - only a fast jab (over 300 px/s) at a bird on the letters startles it,

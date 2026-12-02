@@ -10,11 +10,11 @@
      the end bird looks out; it leaves by its own wish, when a flock of its kind passes (to join it), or startled by a
      jab (the startle running down the row bird to bird). It leaves as a bird does: a crouch and a lean, a leap, a few
      strong beats, and on in the world on a goal any bird may fly. */
-  var PERCH = (function () {   /* the perched shape: the owner's chosen one: its poses. Pitched up 70 deg, each keeps its wings swept forward (up) or raised, never hanging below the wings' root: the feet it stands on (230 restSolve), so it stands on top of the ink (the hub's re-review 3, option c) */
+  var PERCH = (function () {   /* the perched shape: his M, settled (the owner, 2026-12-01: no body, no head bump): the wings drawn in to a shallow M, wrists up, the tip's pleats closed (their slots read as dots of sky), never folded flat to a sliver. Pitched up 70 deg, each pose keeps its wings swept forward (up) or raised, never hanging below the wings' root: the feet it stands on (230 restSolve), so it stands on top of the ink (the hub's re-review 3, option c) */
     function side(a) { var p = FP.pose(); for (var i = 0; i < 11; i++) { p[i] = a[i]; p[11 + i] = a[i]; } return p; }
     var P = { flare: side([55, 26, 26, 1, -16, 6, 10, 14, 0, 0, 12]), touch: side([62, 65, 12, 0.95, -10, 0, 4, 6, 0, 0, 8]),
-      fold: side([0, 78, 88, 0.48, 0, 14, 0, 0, 6, 0, 0]), foldHalf: side([48, 65, 30, 0.8, -10, 25, 0, 0, 5, 0, 6]),
-      foldLoose: side([20, 72, 70, 0.6, -6, 10, 0, 0, 4, 0, 2]), open: side([40, 65, 6, 0.9, -5, 10, 4, 0, -4, 0, 6]) };
+      fold: side([25, 45, 30, 0.53, -10, -58, 0, 0, 0, 0, -55]), foldHalf: side([30, 62, 16, 0.55, -10, -50, 1, 10, 0, 0, -30]),
+      foldLoose: side([20, 52, 18, 0.54, -10, -55, 0, 12, 0, 0, -45]), open: side([40, 65, 6, 0.9, -5, 10, 4, 0, -4, 0, 6]) };
     return { poses: P, scale: 4.2, el: 4, pitch: 70 };
   })();
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
@@ -35,7 +35,7 @@
   var PSTAY = [25, 90];        // s on a perch, by its own wish
   var PFIRST = 6;              // s: the first noticing
   var PJ = { slow: 40, setout: 1.0, first: 3, gap: [12, 22], jerk: 900, jab: 300 };
-  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ.first, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
+  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ.first, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, psx: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
   var PTR = { x: 0, y: 0, n: 0, gone: true, down: false, steer: false, touch: false };
 
   /* ---------------- the ledges (the words' ink, on this window) ---------------- */
@@ -122,6 +122,11 @@
   }
 
   /* ---------------- choosing a perch ---------------- */
+  /* a facing it may rest in (the hub, 2026-12-01: side on the settled M is a small sliver): never within SIDE deg of side
+     on (90 or 270), out to the band's nearer edge, or (d, a turn's way) on through it to its far edge: it may pass through
+     the band in a turn, never rest in it */
+  var SIDE = 20;
+  function restYaw(y, d) { var c = Math.round((y - 90) / 180) * 180 + 90, e = y - c; return Math.abs(e) >= SIDE ? y : c + ((d || e) >= 0 ? SIDE : -SIDE); }
   function perchTaken(x, y, w) { for (var i = 0; i < PERCHED.length; i++) { var q = PERCHED[i].P; if (q && Math.abs(q.x - x) < w && Math.abs(q.fy - y) < 2 * w) return true; } return false; }
   function pickLedge(b, r) {
     var L = ledges(), n = L.length, i, k;
@@ -130,7 +135,7 @@
       i = Math.floor(r() * n); var Lg = L[i], w = 0.5 * perchSpan(b, Lg.k);
       if (Math.abs(Lg.slope) > 0.7) continue;   // (too steep to stand on)
       if (!PTR.gone && Math.abs(PTR.x - Lg.x) < 1.5 * w && Math.abs(PTR.y - Lg.y) < 2 * w) continue;   // (not under the pointer)
-      if (perchTaken(Lg.x, Lg.y, 1.2 * w)) continue;   // (0.6 of a perched span from any other: a bird keeps an individual distance, about 0.75 of a body length: https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf)
+      if (perchTaken(Lg.x, Lg.y, 1.4 * w)) continue;   // (0.7 of a perched span from any other, the settled M's own width: a bird keeps an individual distance, about 0.75 of a body length: https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf)
       return perchRec(Lg.kind, i, Lg.x, Lg.y, Lg.k);
     }
     return null;
@@ -141,7 +146,7 @@
     return { kind: kind, lk: kind, li: li, x: x, fy: fy, k: k, foot: new Float64Array(2), at: new Float64Array(3), af: new Float64Array(3), v: new Float64Array(3), ok: false,
       t0: 0, tries: 0, d0: 0, tau0: 0, ts: 0, go: 0, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
       tt: 0, yaw: 0, yaw0: 0, yawT: 0, yawTo: undefined, yawD: 0, hopTurn: false, pitch: 0, stay: 0, wake: 0, wakeNew: false, nextAct: 0, act: null, rz: 0, sw: 0, walk: null,
-      swing: 0, swingV: 0, hop: 0, crouch: 0, leaving: null, lastComfort: 0, startleT: undefined, landYaw: false, h0: 0, h1: 0, hT: 0, hD: 1, hN: 0, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
+      swing: 0, swingV: 0, swingP: 0, hop: 0, crouch: 0, leaving: null, lastComfort: 0, startleT: undefined, landYaw: false, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
   }
   function perchCount() { var n = 0; for (var i = 0; i < PERCHED.length; i++) if (PERCHED[i].P && PERCHED[i].P.kind !== 'pointer') n++; return n; }
   var VPN = [0, 0, 0];
