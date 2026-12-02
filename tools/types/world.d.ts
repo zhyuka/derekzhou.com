@@ -46,7 +46,7 @@ interface Window { WORLD: WorldApi; SCORE: ScoreApi; SOUND_LETGO?: () => void; F
   LABBIRD: LabBirdFn; BIRDWING: BirdWingFn }
 // WORLD.birds: the engine takes the ink birds' factory by it (490); inkbirds.js's hooks (300) set feed on it, the score's
 // read of the birds (266): o.f the nearest flocks, o.w the nearest birds, o.kinds their kinds' order, written into o
-interface BirdsHook { (factory: Function): void; feed?(o: BirdsFeed): BirdsFeed; call?(B: number, ox: number, oy: number, speed: number): void }   // (call: the flood's call, 212 birdsCall: heading B as psi, the tap in CSS px, the front in CSS px/s)
+interface BirdsHook { (factory: Function): void; feed?(o: BirdsFeed): BirdsFeed }
 interface BirdsFeed { f: Float32Array; w: Float32Array; n: number; m: number; kinds?: string[] }
 // the ink birds' wing model (src/birds/model/, served as written, loaded before inkbirds.js): each file sets one global on
 // self (the page's window), and inkbirds.js reads them by name. The data files are generated (facetform.js: mkform.py,

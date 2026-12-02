@@ -2,7 +2,6 @@
 
   weather();
   window.WORLD.birds.feed = feed;   // (the score's read of the birds: 266, read only)
-  window.WORLD.birds.call = function (B, ox, oy, speed) { birdsCall(+B, +ox, +oy, +speed); };   // (the flood's call, as FLOOD2's 346 reaches it: 212 birdsCall)
   makeProgram();   // (asked for now: the engine links it while its still sky shows)
   floodProgram();   // (the flood's too: linked after the show on every visit, never in the click's frame)
   return {
@@ -20,7 +19,8 @@
       else if (!FLD.posed && !FLD.broken) floodReady();   // (its pose table baked once its program is linked, after the show)
     },
     visit: function () { clearAll(); },
-    /* the flood's call (212 birdsCall): heading B (radians, as psi), the tap in CSS px, the front's speed in CSS px/s */
+    /* the flood's call (212 birdsCall): heading B (radians, as psi), the tap in CSS px, the front's speed in CSS px/s; 346 calls it as
+       BIRDS.call, as it calls BIRDS.flood (one way in: no window surface) */
     call: function (B, ox, oy, speed) { birdsCall(+B, +ox, +oy, +speed); },
     after: function (s) { afterCut(s >>> 0); },   // (the host, the frame after the cut: the visit's own read)
     lost: function () { PROG = null; VAO = null; VBO = null; RING = null; BT = null; BROKEN = false; SAMPLERS = false; makeProgram(); floodLost(); },

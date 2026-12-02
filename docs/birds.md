@@ -53,8 +53,8 @@ behind a moving eye never catches it up); a turn of the letters that
 finds no bird in reach sends one too. From such flocks the words' birds
 come down. At a visit's start, before its first frame, the sky is filled.
 
-THE FLOOD'S CALL (spec 6.1, the 210/212 line; BIRDS.call(B, ox, oy, speed), also
-window.WORLD.birds.call; 212 birdsCall; FLOOD2's 346 calls it). A front leaves the tap
+THE FLOOD'S CALL (spec 6.1, the 210/212 line; BIRDS.call(B, ox, oy, speed), the
+module's own method (300), as 346 calls BIRDS.flood; 212 birdsCall). A front leaves the tap
 (ox, oy: CSS px from the window's top-left) and grows at speed CSS px/s (FLOOD2 draws it:
 2,000 +-20% on a phone, 3,000 on a laptop) on the birds' own step clock. Each flock in
 flight with a bird in view (drawn last frame, its body's image inside the window) whose
