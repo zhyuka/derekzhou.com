@@ -56,13 +56,13 @@ html = {p: read(p) for p in ('index.html', '404.html', 'work.html')}
 headers = read('_headers') or ''
 files = sorted(os.listdir(root))
 jsfiles = sorted(os.listdir(JS))
-def scripts(fs): return [f for f in fs if re.fullmatch(r'(world[\w-]*|realm-[\w]+|inkbirds)(?:\.v\d+)?\.js', f)]
+def scripts(fs): return [f for f in fs if re.fullmatch(r'(world[\w-]*|realm-[\w]+|inkbirds|flood)(?:\.v\d+)?\.js', f)]
 if JS != root and scripts(files) != scripts(jsfiles):
     fail('0 sources', f'the world\'s scripts served ({", ".join(scripts(files))}) are not those written in {JS}/ ({", ".join(scripts(jsfiles))})')
 world = [f for f in jsfiles if re.fullmatch(r'world[\w-]*(?:\.v\d+)?\.js', f)]
 kit = [f for f in jsfiles if re.fullmatch(r'realm-kit(?:\.v\d+)?\.js', f)]
 realms = [f for f in jsfiles if re.fullmatch(r'realm-(?!kit)[\w]+(?:\.v\d+)?\.js', f)]
-ink = [f for f in jsfiles if re.fullmatch(r'inkbirds(?:\.v\d+)?\.js', f)]
+ink = [f for f in jsfiles if re.fullmatch(r'(inkbirds|flood)(?:\.v\d+)?\.js', f)]   # (flood.js: the ink birds' flood, its own late script)
 WING = ('facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing')   # (round 3: the ink birds' wing model)
 wing = [f for f in files if re.fullmatch(r'(%s)(?:\.v\d+)?\.js' % '|'.join(WING), f)]   # (the wing model: served as written, src/birds/model/'s; not minified)
 gen = [f for f in files if re.fullmatch(r'(gen|plan)(?:\.v\d+)?\.js', f)]   # (fast500 step 11: plan.vN.js, the plan's worker)   # (a worker file: served as written, site/'s)

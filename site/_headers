@@ -65,6 +65,9 @@
 /score.js
   Cache-Control: public, max-age=31536000, immutable
 
+/flood.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /hour.js
   Cache-Control: public, max-age=31536000, immutable
 

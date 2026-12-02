@@ -66,7 +66,8 @@ const BUDGET = {
   '/model.js': 6.5 * K,            // 5,502
   '/labbird.js': 13 * K,           // 11,938
   '/birdwing.js': 10.5 * K,        // 9,257
-  '/inkbirds.js': 35 * K,          // 34,502 B with the flood (#565, work-flood: +4 K by the hub's spec of 2026-11-30, its PR 2, on top of BIRDS' #564). 30,362 B on main d8751198; 30 K -> 31 K by the hub's ruling of 2026-11-25 for the goose skein (#407: +917 B before its trim; after it, 30,916 B, +554 B). 30,366 B with the perch head-room (#351: +295 B; 29.5 K to 30 K, 2026-11-23, within LOAD-PERF's OK of up to 30 K); 30,071 B with the roost on the name (#314, delight-life 1) merged onto #277's stack, 137 B left; 29,456 with the turn, the phase lock, the glides, leaving together, the wind and the day (#259, #262, #263, #273, #275, #277, the hub's flock physics spec: +1,345 B over main's 28,111; LOAD-PERF's OK up to 30 K once the cuts, #317, land; 29 K to 29.5 K with #315's feed merged in, 2026-11-23, within LOAD-PERF's OK of up to 30 K once #317 landed)
+  '/inkbirds.js': 35 * K,          // 32,232 B, the flood moved out to flood.js (2026-12-02; the hub: inkbirds.js keeps its line for #577's birds on every sky). 34,502 B with the flood (#565, work-flood: +4 K by the hub's spec of 2026-11-30, its PR 2, on top of BIRDS' #564). 30,362 B on main d8751198; 30 K -> 31 K by the hub's ruling of 2026-11-25 for the goose skein (#407: +917 B before its trim; after it, 30,916 B, +554 B). 30,366 B with the perch head-room (#351: +295 B; 29.5 K to 30 K, 2026-11-23, within LOAD-PERF's OK of up to 30 K); 30,071 B with the roost on the name (#314, delight-life 1) merged onto #277's stack, 137 B left; 29,456 with the turn, the phase lock, the glides, leaving together, the wind and the day (#259, #262, #263, #273, #275, #277, the hub's flock physics spec: +1,345 B over main's 28,111; LOAD-PERF's OK up to 30 K once the cuts, #317, land; 29 K to 29.5 K with #315's feed merged in, 2026-11-23, within LOAD-PERF's OK of up to 30 K once #317 landed)
+  '/flood.js': 11.04 * K,          // 10,795 + 510 B (the Work link's flood rebuilt, its own late script after inkbirds.js: the hub's ruling of 2026-12-02, measured + 512 B; the total unchanged)
   '/assets/favicon.png': 1 * K,    // 390
   '/assets/favicon.svg': 1 * K,    // 156
   // the opening's still (one per visit, by the window's shape; any sky, opening and tier: tools/gpu/bake-stills.js's
@@ -125,7 +126,7 @@ const err = (s) => { console.log('::error::/work: ' + s); fail = 1; };
 if (m.doc.encoded > 6 * K) err(`the document is ${m.doc.encoded} B, over 6 KB`);
 for (const r of m.res) { if (/^[a-z]+:/.test(r.name)) err(`a file from another origin: ${r.name}`); if (/\.woff2$/.test(r.name) || r.name === '/style.css') first += r.encoded; }
 if (first > 20 * K) err(`the first paint waits for ${first} B, over 20 KB`);
-if (m.res.some((r) => /^\/(hour|world|realm-|inkbirds|sound|score|plan)/.test(r.name))) err('loads the home page\'s hour, world, birds or sound');
+if (m.res.some((r) => /^\/(hour|world|realm-|inkbirds|flood|sound|score|plan)/.test(r.name))) err('loads the home page\'s hour, world, birds or sound');
 if (!(m.lcp <= 1000)) err(`the largest contentful paint at ${Math.round(m.lcp)} ms, later than 1,000 ms`);
 console.log(`/work: the document ${m.doc.encoded} B, the first paint's ${first} B, LCP ${Math.round(m.lcp)} ms`);
 process.exit(fail);

@@ -18,6 +18,7 @@ site/realm-dunes.js       The dunes' kit: the sand province's land, rock, landma
 site/realm-above.js       The cloud sea's kit: its surface, towers, canyons, floating isles and light (built)
 site/plan.js              The plan's worker: the visit's first plan, made off the main thread (the world's own code; docs/world.md) (built)
 site/inkbirds.js          The ink birds: the living sky, every flock on its own business in the world (docs/birds.md) (built)
+site/flood.js             The Work link's flood, its own late script after inkbirds.js, made through the ink birds' one handle (docs/birds.md, THE FLOOD) (built)
 site/sound.js             The sound icon's switch: silent until pressed (docs/sound.md) (built)
 site/score.js             The score the sound icon plays, following the sky (docs/sound.md) (built)
 site/404.html                Custom 404 page (the hour's still sky, no world, no birds)
@@ -41,12 +42,14 @@ src/                         The scripts the site serves minified, as written (t
                              the realms, the ink birds, the sound icon's switch and its score): the realms,
                              sound.js and score.js whole under their served names, the world and the ink
                              birds in sections (src/world/, src/birds/inkbirds/; the world's read-only feed
-                             for the score is src/world/512-score-feed.js)
+                             for the score is src/world/512-score-feed.js); the flood in sections too
+                             (src/birds/flood/: its plan, 010-plan.js, the one part tools/birds/flood-lib.mjs runs in Node)
 src/birds/model/             The ink birds' wing model, six scripts served as written (copied by the build):
                              facetform.js (the tattoo's M as a faceted solid; generated), facetpose.js (the
                              faceted M posed), wingmodel.js (the measured wingbeat driving the M's rig),
                              model.js (the measured per-kind wingbeat data; generated), labbird.js (the
                              wingbeat flying the M, flap and glide), birdwing.js (the wing made to fly in the world)
+tools/birds/flood-frames.mjs The flood's plan rasterised in Node to contact sheets at any story ms (dev only; flood-lib.mjs: its loader, view, rasteriser, PNG)
 tools/birds/form/mkform.py   Generates src/birds/model/facetform.js (python3 -I; CI makes it again and compares)
 tools/birds/model/           Generates src/birds/model/model.js: make.py runs build_model.py (with linkage.py)
                              on data/ and settings.json, then solve.js on the form; model_full.json keeps every

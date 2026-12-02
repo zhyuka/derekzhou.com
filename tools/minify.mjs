@@ -45,7 +45,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import * as acorn from 'acorn';
 
 const TERSER_VERSION = '5.51.2';
-const STEMS = ['world', 'inkbirds', 'realm-kit', 'realm-dunes', 'realm-above', 'sound', 'score'];   // (sound: the sound icon's switch, 2026-11-07; score: the music it plays, 2026-11-12)
+const STEMS = ['world', 'inkbirds', 'flood', 'realm-kit', 'realm-dunes', 'realm-above', 'sound', 'score'];   // (flood: the Work link's flood, its own late script, 2026-12-02)   // (sound: the sound icon's switch, 2026-11-07; score: the music it plays, 2026-11-12)
 const NAME = new RegExp('^(' + STEMS.join('|') + ')(\\.v\\d+)?\\.js$');
 
 function die(msg) { console.error('minify: FAIL: ' + msg); process.exit(1); }

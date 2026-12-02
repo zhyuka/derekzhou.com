@@ -1,5 +1,4 @@
-// tools/birds/flood-lib.mjs (dev only, never shipped): the flood's planner (src/birds/inkbirds/245-flood.js, its pure
-// part: everything before "the flood: its pass") run in Node with the wing model as it ships, for
+// tools/birds/flood-lib.mjs (dev only, never shipped): the flood's planner (src/birds/flood/010-plan.js, its pure part) run in Node with the wing model as it ships, for
 // tools/birds/flood-frames.mjs and test/unit/flood.mjs. Also: a view like the world's camera, a triangle rasteriser
 // (exact coverage by 4 x 4 samples a pixel) and a PNG writer.
 import fs from 'node:fs';
@@ -18,8 +17,7 @@ export function loadFlood() {
   const LB = ctx.LABBIRD(ctx.FACETFORM, ctx.FACETPOSE, ctx.WINGMODEL, ctx.WINGMODEL_DATA);
   const C010 = rd('src/birds/inkbirds/010-constants.js');
   const grab = (src, name) => { const m = new RegExp('var ' + name + ' = ([^;]*);').exec(src); if (!m) throw new Error('flood-lib: no ' + name); return m[1]; };
-  const SRC = rd('src/birds/inkbirds/245-flood.js'), cut = SRC.indexOf('  /* ---------------- the flood: its pass');
-  const PURE = cut > 0 ? SRC.slice(0, cut) : SRC;
+  const PURE = rd('src/birds/flood/010-plan.js');   // (the flood's plan: no GL, no host)
   const head = `var DEG = Math.PI / 180, TAU = 2 * Math.PI, G = 9.81, B_SPAN = ${grab(rd('src/birds/inkbirds/020-3d-birds-in-world.js'), 'B_SPAN')}, MODEL_K = ${grab(rd('src/birds/inkbirds/230-paper-every-bird-3d-cut.js'), 'MODEL_K')}, SIZE_VAR = ${grab(C010, 'SIZE_VAR')};\nvar SORTS = ${grab(C010, 'SORTS')};\n`;
   const names = ['floodPlan', 'floodAt', 'floodCoreOf', 'floodPoses', 'floodTone', 'floodRnd', 'floodSheet', 'floodWaveT', 'floodCoreD', 'flPath', 'flAttitude', 'flProj', 'flRay', 'flPlanes', 'floodPack',
     'FL_TC', 'FL_NF', 'FL_KINDS', 'FL_ROWS', 'FL_CORE', 'FL_CAST', 'FG', 'FL_FAR', 'FL_PAPER', 'FL_PAGE_D', 'FL_V', 'FL_WHIFF', 'FL_GLIDE_PX', 'FL_ZN'];

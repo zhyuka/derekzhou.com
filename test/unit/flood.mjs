@@ -1,11 +1,11 @@
-// test/unit/flood.mjs: the flood (245-flood.js), its plan in Node with the wing model as it ships (tools/birds/flood-lib.mjs).
+// test/unit/flood.mjs: the flood (src/birds/flood/, flood.js), its plan in Node with the wing model as it ships (tools/birds/flood-lib.mjs).
 // The hero's hold: on 12 windows x FLOOD_SEEDS seeds (8; 500 by hand) x 7 camera pitches, every device px of the window
 // at least 1 px inside the hero's in-view triangles from the cover through 150 ms past it, each of them exact paper in
 // the page's light; FL_CORE is the flare's own (floodCoreOf). The near plane: no triangle of any bird with a corner
 // nearer than 0.1 m touches the view. Kinematics: air speed at most 23 m/s, births outside the view, the wave's roll
 // once a bird and its arrival in hop order. The tone: never under the ink birds' night floor; the page's light under
 // 0.5/255 at 14 m; a function of distance alone. The plan: one seed, one plan, byte for byte; the caps.
-// plant: {"file": "src/birds/inkbirds/245-flood.js", "find": "core = floodCoreD(V, hk, hs), dc = core[0];", "with": "core = floodCoreD(V, hk, hs), dc = 1.6 * core[0];", "why": "the hero held too far off to hold the window"}
+// plant: {"file": "src/birds/flood/010-plan.js", "find": "core = floodCoreD(V, hk, hs), dc = core[0];", "with": "core = floodCoreD(V, hk, hs), dc = 1.6 * core[0];", "why": "the hero held too far off to hold the window"}
 import { test, assert } from '../unit-lib.mjs';
 import { loadFlood, view } from '../../tools/birds/flood-lib.mjs';
 

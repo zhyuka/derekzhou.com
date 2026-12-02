@@ -49,7 +49,7 @@ const GL = MESA ? 'llvmpipe' : SOFT ? 'swiftshader' : 'gpu';   // (in each still
 // cannot depend on them, and a change to the birds alone keeps the set (stills-same.mjs). Measured the same bytes with
 // and without them (8616f0f0): one opening's 144 stills, every hour, tier and shape, then all 16 openings (4 skies, both
 // tiers, a phone and a wide window: 256 of 256); the bake about a fifth quicker.
-const NOBIRDS = new RegExp('/(' + ['inkbirds', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].join('|') + ')\\.js(\\?|$)');
+const NOBIRDS = new RegExp('/(' + ['inkbirds', 'flood', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].join('|') + ')\\.js(\\?|$)');
 const DT = 68267 / 4096, SETTLE = { t: 4000, extra: 0, quiet: 8, boot: 1 };
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(PNG, { recursive: true });
 

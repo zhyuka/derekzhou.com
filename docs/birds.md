@@ -314,7 +314,8 @@ nothing.
 THE FLOOD (work-flood; the owner, 2026-11-30: "clicking/navigating to work page makes the screen fill up w birds until
 full page is white"; and on the first build, 2026-12-01: "Wow that flood looks terrible and so corny/uniform/not
 delightful at all... r u sure u explored all possible ways..? U need to think bigger."; src/birds/inkbirds/245-flood.js,
-glsl/vs-flood*.glsl, fs-flood.glsl, src/world/346-work-flood.js; rebuilt 2026-12-02 as "over the shoulder"). A plain
+src/birds/flood/ (flood.js, its own late script: the ink birds hand it one handle, 245-flood.js), src/world/346-work-flood.js;
+rebuilt 2026-12-02 as "over the shoulder"). A plain
 primary click or Enter on the Work link, while the world runs, the context is alive and the program birds:flood is
 linked, warmed and its pose table baked (8 rows a frame after the show), is held by the world's one click listener;
 anything else (a modified or middle click, reduced motion, forced colours, no WebGL2, a lost context, a third

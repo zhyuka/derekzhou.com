@@ -107,7 +107,8 @@
     if (u < L.tc) { b.p[0] = P.at[0]; b.p[1] = P.at[1]; b.p[2] = P.at[2]; b.v[0] = P.v[0]; b.v[1] = P.v[1]; b.v[2] = P.v[2]; P.crouch = Math.sin(0.5 * Math.PI * u / L.tc); return; }
     /* the leap: off the perch at its own push, the way it faces and up (toward the eye, half as much: never at it) */
     var hs = Math.sin(P.yaw * DEG) * 0.65, hc = Math.cos(P.yaw * DEG) * 0.65, up = 0.75; if (hc < 0) hc *= 0.5;
-    var ax = C.r[0] * hs + C.f[0] * hc + C.u[0] * up, ay = C.r[1] * hs + C.f[1] * hc + C.u[1] * up, az = C.r[2] * hs + C.f[2] * hc + C.u[2] * up, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, push = pick(b.r, [3, 4.2]);
+    if (L.why === 'press') { hs *= 0.4; hc *= 0.4; up = 1; }   // (the Work click's bird: a spring straight up off the word, clear of the fingertip in 100 ms: the hub, 2026-12-02)
+    var ax = C.r[0] * hs + C.f[0] * hc + C.u[0] * up, ay = C.r[1] * hs + C.f[1] * hc + C.u[1] * up, az = C.r[2] * hs + C.f[2] * hc + C.u[2] * up, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, push = L.why === 'press' ? pick(b.r, [8, 9.5]) : pick(b.r, [3, 4.2]);
     b.v[0] = P.v[0] + ax / al * push; b.v[1] = P.v[1] + ay / al * push; b.v[2] = P.v[2] + az / al * push;
     b.p[0] = P.at[0]; b.p[1] = P.at[1]; b.p[2] = P.at[2];
     toAir(b, L.J, true);
@@ -186,7 +187,7 @@
   /* a click: a bird of the sky where it was clicked, in the world (at a gull's distance there), off on its way */
   var CQ = [0, 0, 0];
   function clickBird(x, y, C) {
-    if (HOST.reduced() || FORCED) return;
+    if (HOST.reduced() || FORCED) return null;
     var r = vstream(8000 + (++PW.k)), kind = weighted(r, [['gull', 70], ['crow', 20], ['swallow', 10]]);
     if (skyCls() === 'moon') kind = 'gull';   // (at night a gull: crows and swallows roost, physics: birds/day; drawn first all the same, the click's stream unchanged)
     var b0 = { S: SORTS[kind], sz: B_SPAN * SORTS[kind].size * MODEL_K }, D = perchDepth(b0, 0.55);   // (a little beyond the perches: its span about 2.3 a mid bird's there, so it can come down soon)
@@ -195,6 +196,7 @@
     b.v[0] = LVC.vx + C.u[0] * 3; b.v[1] = LVC.vy + C.u[1] * 3; b.v[2] = LVC.vz + C.u[2] * 3;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, Math.sqrt(ax * ax + az * az)); b.gam = 10 * DEG;
     b.burst = { t0: t, n: 4 + Math.floor(r() * 2) };
+    return b;
   }
 
   /* ---------------- each step, and the state machine ---------------- */
@@ -204,6 +206,7 @@
     if (FORCED || HOST.reduced()) return;
     notice(C); noticePointer(C);
     for (var i = PERCHED.length - 1; i >= 0; i--) { var b = PERCHED[i]; if (b.P && b.P.startleT !== undefined && t >= b.P.startleT && b.st === 'perch') { var why = b.P.callW || 'startle'; b.P.startleT = undefined; b.P.callW = undefined; leave(b, why); } }
+    for (i = 0; i < FLOCKS.length; i++) { var Fc = FLOCKS[i]; if (Fc.callT !== undefined && t >= Fc.callT) { Fc.callT = undefined; if (Fc.lead) { Fc.goal = null; var gc = newGoal(Fc, 'commute', Fc.r, skyCls()); gc.psi = Fc.callPsi; gc.T = 60; } } }   // (the call reaching a flock: onto B)
     for (i = 0; i < PERCHED.length; i++) { var Pp = PERCHED[i].P; if (!Pp || Pp.pressT === undefined || Pp.leaving) continue; var u = t - Pp.pressT; Pp.crouch = u < 0.4 ? 0.45 * smoothK(0, 0.09, u) : 0.45 * (1 - smoothK(0.4, 0.6, u)); if (u >= 0.6) { Pp.pressT = undefined; Pp.crouch = 0; } }   // (the press's crouch, let go by its own idle when no click comes)
   }
   /* the Work link's flood (245, 346): the press and the call. lk: the link's box (CSS px: its centre x, y and w, h) */
@@ -214,14 +217,25 @@
      first); with none there, one ordinary bird from the link (the click-spawn rule on this one link). Then the call: a
      front from the link at 2,000 px/s (+-20 %), each perched bird lifting with its own take-off as it reaches it, 45-75 ms
      a hop at least, nearest first ("a call, never a flush") */
-  function floodCall(lk, key, C) {
+  var CQ2 = { x: 0, y: 0, z: 0, n: 0 };
+  function floodCall(lk, key, C, psiB) {
     if (FORCED || HOST.reduced()) return;
     var r = vstream(8000 + (++PW.k)), v = 2000 * (0.8 + 0.4 * r()), row = [], n = 0, i;
-    for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onWork(o, lk)) { leave(o, key || o.P.pressT === undefined ? 'startle' : 'press'); n++; } else if (o.st === 'perch' && o.P && o.P.kind !== 'pointer') row.push(o); }
-    if (!n) clickBird(lk.x, lk.y, C);
+    for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onWork(o, lk)) { leave(o, key ? 'startle' : 'press'); n++; } else if (o.st === 'perch' && o.P && o.P.kind !== 'pointer') row.push(o); }
+    if (!n) { var cb = clickBird(lk.x, lk.y, C); if (cb) { cb.v[0] += C.u[0] * 6; cb.v[1] += C.u[1] * 6; cb.v[2] += C.u[2] * 6; } }   // (the click-spawn bird from the link: up and clear by 100 ms)
     row.sort(function (a, c) { return Math.hypot(a.P.foot[0] - lk.x, a.P.foot[1] - lk.y) - Math.hypot(c.P.foot[0] - lk.x, c.P.foot[1] - lk.y); });
     var at = 0.03;
     for (i = 0; i < row.length; i++) { var b = row[i], d = Math.hypot(b.P.foot[0] - lk.x, b.P.foot[1] - lk.y) / v; at = Math.max(at + pick(b.r, [0.045, 0.075]), 0.06 + d); b.P.startleT = t + at; b.P.callW = 'call'; }
+    /* the sky's flocks in view: each turns onto the flood's bearing (psiB, the world's) as the front reaches its image,
+       an ordinary goal flown by the one integrator, banked as it turns (B) */
+    if (psiB !== undefined) {
+      var kk = W / Math.max(1, VW.cssW || W);
+      for (i = 0; i < FLOCKS.length; i++) {
+        var F = FLOCKS[i], Lf = F.lead; if (!Lf || Lf.st !== 'fly') continue;
+        projReal(Lf.p[0], Lf.p[1], Lf.p[2], C, CQ2); if (!(CQ2.z > 1) || !inView(CQ2.x, CQ2.y, 0, 0)) continue;
+        F.callT = t + Math.hypot(CQ2.x / kk - lk.x, CQ2.y / kk - lk.y) / v; F.callPsi = psiB;
+      }
+    }
   }
   function perchStep(b, dt, C) {
     if (b.st === 'appr') approachStep(b, dt, C);
