@@ -52,6 +52,42 @@ dusk and night) and, by day, only one ahead of it and within 5.2 km (one
 behind a moving eye never catches it up); a turn of the letters that
 finds no bird in reach sends one too. From such flocks the words' birds
 come down. At a visit's start, before its first frame, the sky is filled.
+
+THE CROSSINGS (PR C, the hub, 2026-12-02: ink birds on every sky, no
+empty spell over 60 s, about a moving eye). A flying eye passes the
+sky's flocks once, so while it flies (3 m/s or more, straight: nothing
+new is sent while it turns faster than 0.6 deg/s) the sky sends flocks
+across its way (crossStep, 212): each a straight crossing coming at it
+aslant (135 deg off its way, give or take 20), timed to pass CROSS_A
+180-320 m ahead of where the eye will be, CROSS_GAP 35-55 s after the
+last, sent on CROSS_H 420 s ahead. Each starts beyond sight (sightD:
+none is ever made near the viewer), or, before the visit's first frame,
+anywhere; its birds seated in their places as they will be flown, each
+in the wind where it is (seatPlace). An awake crossing is aimed afresh
+at its meeting place (the least T of |D + V T| = gs T, its ground speed
+smoothed); one more than 15 s early wheels where it is till it is 5 s
+early (a crossing can be held back, never hurried); one that has crossed
+the eye's way, or cannot reach it, or is a minute past its time, is done:
+out, away from the eye, and down into the sea of cloud once 3 km off
+where one lies under it (CROSS_SINK; nearer, the domes passing under it
+let it out again in sight). A turn of the eye's way over 25 deg starts
+the schedule from where it heads now. The crossings have their own
+stream (vstream 8802) and flock keys (70000 on), as the night's passage
+has, so the sky's other draws are as they were; they never count in the
+sky's own number, are never thinned, sent by (recruit) or come down on
+the words, and keep their way through sleep; a flock 600 m behind a
+moving eye is no longer the sky's (it will not be seen again), and the
+flocks made far off come ahead of it, within 60 deg of its way. With no
+bird in view for 20 s and none coming within 30 s, one is sent by
+(recruit, from as far as 7.8 km). The morning's roost departure draws
+from its own stream (vstream 8803). Three fixes the crossings brought
+out: a speck holds its glide (its wing paused) only with its whole flock,
+since a wing locked to a paused one, woken, ran it over the whole pause;
+a perched bird joins a passing flock (never a crossing) only once a turn
+it is in has ended; and a turn a bird leaves in is held where it was last
+drawn (the frame's time, a step behind the step's). Measured in the sim
+(test/birds-population.mjs, the natural scene at 960x600, the eye at
+12 m/s): the numbers are in the PR.
 Under forced colours (the world not drawn, the camera held) a bird may
 come and go beyond the view's side. No bird fades: the only change of
 its ink with distance is the world's own air, in metres, the same on
