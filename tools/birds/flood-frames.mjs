@@ -3,7 +3,7 @@
 // cover (docs/birds.md, THE FLOOD). Each bird is posed by the planner's floodAt (the shader's CPU mirror) and drawn by
 // its 58 triangles, each facet its tone (the ink birds' night floor, its +-6 % step, the page's light by distance).
 //   node tools/birds/flood-frames.mjs [--out DIR] [--win 390x844@3] [--sky glow|blue|first|moon] [--seed N]
-//        [--t 0,300,550,850,1000,1200,1330,1400] [--scale 4] [--full] [--crop x,y,w,h] [--pitch -4] [--stats]
+//        [--t 0,300,550,850,1000,1200,1330,1400] [--scale 4] [--full] [--crop x,y,w,h] [--pitch 7.5] [--stats]
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadFlood, view, image, triangle, png, toBytes } from './flood-lib.mjs';
@@ -11,7 +11,7 @@ import { loadFlood, view, image, triangle, png, toBytes } from './flood-lib.mjs'
 const A = {}; for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i]; if (k.startsWith('--')) { const v = process.argv[i + 1]; if (!v || v.startsWith('--')) A[k.slice(2)] = true; else { A[k.slice(2)] = v; i++; } } }
 const out = A.out || 'flood-frames', [ws, ds] = String(A.win || '390x844@3').split('@'), [cw, ch] = ws.split('x').map(Number), dpr = Number(ds || 1);
 const sky = A.sky || 'glow', seed = Number(A.seed || 1), times = String(A.t || '0,200,300,450,550,700,850,1000,1100,1200,1280,1330,1400').split(',').map(Number);
-const scale = Number(A.scale || (dpr * 2)), pitch = Number(A.pitch || -4);
+const scale = Number(A.scale || (dpr * 2)), pitch = Number(A.pitch || 7.5);
 fs.mkdirSync(out, { recursive: true });
 const F = loadFlood(), V = view(cw, ch, dpr, pitch), PT = F.floodPoses();
 // the link's centre (CSS px, y down): Work, bottom left of the footer
