@@ -129,6 +129,28 @@ export function floodFrame(F, V, P, PT, T, SKY, o = {}) {
   if (A.flatdbg && st.bigAt !== undefined) { const px = st.bigAt % V.W + 0.5, py = Math.floor(st.bigAt / V.W) + 0.5, sd = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
     for (let j = st.tris.length - 1; j >= 0; j--) { const [bi, ti, fa, a, b, c, dd, cc] = st.tris[j], P0 = [px, py], s1 = sd(a, b, P0), s2 = sd(b, c, P0), s3 = sd(c, a, P0); if ((s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0)) { (o.log || (() => {}))(`  flat at bird ${bi} tri ${ti} facet ${fa} d ${dd} c ${cc}`); break; } } }
   st.flat = big / (V.W * V.H);
+  /* the hub's second bar (2026-12-02 19:18Z): the longest straight run of the birds-or-paper / sky boundary, within
+     1.5 px of one line (a gap of up to 3 px bridged), as a share of the window's width; the window's own edges are
+     not boundary. Every 1 deg of angle */
+  if (o.straight !== false) {
+    const bx = [], by = [];
+    for (let y = 1; y < V.H - 1; y++) for (let x = 1; x < V.W - 1; x++) {
+      const i = y * V.W + x; if (!img.m[i]) continue;
+      if (!img.m[i - 1] || !img.m[i + 1] || !img.m[i - V.W] || !img.m[i + V.W]) { bx.push(x + 0.5); by.push(y + 0.5); }
+    }
+    let best = 0;
+    for (let a = 0; a < 180 && bx.length; a++) {
+      const th = a * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), bins = new Map();
+      for (let k = 0; k < bx.length; k++) { const rho = bx[k] * c + by[k] * sn, t = -bx[k] * sn + by[k] * c, b0 = Math.floor(rho / 1.5);
+        for (const b of [b0, b0 - 1]) { if (Math.abs(rho - (b + 1) * 1.5) > 1.5) continue; let L = bins.get(b); if (!L) bins.set(b, L = []); L.push(t); } }
+      for (const [bk, L] of bins) { if (L.length * 1 < best) continue; L.sort((p, q) => p - q); let s0 = L[0];
+        for (let k = 1; k <= L.length; k++) { if (k === L.length || L[k] - L[k - 1] > 3) { if (L[k - 1] - s0 > best) { best = L[k - 1] - s0; st.sline = [th, s0, L[k - 1], (bk + 1) * 1.5]; } if (k < L.length) s0 = L[k]; } } }
+    }
+    st.straight = best / V.W;
+    if (o.dbg && st.sline) { const [th, t0, t1, rh] = st.sline, c = Math.cos(th), sn = Math.sin(th);
+      for (let k = 0; k < bx.length; k++) { const t = -bx[k] * sn + by[k] * c, rho = bx[k] * c + by[k] * sn; if (t >= t0 && t <= t1 && Math.abs(rho - rh) <= 1.5) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = 3 * ((Math.floor(by[k]) + dy) * V.W + Math.floor(bx[k]) + dx); img.c[i] = 0; img.c[i + 1] = 0.8; img.c[i + 2] = 0; } }
+      (o.log || (() => {}))(`  straight: ${(t1 - t0).toFixed(0)} px at ${(th * 180 / Math.PI).toFixed(0)} deg, rho ${rh}`); }
+  }
   return { img, st };
 }
 

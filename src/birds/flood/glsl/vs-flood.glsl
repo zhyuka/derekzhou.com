@@ -8,7 +8,7 @@
 // off along its own offset (no cut at a near plane: nothing pops), a triangle all nearer is none; the corner pushed out 1 device px for the outline's filter
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 layout(location = 0) in uint aId;   // the bird's row of the table
-uniform highp sampler2D uPose;      // the kinds' pose table: 46 points x (5 kinds x 66 rows)
+uniform highp sampler2D uPose;      // the kinds' pose table: 46 points x (5 kinds x 67 rows)
 uniform highp sampler2D uBird;      // the plan: 12 texels a bird
 uniform vec3 uCr, uCu, uCf, uEye;   // the eye: its right, up and forward and its place, in L
 uniform mat3 uLW;                   // L to the world's axes (the air's ray)

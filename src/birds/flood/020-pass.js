@@ -13,8 +13,8 @@
     function ints(a) { return a.join(', '); }
     var R = [], O = []; FL_RING.forEach(function (sd) { sd.forEach(function (r) { R.push.apply(R, r); }); }); FL_OL.forEach(function (o) { O.push.apply(O, o); });
     var A = []; FL_ARM.forEach(function (r) { r.forEach(function (x) { A.push(x.toFixed(4)); }); });
-    return topo('gull', 0) + topo('goose', 1) + 'const int FL_NT = ' + LB.flexKind('gull').tri.length / 3 + ', FL_QW = ' + FL_QW + ', FL_NPRI = ' + FL_NPRI + ', FL_NPC = ' + FL_NPC + ';\n' +
-      'const int FL_RING[24] = int[24](' + ints(R) + ');\nconst int FL_OL[10] = int[10](' + ints(O) + ');\nconst float FL_ARM[32] = float[32](' + A.join(', ') + ');\n';
+    return topo('gull', 0) + topo('goose', 1) + 'const int FL_NT = ' + LB.flexKind('gull').tri.length / 3 + ', FL_QW = ' + FL_QW + ', FL_NPRI = ' + FL_NPRI + ', FL_PSEG = ' + FL_PSEG + ', FL_NPC = ' + FL_NPC + ';\n' +
+      'const int FL_RING[24] = int[24](' + ints(R) + ');\nconst int FL_OL[10] = int[10](' + ints(O) + ');\nconst float FL_ARM[36] = float[36](' + A.join(', ') + ');\n';
   })();
   var FL_NT = LB.flexKind('gull').tri.length / 3, FL_NTF = FL_NT + 4 * FL_NQ;   // (triangles: a far bird's; a near one's with its feathers, 4 a feather)
   var VS_FLOOD = HOST.glsl.HEAD + HOST.glsl.FRAME_U + (HOST.glsl.AIR || HOST.glsl.LIB) + `@glsl vs-flood` + FL_TOPO + GRADE_GLSL + `@glsl vs-flood-2`, FS_FLOOD = HOST.glsl.HEAD + `@glsl fs-flood`;
@@ -27,7 +27,7 @@
     var s = { tex: gl.createTexture(), vf: gl.createVertexArray(), vn: gl.createVertexArray(), bf: gl.createBuffer(), bn: gl.createBuffer(), P: null, on: false, nf: 0, ids: new Uint16Array(FL_NEAR), V: null };
     gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 12, FL_NMAX);
+    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 16, FL_NMAX);
     gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
     [[s.vf, s.bf, FL_NMAX], [s.vn, s.bn, FL_NEAR]].forEach(function (a) {
       gl.bindVertexArray(a[0]); gl.bindBuffer(GL_ARRAY_BUFFER, a[1]); gl.bufferData(GL_ARRAY_BUFFER, 2 * a[2], GL_DYNAMIC_DRAW);
@@ -47,7 +47,7 @@
     if (HOST.warm && FLD.prog) HOST.warm({ n: 'birds.flood', p: FLD.prog, vao: FLD.slots[0].vf, mode: 4, cnt: 3 * FL_NT, inst: 1, bl: [GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE] });   // (a bird of row 0 at a zeroed table: born at 0, retired at 0, drawn as none)
   }
   /* ready: linked and warmed (never compiled in the click's frame: the host's lateReady) and its pose table baked, 8
-     rows a frame after the show (330 rows: the five kinds' 66) */
+     rows a frame after the show (335 rows: the five kinds' 67) */
   function floodReady() {
     if (FLD.broken || H.forced() || HOST.reduced()) return false;
     floodProgram();
@@ -91,7 +91,7 @@
     if (!P || P.n > FL_NMAX) return null;
     var s = FLD.slots[si];
     gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex);
-    gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 12, P.n, GL_RGBA, GL_FLOAT, P.B, 0);
+    gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 16, P.n, GL_RGBA, GL_FLOAT, P.B, 0);
     gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
     gl.bindBuffer(GL_ARRAY_BUFFER, s.bf); gl.bufferSubData(GL_ARRAY_BUFFER, 0, new Uint16Array(P.far)); gl.bindBuffer(GL_ARRAY_BUFFER, null);
     s.P = P; s.V = V; s.F = F; s.on = true; s.nf = P.far.length; s.T = 0; s.ebb = null;

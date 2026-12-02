@@ -32,7 +32,7 @@ function down(img, s) {   // a box filter by s
 const tiles = [], tag = `${cw}x${ch}-${sky}-${seed}`;
 for (const T of times) {
   const { img, st } = frame(T);
-  console.error(`  ${String(T).padStart(5)} ms: cover ${(100 * st.cover).toFixed(1)} %, paper ${(100 * st.paper).toFixed(1)} %, largest one-tone ${(100 * st.flat).toFixed(1)} %, birds drawn ${st.birds}, near separate ${st.sep}`);
+  console.error(`  ${String(T).padStart(5)} ms: cover ${(100 * st.cover).toFixed(1)} %, paper ${(100 * st.paper).toFixed(1)} %, largest one-tone ${(100 * st.flat).toFixed(1)} %, straight ${(100 * (st.straight || 0)).toFixed(1)} %, birds drawn ${st.birds}, near separate ${st.sep}`);
   if (A.full) fs.writeFileSync(path.join(out, `${tag}-${T}.png`), png(img.W, img.H, toBytes(img)));
   if (A.crop) { const [x, y, w, h] = A.crop.split(',').map(Number), b = toBytes(img), c = new Uint8Array(w * h * 3); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < 3; k++) c[(j * w + i) * 3 + k] = b[((y + j) * img.W + x + i) * 3 + k]; fs.writeFileSync(path.join(out, `${tag}-${T}-crop.png`), png(w, h, c)); }
   tiles.push({ T, d: down(img, scale) });
