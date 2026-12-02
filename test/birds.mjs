@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { makeSim, svgPaths, DT, groundAt, seaW } from '../tools/birds/sim.mjs';
+import { makeSim, svgPaths, DT, groundAt, seaW, gustFine } from '../tools/birds/sim.mjs';
 import { SCENES } from './birds-scenes.mjs';
 
 const N = +(process.env.BIRDS_N || 4), SIZES = ['960x600', '390x844'];
@@ -24,7 +24,7 @@ function play(name, size, seed) {
   const sc = SCENES[name](seed, size), sim = makeSim(sc.opt), tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
   const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: 0, rise: 0 }, last = new Map(), wasHidden = new Map();
   let clicks = 0;
-  let maxPop = 0, maxFlocks = 0;
+  let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
     const B = sim.B, now = new Map();
     for (const b of B.BIRDS) {
@@ -44,7 +44,7 @@ function play(name, size, seed) {
     }
     for (const [b] of last) if (!now.has(b)) seen(b, 'popOut');
     last.clear(); for (const [b, v] of now) last.set(b, v);
-    maxPop = Math.max(maxPop, B.BIRDS.length); maxFlocks = Math.max(maxFlocks, B.FLOCKS.length); clicks = sim.clicks;
+    maxPop = Math.max(maxPop, B.BIRDS.length); maxFlocks = Math.max(maxFlocks, B.FLOCKS.filter((F) => !F.crossA).length); maxCross = Math.max(maxCross, B.FLOCKS.filter((F) => F.cross).length); clicks = sim.clicks;   // (the sky's own flocks; the crossings (PR C) apart, their own capped population: at most 24 on their way, the hub's ruling of 2026-12-02)
     tag.forEach((b, i) => { if (B.BIRDS.includes(b)) tracks[i].push(sim.rec(b)); });
     if (sc.each) sc.each(sim, tag);
   });
@@ -52,7 +52,7 @@ function play(name, size, seed) {
   function px(b) { const B = sim.B, L = B.LVC, dx = b.p[0] - L.x, dy = b.p[1] - L.y, dz = b.p[2] - L.z, d = Math.hypot(dx, dy, dz) || 1e-3; return (b.sz / B.MODEL_K) * B.FDEV_MAX / d * B.airT(dx, dy, dz); }
   /* added: only beyond sight (under half a pixel there); taken out: beyond sight, or wholly hidden in the sea of cloud */
   function seen(b, k) { const v = px(b); if (v >= 0.5 && (k === 'popIn' || !sim.B.hidden(b))) { bad[k]++; bad.popWorst = Math.max(bad.popWorst, v); } }
-  return { name, size, seed, sim, tracks, bad, maxPop, maxFlocks, t0 };
+  return { name, size, seed, sim, tracks, bad, maxPop, maxFlocks, maxCross, t0 };
 }
 
 /* a landing's numbers from its track: when it was down; its last stretch in view before it (it must begin 25 m or more
@@ -162,7 +162,7 @@ test('B17: a bird banks away from a dragged camera\'s way', () => {
   assert.ok(report('drag: clear of the eye', rows, 1) >= 1);
 });
 test('the world left to itself: turns by bank, adds and takes out unseen, stays bounded', () => {
-  const rows = cases('natural', (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxPop > 120) w.push(`${p.maxFlocks} flocks, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; });
+  const rows = cases('natural', (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 120) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; });
   assert.ok(report('natural: invariants', rows, 1) >= 1);
 });
 /* perched life (the research: a 10-30 deg step turn every 5-20 s, a hop-turn of 90 deg or more every 15-90 s, comfort
@@ -587,7 +587,7 @@ test('crows tumble only in a rim\'s strong lift, the roll eased, never a pop', (
    don't. A landing bird keeps the step's one wind (its approach is planned in it) */
 test('one wind: a bird is carried by the air at its own height and place, gusts shared by near birds', () => {
   const W = [5 * Math.SQRT1_2, 5 * Math.SQRT1_2];
-  let n = 0, worst = 0, landing = 0, landOff = 0; const near = [], far = [];
+  let n = 0, worst = 0, landing = 0, landOff = 0; const near = [], far = [], NEAR = gustFine(Math.hypot(W[0], W[1]));   // (near: under the gust field's finest scale, where one air must agree; past it the field itself varies (the hub, 2026-12-02: crossing skeins put pairs 6-8 m apart, over the 4 m it varies across))
   for (let seed = 1; seed <= 4; seed++) {
     const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.wind = W;
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); const H = sim.host, ref = [0, 0, 0];
@@ -601,20 +601,24 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
         worst = Math.max(worst, Math.hypot(b.wx - ref[0] * k2, b.wz - ref[2] * k2)); n++;
       }
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
-        const a = B[i], c = B[j]; if (a.st !== 'fly' || c.st !== 'fly' || a.P || c.P) continue;
+        const a = B[i], c = B[j]; if (a.st !== 'fly' || c.st !== 'fly' || a.P || c.P || a.stT !== tNow || c.stT !== tNow || a.cs || c.cs) continue;   // (both stepped this step, finely, as the check above reads them: a coarse flock's held birds keep the wind of their last step, and crossings far off are such flocks, PR C)
         const d = Math.hypot(a.p[0] - c.p[0], a.p[2] - c.p[2]), dg = Math.hypot(a.wx - c.wx, a.wz - c.wz);
         if (Math.abs(a.p[1] - c.p[1]) > 5) continue;
-        if (d < 8) near.push(dg); else if (d > 300) far.push(dg);
+        const hm = 0.5 * (a.p[1] - groundAt(a.p[0], a.p[2]) + c.p[1] - groundAt(c.p[0], c.p[2])), gs = Math.exp(-1.5 * Math.max(hm, 0) / 1500);   // (the gust field's strength at their height over the ground (sim.mjs: 0.26 U, falling over the 1.5 km layer): pairs compared at matched height, each in units of its own air's gusts, as the air 120 m up, where the crossings fly, is half again as gusty as 500 m up, the hub's ruling of 2026-12-02)
+        if (d < NEAR) near.push([dg, gs]); else if (d > 300) far.push([dg, gs]);
       }
     }
   }
   const med = (v) => { v.sort((x, y) => x - y); return v[v.length >> 1]; };
-  console.log(`# one wind: ${n} flying birds checked, off the air's own wind at their height and place by at most ${worst.toExponential(1)} m/s; ${landing} landing, ${landOff} off the step's wind; birds under 8 m apart differ by a median ${med(near).toFixed(3)} m/s (${near.length} pairs), over 300 m apart ${med(far).toFixed(3)} m/s (${far.length})`);
+  /* near against far at matched height: each pair's difference in units of its own air's gust strength */
+  const nearAll = near.map((q) => q[0]), farAll = far.map((q) => q[0]), nNear = near.length, nFar = far.length;
+  const ratio = med(near.map((q) => q[0] / q[1])) / med(far.map((q) => q[0] / q[1]));
+  console.log(`# one wind: ${n} flying birds checked, off the air's own wind at their height and place by at most ${worst.toExponential(1)} m/s; ${landing} landing, ${landOff} off the step's wind; birds under ${NEAR.toFixed(1)} m apart differ by a median ${med(nearAll).toFixed(3)} m/s (${nearAll.length} pairs), over 300 m apart ${med(farAll).toFixed(3)} m/s (${farAll.length})` + `; at matched height (each in its own air's gusts): ${ratio.toFixed(3)} of the far pairs' (${nNear} near, ${nFar} far)`);
   assert.ok(n > 2000, 'too few flying birds');
   assert.ok(worst < 1e-6, `a bird carried off the air's own wind by ${worst.toExponential(1)} m/s`);   // (read where its step began and, the sim's clock being a step on, U dt downwind in the carried field)
   assert.equal(landOff, 0, `${landOff} landing birds off the step's one wind`);
-  assert.ok(near.length > 200 && far.length > 60, "too few pairs");
-  assert.ok(med(near) < 0.3 * med(far), `near birds' winds differ by ${med(near).toFixed(3)} m/s, far ones' ${med(far).toFixed(3)}: a per-bird jitter, not one gust field`);
+  assert.ok(nNear >= 200 && nFar > 60, `too few pairs: ${nNear} near (under ${NEAR.toFixed(1)} m), ${nFar} far`);
+  assert.ok(ratio < 0.3, `near birds' winds differ by ${ratio.toFixed(3)} of far ones' at matched height: a per-bird jitter, not one gust field`);
 });
 /* (comfort moves) once a landing a rouse, soon after it; once it has stayed 20 s one wing-stretch, never sooner
    nor by a roosting crow; never two of either in one stay. Natural scenes in four skies */

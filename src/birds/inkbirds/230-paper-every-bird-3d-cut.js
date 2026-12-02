@@ -129,9 +129,11 @@
     if (b.st === 'land' && b.P && b.P.landYaw) { wl = smoothK(0, 1, fu); yT = b.P.yaw; }
     else if (b.st === 'fly' && TD - b.lvT < LVT) { wl = 1 - smoothK(0, LVT, TD - b.lvT); yT = b.lvY; hx = Math.sin(b.psi); hz = Math.cos(b.psi); }   // (its heading, not its way through the air: the leap is mostly up)
     {
+      var lk = b.st === 'land' ? -1 : b.lvT; if (!(wl > 0) || s.lyK !== lk) s.lyOn = false; s.lyK = lk;   // (one blend's way round: a landing's, or a take-off's (its lvT), never carried from the one to the other over a perch, drawn elsewhere)
       if (wl > 0) {
         var y0 = Math.atan2(hx * C.r[0] + hz * C.r[2], hx * C.f[0] + hz * C.f[2]);
-        perchBasis(C, (y0 + angDiff(yT * DEG, y0) * wl) / DEG, PERCH.pitch * DEG, 0, PB9);
+        var dy = angDiff(yT * DEG, y0); if (s.lyOn && Math.abs(dy - s.lyW) > Math.PI) dy += dy < s.lyW ? TAU : -TAU; s.lyW = dy; s.lyOn = true;   // (the way round kept from drawing to drawing: by the shorter way alone, a flight heading passing behind the perched yaw (180 deg apart) turned the blend the other way round in a frame, the bird drawn mirrored: 1.25x the 60 Hz bound and 16x at 240 Hz, a landing on the pointer, B2)
+        perchBasis(C, (y0 + dy * wl) / DEG, PERCH.pitch * DEG, 0, PB9);
         bxx += (PB9[0] - bxx) * wl; bxy += (PB9[1] - bxy) * wl; bxz += (PB9[2] - bxz) * wl; bzx2 += (PB9[6] - bzx2) * wl; bzy2 += (PB9[7] - bzy2) * wl; bzz2 += (PB9[8] - bzz2) * wl;
         var fl2 = Math.sqrt(bxx * bxx + bxy * bxy + bxz * bxz) || 1; bxx /= fl2; bxy /= fl2; bxz /= fl2;
         var dz2 = bzx2 * bxx + bzy2 * bxy + bzz2 * bxz; bzx2 -= dz2 * bxx; bzy2 -= dz2 * bxy; bzz2 -= dz2 * bxz;
@@ -341,7 +343,7 @@
     s.filt = FILTER[0] + (FILTER[1] - FILTER[0]) * clamp((24 - s.spanPx) / 20, 0, 1);
     s.lod = FP.lodK(s.spanPx / k);                       // the facets' share by its ink span, CSS px
     s.halo = N;
-    s.haloE = s.spanPx < SPECK_W ? 0 : (W < 600 ? HALO_E[1] : HALO_E[0]) * k;   // (a speck has no halo, its own light alone: a skein's specks a few px apart summed theirs into one glowing streak, the hub, 2026-11-25)
+    s.haloE = s.spanPx < SPECK_W ? 0 : Math.min((W < 600 ? HALO_E[1] : HALO_E[0]) * k, s.spanPx / 6);   // (and never wider than a sixth of its span: a gliding speck 2-3 CSS px across on a phone (3 device px a CSS px, over SPECK_W) wore a 2 px halo as wide as itself, a far speck flock read as glowing pills, B2 (c); from 12 CSS px on, as ever)   // (a speck has no halo, its own light alone: a skein's specks a few px apart summed theirs into one glowing streak, the hub, 2026-11-25)
     return true;
   }
   /* the world's light on the paper, by facetpose's own model ("white paper lit like cloud"), facet by facet: each
