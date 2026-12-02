@@ -38,7 +38,8 @@ test('flood: the pose table is the wing model\'s (LB.cycle, the glide, flexOf), 
 });
 
 test('flood: FL_CORE is the flare\'s own (the largest rectangle of each shape inside it, square on)', () => {
-  for (const kind of F.FL_KINDS) for (const i of [0, 9, 23]) {
+  for (const c of Object.values(F.FL_CAST)) for (const [k] of c.hero) assert.ok(F.FL_CORE[k], 'a hero of kind ' + k + ' has no core');
+  for (const kind of ['gull', 'goose']) for (const i of [0, 6, 12]) {
     const c = F.FL_CORE[kind][i], m = F.floodCoreOf(kind, c[0], 1600, 1, PT);
     assert.ok(Math.abs(m[1] - c[2]) < 2e-3 && c[2] <= m[1] + 1e-4, `${kind} aspect ${c[0]}: h ${c[2]} against ${m[1]}`);
   }

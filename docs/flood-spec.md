@@ -205,7 +205,7 @@ All paths are closed-form, C1 and in metres, in the flood frame (§6.2).
 | Flock birds | A line along the crossing heading; one cubic over [tw, tw + 0.7 s] for the turn; a line on the turned heading. The flock bends as the wave passes through it. Each bird adds a slow positional wander (±0.3 span, two sines). |
 | Overtakers and heralds | Born behind the eye or beyond the top or side frustum plane (50 ms before their silhouette first touches it). A gentle line or cubic: relative forward +2 to +6 m/s, climbing so the focus of contraction sits at the name's height (phone about 12° up, laptop about 6°). |
 | Closers | A line, then a braking cubic: relative speed falls from +4 to about +2 m/s as they pass. Their bodies stay outside the view; only a near wing crosses it. They recede toward the centre and pass behind the hero. |
-| Hero | A line overtaking from behind-above (start about 0.7-1.0 m above the lens, x within ±0.3 m), then a cubic to H = d_c on the window-centre ray at constant deceleration. Tau-dot 0.5 gives r(t) = r0(1 − t/T)², a quadratic, exactly a cubic Bézier; it arrives at T_c − 40 ms with relative speed under 0.3 m/s. Then a hold line through T_c + 150 ms, then the Back let-go cubic. The final drift is under 3 mm. |
+| Hero | A line overtaking from behind-above (start about 0.7-1.0 m above the lens, x within ±0.3 m), then a cubic to H = d_c on the window-centre ray at constant deceleration. Tau-dot 0.5 gives r(t) = r0(1 − t/T)², a quadratic, exactly a cubic in time; it arrives at T_c − 40 ms with relative speed under 0.3 m/s. Then a hold line through T_c + 150 ms, then the Back let-go cubic. The final drift is under 3 mm. |
 | The other flock | A line or a gentle arc crossing from the far side or the top. |
 
 ### 3.7 The wave

@@ -223,7 +223,7 @@ COMP_UNIFORMS = {'uScene', 'uCloud', 'uBloom', 'uShaft', 'uLinD', 'uDepth', 'uSc
                  'uCeil'}   # (the time of day: the light ceiling on the skies with light words, the world's own light, the same everywhere on the window: no words input)
 KEEP_OFF = r'\b(uInkKeep|uMask\w*|uKeep\w*|uWords|inkKeep|FS_INKKEEP|drawInkKeep|KEEPDIRTY)\b|[\'"]inkkeep[\'"]|engine\.inkkeep'
 KEEP_OUT = r'\b(clearOfWords\w*|stepBack|clearStage|gapWords|wordsGap|gAvoid|gInkHit|holdHarms|heldCourse|HOLD_K|SB_HOLD|SWEPT)\b'
-INK_SAMPLERS = {'uDepth', 'uCloud', 'uHz', 'uBloom', 'uPts', 'uPose'}   # (uPose: the flood's pose table, the gull's own points: 245, work-flood)
+INK_SAMPLERS = {'uDepth', 'uCloud', 'uHz', 'uBloom', 'uPts', 'uPose', 'uBird'}   # (uPose: the flood's pose table, the kinds' own points; uBird: its plan, the birds' paths: 245, work-flood)
 for f in kit + realms + ink + world:
     for ln, t in lines(strip_comments(src[f]), KEEP_OFF): fail('7 no-mask', f'{f}:{ln} names a words\' keep-off or mask (the owner, 2026-11-05: no masking boxes behind the text): {t}')
 for f in ink:
