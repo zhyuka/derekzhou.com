@@ -499,6 +499,32 @@ test('144 Hz: a bird leaving in the middle of a hop eases its hop down (no drop)
   assert.ok(n >= 6, `only ${n} leaves mid-hop`);
   assert.ok(worst <= 1, `a leave mid-hop jumped ${worst.toFixed(2)} times the bound (${at})`);
 });
+/* (the hub's round 8, made on purpose) a bird that leaves in the middle of a hop-turn: the turn held where it was drawn and
+   its lift handed to the leave, never drawn on to its end with the crouch and the lift coming in at once (1.89x the 144 Hz
+   bound). The mid-hop test above met such a turn only by chance (390x844 seed 8), and PR C's crossings moved the scenes'
+   turns off its leaves: so here each scene starts a hop-turn of 150 deg over 0.3 s and leaves at its middle */
+test('144 Hz: a bird leaving in the middle of a hop-turn holds its turn (no snap)', () => {
+  let n = 0, worst = 0, at = '';
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+    const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
+    const sim = makeSim(sc.opt); const [b] = sc.setup(sim); let st = 0, left = -1; const hb = [];
+    for (let k = 0; k < 40 * 144; k++) {
+      sim.frame(1 / 144); const P = b.P, s = b.s, B = sim.B;
+      if (st === 0 && b.st === 'perch' && P && sim.t - P.tt > 2.5 && !P.act && !P.walk && !(sim.t - P.yawT < P.yawD)) { P.nextAct = 1e9; P.yaw0 = P.yaw; P.yawTo = P.yaw + 150; P.yawD = 0.3; P.hopTurn = true; P.yawT = sim.t; st = 1; }   // (a hop-turn begun)
+      else if (st === 1 && P && sim.t - P.yawT > 0.14 && sim.t - P.yawT < 0.16) { B.leave(b, 'own'); st = 2; left = k; }   // (left at its middle)
+      if (st === 2 && s && s.seenF === B.DF()) { hb.push([s.HB[0], s.HB[1], s.spanPx, k]); if (k - left > 0.4 * 144) break; }
+    }
+    if (st < 2) continue; n++;
+    for (let i = 1; i + 1 < hb.length; i++) {
+      const [a, c, d] = [hb[i - 1], hb[i], hb[i + 1]]; if (c[3] !== a[3] + 1 || d[3] !== c[3] + 1 || c[2] < 6) continue;
+      const bb = Math.hypot(a[0] - 2 * c[0] + d[0], a[1] - 2 * c[1] + d[1]) / c[2] / (0.1 * Math.max((60 / 144) ** 2, 0.25));
+      if (bb > worst) { worst = bb; at = `perch ${size} ${seed} frame ${c[3] - left} after the leave`; }
+    }
+  }
+  console.log(`# leaves mid-turn: ${n}; the worst body step ${worst.toFixed(2)} of its bound (${at})`);
+  assert.ok(n >= 8, `only ${n} leaves mid-turn`);
+  assert.ok(worst <= 1, `a leave mid-turn jumped ${worst.toFixed(2)} times the bound (${at})`);
+});
 
 /* (the hub's re-review 3, option c) a perched bird stands on top of its ink: its folded, settling, touching and raised
    wings never hang below its feet, so no drawn point is ever far below the ink under it (the feet rule alone hung the

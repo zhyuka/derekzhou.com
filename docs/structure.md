@@ -93,6 +93,8 @@ test/sims/boot.mjs           The boot on the fake page, each device profile once
 test/birds-motion.mjs        The ink birds' drawn motion, frame by frame in the headless sim: no snap, flicker or jump
 test/birds-flock.mjs         How a flock's birds fly together in the headless sim: the skein's phase lock in wake bouts
 test/birds-wind.mjs          The birds in wind in the headless sim: air speed into a headwind, crabbing, landings against a side wind
+test/birds-population.mjs    The sky's birds about a moving eye in the headless sim: every sky's longest empty spell (60 s at
+                             most), flights a minute, flock and bird counts, over 1,000 visit openings a sky and long stays
 test/ground.mjs              The land's real ground for the sims, from test/golden/ground/<seed>.bin (recorded on the 4090)
 test/golden/                 What the tests compare against: the unit areas' values, the boot's frames, the recorded ground
 tools/birds/sim.mjs          The ink birds headless in Node: the real module on a stub host (no GL, 50 ms steps), 960x600 and 390x844

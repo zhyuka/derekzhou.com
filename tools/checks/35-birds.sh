@@ -19,7 +19,7 @@
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "var y = surfY(Lg.pts, P.x); o[0] = P.x; o[1] = y === y ? y : Lg.y;", "with": "var y = surfY(Lg.pts, P.x); o[0] = P.x; o[1] = (y === y ? y : Lg.y) + 2.5 * (P.li % 2);", "why": "a ledge's support 2.5 px off its neighbour's: a walk handing on from one to the next snaps its body (the walk-across-ledges test: 2.39x the 144 Hz bound)"}
 # plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "(P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : 0, wh * 0.05);", "with": "(P.hopTurn ? 0.16 : 0.035) : 0, wh * 0.05);", "why": "a hop-turn's lift in at once, not along its arc: the body kinks at the turn's start and end (the narrow hop-turn test: 5.38x the 144 Hz bound)"}
 # plant: {"file": "src/birds/inkbirds/210-one-bird.js", "find": "vy = b.V * Math.sin(b.gam) + b.lift, vz", "with": "vy = b.V * Math.sin(b.gam), vz", "why": "the rising air over a windward face carries no bird: a soaring gull sinks in the lift (slope soaring)"}
-# plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "if (!L || L.st !== 'fly' || F.passage || (F.goal", "with": "if (!L || L.st !== 'fly' || (F.goal", "why": "the night passage sent on passes by the eye (recruit): it circles near the eye for minutes, 5 of 20 flown on (the night passage test, bar 75 %)"}
+# plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "if (!L || L.st !== 'fly' || F.passage || F.crossA || (F.goal", "with": "if (!L || L.st !== 'fly' || F.crossA || (F.goal", "why": "the night passage sent on passes by the eye (recruit): it circles near the eye for minutes, 5 of 20 flown on (the night passage test, bar 75 %)"}
 # plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "s.haloE = s.spanPx < SPECK_W ? 0 : (W < 600", "with": "s.haloE = (W < 600", "why": "a night speck given its halo again: a skein's specks sum into one glowing streak (at night a speck draws no halo)"}
 # plant: {"file": "src/birds/inkbirds/glsl/vs-paper-2.glsl", "find": "uMode.x > 0.5 || aM.x <= 0.0 ? 0.0", "with": "uMode.x > 0.5 ? 0.0", "why": "the paper shader draws a halo at a 0 e-folding (at night a speck draws no halo)"}
 # plant: {"file": "src/birds/inkbirds/210-one-bird.js", "find": "      else return newGoal(F, 'commute', r, cls);", "with": "      else { g.R = 50; g.cx = x; g.cz = z; }", "why": "a wheel round a drifting patch of air at dusk and first light: a thermal with no sun-heated ground (no bird wheels in a thermal)"}
@@ -44,17 +44,23 @@
 # plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "ag > 2 ||", "with": "ag > 9 ||", "why": "a bird on the pointer held on past 2 g (lets go past 2 g)"}
 # plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "(-Math.atan(aw / G) / 0.8 - P.swing)", "with": "(-0.01 * aw - P.swing)", "why": "a bird on the pointer barely leaning to its pull, a sticker (leans to its pull)"}
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "  var SIDE = 20;", "with": "  var SIDE = 0;", "why": "perched birds rest side on again, a small sliver about 1/9 of perched time (faces any way round but rests off side on)"}
+# plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "    if (FORCED) return;\n    if (first) { var fl", "with": "    return;\n    if (first) { var fl", "why": "no crossings: a moving eye leaves the sky's flocks behind and sees none for minutes, 374 s on a long stay (a long stay keeps birds on every sky)"}
+# plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD)) {", "with": "STEPS % 20 === b.id % 20) {", "why": "a perched bird leaves to join a passing flock in the middle of a hop-turn: the turn stopped in a frame, 1.12x the 240 Hz bound (no landing or perched bird's drawn form or body jumps)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each
-# the tests whose place in the list (over all four files) falls to it, so three shards take them side by side (177 s on
+# the tests whose place in the list (over all five files) falls to it, so three shards take them side by side (177 s on
 # one runner: the gate's long pole). The clock test is part 0's. Unset (plants, --only, a run by hand): every test.
 # parts: 3
 # inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json
+# (the hub's (e), 2026-12-02) a plant's run (tools/check.mjs --prove sets CHECK_PLANT_AT) asks only that some test
+# fails, so the population's openings run at 60 visits a sky there, not 1,000 (4.5 min a sky on 4 cores): with every
+# plant re-running the whole suite, a change to this file cost hours in prove. Its long stays run as ever.
+if [ -n "${CHECK_PLANT_AT:-}" ]; then export BIRDS_VISITS="${BIRDS_VISITS:-60}"; fi
 part=0; parts=1
 if [[ "${CHECK_PART:-}" =~ ^([0-9]+)/([0-9]+)$ ]]; then part=${BASH_REMATCH[1]}; parts=${BASH_REMATCH[2]}; fi
 pids=(); i=0; total=0; clock=(); k=0
-for f in test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wind.mjs; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind)
+for f in test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wind.mjs test/birds-population.mjs; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind; birds-population.mjs: the sky's birds about a moving eye)
   mapfile -t names < <(node -e "for (const m of require('fs').readFileSync(process.argv[1], 'utf8').matchAll(/^test\('((?:[^'\\\\]|\\\\.)*)'/gm)) console.log(m[1].replace(/\\\\(.)/g, '\$1'))" "$f")
   [ "${#names[@]}" -gt 0 ] || { echo "::error::no test found in $f"; exit 1; }
   ! grep -nE 'test\(`' "$f" || { echo "::error::$f: a test named by a template is never run here (give it a plain name)"; exit 1; }
@@ -66,7 +72,23 @@ for f in test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wi
     node --test --test-reporter=tap --test-name-pattern="$pat" "$f" > "$RUNNER_TEMP/b$i" 2>&1 & pids+=($!); i=$((i + 1))
   done
 done
-rc=0; for p in "${pids[@]}"; do wait "$p" || rc=1; done
+rc=0
+if [ -n "${CHECK_PLANT_AT:-}" ]; then
+  # (the hub, 2026-12-02) a plant's run needs one failing test to be caught: so its tests are waited on as they end, and at
+  # the first that fails the rest are stopped and its tail printed. A caught plant costs its quickest failing test, not
+  # the slowest test's 388 s; a missed plant, or one expected to pass, still runs every test
+  declare -A who; for j in "${!pids[@]}"; do who[${pids[$j]}]=$j; done
+  left=${#pids[@]}
+  while [ "$left" -gt 0 ]; do
+    fin=; st=0; wait -n -p fin || st=$?; [ -n "$fin" ] || break; left=$((left - 1))   # (any of them: wait -n with ids a finished one no longer names fails "no such job")
+    if [ "$st" -ne 0 ] && [ -n "$fin" ]; then
+      for q in "${pids[@]}"; do pkill -TERM -P "$q" 2>/dev/null || true; kill "$q" 2>/dev/null || true; done; wait 2>/dev/null || true   # (node --test runs each file in a child: it is stopped too; every step || true, check.mjs running this under bash -e)
+      tail -n 60 "$RUNNER_TEMP/b${who[$fin]}"; echo "birds: a plant's run stopped at its first failing test (of $total)"; exit 1
+    fi
+  done
+else
+  for p in "${pids[@]}"; do wait "$p" || rc=1; done
+fi
 if [ "${#clock[@]}" -eq 2 ]; then node --test --test-reporter=tap --test-name-pattern="${clock[0]}" "${clock[1]}" > "$RUNNER_TEMP/b$i" 2>&1 || rc=1; fi
 cat "$RUNNER_TEMP"/b*
 ran=$(cat "$RUNNER_TEMP"/b* | grep -cE '^(ok|not ok) [0-9]+ - ' || true)

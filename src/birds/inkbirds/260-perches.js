@@ -167,7 +167,7 @@
     if (t >= PW.seekEnd) { PW.seekEnd = 0; PW.nextT = t + (dusk ? pick(POP.r, PROOST) : -PNOTICE * Math.log(1 - POP.r())); return; }
     var best = null, bs = 0, i, j;
     for (i = 0; i < FLOCKS.length; i++) {
-      var F = FLOCKS[i]; if (F.far || !KINDS[F.kind].perch) continue;
+      var F = FLOCKS[i]; if (F.far || !KINDS[F.kind].perch || F.crossA) continue;   // (a crossing passes: straight across and on, never down; nor are the sky's draws spent on it)
       for (j = 0; j < F.m.length; j++) {
         var b = F.m[j]; if (b.st !== 'fly' || b.offT > t) continue;
         var ro = dusk && F.kind === 'crow', T = reachT(b, C, dark ? (ro ? 400 : 200) : PFAR);

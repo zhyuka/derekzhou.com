@@ -37,7 +37,7 @@
   var CONTRAST = 0.4;          // the most a bird's ink differs from the sky behind it (linear): what unseen() bounds
   var UNSEEN = 0.4 / 255;      // a pixel changed by less than this is not changed
   var FDEV_MAX = 2560 * 2 / 2 / Math.tan(36 * DEG);   // device px: the largest window's focal length (2560 CSS px at 2 device px a CSS px, 72 deg across)
-  var BIRDS = [], FLOCKS = [], BK = 0, POP = { r: null, nextT: 0, seeded: false, cls: '', line: 0, k: 0, passT: 60, comeT: 0, passN: 0 };
+  var BIRDS = [], FLOCKS = [], BK = 0, POP = { r: null, nextT: 0, seeded: false, cls: '', line: 0, k: 0, passT: 60, comeT: 0, passN: 0, seenT: 0, crossT: 0, crN: 0, crossF: 0, crossPsi: 0, cr: null, turn: 0, psiP: 0, psiT: -1 };
   var SEAC = new Map();
   /* the cloud sea at a point (cached on a 64 m grid: the maps never change) */
   function seaAt(x, z) {
@@ -93,7 +93,7 @@
   /* a bird out of its flock (its leader gone: another leads); the flock it left */
   function leaveFlock(b) { var F = b.F, j = F.m.indexOf(b); if (j >= 0) F.m.splice(j, 1); b.F = null; F.lk = true; if (b.w) BW.relock(b.w.wing, null); if (F.lead === b) relead(F); return F; }
   /* a flock record, empty */
-  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
+  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, cross: 0, crossA: 0, crossL: undefined, crossV: 0, crossDue: 0, crossS: false, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
   /* a bird on its own: a flock of one */
   function soloFlock(b) { var F = flockRec(++POP.k, b.kind, 'single', b.r); F.m.push(b); F.lead = b; b.F = F; FLOCKS.push(F); return F; }
   /* a place at the end of a flock's pattern (spans: back, aside, up) */
@@ -281,19 +281,19 @@
       var lt = g.come || 4, ex = LVC.x + LVC.vx * lt, ez = LVC.z + LVC.vz * lt, cs = Math.sqrt(LVC.vx * LVC.vx + LVC.vz * LVC.vz) || 1;
       ex += -LVC.vz / cs * g.d; ez += LVC.vx / cs * g.d;
       var qx = ex - x, qz = ez - z; h = Math.atan2(qx, qz);
-      if (qx * qx + qz * qz < 30 * 30 || t - g.t0 > g.T) { g.k = 'commute'; g.psi = b.psi; g.T = 60; g.t0 = t; }
+      if (qx * qx + qz * qz < 30 * 30 || t - g.t0 > g.T) { g.k = 'commute'; g.psi = b.psi; g.T = POP.cls === 'moon' && !NIGHT_K[b.kind] ? 0 : 60; g.t0 = t; }   // (at night a crow, swallow or finch past the eye goes to its next goal at once: down to roost)
     } else h = g.psi + g.eh;
     var ch, sh, dy = clamp(0.12 * (g.y - b.p[1]), -v * 0.4, v * 0.25) + v * g.ec;
     /* soaring (the kinds that slope-soar, in lift past their glide's sink, on a way of their own): straight along the face
        (across its slope), the way of the two nearer its heading; its height the lift's to give, never flown down */
-    if (SOAR_K[b.kind] && !b.P && !F.passage && b.lift > (b.soarT >= 0 && t - b.soarT < 1 ? SOAR_W[0] : SOAR_W[1]) && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
+    if (SOAR_K[b.kind] && !b.P && !F.passage && !F.cross && b.lift > (b.soarT >= 0 && t - b.soarT < 1 ? SOAR_W[0] : SOAR_W[1]) && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
       var gx = lvGround(x + LIFT_D, z) - lvGround(x - LIFT_D, z), gz = lvGround(x, z + LIFT_D) - lvGround(x, z - LIFT_D); h = Math.atan2(-gz, gx); if (Math.abs(angDiff(h, t - b.soarT < 1 ? b.soarH : b.psi)) > Math.PI / 2) h += Math.PI;   // (the face's own line: across its slope, held the way it chose)
       var ax = 30 * Math.sin(h), az = 30 * Math.cos(h); if (slopeW(x + ax, b.p[1], z + az) < SOAR_W[1] && slopeW(x - ax, b.p[1], z - az) >= SOAR_W[1]) h += Math.PI;   // (the face ending ahead and good behind: it turns back along it, beating to and fro)
       b.soarH = h;
       var gl = Math.sqrt(gx * gx + gz * gz) || 1, ux = gx / gl * 15, uz = gz / gl * 15, y = b.p[1], dl = slopeW(x + ux, y, z + uz) - slopeW(x - ux, y, z - uz), sd = angDiff(Math.atan2(gx, gz), h) > 0 ? 1 : -1;
       h += sd * clamp(dl / 0.3, -1, 1) * 25 * DEG;   // (kept over the face's best lift: turned up or down the slope toward the stronger, 15 m each way)
       dy = Math.max(dy, 0); b.soarT = t; b.soarX = x; b.soarZ = z;
-    } else if (SOAR_K[b.kind] && !b.P && b.soarT >= 0 && t - b.soarT < 10 && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
+    } else if (SOAR_K[b.kind] && !b.P && !F.cross && b.soarT >= 0 && t - b.soarT < 10 && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel')) {
       var sx = b.soarX - x, sz = b.soarZ - z; if (sx * sx + sz * sz < 200 * 200) h = Math.atan2(sx, sz);   // (lift just lost: back to where it last soared, as a gull works a face)
     }
     ch = Math.cos(h); sh = Math.sin(h);
@@ -354,6 +354,14 @@
     MV[0] = V * Math.sin(g) + cx; MV[1] = L.v[1] + cy; MV[2] = V * Math.cos(g) + cz;
     if (!(F.goal && F.goal.k === 'sink' && seaAt(b.p[0], b.p[2]).w > 0.85)) MV[1] = floorUp(b, MV[1], b.K.v, Infinity);   // (its place never under the land: as its leader's)
     return MV;
+  }
+  /* seated in its place as placeVel will want it (its drift about the place in): a flock made near the eye flies on from
+     here without a first step's pull toward a place a drift away (PR C's crossings, seeded where they are seen soon) */
+  function seatPlace(F, b) {
+    var sp = F.lead.sz, q = b.slot;
+    slotAt(F, b, q[0] * sp + 0.18 * sp * wave(b.vK + 11, b.age / 6.5), q[1] * sp + 0.3 * sp * wave(b.vK + 53, b.age / 8.3), q[2] * sp + 0.22 * sp * wave(b.vK + 97, b.age / 7.1));
+    b.p[0] = TP[0]; b.p[1] = TP[1]; b.p[2] = TP[2];
+    var ch = Math.cos(b.gam); ownWind(b); b.v[0] = b.V * ch * Math.sin(b.psi) + b.wx; b.v[2] = b.V * ch * Math.cos(b.psi) + b.wz;   // (on its way through the air in the wind where it is: its leader's track a slot away is in another wind, which its first step would have turned it by up to 8 deg to meet)
   }
   /* held in its place (a far flock's coarse step): exactly where its place is, at its leader's motion */
   function holdPlace(F, b) {

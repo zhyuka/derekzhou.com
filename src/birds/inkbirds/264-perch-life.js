@@ -73,12 +73,12 @@
     /* it leaves: by its own wish, or to a flock of its kind passing */
     if (roost || P.wake) return;   // (a roosting crow, or one waiting its turn in the morning's departure)
     if (t >= P.stay) { leave(b, 'wish'); return; }
-    if (P.kind !== 'pointer' && t - P.tt > PDWELL && STEPS % 20 === b.id % 20) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }
+    if (P.kind !== 'pointer' && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD)) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
   }
   function nearLedge(x, y, not) { var L = ledges(), best = -1, bd = 12; for (var i = 0; i < L.length; i++) { if (i === not) continue; var Lg = L[i]; if (x < Lg.pts[0][0] || x > Lg.pts[Lg.pts.length - 1][0]) continue; var d = Math.abs(surfY(Lg.pts, x) - y); if (d < bd) { bd = d; best = i; } } return best; }
   function passingFlock(b, C) {
     for (var i = 0; i < FLOCKS.length; i++) {
-      var F = FLOCKS[i]; if (F.far || F.kind !== b.kind || !F.lead || F.lead.st !== 'fly' || F === b.F || F === RO.F || F.m.length < 2) continue;   // (a bold one stays: it never follows the morning's flock)
+      var F = FLOCKS[i]; if (F.far || F.kind !== b.kind || !F.lead || F.lead.st !== 'fly' || F === b.F || F === RO.F || F.m.length < 2 || F.crossA) continue;   // (a bold one stays: it never follows the morning's flock; nor does any bird join a crossing, which passes straight on)
       var dx = F.lead.p[0] - b.p[0], dy = F.lead.p[1] - b.p[1], dz = F.lead.p[2] - b.p[2];
       if (dx * dx + dy * dy + dz * dz < 200 * 200) return F;
     }
@@ -94,7 +94,7 @@
     var h0 = P.hop || 0; if (P.walk && t >= P.walk.t0) { walkAt(P, t, WKA); P.x = WKA[0]; h0 = WKA[1]; }   // (a walk ends where it is: the take-off from there)
     P.walk = null; P.hop = 0;
     if (P.yawTo !== undefined && t - P.yawT < P.yawD && t >= P.yawT) {   /* a turn it left in: held where it is, its hop's lift and its rest handed to the leave (the turn's pose ignores the crouch: at its end the crouch and lift came in at once, 2.6 px in a 144 Hz frame) */
-      var tu = (t - P.yawT) / P.yawD;
+      var tu = (Math.min(t, Math.max(TD, P.yawT)) - P.yawT) / P.yawD;   // (held where it was last drawn, at the frame's time a step behind the step's: at the step's time a hop-turn of 160 deg in 0.26 s jumped on by a step's share of it, 1.48x the 144 Hz bound, PR C)
       h0 = Math.max(h0, (P.hopTurn ? 3.2 : 0.7) * Math.sin(Math.PI * tu));   // (the turn's lift, 0.16 or 0.035 of the span, as a hop's share of 0.05)
       if (P.rT === P.yawT) P.rest = P.rA + (P.rB - P.rA) * ease(tu);
       P.yaw = P.yaw0 + (P.yawTo - P.yaw0) * ease(tu); P.yawD = 0;
@@ -140,11 +140,12 @@
   /* first light after the night: the roost on the name leaves as one, the crouch running down the row in 0.25-0.7 s
      (jackdaws' mass departures last seconds; a startled rook flock is up in 0.7 s: delight-life 1), one bold bird now
      and then staying; some mornings in pairs over 10-30 s instead. On the sky's state, never a timer */
-  var RO = { cls: '', F: null, row: [] };
+  var RO = { cls: '', F: null, row: [], r: null };   // (r: the morning's own stream, the roost's draws apart from the sky's other ones: PR C's crossings moved them)
   function byX(a, c) { return a.P.x - c.P.x; }
   function roostWake() {
-    var c = skyCls(), was = RO.cls, row = RO.row, i, r = POP.r; RO.cls = c;
+    var c = skyCls(), was = RO.cls, row = RO.row, i; RO.cls = c;
     if (c !== 'first' || was !== 'moon') return;
+    var r = RO.r || (RO.r = vstream(8803));
     row.length = 0;
     for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o.st === 'perch' && o.kind === 'crow' && o.P.kind !== 'pointer' && !o.P.leaving) row.push(o); }
     var n = row.length; if (!n) return;
