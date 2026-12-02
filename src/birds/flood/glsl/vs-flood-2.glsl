@@ -72,11 +72,11 @@ void feather(int q, out vec3 c[4]) {
   if (row < 4) {
     int o = 9 * row, np = int(FL_ARM[o + 8]), ip = f - base, pg = ip % np, i = ip / np; float n = FL_ARM[o], off = FL_ARM[o + 7], gj1 = fract(float(i) * 0.6180339), gj2 = fract(float(i) * 0.7548777 + 0.3);
     float s0 = (float(i) + 0.5 + off + (row > 0 ? 0.0 : 0.6 * (gj1 - 0.5))) / (n + off), hw = FL_ARM[o + 3] / (n + off);   // (the secondaries spaced irregularly, each its own length, the tips rounded)
-    float tp = row > 0 ? 0.8 : 0.2, ce = FL_ARM[o + 2] + (row > 0 ? 0.0 : 0.1 * (gj2 - 0.5) + 0.1 * float((i & 1) * 2 - 1));
+    float tp = row > 0 ? 0.8 : 0.45, ce = FL_ARM[o + 2] + (row > 0 ? 0.0 : 0.1 * (gj2 - 0.5) + 0.1 * float((i & 1) * 2 - 1));
     float cl = FL_ARM[o + 1] - (row == 3 ? 0.16 * sin(3.14159265 * min(1.0, s0)) + 0.05 * float(i & 1) : 0.0);   // (the lesser coverts bowed forward, scalloped)
-    float A0 = float(pg) / float(np), A1 = float(pg + 1) / float(np), bn = np > 1 ? hw : 0.0;
+    float A0 = float(pg) / float(np), A1 = float(pg + 1) / float(np), bn = np > 1 ? 0.4 * hw : 0.0;
     float ch0 = cl + (ce - cl) * A0, ch1 = cl + (ce - cl) * A1, sw0 = FL_ARM[o + 6] * A0 + bn * A0 * A0, sw1 = FL_ARM[o + 6] * A1 + bn * A1 * A1;
-    float h0 = FL_ARM[o + 4] + FL_ARM[o + 5] * A0, h1 = FL_ARM[o + 4] + FL_ARM[o + 5] * A1, wd0 = hw * (1.0 - (1.0 - tp) * (row > 0 ? A0 : A0 * A0 * A0)), wd1 = hw * (1.0 - (1.0 - tp) * (row > 0 ? A1 : A1 * A1 * A1));
+    float h0 = FL_ARM[o + 4] + FL_ARM[o + 5] * A0, h1 = FL_ARM[o + 4] + FL_ARM[o + 5] * A1, wd0 = hw * (row > 0 ? 1.0 - (1.0 - tp) * A0 : tp + (1.0 - tp) * sqrt(1.0 - A0 * A0 * A0 * A0)), wd1 = hw * (row > 0 ? 1.0 - (1.0 - tp) * A1 : tp + (1.0 - tp) * sqrt(1.0 - A1 * A1 * A1 * A1));
     c[0] = armAt(sd, s0 - wd0 + sw0, ch0, h0); c[1] = armAt(sd, s0 + wd0 + sw0, ch0, h0); c[2] = armAt(sd, s0 + wd1 + sw1, ch1, h1); c[3] = armAt(sd, s0 - wd1 + sw1, ch1, h1);
     return;
   }
