@@ -53,6 +53,32 @@ behind a moving eye never catches it up); a turn of the letters that
 finds no bird in reach sends one too. From such flocks the words' birds
 come down. At a visit's start, before its first frame, the sky is filled.
 
+THE FLOOD'S CALL (spec 6.1, the 210/212 line; BIRDS.call(B, ox, oy, speed), also
+window.WORLD.birds.call; 212 birdsCall; FLOOD2's 346 calls it). A front leaves the tap
+(ox, oy: CSS px from the window's top-left) and grows at speed CSS px/s (FLOOD2 draws it:
+2,000 +-20% on a phone, 3,000 on a laptop) on the birds' own step clock. Each flock in
+flight with a bird in view (drawn last frame, its body's image inside the window) whose
+image the front passes takes an ordinary goal, a commute with heading B (the world's, as
+psi: atan2(dx, dz)) at its height for 60 s, then its own life, after its leader's own
+latency (CALL_LAT 80-250 ms, as clearOfEye's notice: a hash of the flock's key and the
+call's count, so no stream is drawn). The integrator flies it: its own bank, no lerp, no
+snap. Per flock, not per bird: the followers fly places off the one goal. Perched,
+landing and approaching birds are 264's (the flood's own call and lift), and the Work bird
+FLOOD2 launches itself. A crossing reached lets go of its meeting. A called gull does
+not slope-soar off the call, homeStep leaves the call its way, disperse passes a called
+flock by (sending no other out in its place), and recruit never sends one by the eye.
+One call at a time: a second re-aims from its own tap, a flock still pending on the first
+left to the new front; birdsClear and afterCut drop it. Measured (birds-motion.mjs, the
+natural scene at 960x600 and 390x844, seeds 1-3, called at 20 s): 98 flocks reached,
+latencies 0.100-0.250 s; every bird's way over the ground on B (within 15 deg) by 1.36 of
+its modelled turn time at most (its kind's K.w and bank limit at its speed, 1.1/s of
+error, the roll in and out and 2 s; the bar 1.5): a crow's half turn about 8 s, a goose's
+reversal about 24 s, so before the flood's cover (1.4 s) a far goose's turn has only
+begun; the same seed and call give the same bytes; while the call acts no flock it has
+not reached changes (afterwards the sky's own choices, disperse and recruit, rank flocks
+the call has moved). At 144 Hz the worst form step of a called bird is 0.27 of its bound.
+Its plant (the latency at 0: the reached sky turning as one) is caught.
+
 THE CROSSINGS (PR C, the hub, 2026-12-02: ink birds on every sky, no
 empty spell over 60 s, about a moving eye). A flying eye passes the
 sky's flocks once, so while it flies (3 m/s or more, straight: nothing

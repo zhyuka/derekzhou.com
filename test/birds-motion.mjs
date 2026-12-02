@@ -952,3 +952,77 @@ test('240 Hz: a landing whose perched yaw is opposite its heading turns one way 
   assert.ok(n >= 40, `only ${n} landings set opposite`);
   assert.ok(worst <= 1, `form jump ${worst.toFixed(2)}x its bound at ${at}`);
 });
+
+/* (the flood's call, spec 6.1: BIRDS.call(B, ox, oy, speed), 212 birdsCall) the front leaves the tap at the call's speed;
+   each flock in flight with a bird in view whose image it passes takes heading B after its leader's latency (80-250 ms),
+   flown by the integrator. The natural scene, the eye flying straight, called at 20 s from the window's lower middle */
+const CALL_B = 1.0, DEGR = Math.PI / 180, offB = (p) => Math.abs(((p - CALL_B + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+function callScene(seed, size, hz, call) {
+  const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.sky = 'fair'; sc.opt.yaw = 0; sc.opt.speed = 12;
+  const sim = makeSim(sc.opt); sc.setup(sim); for (let k = 0; k < 20 * hz; k++) sim.frame(1 / hz);
+  const [w, h] = size.split('x').map(Number); if (call) sim.B.birdsCall(CALL_B, w / 2, h * 0.85, 2000);
+  return sim;
+}
+/* a bird's own turn onto B, from 210 flyTo's law: its turn commanded at 1.1 times the error a second, at most its kind's
+   K.w deg/s and what its bank limit allows at its speed, so at that rate down to the error K.w / 1.1 and from there an
+   exponential approach (rate 1.1/s) to within 15 deg; the roll in and out at its roll rate; a follower a second behind
+   its place (DRIFT and the place's lag) and the goal's own wander (g.eh, 9 deg) a second more */
+function turnTime(b) {
+  const K = b.K, w = Math.min(K.w, 9.81 * Math.tan(K.bank * DEGR) / Math.max(b.V, 3) / DEGR), e0 = offB(Math.atan2(b.v[0], b.v[2])) / DEGR, e1 = Math.max(w / 1.1, 15);
+  const tt = e0 > e1 ? (e0 - e1) / w + Math.log(e1 / 15) / 1.1 : e0 > 15 ? Math.log(e0 / 15) / 1.1 : 0;
+  return tt + 2 * K.bank / K.roll + 2;
+}
+test('the flood\'s call: a reached flock turns after its own latency and is on B within its turn time; the rest unchanged; the same call, the same bytes', () => {
+  let flocks = 0, late = 0, worstR = 0, lat = [], sameFail = '', twinFail = '', at = '';
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+    const sim = callScene(seed, size, 60, true), twin = callScene(seed, size, 60, false), again = callScene(seed, size, 60, true), B = sim.B, n = B.CALL.n, t0 = sim.t, S = new Map();
+    for (let k = 0; k < 40 * 60; k++) {
+      sim.frame(1 / 60); twin.frame(1 / 60); again.frame(1 / 60);
+      if (k < 300) {   // (the first 5 s: every bird of the call against its replay, byte for byte; an unreached flock against the twin with no call)
+        const a = B.BIRDS.map((b) => b.p.join(',') + b.psi).join(';'), c = again.B.BIRDS.map((b) => b.p.join(',') + b.psi).join(';'); if (a !== c && !sameFail) sameFail = `${size} ${seed} step ${k}`;
+        const tw = new Map(twin.B.FLOCKS.map((F) => [F.id, F]));   // (while the call acts: from its tap until its front has passed every image and every reached flock has turned; after that the sky's own choices (disperse, recruit) rank flocks the call has moved, as any change of a flock would)
+        if (B.CALL.on) for (const F of B.FLOCKS) { if (F.callN === n) continue; const G = tw.get(F.id); if (G && G.lead && F.lead && G.lead.p.join() !== F.lead.p.join() && !twinFail) twinFail = `${size} ${seed} flock ${F.id} step ${k}`; }
+      }
+      for (const F of B.FLOCKS) {
+        if (F.callN !== n) continue; let s = S.get(F); if (!s) S.set(F, s = { reach: sim.t, turn: -1, need: 0, on: -1 });
+        if (s.turn < 0 && F.goal && F.goal.call) {
+          s.turn = sim.t; let need = 0;
+          for (const b of F.m) if (b.st === 'fly') need = Math.max(need, turnTime(b));
+          s.need = need;
+        }
+        if (s.turn >= 0 && s.on < 0 && F.m.every((b) => b.st !== 'fly' || offB(Math.atan2(b.v[0], b.v[2])) < 15 * DEGR)) s.on = sim.t;   // (its way over the ground: B is the goal's ground track, the heading crabbed into the wind)
+      }
+    }
+    for (const [F, s] of S) {
+      if (s.turn < 0 || !F.lead || F.lead.st !== 'fly') continue; flocks++; lat.push(s.turn - s.reach);
+      worstR = Math.max(worstR, s.on < 0 ? Infinity : (s.on - s.turn) / s.need);
+      /* the modelled turn time with half again: measured, at most 1.37 of it (a lone heron's small turn, its wander a share of it; a skein's last follower settling) */
+      if (s.on < 0 || s.on - s.turn > 1.5 * s.need) { late++; at = `${size} ${seed} flock ${F.id} ${F.kind}: on B ${s.on < 0 ? 'never' : (s.on - s.turn).toFixed(1) + ' s'} after its turn, its turn time ${s.need.toFixed(1)} s`; }
+    }
+  }
+  lat.sort((a, b) => a - b);
+  console.log(`# reached flocks ${flocks}; latency ${lat[0].toFixed(3)}-${lat[lat.length - 1].toFixed(3)} s (median ${lat[lat.length >> 1].toFixed(3)}); on B by ${worstR.toFixed(2)} of their turn time at most; past half again ${late}${late ? ' (' + at + ')' : ''}`);
+  assert.ok(flocks >= 40, `only ${flocks} flocks reached`);
+  assert.ok(lat[0] >= 0.08 - 1 / 60 && lat[lat.length - 1] <= 0.25 + 1 / 60, `a latency outside 80-250 ms: ${lat[0].toFixed(3)}-${lat[lat.length - 1].toFixed(3)} s`);
+  assert.ok(lat[lat.length - 1] - lat[0] >= 0.08, `the latencies all but alike (${lat[0].toFixed(3)}-${lat[lat.length - 1].toFixed(3)} s): flocks turning in one frame`);
+  assert.equal(late, 0, `a flock not on B within its turn time (${at})`);
+  assert.equal(sameFail, '', `the same seed and call gave different birds (${sameFail})`);
+  assert.equal(twinFail, '', `an unreached flock changed (${twinFail})`);
+});
+test('144 Hz: the flood\'s call turns every reached bird within the form bound', () => {
+  const HZ = 144, k60 = (60 / HZ) ** 2; let worst = 0, at = '', frames = 0;
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+    const sim = callScene(seed, size, HZ, true), B = sim.B, n = B.CALL.n, tr = new Map();
+    for (let k = 0; k < 6 * HZ; k++) {
+      sim.frame(1 / HZ); const DF = B.DF();
+      for (const F of B.FLOCKS) { if (F.callN !== n) continue; for (const b of F.m) { const s = b.s; if (!s || s.seenF !== DF || b.st !== 'fly') continue; let a = tr.get(b); if (!a) tr.set(b, a = []); a.push({ k, span: s.spanPx, hb: [s.HB[0], s.HB[1]], D: Float64Array.from(s.D46), kind: b.kind }); } }
+    }
+    for (const F of tr.values()) for (let i = 1; i < F.length - 1; i++) {
+      const a = F[i - 1], m = F[i], c = F[i + 1]; if (m.k !== a.k + 1 || c.k !== m.k + 1 || m.span < 6) continue; frames++;
+      const f = d2(a, m, c) / m.span / (0.25 * k60 * Math.max(1, ((RATE[m.kind] || 2) / 1.95) ** 2) * 1.2); if (f > worst) { worst = f; at = `${size} ${seed} frame ${m.k} ${m.kind}`; }
+    }
+  }
+  console.log(`# called birds' frames at 144 Hz ${frames}; worst form step ${worst.toFixed(2)} of its bound (${at})`);
+  assert.ok(frames > 200, `too few frames of called birds (${frames})`);
+  assert.ok(worst <= 1, `form jump ${worst.toFixed(2)}x its bound at ${at}`);
+});
