@@ -331,7 +331,7 @@ concurrent flood) goes to /work at once, a cut.
     after), the eye flying on at its own velocity with its heading held, so what is drawn is what the proofs raster.
     The cast is the sky's own (LIFE's kinds: no crows or ibis at night):
       the flock, one body of one kind (crows or gulls), a broad blue-noise sheet along the click's side of the view
-        from about 20 m out to 70-90 m, 8-16 deg above the eye, its rim densest, crossing at 75-95 deg to the heading,
+        from 14-19 m out to 55-75 m, 16-26 deg above the eye, its rim densest, crossing at 75-95 deg to the heading,
         its rim over the click's side at 200-400 ms; a wave from the rim bird nearest the released bird's way at
         650-750 ms, quickening from 8 to 28-40 hops a second (doi:10.1038/309344a0), each bird it reaches rolling once
         55-80 deg to show the eye its underside into a 30-40 deg turn away: the band is area, not light;
