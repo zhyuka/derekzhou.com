@@ -96,7 +96,7 @@
   /* a bird out of its flock (its leader gone: another leads); the flock it left */
   function leaveFlock(b) { var F = b.F, j = F.m.indexOf(b); if (j >= 0) F.m.splice(j, 1); b.F = null; F.lk = true; if (b.w) BW.relock(b.w.wing, null); if (F.lead === b) relead(F); return F; }
   /* a flock record, empty */
-  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, cross: 0, crossA: 0, callN: 0, callAt: 0, crossL: undefined, crossV: 0, crossDue: 0, crossS: false, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
+  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, cross: 0, crossA: 0, crossW: 0, paceK: 0, lateAt: -1, slowAt: -1, callN: 0, callAt: 0, crossL: undefined, crossV: 0, crossDue: 0, crossS: false, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
   /* a bird on its own: a flock of one */
   function soloFlock(b) { var F = flockRec(++POP.k, b.kind, 'single', b.r); F.m.push(b); F.lead = b; b.F = F; FLOCKS.push(F); return F; }
   /* a place at the end of a flock's pattern (spans: back, aside, up) */
@@ -210,6 +210,7 @@
      roost empties (https://seafwa.org/journal/1979/analysis-wood-duck-roost-counts-northwest-south-carolina) */
   var ROOST_B = { glow: [0.9, 0], blue: [0.75, 0], first: [0.9, Math.PI] };   // (the spec's 85 %, a little over: a commute begun as a pass or brought home flies its own way)
   var NIGHT_K = { goose: 1, gull: 1, heron: 1 };   // the kinds that fly at night; crows, swallows and finches roost
+  var PASS_OFF = 1.2;   // (a pass's aim beside a flying eye, at least this times its distance off: its way 50 deg or more off the line from the eye; an eye held still, as before)
   var PASS_GAP = [120, 300], PASS_D = [30, 70];   // s between the near passes (at most one, and rare); m beside the eye
   var PLQ = [];
   /* a near pass flown: the next not before PASS_GAP */
@@ -268,7 +269,7 @@
   /* the leader's wanted velocity for its goal (m/s over the ground, the wind in it) */
   var WV = [0, 0, 0], SOAR_K = { gull: 1 }, SOAR_W = [0.12, 0.35];   // (soaring from 0.35 m/s of lift (its glide sinks about 0.2: gulls slope-soar dunes in a 4 m/s wind), on till under 0.12: its glide sinks about 0.2, so at the top of its band it sinks back into the stronger lift)
   function goalVel(F, b, dt) {
-    var g = F.goal || nextGoal(F), r = F.r, v = b.K.v * paceOf(b), x = b.p[0], z = b.p[2], h = g.psi;
+    var g = F.goal || nextGoal(F), r = F.r, v = b.K.v * paceOf(b) * (F.paceK || 1), x = b.p[0], z = b.p[2], h = g.psi;
     g.eh += -g.eh * dt / 8 + 9 * DEG * Math.sqrt(2 * dt / 8) * lvG(r);
     g.ec += -g.ec * dt / 6 + 2 * DEG * Math.sqrt(2 * dt / 6) * lvG(r);
     if (g.k === 'wheel') {
@@ -282,7 +283,8 @@
     } else if (g.k === 'pass') {
       /* by the eye: aimed beside where the eye will be, then on (its goal done once it is past) */
       var lt = g.come || 4, ex = LVC.x + LVC.vx * lt, ez = LVC.z + LVC.vz * lt, cs = Math.sqrt(LVC.vx * LVC.vx + LVC.vz * LVC.vz) || 1;
-      ex += -LVC.vz / cs * g.d; ez += LVC.vx / cs * g.d;
+      var sx = -LVC.vz / cs, sz = LVC.vx / cs, D = len2(x - ex, z - ez) || 1, nx = -(z - ez) / D, nz2 = (x - ex) / D; if (nx * sx + nz2 * sz < 0) { nx = -nx; nz2 = -nz2; } if (g.d < 0) { nx = -nx; nz2 = -nz2; }
+      var off = Math.max(Math.abs(g.d), (cs > 3 ? PASS_OFF : 0) * D); ex += nx * off; ez += nz2 * off;   // (the by-eye review, 2: aimed at the eye's flank, never down the line from it: straight in, far off and gliding, it was drawn across the words as a scratch)
       var qx = ex - x, qz = ez - z; h = Math.atan2(qx, qz);
       if (qx * qx + qz * qz < 30 * 30 || t - g.t0 > g.T || (POP.cls === 'moon' && !NIGHT_K[b.kind])) { g.k = 'commute'; g.psi = b.psi; g.T = POP.cls === 'moon' && !NIGHT_K[b.kind] ? 0 : 60; g.t0 = t; }   // (at night a crow, swallow or finch past the eye goes to its next goal at once: down to roost)
     } else h = g.psi + g.eh;
