@@ -99,7 +99,7 @@
       if (P.rT === P.yawT) P.rest = P.rA + (P.rB - P.rA) * ease(tu);
       P.yaw = P.yaw0 + (P.yawTo - P.yaw0) * ease(tu); P.yawD = 0;
     }
-    P.act = null; P.leaving = { t0: t, why: why, J: J, tc: why === 'startle' ? pick(b.r, [0.05, 0.12]) : pick(b.r, [0.12, 0.3]), hop0: h0 };   // (a hop in the air at the leave eased down over the crouch, never dropped: the hub's review 3)
+    P.act = null; P.leaving = { t0: t, why: why, J: J, tc: why === 'startle' ? pick(b.r, [0.05, 0.12]) : why === 'press' ? 1 / 60 : why === 'call' ? pick(b.r, [0.04, 0.08]) : pick(b.r, [0.12, 0.3]), hop0: h0 };   // (a hop in the air at the leave eased down over the crouch, never dropped: the hub's review 3)
   }
   function leavingStep(b, dt, C) {
     var P = b.P, L = P.leaving, u = t - L.t0;
@@ -203,7 +203,25 @@
     LVC_F[0] = C.f[0]; LVC_F[2] = C.f[2]; LVC_R[0] = C.r[0]; LVC_R[2] = C.r[2];
     if (FORCED || HOST.reduced()) return;
     notice(C); noticePointer(C);
-    for (var i = PERCHED.length - 1; i >= 0; i--) { var b = PERCHED[i]; if (b.P && b.P.startleT !== undefined && t >= b.P.startleT && b.st === 'perch') { b.P.startleT = undefined; leave(b, 'startle'); } }
+    for (var i = PERCHED.length - 1; i >= 0; i--) { var b = PERCHED[i]; if (b.P && b.P.startleT !== undefined && t >= b.P.startleT && b.st === 'perch') { var why = b.P.callW || 'startle'; b.P.startleT = undefined; b.P.callW = undefined; leave(b, why); } }
+    for (i = 0; i < PERCHED.length; i++) { var Pp = PERCHED[i].P; if (!Pp || Pp.pressT === undefined || Pp.leaving) continue; var u = t - Pp.pressT; Pp.crouch = u < 0.4 ? 0.45 * smoothK(0, 0.09, u) : 0.45 * (1 - smoothK(0.4, 0.6, u)); if (u >= 0.6) { Pp.pressT = undefined; Pp.crouch = 0; } }   // (the press's crouch, let go by its own idle when no click comes)
+  }
+  /* the Work link's flood (245, 346): the press and the call. lk: the link's box (CSS px: its centre x, y and w, h) */
+  function onWork(o, lk) { return o.st === 'perch' && o.P && o.P.kind !== 'pointer' && Math.abs(o.P.foot[0] - lk.x) <= lk.w / 2 + 4 && Math.abs(o.P.foot[1] - lk.y) <= lk.h / 2 + 14; }
+  /* a press on the link: the birds on it crouch (at most 0.45 of a leave's crouch: a few px), nothing committed */
+  function floodPress(lk) { if (FORCED || HOST.reduced()) return; for (var i = 0; i < PERCHED.length; i++) if (onWork(PERCHED[i], lk)) PERCHED[i].P.pressT = t; }
+  /* the click: the bird on "Work" lets go (crouched by the press, it leaps at once; from a key, the startled crouch
+     first); with none there, one ordinary bird from the link (the click-spawn rule on this one link). Then the call: a
+     front from the link at 2,000 px/s (+-20 %), each perched bird lifting with its own take-off as it reaches it, 45-75 ms
+     a hop at least, nearest first ("a call, never a flush") */
+  function floodCall(lk, key, C) {
+    if (FORCED || HOST.reduced()) return;
+    var r = vstream(8000 + (++PW.k)), v = 2000 * (0.8 + 0.4 * r()), row = [], n = 0, i;
+    for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onWork(o, lk)) { leave(o, key || o.P.pressT === undefined ? 'startle' : 'press'); n++; } else if (o.st === 'perch' && o.P && o.P.kind !== 'pointer') row.push(o); }
+    if (!n) clickBird(lk.x, lk.y, C);
+    row.sort(function (a, c) { return Math.hypot(a.P.foot[0] - lk.x, a.P.foot[1] - lk.y) - Math.hypot(c.P.foot[0] - lk.x, c.P.foot[1] - lk.y); });
+    var at = 0.03;
+    for (i = 0; i < row.length; i++) { var b = row[i], d = Math.hypot(b.P.foot[0] - lk.x, b.P.foot[1] - lk.y) / v; at = Math.max(at + pick(b.r, [0.045, 0.075]), 0.06 + d); b.P.startleT = t + at; b.P.callW = 'call'; }
   }
   function perchStep(b, dt, C) {
     if (b.st === 'appr') approachStep(b, dt, C);

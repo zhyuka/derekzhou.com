@@ -121,8 +121,7 @@ void main() {
   if (uMode.x < 0.5) {
     /* the near bird's planes: its facet's own light, through the same air, hold and grade, mixed in by lodK */
     if (vL.x > 0.0 && facet >= 0) { vec3 fe = texelFetch(uPts, ivec2(46 + facet, row), 0).rgb; col = mix(col, gradeOut(vAir.a * fe * vW.y + vAir.rgb), vL.x); }
-    col = max(col, vec3(uMode.y * vC.w));        // at night the paper keeps a light of its own: a floor, the glow's grey as encoded
-    if (facet >= 0) col *= 1.0 + 0.06 * (2.0 * fract(float(facet) * 0.618034) - 1.0);   // (each facet a step of its own about it, +-6%, fixed: the folded planes read as planes, not one flat grey; the hub's audit, 2026-11-30)
+    col = birdTone(col, uMode.y * vC.w, facet);   // (the night's floor and each facet's own step: grade-glsl, the flood's too)
     col = mix(col, vec3(1.0), uGl.w * g);        // (the light wrap: lifted toward the glare)
   }
   float a = cov * vCol.w * vis;

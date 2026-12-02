@@ -92,7 +92,7 @@
     clearTimeout(timer);
     timer = setTimeout(function () { if (!on && ctx) ctx.suspend(); }, s * 1000 + 100);
   }
-  window.SOUND_LETGO = function () { if (on) stop(LETGO); };   // (the Work link's flood: 346)
+  window.SOUND_LETGO = function (s) { if (on) stop(s > 0 ? s : LETGO); };   // (the Work link's flood: 346)
   function off() { if (on) stop(); }
   function ramp(to, s) {   // (from wherever the level is now)
     var p = level.gain, t = ctx.currentTime;

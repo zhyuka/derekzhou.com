@@ -383,7 +383,7 @@ Cover is the share of device pixels covered by any flood bird; it is checked in 
 It is a pure function: no clock, no DOM read in the plan, no Math.random.
 
 **Built in idle after the show.** It is rebuilt on a resize or a change of sky class, and contains everything that depends only on the seed substream (`subseed(SEEDR, 0xF100D + n)`), the window, the sky class and the link's box:
-- the flock's points in its own frame (a Poisson-disc fill, with the rim at 0.7× spacing);
+- the flock's points in its own frame (a blue-noise fill, with the rim at 0.7× spacing);
 - the hop distances from the origin rim bird on the link's side;
 - the kinds;
 - the closers' and the hero's offsets and timings;

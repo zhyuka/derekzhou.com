@@ -15,15 +15,15 @@
       if (HOST.reduced()) stillSky();
       if (FORCED) { HOST.view(VW); forcedCam(); }
       drawPaper();
-      if (FLD.on) floodDraw(HOST.floodT());   // (the Work link's flood, over every bird: 245)
-      else if (!FLD.posed && !FLD.broken) floodReady();   // (its pose table baked once its program is linked, after the show)
+      if (FLD.on) floodDraw();   // (the Work link's flood, over every bird: 245)
+      else if (FLD.posed < FL_KINDS.length * FL_ROWS && !FLD.broken) floodReady();   // (its pose table baked 8 rows a frame once its program is linked, after the show)
     },
     visit: function () { clearAll(); },
     after: function (s) { afterCut(s >>> 0); },   // (the host, the frame after the cut: the visit's own read)
     lost: function () { PROG = null; VAO = null; VBO = null; RING = null; BT = null; BROKEN = false; SAMPLERS = false; makeProgram(); floodLost(); },
     boot: function () { makeProgram(); bootRing(); prebuild(); floodProgram(); floodBoot(); },   // the boot's stage B: the instance ring, its warm entry, the tables a landing needs (and the flood's)
     /* the Work link's flood (245): ready (linked and warmed), started at the click (the plan, its upload) */
-    flood: { ready: function () { return floodReady(); }, start: function (seed, nm, lk) { return floodStart(seed, nm, lk); }, end: function () { FLD.on = false; } }
+    flood: { ready: function () { return floodReady(); }, start: function (seed, lk, key) { return floodStart(seed, lk, key); }, ebb: floodEbb, done: floodDone, end: floodEnd, press: floodPress }
   };
   });
 })();
