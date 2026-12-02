@@ -549,8 +549,15 @@
     for (i = 0; i < S.length; i++) {
       var d = base(fk, FG.flock, flSpan(fk, r), r), p0 = sheetPt(S[i], cF);
       var Dh = Math.hypot(S[i][0] - S[org][0], S[i][1] - S[org][1]) / sp0, tw = tW + floodWaveT(Dh, vmax, 0.12) + flU(r, 0, 0.04);
-      if (tw < 3.5) {
-        var pt = [p0[0] + wF[0] * tw, p0[1], p0[2] + wF[2] * tw], qe = [pt[0] - V.vc[0] * tw, pt[1] - V.vc[1] * tw, pt[2] - V.vc[2] * tw];
+      var pt = [p0[0] + wF[0] * tw, p0[1], p0[2] + wF[2] * tw], qe = [pt[0] - V.vc[0] * tw, pt[1] - V.vc[1] * tw, pt[2] - V.vc[2] * tw];
+      /* the wave's turn and roll only where the rolled bird shows its underwing wide (the hub, 2026-12-02 23:06Z): rolled,
+         its span stands across the view and only its chord, a seventh of it, shows: under 48 px of span that is a
+         scratch, so a bird that small flies straight on; under 30 px by the cover it glides, its wings spread (a far beat's upstroke
+         is edge-on: a scratch too) */
+      var spF = fpx * d.span / Math.max(1, qe[0] * V.f[0] + qe[1] * V.f[1] + qe[2] * V.f[2]);
+      var q12 = [p0[0] + (wF[0] - V.vc[0]) * 1.2, p0[1] - V.vc[1] * 1.2, p0[2] + (wF[2] - V.vc[2]) * 1.2];   // (where it is at 1.2 s, by the eye)
+      if (fpx * d.span / Math.max(1, Math.hypot(q12[0], q12[1], q12[2])) < 30 * V.dpr) { d.bout = 0; d.flap = 0; d.glide = -FL_FAR; }
+      if (tw < 3.5 && spF >= 48 * V.dpr) {
         var lft = [-dF[2], 0, dF[0]], sgn = -(qe[0] * lft[0] + qe[2] * lft[2]) > 0 ? 1 : -1;   // (the eye on its left: it rolls right, its underside to the eye, and turns right, away)
         var dH = sgn * flU(r, 30, 40) * DEG, d1 = hrot(dF, dH), TT = 0.7, L = vF * TT, ch = L * Math.sin(Math.abs(dH) / 2) / (Math.abs(dH) / 2), bis = hrot(dF, dH / 2);
         var p3 = [pt[0] + bis[0] * ch, pt[1], pt[2] + bis[2] * ch];
@@ -607,10 +614,21 @@
       d.birth = Math.max(0, tEnter - 0.05);
       return d;
     }
-    var nH = ph > 0.5 ? 3 : 2, tH = ph > 0.5 ? [0.3, 0.6] : [0.42, 0.65], pxH = ph > 0.5 ? [500, 750] : [420, 590];
-    for (i = 0; i < nH; i++) {
-      var d = overtaker(FG.herald, flU(r, tH[0], tH[1]), flU(r, pxH[0], pxH[1]), (i % 2 ? 0.55 : 0.3) * Math.PI, (i % 2 ? 0.7 : 0.45) * Math.PI, 7);
-      d.bout = 0; d.flap = 0; d.glide = -FL_FAR;   // (heralds glide, with trims)
+    /* the heralds (the hub, 2026-12-02 23:06Z: birds passing, never a stroke along the top): two gliders crossing the
+       upper view from opposite sides, one after the other, each at its own height and size (its span 14-32 % of the
+       width), moving across at 0.4-0.6 of the width a second in a glide down of 4-6 deg, nose down some 22 deg in
+       all, so the eye below and behind sees their planform, never edge-on */
+    var hs0 = r() < 0.5 ? 1 : -1;
+    for (i = 0; i < 2; i++) {
+      var hk2 = flPick(r, C.over), hsp = flSpan(hk2, r), d = base(hk2, FG.herald, hsp, r), sg = i ? -hs0 : hs0;
+      var tEh = i ? flU(r, 0.55, 0.75) : flU(r, 0.28, 0.42), spx = V.W * (i ? flU(r, 0.14, 0.2) : flU(r, 0.24, 0.32)), yh = V.H * (i ? flU(r, 0.68, 0.74) : flU(r, 0.76, 0.82));
+      var zh = fpx * hsp / spx, ux = V.W * flU(r, 0.4, 0.6), vl = sg * ux * zh / fpx, gam = flU(r, 4, 6) * DEG;
+      var rayH = flRay(V, sg > 0 ? -0.6 * spx : V.W + 0.6 * spx, yh), rzH = rayH[0] * V.f[0] + rayH[1] * V.f[1] + rayH[2] * V.f[2];
+      var qh = [], wh = [], vhz = Math.hypot(V.vc[0] + vl * V.r[0], V.vc[2] + vl * V.r[2]);
+      for (k = 0; k < 3; k++) { qh[k] = rayH[k] * zh / rzH + V.vc[k] * tEh; wh[k] = V.vc[k] + vl * V.r[k]; }
+      wh[1] -= vhz * Math.tan(gam);   // (a glide down at gam: the eye below and behind sees its underside)
+      flLine(d, qh, wh, tEh);
+      d.bout = 0; d.flap = 0; d.glide = -FL_FAR; d.pitch = -flU(r, 16, 20) * DEG; d.pf = -2; d.pF = -1;   // (gliding, its nose a further 16-20 deg down from the first: some 22 deg in all)
       birds.push(d);
     }
     var nO = ph > 0.5 ? 10 : 6, pxO = ph > 0.5 ? [200, 1000] : [100, 500];

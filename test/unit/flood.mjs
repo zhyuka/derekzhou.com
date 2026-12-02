@@ -226,3 +226,75 @@ test('flood: the tone: never under the ink birds\' night floor, the page\'s ligh
     if (dd >= 14) assert.ok(Math.abs(x - ink) * 255 < 0.5, 'the page\'s light at 14 m: ' + ((x - ink) * 255).toFixed(3) + '/255');
   }
 });
+
+/* the hub's bars of 2026-12-02 23:06Z, phone and laptop, 12 seeds. (1) The heralds: while any of one is in the
+   window, its drawn area at least 35 % of its planform's at that distance (each triangle's area x |n . the ray| over
+   its area face-on: never edge-on), its span (its longest drawn length) at most 35 % of the width, its root moving
+   across the image at 0.3 of the width a second or more; one or two at once. (2) No flood bird drawn as a sliver: under
+   1.5 px wide (its stroke: 4 x the mean distance to its edge, less 2 samples, at 1/4 px; at 1 px over 100 px long) and over 6 px long (its
+   longest drawn length) for more than 100 ms running */
+function birdTris(V, P, i, t) {
+  if (!F.floodAt(P.B, i, t, t, PT, XW)) return null;
+  const q = [], L = [];
+  for (let j = 0; j < 46; j++) { const p = [XW[3 * j] - V.vc[0] * t, XW[3 * j + 1] - V.vc[1] * t, XW[3 * j + 2] - V.vc[2] * t]; F.flProj(V, p, PW); q.push([PW[0], V.H - PW[1], PW[2]]); L.push(p); }
+  const T = F.tri(F.FL_KINDS[P.B[i * NF + 19]]), out = [];
+  for (let k = 0; k < T.length; k += 3) { const a = T[k], b = T[k + 1], c = T[k + 2]; if (q[a][2] > F.FL_ZN && q[b][2] > F.FL_ZN && q[c][2] > F.FL_ZN) out.push([q[a], q[b], q[c], L[a], L[b], L[c]]); }
+  return { q, L, tris: out };
+}
+function inWindow(V, tris) { return tris.some((tr) => tr.slice(0, 3).some((p) => p[0] >= 0 && p[0] <= V.W && p[1] >= 0 && p[1] <= V.H)); }
+function longest(tris) { const pts = tris.flatMap((tr) => tr.slice(0, 3)); let L = 0; for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) L = Math.max(L, Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1])); return L; }
+function strokeWidth(tris, S) {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const tr of tris) for (const p of tr.slice(0, 3)) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const nx = Math.ceil((x1 - x0) * S) + 1, ny = Math.ceil((y1 - y0) * S) + 1, D = new Float32Array(nx * ny);
+  for (const [a, b, c] of tris) {
+    const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(ar) < 1e-12) continue; const s = ar > 0 ? 1 : -1;
+    const E = (p, r, x, y) => s * ((r[0] - p[0]) * (y - p[1]) - (r[1] - p[1]) * (x - p[0]));
+    const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0], c[0]) - x0) * S)), i1 = Math.min(nx - 1, Math.ceil((Math.max(a[0], b[0], c[0]) - x0) * S));
+    const j0 = Math.max(0, Math.floor((Math.min(a[1], b[1], c[1]) - y0) * S)), j1 = Math.min(ny - 1, Math.ceil((Math.max(a[1], b[1], c[1]) - y0) * S));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = x0 + (i + 0.5) / S, y = y0 + (j + 0.5) / S; if (E(a, b, x, y) >= 0 && E(b, c, x, y) >= 0 && E(c, a, x, y) >= 0) D[j * nx + i] = 1e9; }
+  }
+  const at = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny ? 0 : D[j * nx + i]);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (D[k]) D[k] = Math.min(D[k], at(i - 1, j) + 3, at(i, j - 1) + 3, at(i - 1, j - 1) + 4, at(i + 1, j - 1) + 4); }
+  let sum = 0, n = 0;
+  for (let j = ny - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; if (!D[k]) continue; D[k] = Math.min(D[k], at(i + 1, j) + 3, at(i, j + 1) + 3, at(i + 1, j + 1) + 4, at(i - 1, j + 1) + 4); sum += D[k] / 3; n++; }
+  return n ? (4 * sum / n - 2) / S : 0;
+}
+function planform(V, tris) {   // drawn over face-on: sum of A |n . p^| |p| / z^3 over sum of A |p| / z^3 (the image's own area for a patch at p)
+  let drawn = 0, face = 0;
+  for (const tr of tris) {
+    const [a, b, c] = tr.slice(3), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], A = Math.hypot(...n) / 2; if (A < 1e-12) continue;
+    const p = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], pl = Math.hypot(...p), z = p[0] * V.f[0] + p[1] * V.f[1] + p[2] * V.f[2];
+    if (z <= 0) continue;
+    const w = A * pl / (z * z * z), cs = Math.abs(n[0] * p[0] + n[1] * p[1] + n[2] * p[2]) / (2 * A * pl);
+    drawn += w * cs; face += w;
+  }
+  return face ? drawn / face : 1;
+}
+test('flood: the heralds pass seen from below, never a stroke; no bird a sliver (the hub of 23:06Z; phone and laptop, 12 seeds)', () => {
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1)), n = P.B.length / NF;
+    const her = P.near.filter((i) => P.B[i * NF + 31] === F.FG.herald), last = new Map(), run = new Map();
+    assert.ok(her.length >= 1 && her.length <= 2, `${w}x${h} seed ${seed}: ${her.length} heralds`);
+    for (let T = 200; T <= 1400; T += 25) {
+      const t = T / 1000; let seen = 0;
+      for (const i of her) {
+        const b = birdTris(V, P, i, t); if (!b || !b.tris.length || !inWindow(V, b.tris)) { last.delete(i); continue; }
+        seen++;
+        const pf = planform(V, b.tris), Lg = longest(b.tris);
+        assert.ok(pf >= 0.35, `${w}x${h} seed ${seed}: herald ${i} at ${T} ms drawn at ${(100 * pf).toFixed(0)} % of its planform`);
+        assert.ok(Lg <= 0.35 * V.W, `${w}x${h} seed ${seed}: herald ${i} at ${T} ms ${(100 * Lg / V.W).toFixed(0)} % of the width`);
+        const prev = last.get(i); last.set(i, b.q[0]);
+        if (prev) { const sp = Math.hypot(b.q[0][0] - prev[0], b.q[0][1] - prev[1]) / 0.025; assert.ok(sp >= 0.3 * V.W, `${w}x${h} seed ${seed}: herald ${i} at ${T} ms moving ${(sp / V.W).toFixed(2)} widths a second`); }
+      }
+      assert.ok(seen <= 2, `${w}x${h} seed ${seed} at ${T} ms: ${seen} heralds at once`);
+      for (let i = 0; i < n; i++) {
+        const b = birdTris(V, P, i, t); let sl = false;
+        if (b && b.tris.length && inWindow(V, b.tris)) { const Lg = longest(b.tris); if (Lg > 6) sl = strokeWidth(b.tris, Lg > 100 ? 1 : 4) < 1.5; }   // (at 1 px a sample over 100 px long: none so thin is that long)
+        const r = sl ? (run.get(i) || 0) + 25 : 0; run.set(i, r);
+        assert.ok(r <= 100, `${w}x${h} seed ${seed}: bird ${i} (group ${P.B[i * NF + 31]}) drawn as a sliver for ${r} ms to ${T} ms`);
+      }
+    }
+  }
+});
