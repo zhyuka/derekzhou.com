@@ -186,7 +186,7 @@
     g = Math.max(g, flSm(b[o + 36], b[o + 36] + 0.15, t));
     if (b[o + 40] < FL_FAR) g = Math.max(g, flSm(b[o + 40] - 0.15, b[o + 40], t) * (1 - flSm(b[o + 40] + 0.7, b[o + 40] + 0.85, t)));
     A.g = g; A.trim = b[o + 45] * flTrim(seed, tw, 0.53, 0.19);
-    A.fl = b[o + 47] * flSm(b[o + 38], b[o + 39], t) * (hero ? 1 - flSm(b[o + 42], b[o + 42] + 0.15, t) : 1);
+    A.flr = b[o + 47] * flSm(b[o + 38], b[o + 39], t) * (hero ? 1 - flSm(b[o + 42], b[o + 42] + 0.15, t) : 1);
     return A;
   }
   /* the pose table: per kind 66 rows of 46 points (body frame: x forward, y left, z up; spans): 64 beat phases, the
@@ -222,7 +222,7 @@
       for (k = 0; k < 3; k++) {
         var a0 = PT[((kr + r0) * 46 + j) * 4 + k], a1 = PT[((kr + r1) * 46 + j) * 4 + k], gl = PT[((kr + 64) * 46 + j) * 4 + k], ft = PT[((kr + 65) * 46 + j) * 4 + k], tb = PT[((kr + rt) * 46 + j) * 4 + k];
         var bt = a0 + (a1 - a0) * w, gt = gl + (tb - gl) * at, q = bt + (gt - bt) * A.g;
-        p[k] = q + (ft - q) * A.fl;
+        p[k] = q + (ft - q) * A.flr;
       }
       for (k = 0; k < 3; k++) X[3 * j + k] = FLP[k] + sp * (p[0] * A.f[k] + p[1] * A.l[k] + p[2] * A.u[k]);
     }
@@ -463,8 +463,8 @@
     var vp = Math.asin(Math.max(-1, Math.min(1, V.f[1]))), pH = (90 - 8) * DEG + vp;   // its hold attitude: nose up, the wing square to the centre ray within 8 deg
     /* its frame in the hold (flAttitude's, at the eye's velocity, pitched pH, level): forward, left */
     var hf = V.vc.slice(), hn = Math.hypot(hf[0], hf[1], hf[2]); hf = [hf[0] / hn, hf[1] / hn, hf[2] / hn];
-    var hl = [-hf[2], 0, hf[0]], hll = Math.hypot(hl[0], hl[2]); hl = [hl[0] / hll, 0, hl[2] / hll];
-    var hu = [hl[1] * hf[2] - hl[2] * hf[1], hl[2] * hf[0] - hl[0] * hf[2], hl[0] * hf[1] - hl[1] * hf[0]], HA = { f: [], l: hl };
+    var hL = [-hf[2], 0, hf[0]], hll = Math.hypot(hL[0], hL[2]); hL = [hL[0] / hll, 0, hL[2] / hll];
+    var hu = [hL[1] * hf[2] - hL[2] * hf[1], hL[2] * hf[0] - hL[0] * hf[2], hL[0] * hf[1] - hL[1] * hf[0]], HA = { f: [], l: hL };
     for (k = 0; k < 3; k++) HA.f[k] = hf[k] * Math.cos(pH) + hu[k] * Math.sin(pH);
     var qc = [], qs = [], vs = [], vz = [0, 0, 0];
     for (k = 0; k < 3; k++) qc[k] = V.f[k] * dc - hs * (core[2] * HA.f[k] - wing * core[1] * HA.l[k]);
