@@ -3,11 +3,14 @@
 # enforces: page-words
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # plant: {"file": "build/site/index.html", "find": "Product&nbsp;Development.", "with": "Product&nbsp;Development!", "why": "the line under the name changed"}
+# plant: {"file": "src/work/projects.json", "find": "\"projects\": []", "with": "\"projects\": [{\"year\": 2025, \"title\": \"A project\", \"line\": \"Its line.\"}]", "why": "a project the source has and the page does not say"}
 cd build/site
 # The words on the page and in its search and share text, exactly:
 # the line under the name (in its own span), the credit,
 # the three links (Work, Email, LinkedIn, in that order) and the noscript address; the JSON-LD's role. /work (2026-11-30)
-# says exactly its words: the lettered name (its home link), Work, its entries and the footer's two links.
+# says exactly its words: the lettered name (its home link), Work, its entries and the footer's two links. Its entries:
+# Now's, and (2026-12-02) the projects of src/work/projects.json, each its year, its client if any, title and line, in
+# the source's order, under the label Projects (tools/work.mjs writes them; the words come from the source, not here).
 python3 - <<'PY'
 import html as H, json, re, sys
 src = open('index.html', encoding='utf-8').read()
@@ -37,7 +40,10 @@ need(ld.get('jobTitle') == 'Team Lead' and ld.get('sameAs') == ['https://www.lin
 w = open('work.html', encoding='utf-8').read()
 body = re.sub(r'<svg\b.*?</svg>', '', w.split('<body>', 1)[1], flags=re.S)
 body = re.sub(r'<noscript>.*?</noscript>', '', re.sub(r'<!--.*?-->', '', body, flags=re.S), flags=re.S)
-need(text(body) == 'Derek Zhou Work Now Team Lead · Accenture Song · 2022 – Now Email LinkedIn', '/work must say exactly its words, not "%s"' % text(body))
+P = json.load(open('../../src/work/projects.json', encoding='utf-8'))['projects']
+PROJ = ''.join(' %s%s %s %s' % (p['year'], ' · ' + p['client'] if p.get('client') else '', p['title'], p['line']) for p in P)
+WORDS = re.sub(r'\s+', ' ', 'Derek Zhou Work Now Team Lead · Accenture Song · 2022 – Now' + (' Projects' + PROJ if P else '') + ' Email LinkedIn')
+need(text(body) == WORDS, '/work must say exactly its words (its projects: src/work/projects.json, npm run work), "%s", not "%s"' % (WORDS, text(body)))
 need('<a class="home" href="/"><span class="visually-hidden">Derek Zhou</span><svg' in w, '/work: the lettered name is its home link')
 wf = re.search(r'<footer>(.*?)</footer>', w, re.S)
 need(wf and [text(a) for a in re.findall(r'<a [^>]*>(.*?)</a>', wf.group(1))] == ['Email', 'LinkedIn'], '/work\'s footer: Email, LinkedIn')

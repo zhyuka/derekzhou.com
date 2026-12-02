@@ -29,14 +29,14 @@ site/assets/favicon.png      PNG fallback favicon (32x32)
 site/assets/apple-touch-icon.png  180x180 iOS icon
 site/assets/sound/           The sound icon's sheet of notes (notes-N.mp3: fetched only at the press; docs/sound.md)
 site/assets/fonts/           Self-hosted WOFF2: Geist and Geist Mono, full faces (the subsets'
-                             sources; served too, loaded by no page) + two subsets, Geist .sub4 and Geist Mono .sub3 (the pages' letters)
+                             sources; served too, loaded by no page) + two subsets, Geist and Geist Mono .subN (the pages' letters; tools/fontglyphs.mjs FONTS names them)
                              (loaded), and OFL.txt (their licence)
 site/robots.txt              Allow search engines, block AI crawlers
 site/.well-known/security.txt  Vulnerability reporting
 site/\_headers               Cloudflare Pages security + caching + Early Hints headers
 site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com)
 CLAUDE.md                    The short version; docs/ the full record, one file an area
-subset-fonts.sh              Regenerates the font subsets (Geist .sub4, Geist Mono .sub3) (the pages' letters: tools/fontglyphs.mjs) in site/assets/fonts (manual tooling)
+subset-fonts.sh              Regenerates the font subsets under their current names (the pages' letters: tools/fontglyphs.mjs) in site/assets/fonts (manual tooling; npm run fonts does it and the renaming in one step)
 download-fonts.sh            Fetches the full source fonts into site/assets/fonts (manual tooling)
 src/                         The scripts the site serves minified, as written (the world, the kit and
                              the realms, the ink birds, the sound icon's switch and its score): the realms,
@@ -44,6 +44,7 @@ src/                         The scripts the site serves minified, as written (t
                              birds in sections (src/world/, src/birds/inkbirds/; the world's read-only feed
                              for the score is src/world/512-score-feed.js); the flood in sections too
                              (src/birds/flood/: its plan, 010-plan.js, the one part tools/birds/flood-lib.mjs runs in Node)
+src/work/projects.json       /work's projects, the one source (never served; npm run work writes them into site/work.html: docs/content.md)
 src/birds/model/             The ink birds' wing model, six scripts served as written (copied by the build):
                              facetform.js (the tattoo's M as a faceted solid; generated), facetpose.js (the
                              faceted M posed), wingmodel.js (the measured wingbeat driving the M's rig),
@@ -89,7 +90,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              skies), test/unit/sound.mjs (the score), test/unit/still-pick.mjs (hour.js's still), test/unit/hold.mjs (the first-paint hold's gates, by browser), test/unit/paint.mjs (the paint trend's runners pooled and judged),
                              test/unit/stills.mjs (the baked stills), test/unit/streams.mjs (the random streams and
                              hashes), test/unit/t1.mjs (T1's DOM hash), test/unit/verdict.mjs (the gate's verdict), test/unit/virga.mjs (virga's strands: the share by sky, the lowest point, the tilt by the air against its body),
-                             test/unit/where.mjs (tools/where.mjs), test/unit/work.mjs (/work: the paper's contrasts, site.js where home's elements are absent, no sky or hour), test/unit/ruler.mjs (the visit ruler), test/unit/seams.mjs (no seam round the circle in any shader: every atan audited, every read by an angle whole periods)
+                             test/unit/where.mjs (tools/where.mjs), test/unit/work.mjs (/work: the paper's contrasts, site.js where home's elements are absent, no sky or hour; its projects checked and rendered, the fixture's twelve, test/fixtures/work-projects.json), test/unit/ruler.mjs (the visit ruler), test/unit/seams.mjs (no seam round the circle in any shader: every atan audited, every read by an angle whole periods)
 test/fakepage.cjs            The one fake browser the static checks and the shader census share (devices, the page's scripts)
 test/sims/boot.mjs           The boot on the fake page, each device profile once: its frames to the show and its GPU work before it
                              (3D texels, draws; test/golden/boot-bakes.json) (tools/checks/39-boot-frames.sh)
@@ -141,7 +142,9 @@ tools/visit/look-rule.mjs    The look's caps on the words and the name under clo
                              words' layout, where the solids stand and their forms; not the sky, the land's surface or
                              its shading, or the birds) and looksKey (worldKey, the table and the measuring code:
                              the gate measures only when it moved, base against head)
-tools/fontglyphs.mjs         The letters each served font must hold (subset-fonts.sh, tools/checks/40-font-glyphs.sh)
+tools/fontglyphs.mjs         The letters each served font must hold (subset-fonts.sh, tools/checks/40-font-glyphs.sh; --count: the load budget's)
+tools/fonts.mjs              npm run fonts: re-cuts a served font that lacks a letter the pages show, renames it .subN+1 and repoints every reference
+tools/work.mjs               npm run work: /work's projects, src/work/projects.json, checked and written into site/work.html (--check: tools/checks/53-work.sh)
 tools/loadperf.mjs           How fast the page loads, in headless Chromium, by hand (docs/fonts-performance.md)
 tools/clouds/edge-specks.mjs A cloud edge's specks and high-frequency residual on a frame, by hand (node tools/clouds/edge-specks.mjs FRAME.png x0 y0 x1 y1)
 tools/clouds/crops.mjs       Base|head crops in a cloud session, by hand: two refs built as scratch twins (the camera handed to the
@@ -224,6 +227,7 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/50-props.sh (the ink birds' renamed properties cross no script boundary: tools/props.mjs; the shipped birds the source's, frame for frame: tools/birds/twin.mjs)
                              tools/checks/51-footer.sh (the footer: Work, Email, LinkedIn and the sound icon on six windows: tools/footer.mjs)
                              tools/checks/52-flood.sh (the flood's shape: one pageshow, one link click(), never location. or history.)
+                             tools/checks/53-work.sh (/work's projects whole, and the page's projects exactly src/work/projects.json's render: tools/work.mjs)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),

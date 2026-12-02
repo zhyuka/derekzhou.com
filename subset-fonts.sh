@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Regenerate the subset fonts served by the site from the full faces.
-# Manual tooling, like download-fonts.sh — not a build step. Run after
-# replacing a source font, or after the pages' words gain a letter (CI's
-# check "Every letter the pages show is in its font" says so), then bump
-# the .subN suffix and every reference (assets are immutable-cached, so
-# changed bytes need a new filename).
+# Manual tooling, like download-fonts.sh — not a build step. It cuts under
+# today's names; after the pages' words gain a letter, use npm run fonts
+# instead (tools/fonts.mjs, 2026-12-02: the same cut, the .subN suffix
+# bumped and every reference repointed in one step; CI's check "Every
+# letter the pages show is in its font" names it). Assets are
+# immutable-cached, so changed bytes need a new filename.
 # Requires: pip install fonttools brotli; node.
 # (load-perf, 2026-11-07: .sub3) Each font is cut to the letters the pages
 # show (tools/fontglyphs.mjs): Geist to every page's text, Geist Mono to
