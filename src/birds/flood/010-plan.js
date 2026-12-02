@@ -313,7 +313,7 @@
   function floodTone(tone0, floor, facet, d, c, k, fold, z) {   // (z: the triangle's least depth along the view, the folds' measure; d when not given)
     fold = fold || FL_FOLD; if (z === undefined) z = d;
     var x = Math.max(tone0, floor) * (1 + 0.06 * (2 * ((facet * 0.618034) % 1) - 1)), G2 = (FL_PAGE_D / d) * (FL_PAGE_D / d) * c;
-    return Math.min(flEnc(flLin(x) + G2 * flLin(FL_PAPER[k])), FL_PAPER[k] * (1 - 0.1 * (0.2 + 0.5 * ((facet * 0.618034) % 1) + 0.3 * (1 - c)) * flSm(fold[0], fold[1], z)));
+    return Math.min(flEnc(flLin(x) + G2 * flLin(FL_PAPER[k])), FL_PAPER[k] * (1 - 0.1 * (0.2 + 0.5 * ((facet * 0.618034) % 1) + 0.3 * (1 - c)) * flSm(fold[0], fold[1], z) * (1 - flSm(1.5, 3, d))));   // (the step a near wing's only: none from 3 m out, so a far bird is never held under its own light)
   }
 
   /* ---- the flock's body: a thin sheet of birds (spans, its own frame: a along its long axis, b across) ---- */

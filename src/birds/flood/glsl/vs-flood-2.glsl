@@ -137,7 +137,7 @@ void main() {
   if (uGr.w > 0.0) { vec3 rd = uLW * (c.x * uCr + c.y * uCu + c.z * uCf) / d; B0 = atmos(vec3(0.0), rd, d); A0 = atmos(vec3(1.0), rd, d).g - B0.g; }
   vec3 col = birdTone(gradeOut(A0 * uLt.rgb + B0), uLt.w, facet);
   float Gp = (0.36 / (d * d)) * fc;
-  vCol = min(enc(lin(col) + Gp * lin(PAPER)), PAPER * (1.0 - 0.1 * (0.2 + 0.5 * fract(float(facet) * 0.618034) + 0.3 * (1.0 - fc)) * sm(uFold.x, uFold.y, min(q[0].z, min(q[1].z, q[2].z)))));   // (a near wing keeps its folds, darker only; none in the hold: by its least depth alone)
+  vCol = min(enc(lin(col) + Gp * lin(PAPER)), PAPER * (1.0 - 0.1 * (0.2 + 0.5 * fract(float(facet) * 0.618034) + 0.3 * (1.0 - fc)) * sm(uFold.x, uFold.y, min(q[0].z, min(q[1].z, q[2].z))) * (1.0 - sm(1.5, 3.0, d))));   // (a near wing keeps its folds, darker only, from 3 m in; none in the hold: by its least depth)
   vB = bnd;
   float A = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x), sg = A < 0.0 ? -1.0 : 1.0;
   vE0 = edge(s[0], s[1], sg); vE1 = edge(s[1], s[2], sg); vE2 = edge(s[2], s[0], sg);
