@@ -303,10 +303,11 @@
          jittered 0.6 of a pitch by a golden sequence), each a length of its own (long and short in turn, 0.2 chord apart, and a golden 0.1 across: neighbours at least
          5 % apart), their tips rounded (wide until near the end) */
       var s0 = (i + 0.5 + Rw[7] + (row ? 0 : 0.6 * (gj1 - 0.5))) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
-      var tpr = row ? 0.8 : 0.45, ce = Rw[2] + (row ? 0 : 0.1 * (gj2 - 0.5) + 0.1 * ((i & 1) * 2 - 1));
+      var tpr = row ? 0.8 : 0.3, ce = Rw[2] + (row ? 0 : 0.1 * (gj2 - 0.5) + 0.1 * ((i & 1) * 2 - 1));
       var cl = Rw[1] - (row === 3 ? 0.16 * Math.sin(Math.PI * Math.min(1, s0)) + 0.05 * (i & 1) : 0);   // (the lesser coverts bowed forward, every other a little more: the arm's leading edge a scalloped curve)
       /* piece pg of np along the feather (a 0 base .. 1 tip): its chord, its half width (tapering to tp), its sweep toward the tip and, in pieces, a bend */
       var A0 = pg / np, A1 = (pg + 1) / np, bn = np > 1 ? 0.4 * hw : 0;
+      if (!row) { A0 = 1 - (1 - A0) * (1 - A0); A1 = 1 - (1 - A1) * (1 - A1); }   // (a secondary's pieces short toward its tip: the end rounded over three of them)
       function ch(a) { return cl + (ce - cl) * a; }
       function sw(a) { return Rw[6] * a + bn * a * a; }
       function hh(a) { return Rw[4] + Rw[5] * a; }
