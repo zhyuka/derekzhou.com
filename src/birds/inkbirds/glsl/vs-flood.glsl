@@ -9,6 +9,7 @@ layout(location = 2) in vec4 aC;   // the heading in flight, home (rad, 0 head u
 layout(location = 3) in vec4 aD;   // behind its place by (x, y) device px until the last HOME ms; its flight (ms); -
 uniform vec2 uOut;                 // the canvas (device px)
 uniform float uT;                  // ms since the click
+uniform vec3 uEbb;                 // the ebb (Back): the name's centre (device px, y down), every bird pushed out from it by z
 uniform highp sampler2D uPose;
 flat out vec3 vE0, vE1, vE2;
 flat out int vB;
@@ -35,6 +36,7 @@ void main() {
   float e = x <= 0.0 ? PEAK * u : PEAK * (1.0 - EASE + EASE * (x - 0.5 * x * x));   // (even, then slowing over the last EASE)
   vec2 c = mix(aA.xy, aA.zw, e) + aD.xy * e * (1.0 - smoothstep(COVER - HOME, COVER, T));   // (off its place until the last HOME ms)
   c.y = uOut.y - c.y;   // (y up, as gl_FragCoord)
+  if (uEbb.z > 0.0) { vec2 d = c - vec2(uEbb.x, uOut.y - uEbb.y); float l = length(d); c += (l > 1e-3 ? d / l : vec2(0.0, 1.0)) * uEbb.z; }   // (the hole from the name, by geometry)
   float s = max(aB.x, aB.y * exp2(-max(COVER - T, 0.0) / TAU));   // (nearer the eye: doubling no faster than every TAU ms)
   float h = mix(aC.x, aC.y, smoothstep(COVER - TURN, COVER, T)), g = smoothstep(aB.w, aB.w + 150.0, T);
   float f = fract(aC.w + aC.z * T / 1000.0) * 64.0, r0 = floor(f), r1 = mod(r0 + 1.0, 64.0), w = f - r0;

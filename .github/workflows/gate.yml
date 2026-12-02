@@ -395,8 +395,34 @@ jobs:
           [ "$n" = 3 ] || { echo "::error::$n of 3 paint runners reported"; exit 1; }
           node tools/paint-trend.mjs --judge "$RUNNER_TEMP"/paint/s*.json --json "$RUNNER_TEMP/paint.json"
 
+  flood:
+    # (work-flood, #565's PR 2) the Work link's flood in the gates' browser on the head's build: no pixel darker than
+    # the no-flood twin before the hold, every pixel the paper from the cover frame to /work, no flash, the
+    # fall-throughs not held, a lost context cut to /work (.github/ci/flood.mjs)
+    needs: plan
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ./.github/actions/playwright
+        with:
+          full: 'true'   # (Back's run needs the full Chromium: the headless shell keeps no back-forward cache)
+      - uses: actions/download-artifact@v4
+        with: { name: gate-served, path: '${{ runner.temp }}/handoff/gate' }
+      - name: The two builds (the plan's hand-off, checked against its manifest, pinned to the plan's output)
+        env:
+          HANDOFF_SHA: ${{ needs.plan.outputs.served_sha }}
+          HANDOFF_ROOT: ${{ runner.temp }}/handoff
+        run: node .github/ci/handoff.mjs get served "$RUNNER_TEMP/served" --pinned
+      - name: The flood whitens (test/unit/flood.mjs; .github/ci/flood.mjs)
+        run: node .github/ci/flood.mjs "$RUNNER_TEMP/served/head" --vp 390x844x1   # (one phone window: each takes ~12 min on SwiftShader)
+
   verdict:
-    needs: [static, plan, t1, looks, paint]
+    needs: [static, plan, t1, looks, paint, flood]
     if: ${{ !cancelled() }}   # (a run a newer push cancelled has no verdict: it is not red, it is superseded)
     runs-on: ubuntu-latest
     timeout-minutes: 5

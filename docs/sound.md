@@ -75,6 +75,9 @@ first paint. It has one handler, the button's click:
      own clock (the score plans ten seconds ahead), and the level rises to 1 over 4 s.
 2. **A second press** ramps the level to 0 over 1.5 s, then suspends the context, which lets the audio device go.
    A suspended context's clock stops, so the score plans nothing while off.
+   **The Work link's flood** (work-flood) asks the same let-go, shortened to 1.3 s (`SOUND_LETGO`, sound.js), so the
+   score is under -60 dBFS by the paper at 1.4 s; then the context is suspended and aria-pressed is "false". It starts
+   no note. With the sound off, a Work click makes, resumes and fetches nothing. /work is silent.
 3. **A third press** resumes the context and ramps back up over 4 s. Nothing is fetched or decoded again.
 
 The pressed state (aria-pressed) is always the truth. It turns off when the fetch fails or answers with an error,

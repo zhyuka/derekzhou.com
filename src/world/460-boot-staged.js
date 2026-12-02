@@ -113,6 +113,7 @@
       return;
     }
     if (shown && (!WARM.done || !GS.done)) { bootTail(); return; }   // (reduced motion ended: F and G behind the still, then the flight)
+    if (FLOOD.on && FLOOD.T >= FLOOD.hold) { floodHeldFrame(dt); return; }   // (the Work link's flood from 35 % paper: the world held, the flock over it, 346)
     // the read-back and the frame's fence (design-v5 4.3 steps 2-3, 7.5)
     var fd = fenceDue();
     if (fd) rbPoll();
@@ -121,7 +122,7 @@
     prof('poll');
     /* (E1) stage H: the first frame checked in the hidden canvas; the canvas shows in the next frame */
     if (!shown && !BOOT.hOk) { if (stageH()) recMark('H passed (the world shows next frame)'); return; }
-    governor(dt);
+    if (!FLOOD.on) governor(dt);   // (the flood's frames are no measure of the world's: kept out of the ring)
     if (NEEDSIZE) { NEEDSIZE = false; resize(); if (REC) recResized(); }
     easeFrustum(Math.min(dt, 100) / 1000);
     moonEase(Math.min(dt, 100) / 1000);   // (fast500 no-fades: a height-only re-plan's offset, the frustum's own constant)

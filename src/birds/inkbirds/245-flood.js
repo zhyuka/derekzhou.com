@@ -118,7 +118,7 @@
      its span is over 8 % of the window's short side (WCAG 2.3.1: a beating wing sweeps the same pixels), and turns to its lattice heading over the last 400 ms.
      Instances of FL_NF floats: the start and its place (device px, y down); sMin, sLat (device px), t0 (ms, born beyond
      the edge), the glide from (ms); the heading in flight and home (rad, 0 head up); the beat (Hz) and its phase */
-  var FL_NF = 16, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JY = 0.6, FL_SLANT = 28 * Math.PI / 180, FL_EASE = 0.3, FL_PEAK = 1 / (1 - FL_EASE / 2), FL_ARRIVE = [950, 1200];
+  var FL_NF = 16, FL_AREA = 0.045, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JY = 0.6, FL_SLANT = 28 * Math.PI / 180, FL_EASE = 0.3, FL_PEAK = 1 / (1 - FL_EASE / 2), FL_ARRIVE = [950, 1200];
   function floodPlan(seed, W, H, dpr, nm, lk) {
     var rnd = floodRnd(seed), cw = W / dpr, ph = Math.max(0, Math.min(1, (cw - 390) / (1440 - 390)));
     var L = floodLattice(W, H, nm.y, Math.round(380 - 80 * ph));   // (more, smaller birds on a narrow window: its cells as even as a wide one's)
@@ -152,7 +152,15 @@
     birds.sort(function (p, q) { return p.t0 - q.t0; });   // (the earlier drawn under the later)
     var inst = new Float32Array(birds.length * FL_NF);
     for (i = 0; i < birds.length; i++) for (var f = 0; f < FL_NF; f++) inst[i * FL_NF + f] = birds[i].q[f];
-    return { n: birds.length, inst: inst, L: L, settled: S.length, vcap: vcap, sMin: sMin, fast: fast, hold: FL_COVER * 0.35 };
+    /* the hold (the world held from 35 % paper, 346): the time the birds' outlines (about FL_AREA spans^2 each, laid at
+       random) cover 35 % of the window */
+    var hold = FL_COVER;
+    for (var T = 0; T <= FL_COVER; T += 10) {
+      var A = 0;
+      for (i = 0; i < birds.length; i++) if (T >= birds[i].t0) { var sp = Math.max(sMin, birds[i].q[5] * Math.pow(2, -(FL_COVER - T) / FL_TAU)); A += FL_AREA * sp * sp; }
+      if (1 - Math.exp(-A / (W * H)) >= 0.35) { hold = T; break; }
+    }
+    return { n: birds.length, inst: inst, L: L, settled: S.length, vcap: vcap, sMin: sMin, fast: fast, hold: hold };
   }
   /* where a bird of the plan is at T ms (the shader's own sums, for the tests): its centre (device px, y down), its span,
      its heading, its glide share */
@@ -233,6 +241,12 @@
     if (!P) return false;
     gl.bindBuffer(GL_ARRAY_BUFFER, FLD.vbo); gl.bufferSubData(GL_ARRAY_BUFFER, 0, P.inst, 0, P.n * FL_NF); gl.bindBuffer(GL_ARRAY_BUFFER, null);
     FLD.n = P.n; FLD.on = true;
+    /* the birds on the words leap: each perched bird startles (its own startle and take-off, 264), rippling out from
+       the link, 40 ms apart (the perches' feet and the link in CSS px) */
+    if (lk) {
+      var row = PERCHED.filter(function (o) { return o.st === 'perch' && o.P; }).sort(function (a, c) { return Math.abs(a.P.foot[0] - lk.x) - Math.abs(c.P.foot[0] - lk.x); });
+      for (var i = 0; i < row.length; i++) row[i].P.startleT = t + 0.04 * i;
+    }
     return P;
   }
   /* a frame of it: 3 uniforms, 1 draw, no upload */
@@ -242,7 +256,9 @@
     HOST.target();
     gl.useProgram(P.p);
     if (!FLD.samp) { gl.uniform1i(u.uPose, FLD.unit); FLD.samp = true; }
+    var eb = HOST.floodEbb ? HOST.floodEbb() : null, k = VW.outW / Math.max(1, W);   // (the ebb: the name's centre and the hole's radius, CSS px)
     gl.uniform2f(u.uOut, VW.outW, VW.outH); gl.uniform1f(u.uT, T);
+    gl.uniform3f(u.uEbb, eb ? eb[0] * k : 0, eb ? eb[1] * k : 0, eb ? eb[2] * k : 0);
     gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, FLD.tex); gl.activeTexture(GL_TEXTURE0);
     gl.bindVertexArray(FLD.vao);
     gl.disable(GL_DEPTH_TEST); gl.disable(GL_CULL_FACE); gl.depthMask(false);

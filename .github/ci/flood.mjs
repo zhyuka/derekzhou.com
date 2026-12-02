@@ -1,0 +1,225 @@
+// flood.mjs: the Work link's flood (work-flood), measured in the gates' browser (harness.mjs: SwiftShader, the page's
+// clock paused and stepped a frame at a time; no hook of the page). On the build:
+//   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...]
+// Each window: a Work click while the world runs, frame by frame to /work, beside a twin page (the same seed, the same
+// frames, no click) up to the hold (35 % paper, where the flood's page holds its world):
+//   - no darkening: no canvas pixel's luminance under the twin's, frame for frame, to the hold;
+//   - the cover: every pixel of the page the paper (#fdfcf7) from the cover frame to /work's first paint;
+//   - no flash: no 341 x 256 window of the page flashes more than three times within a second, a flash a pair of
+//     opposing changes of 10 % or more (the darker under 0.8) over a quarter of its area at once (WCAG 2.3.1);
+//   - the navigation: the link's own href (/work), by the cover frame's next few frames;
+//   - the fall-throughs: reduced motion, no WebGL2 and a modified click are not held (defaultPrevented false);
+//   - a lost context mid-flood: the paper at once, then /work.
+// Exit 1 on any failure. Frames at device scale 1 (SwiftShader's cost); the shader's geometry is in device px either way.
+import { launch, openPage, DT, SWIFTSHADER, loadPlaywright } from './harness.mjs';
+import { serve } from './serve.mjs';
+import zlib from 'node:zlib';
+// (a context closed while the harness's stylesheet route is still answering: its rejection is no failure of the flood)
+process.on('unhandledRejection', (e) => { if (!/disposed|closed/i.test(String(e && e.message))) { console.log('::error::flood: ' + e); process.exit(1); } });
+
+const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--vp')) || 'build/site';
+const VPS = args.reduce((l, a, i) => (a === '--vp' ? l.concat([args[i + 1].split('x').map(Number)]) : l), []);
+if (!VPS.length) VPS.push([390, 844, 1], [1024, 640, 1]);
+const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345], PAPER = [253, 252, 247];
+const fails = [];
+const fail = (m) => { fails.push(m); console.log('::error::flood: ' + m); };
+
+const srv = await serve(SITE);
+const browser = await launch();
+// (Back needs the back-forward cache, which Playwright turns off by default: its own browser, that default dropped)
+// (and the full Chromium in its new headless mode where the gate installs it, PW_CORE: the headless shell keeps no such cache)
+const bfBrowser = await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] },
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.PW_CORE ? { channel: 'chromium' } : {}));
+const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+
+async function canvasPixels(arm) {   // the canvas read back (preserveDrawingBuffer: the harness's)
+  return arm.page.evaluate(() => {
+    const gl = window.__ci.gl; if (!gl) return null;
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return { w, h, px: Array.from(px) };
+  });
+}
+function png(buf) {   // a screenshot decoded here (8-bit RGB or RGBA, not interlaced: Chromium's): { w, h, px RGBA }
+  let o = 8, w = 0, h = 0, ct = 0; const idat = [];
+  while (o < buf.length) {
+    const n = buf.readUInt32BE(o), type = buf.toString('ascii', o + 4, o + 8), d = buf.subarray(o + 8, o + 8 + n);
+    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; } else if (type === 'IDAT') idat.push(d); else if (type === 'IEND') break;
+    o += 12 + n;
+  }
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * bpp, out = new Uint8Array(w * h * 4);
+  let prev = new Uint8Array(stride), cur = new Uint8Array(stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0, x = line[i];
+      let v;
+      if (f === 0) v = x; else if (f === 1) v = x + a; else if (f === 2) v = x + b; else if (f === 3) v = x + ((a + b) >> 1);
+      else { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); v = x + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c); }
+      cur[i] = v & 255;
+    }
+    for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; out[j] = cur[x * bpp]; out[j + 1] = cur[x * bpp + 1]; out[j + 2] = cur[x * bpp + 2]; out[j + 3] = bpp === 4 ? cur[x * bpp + 3] : 255; }
+    const t = prev; prev = cur; cur = t;
+  }
+  return { w, h, px: out };
+}
+let SHOTN = 0;
+async function rawShot(arm) {
+  const b = await arm.page.screenshot({ type: 'png' });
+  if (process.env.FLOOD_SHOTS) (await import('node:fs')).writeFileSync(`${process.env.FLOOD_SHOTS}/s${String(SHOTN++).padStart(3, '0')}.png`, b);   // (FLOOD_SHOTS=dir: every frame kept, to look at)
+  return png(b);
+}
+async function step(arm) { await arm.page.clock.runFor(DT); arm.frames++; }
+async function toShown(arm, extra) {   // to the arm's own show, then extra frames (twins compare frames after the show)
+  for (let i = 0; i < 2500; i++) { await step(arm); if (await arm.page.evaluate(() => document.querySelector('canvas.sky')?.classList.contains('on'))) break; }
+  arm.shownAt = arm.frames;
+  for (let i = 0; i < extra; i++) await step(arm);
+}
+async function held(arm, mods = {}) {   // a synthetic primary click on #work-link: was it held?
+  return arm.page.evaluate((m) => {
+    const a = document.getElementById('work-link'); if (!a) return 'no link';
+    const e = new MouseEvent('click', Object.assign({ bubbles: true, cancelable: true, button: 0, view: window }, m));
+    a.dispatchEvent(e); return e.defaultPrevented;
+  }, mods);
+}
+
+for (const vp of VPS) {
+  const tag = vp.join('x');
+  // ---------------------------------------------------------------- the flood beside its twin
+  const A = await openPage(bfBrowser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });
+  const B = await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });
+  await toShown(A, 90); await toShown(B, 90);
+  let nav = -1, cover = null; A.page.on('framenavigated', (f) => { if (f === A.page.mainFrame() && nav < 0) nav = A.frames; });
+  /* the cover frame, read in its own task: when data-white is set (the hand-off, then the link's click()), the canvas
+     read back and the page's computed paint, before the navigation can take the page away; told over the console */
+  A.page.on('console', (m) => { const t = m.text(); if (t.startsWith('flood-cover ')) cover = JSON.parse(t.slice(12)); });
+  await A.page.evaluate(() => {
+    new MutationObserver(() => {
+      const r = document.documentElement; if (!r.hasAttribute('data-white')) return;
+      const gl = window.__ci.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let bad = 0; for (let i = 0; i < px.length; i += 4) if (px[i] !== 253 || px[i + 1] !== 252 || px[i + 2] !== 247) bad++;
+      const vis = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).visibility : 'none'; };
+      console.log('flood-cover ' + JSON.stringify({ bad, px: w * h, canvas: vis('canvas.sky'), main: vis('main'), footer: vis('footer'),
+        bg: getComputedStyle(document.body).backgroundColor, root: getComputedStyle(r).backgroundColor, t: performance.now() }));
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-white'] });
+  });
+  await A.ctx.unrouteAll({ behavior: 'ignoreErrors' });   // (request interception keeps a page out of the back-forward cache: off, the page loaded)
+  const clickAt = A.frames;
+  if (await held(A) !== true) { fail(`${tag}: a plain Work click was not held (the world running)`); continue; }
+  const flash = [];   // per frame: the page's luminance, on a grid of 4 px
+  let darker = 0, worst = 0, frame = 0;
+  for (; frame < 140 && nav < 0; frame++) {
+    await step(A);
+    const t = frame * DT;
+    if (t < 900) {   // up to the hold (the plan's, past 1 s on every window): per pixel against the twin
+      await step(B);
+      const a = await canvasPixels(A), b = await canvasPixels(B);
+      if (a && b && a.w === b.w) for (let i = 0; i < a.px.length; i += 4) {
+        const la = lum(a.px[i], a.px[i + 1], a.px[i + 2]), lb = lum(b.px[i], b.px[i + 1], b.px[i + 2]);
+        if (la < lb - 1e-9) { darker++; worst = Math.max(worst, lb - la); }
+      }
+    }
+    if (cover || nav >= 0) break;
+    const sh = await rawShot(A).catch(() => null);
+    if (!sh) break;
+    const g = []; for (let y = 0; y < sh.h; y += 4) for (let x = 0; x < sh.w; x += 4) { const i = (y * sh.w + x) * 4; g.push(lum(sh.px[i], sh.px[i + 1], sh.px[i + 2])); }
+    flash.push({ w: Math.ceil(sh.w / 4), h: Math.ceil(sh.h / 4), g });
+  }
+  for (let i = 0; i < 60 && nav < 0; i++) { await step(A).catch(() => {}); await new Promise((ok) => setTimeout(ok, 20)); }
+  if (darker) fail(`${tag}: ${darker} pixel-frames darker than the twin before the hold (worst ${worst.toFixed(4)} in luminance)`);
+  const P = 'rgb(253, 252, 247)';
+  if (!cover) fail(`${tag}: no cover frame (data-white never set)`);
+  else if (cover.bad || cover.canvas !== 'hidden' || cover.main !== 'hidden' || cover.footer !== 'hidden' || cover.bg !== P || cover.root !== P)
+    fail(`${tag}: the cover frame is not all paper: ${JSON.stringify(cover)}`);
+  if (nav < 0 || !/\/work$/.test(new URL(A.page.url()).pathname)) fail(`${tag}: no navigation to /work (at ${A.page.url()})`);
+  // the flash counter: for each 341 x 256 window (in 4 px cells), the share of cells with a rise and a fall within a second
+  let flashes = 0;
+  if (flash.length) {
+    const { w, h } = flash[0], cw = Math.ceil(341 / 4), ch = Math.ceil(256 / 4), per = Math.round(1000 / DT);
+    for (let wy = 0; wy + ch <= h || wy === 0; wy += Math.max(1, ch >> 1)) {
+      for (let wx = 0; wx + cw <= w || wx === 0; wx += Math.max(1, cw >> 1)) {
+        // WCAG 2.3.1's general flash, as its analysers measure it: a transition of the region where over a quarter of its
+        // area changes together, in one frame, by 10 % or more in relative luminance (the darker under 0.8); a flash a
+        // pair of opposing transitions; the region fails at more than three flashes within one second
+        const ev = [];
+        for (let f = 1; f < flash.length; f++) {
+          let up = 0, dn = 0, cells = 0;
+          for (let y = wy; y < Math.min(h, wy + ch); y++) for (let x = wx; x < Math.min(w, wx + cw); x++) {
+            cells++; const k = y * w + x, p = flash[f - 1].g[k], q = flash[f].g[k];
+            if (Math.abs(q - p) >= 0.1 && Math.min(p, q) < 0.8) { if (q > p) up++; else dn++; }
+          }
+          if (up > 0.25 * cells) ev.push([f, 1]); else if (dn > 0.25 * cells) ev.push([f, -1]);
+        }
+        let most = 0;
+        for (let i = 0; i < ev.length; i++) { let c = 0; for (let j = i + 1; j < ev.length && ev[j][0] < ev[i][0] + per; j++) if (ev[j][1] !== ev[j - 1][1]) c++; most = Math.max(most, (c + 1) >> 1); }
+        const n = most > 3 ? 1 : 0, all = 1;
+        if (n) { flashes++; if (flashes <= 3) console.log(`  flash window at ${wx * 4},${wy * 4} px: ${most} flashes in a second`); }
+        if (wx + cw >= w) break;
+      }
+      if (wy + ch >= h) break;
+    }
+  }
+  if (flashes) fail(`${tag}: ${flashes} windows of 341 x 256 flashing more than three times a second (a quarter of their area at once)`);
+  if (A.logs.length) fail(`${tag}: console errors or CSP: ${A.logs.slice(0, 3).join(' | ')}`);
+  console.log(`flood ${tag}: cover after ${frame} frames (${frame * DT} ms), canvas pixels not paper ${cover ? cover.bad + ' of ' + cover.px : '?'}, /work at frame ${nav - clickAt} after the click; darker ${darker}, flashes ${flashes}`);
+  // ---------------------------------------------------------------- Back: the page from the back-forward cache, the ebb
+  if (nav >= 0) {
+    for (let i = 0; i < 10; i++) await step(A).catch(() => {});
+    const back = A.page.goBack({ waitUntil: 'commit' }).catch(() => null);
+    for (let i = 0; i < 20; i++) { await new Promise((ok) => setTimeout(ok, 50)); await step(A).catch(() => {}); }
+    await back;
+    const r = await A.page.evaluate(() => {
+      const n = performance.getEntriesByType('navigation')[0];
+      return { url: location.pathname, type: n ? n.type : '?', restored: n ? n.notRestoredReasons : 'none', white: document.documentElement.hasAttribute('data-white'), gl: !!(window.__ci && window.__ci.gl) };
+    }).catch((e) => ({ err: String(e) }));
+    console.log(`flood ${tag}: Back: ${JSON.stringify(r)}`);
+    if (r.url !== '/') fail(`${tag}: Back did not come home (${JSON.stringify(r)})`);
+    else if (!r.gl) fail(`${tag}: Back did not restore the page from the back-forward cache (${JSON.stringify(r)})`);
+    else {
+      // the name clear by 150 ms of the ebb and every flood bird gone by 3,000 ms: the canvas's exact paper, counted
+      const paperIn = async (box) => A.page.evaluate((bx) => {
+        const gl = window.__ci.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), k = w / innerWidth;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const e = bx ? document.querySelector(bx).getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+        let n = 0, all = 0;
+        for (let y = Math.floor(e.top * k); y < Math.min(h, e.bottom * k); y++) for (let x = Math.floor(e.left * k); x < Math.min(w, e.right * k); x++) {
+          const i = ((h - 1 - y) * w + x) * 4; all++; if (px[i] === 253 && px[i + 1] === 252 && px[i + 2] === 247) n++;
+        }
+        return { n, all };
+      }, box);
+      if (r.white) fail(`${tag}: Back: the page's paper still up after the ebb's first frames`);
+      for (let i = 0; i < 10; i++) await step(A);   // (150 ms of the ebb, its first frames counted above at most)
+      const nm = await paperIn('h1.name');
+      if (nm.n > 0.02 * nm.all) fail(`${tag}: Back: the name not clear by 150 ms of the ebb (${nm.n} of ${nm.all} px the paper)`);
+      for (let i = 0; i < 190; i++) await step(A);
+      const all = await paperIn(null);
+      if (all.n > 0.005 * all.all) fail(`${tag}: Back: flood birds still in view at 3,000 ms (${all.n} of ${all.all} px the paper)`);
+      console.log(`flood ${tag}: Back restored from the cache (${JSON.stringify(r.restored)}); the name ${nm.n} px paper at 150 ms; ${all.n} px at 3,000 ms`);
+    }
+  }
+  await A.ctx.close(); await B.ctx.close();
+
+  // ---------------------------------------------------------------- the fall-throughs and a lost context
+  for (const [what, o, mods] of [['reduced motion', { reducedMotion: 'reduce' }, {}], ['no WebGL2', { nowebgl: true }, {}], ['a ctrl-click', {}, { ctrlKey: true }], ['a middle click', {}, { button: 1 }]]) {
+    const C = await openPage(browser, srv.url, Object.assign({ vp, epoch: EPOCH, seeds: SEEDS }, o));
+    await toShown(C, 30);
+    const r = await held(C, mods);
+    if (r !== false) fail(`${tag}: ${what}: the click was held (${r})`);
+    await C.ctx.close();
+  }
+  const L = await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });
+  await toShown(L, 90);
+  let lnav = -1; L.page.on('framenavigated', (f) => { if (f === L.page.mainFrame() && lnav < 0) lnav = L.frames; });
+  if (await held(L) === true) {
+    for (let i = 0; i < 20; i++) await step(L);
+    const at = L.frames;
+    await L.page.evaluate(() => window.__ci.gl.getExtension('WEBGL_lose_context').loseContext());
+    for (let i = 0; i < 10 && lnav < 0; i++) await step(L).catch(() => {});
+    if (lnav < 0 || lnav - at > 3) fail(`${tag}: a lost context mid-flood did not cut to /work within 3 frames (${lnav < 0 ? 'never' : lnav - at})`);
+  } else fail(`${tag}: the lost-context run's click was not held`);
+  await L.ctx.close();
+}
+await browser.close(); await bfBrowser.close(); await srv.close();
+if (fails.length) { console.log(`flood: ${fails.length} failure(s)`); process.exit(1); }
+console.log('flood: the flood only whitens, covers, does not flash, falls through and cuts as it should');
