@@ -298,12 +298,12 @@
     var row = 0, base = 0;
     while (row < 4 && f >= base + FL_ARM[row][0] * FL_ARM[row][8]) { base += FL_ARM[row][0] * FL_ARM[row][8]; row++; }
     if (row < 4) {
-      var Rw = FL_ARM[row], n = Rw[0], np = Rw[8], ip = f - base, pg = ip % np, i = (ip - pg) / np, h1 = (i * 0.6180339) % 1, h2 = (i * 0.7548777 + 0.3) % 1;
+      var Rw = FL_ARM[row], n = Rw[0], np = Rw[8], ip = f - base, pg = ip % np, i = (ip - pg) / np, gj1 = (i * 0.6180339) % 1, gj2 = (i * 0.7548777 + 0.3) % 1;
       /* the secondaries (never a comb: the hub, 2026-12-02 20:08Z): spaced by their own irregular widths (the place
          jittered 0.6 of a pitch by a golden sequence), each a length of its own (long and short in turn, 0.2 chord apart, and a golden 0.1 across: neighbours at least
          5 % apart), their tips rounded (wide until near the end) */
-      var s0 = (i + 0.5 + Rw[7] + (row ? 0 : 0.6 * (h1 - 0.5))) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
-      var tpr = row ? 0.8 : 0.2, ce = Rw[2] + (row ? 0 : 0.1 * (h2 - 0.5) + 0.1 * ((i & 1) * 2 - 1));
+      var s0 = (i + 0.5 + Rw[7] + (row ? 0 : 0.6 * (gj1 - 0.5))) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
+      var tpr = row ? 0.8 : 0.2, ce = Rw[2] + (row ? 0 : 0.1 * (gj2 - 0.5) + 0.1 * ((i & 1) * 2 - 1));
       var cl = Rw[1] - (row === 3 ? 0.16 * Math.sin(Math.PI * Math.min(1, s0)) + 0.05 * (i & 1) : 0);   // (the lesser coverts bowed forward, every other a little more: the arm's leading edge a scalloped curve)
       /* piece pg of np along the feather (a 0 base .. 1 tip): its chord, its half width (tapering to tp), its sweep toward the tip and, in pieces, a bend */
       var A0 = pg / np, A1 = (pg + 1) / np, bn = np > 1 ? hw : 0;
@@ -619,13 +619,13 @@
     for (i = 0; i < nO; i++) {
       var a0 = i % 2 ? [-0.12, 0] : [1, 1.12];   // (in over the side edges about the focus's height: the top edge is the heralds' alone, never more than 3 there at once)
       var pxL = Math.max(pxO[0], 0.25 * pxO[1]), pxi = pxL * Math.pow(pxO[1] / pxL, (szO[i] + flU(r, 0, 0.6)) / nO), tEi = 0.3 + 0.8 * (i + flU(r, 0.15, 0.85)) / nO;
-      var dO = null;
+      var bO = null;
       for (var tr0 = 0; tr0 < 5; tr0++, tEi += 0.12) {   // (never seen at the click: a later entry until it is out of view then)
-        dO = overtaker(FG.over, tEi, pxi, a0[0] * Math.PI, a0[1] * Math.PI, 6, true);
-        var sO = floodSeen(V, PL, dO, 0.55 * dO.span, 9, 0.01);
+        bO = overtaker(FG.over, tEi, pxi, a0[0] * Math.PI, a0[1] * Math.PI, 6, true);
+        var sO = floodSeen(V, PL, bO, 0.55 * bO.span, 9, 0.01);
         if (sO[0] < 0 || sO[0] > 0.05) break;
       }
-      birds.push(dO);
+      birds.push(bO);
     }
 
     /* 4. the closers (the hub, 2026-12-02 19:18Z: whole birds passing near at the sides, never a plank from the top
