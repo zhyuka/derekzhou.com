@@ -33,6 +33,7 @@
   var COME_GAP = [8, 16];     // s between flocks sent to cross the camera's way ahead (recruit; x3 at dusk and night)
   var CLEAR = 15;              // m: the least height over the land under a bird (the owner, 2026-11-06: never below the land)
   var SEA_DEEP = 18;           // m: a bird this far under the sea's top (and its span) is wholly hidden
+  var AVOID_TAN = Math.tan(36 * Math.PI / 180);   // (the half-angle aside AVOID was set on: a landscape window's)
   var AVOID = 14;              // m: no bird lets the eye pass nearer than this or 4 of its spans (it banks away, clearOfEye: the near plane never cuts one, nor does a bird fill the window)
   var CONTRAST = 0.4;          // the most a bird's ink differs from the sky behind it (linear): what unseen() bounds
   var UNSEEN = 0.4 / 255;      // a pixel changed by less than this is not changed
@@ -185,7 +186,7 @@
     var rx = b.p[0] - LVC.x, ry = b.p[1] - LVC.y, rz = b.p[2] - LVC.z, d2 = rx * rx + ry * ry + rz * rz;
     if (d2 > 160 * 160) { b.evT = -1; return; }
     var vx = o[0] - LVC.vx, vy = o[1] - LVC.vy, vz = o[2] - LVC.vz, vv = vx * vx + vy * vy + vz * vz, tc = vv > 1e-3 ? clamp(-(rx * vx + ry * vy + rz * vz) / vv, 0, 4) : 0;
-    var cx = rx + vx * tc, cy = ry + vy * tc, cz = rz + vz * tc, dm = Math.sqrt(cx * cx + cy * cy + cz * cz), R = Math.max(AVOID, 4 * b.sz) + b.sz;
+    var cx = rx + vx * tc, cy = ry + vy * tc, cz = rz + vz * tc, dm = Math.sqrt(cx * cx + cy * cy + cz * cz), kv = VW.tanX > 0 ? Math.max(1, AVOID_TAN / VW.tanX) : 1, R = Math.max(AVOID, 4 * b.sz) * kv + b.sz;   // (kv: as far again as the window sees narrower than 36 deg aside, so no bird fills more of a phone's window (72 deg across its longer side, tall: 21 deg aside) than of a laptop's; B2 (a))
     if (dm >= (b.evT >= 0 ? 1.6 * R : R)) { b.evT = -1; return; }   // (once turning away it keeps clear, past the threat: its goal would turn it back in)
     if (!(b.evT >= 0)) b.evT = t;
     if (t - b.evT < b.lat) return;   // (its own moment to notice)
@@ -281,7 +282,7 @@
       var lt = g.come || 4, ex = LVC.x + LVC.vx * lt, ez = LVC.z + LVC.vz * lt, cs = Math.sqrt(LVC.vx * LVC.vx + LVC.vz * LVC.vz) || 1;
       ex += -LVC.vz / cs * g.d; ez += LVC.vx / cs * g.d;
       var qx = ex - x, qz = ez - z; h = Math.atan2(qx, qz);
-      if (qx * qx + qz * qz < 30 * 30 || t - g.t0 > g.T) { g.k = 'commute'; g.psi = b.psi; g.T = POP.cls === 'moon' && !NIGHT_K[b.kind] ? 0 : 60; g.t0 = t; }   // (at night a crow, swallow or finch past the eye goes to its next goal at once: down to roost)
+      if (qx * qx + qz * qz < 30 * 30 || t - g.t0 > g.T || (POP.cls === 'moon' && !NIGHT_K[b.kind])) { g.k = 'commute'; g.psi = b.psi; g.T = POP.cls === 'moon' && !NIGHT_K[b.kind] ? 0 : 60; g.t0 = t; }   // (at night a crow, swallow or finch past the eye goes to its next goal at once: down to roost)
     } else h = g.psi + g.eh;
     var ch, sh, dy = clamp(0.12 * (g.y - b.p[1]), -v * 0.4, v * 0.25) + v * g.ec;
     /* soaring (the kinds that slope-soar, in lift past their glide's sink, on a way of their own): straight along the face

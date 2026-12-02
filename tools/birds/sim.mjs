@@ -19,13 +19,25 @@ import { loadGround } from '../../test/ground.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const DT = 0.05;
+/* the one gust field's scale (215's, in kind): its length L = GUST_L U (s x m/s), its finest octave GUST_FINE cycles over
+   L. gustFine(U): the finest scale the field varies over, m (about 4 m at 5 m/s): nearer than that, one air must agree */
+export const GUST_L = 22, GUST_FINE = 25.9;
+export const gustFine = (U) => GUST_L * U / GUST_FINE;
 /* the words' boxes (CSS px: name ink, line, credit, link, link, link) and the name's viewBox (x, y, scale) as the served page
    lays them out, measured in Chromium (2026-11-06; the links again 2026-11-30: Work, Email, LinkedIn on main's inset); the perches' tables (255-perch-ink.js) are in the name's units */
 export const SIZES = {
   '960x600': { W: 960, H: 600, boxes: [279.25, 120.24, 680.69, 214.56, 278, 247.84, 660.5, 326.88, 278, 358.88, 682, 378.38, 38.39, 550.2, 72.09, 571.2, 96.09, 550.2, 131.3, 571.2, 155.3, 550.2, 209.59, 571.2], nvb: [278.018, 119.016, 0.30837] },
   '390x844': { W: 390, H: 844, boxes: [25.05, 253.41, 364.89, 333.25, 24, 366.34, 366, 445.37, 24, 477.37, 366, 496.87, 24, 803, 57.7, 824, 81.7, 803, 116.91, 824, 140.91, 803, 195.2, 824], nvb: [24.014, 252.37, 0.261047] },
 };
-const TANX = Math.tan(36 * Math.PI / 180), G = 9.81;
+const G = 9.81;
+/* the page's own frustum for a window of this shape (src/world/386-frustum-resize.js frustumFor, FOV_LONG 72 deg across the
+   longer side): a 390x844 phone sees tanX 0.384 there, not the tan 36 deg a fixed frustum gave every window (a 72 x 115 deg
+   view on a phone: its birds' sizes and its gaps were wrong; the hub, 2026-12-02, B2 (a)) */
+export function frustumFor(aspect) {
+  const tl = Math.tan(36 * Math.PI / 180), o = {};
+  if (aspect >= 1) { o.tanX = tl; o.tanY = tl / aspect; } else { o.tanX = Math.max(tl * aspect, Math.tan(21 * Math.PI / 180)); o.tanY = Math.min(o.tanX / aspect, Math.tan(40 * Math.PI / 180)); o.tanX = o.tanY * aspect; }
+  return o;
+}
 /* the land: the world's real ground, recorded on the 4090 (tools/gpu/record-ground.mjs: world seed 11, the camera's
    ground and the sea of cloud's weight and level, +-1500 m about the landing, every 10 m; outside it, its edge).
    tools/checks/37-ground-fresh.sh fails a stale recording (the world's ground moved since), saying to re-record.
@@ -67,7 +79,7 @@ function scriptsOf(text) {   // the wing model as scripts() reads it, with the c
    stub; draw.data(array, n) sees every buffer the draw uploads), dt (the step, s: DT unless set; 1/60 is the page's), frames (sim.frame(fdt) draws display frames between steps, as the
    page does: the camera and the birds at the loop's alpha) } */
 export function makeSim(o = {}) {
-  const Z0 = SIZES[o.size || '960x600'], Z = { W: Z0.W, H: Z0.H, boxes: Z0.boxes.slice(), nvb: Z0.nvb.slice() }, W = Z.W, H = Z.H, SPEED = o.speed ?? 12, seed = o.seed ?? 11;
+  const Z0 = SIZES[o.size || '960x600'], Z = { W: Z0.W, H: Z0.H, boxes: Z0.boxes.slice(), nvb: Z0.nvb.slice() }, W = Z.W, H = Z.H, FR = frustumFor(W / H), SPEED = o.speed ?? 12, seed = o.seed ?? 11;
   const C = { pos: o.pos ? o.pos.slice() : [0, 40, 0], f: [0, 0, 1], r: [-1, 0, 0], u: [0, 1, 0], pitch: 0, roll: 0, inCloud: 0, cover: 0 };
   const PT = { x: 0, y: 0, n: 0, gone: true, down: false, steer: false, touch: false };
   const clicks = (o.clicks || []).slice().sort((a, b) => a.t - b.t);
@@ -80,11 +92,11 @@ export function makeSim(o = {}) {
   const glStub = new Proxy({}, { get: (_, k) => { let v = GLF[k]; if (v === undefined) v = GLF[k] = typeof k === 'string' && /^[A-Z0-9_]+$/.test(k) ? 1 : NOOP; return v; } });
   const PROG = { p: {}, u: {}, ok: true }, LIGHT = { fog: [1e-4, 1 / 260, 0, 1.1e-4] }, WORDS = { boxes: Z.boxes, nvb: Z.nvb, kind: 'light' }, FORCED = { on: false };
   const HOST = { gl: glStub, glsl: { HEAD: '', FRAME_U: '', LIB: '', AIR: '' }, program: () => PROG, linked: () => !!o.draw, warm() {}, frameUniforms() {},
-    view: (v) => { v.cssW = W; v.cssH = H; v.outW = W; v.outH = H; v.dpr = 1; v.bdpr = 1; v.ddpr = 1; v.tanX = TANX; v.tanY = TANX * H / W; v.sUx = v.sUy = v.hUx = v.hUy = 1; return v; },
+    view: (v) => { v.cssW = W; v.cssH = H; v.outW = W; v.outH = H; v.dpr = 1; v.bdpr = 1; v.ddpr = 1; v.tanX = FR.tanX; v.tanY = FR.tanY; v.sUx = v.sUy = v.hUx = v.hUy = 1; return v; },
     camera: () => (o.frames ? CD : C), cameraStep: () => C, wind: (v, y) => { const k = y === undefined ? 1 : Math.log(Math.max(y, 0.003) / 0.003) / Math.log(40 / 0.003); v[0] = o.wind ? o.wind[0] * k : 0; v[1] = 0; v[2] = o.wind ? o.wind[1] * k : 0; return v; },   // (the world's log law about AIR_H.birds, 40 m: z0 as 215's)
     gust: o.gust === false ? undefined : (x, z, y) => {   // (215's one gust field, in kind: frozen, carried downwind at U, sigma 0.26 U falling over the 1.5 km layer; three octaves, unit variance)
-      const w = o.wind; if (!w) return 0; const U = Math.sqrt(w[0] * w[0] + w[1] * w[1]); if (!(U > 0)) return 0; const fx = w[0] / U, fz = w[1] / U, L = 22 * U, xi = (x * fx + z * fz - U * t) / L, eta = (z * fx - x * fz) / L;
-      const n = (Math.sin(6.28 * xi + 1.3) * Math.cos(6.28 * eta) + 0.5 * Math.sin(12.8 * xi + 4.1) * Math.cos(12.6 * eta + 0.7) + 0.25 * Math.sin(25.9 * xi + 2.2) * Math.cos(25.3 * eta + 1.9)) * 1.8;
+      const w = o.wind; if (!w) return 0; const U = Math.sqrt(w[0] * w[0] + w[1] * w[1]); if (!(U > 0)) return 0; const fx = w[0] / U, fz = w[1] / U, L = GUST_L * U, xi = (x * fx + z * fz - U * t) / L, eta = (z * fx - x * fz) / L;
+      const n = (Math.sin(6.28 * xi + 1.3) * Math.cos(6.28 * eta) + 0.5 * Math.sin(12.8 * xi + 4.1) * Math.cos(12.6 * eta + 0.7) + 0.25 * Math.sin(GUST_FINE * xi + 2.2) * Math.cos(25.3 * eta + 1.9)) * 1.8;
       return 0.26 * U * Math.exp(-1.5 * Math.max(y, 0) / 1500) * n; },
     flight: (v) => { v.ok = true; v.x = C.pos[0]; v.y = C.pos[1]; v.z = C.pos[2]; v.psi = psi; v.view = 0; v.speed = SPEED; v.vy = 0; v.ground = -60; return v; },
     sky: () => o.sky || 'moonlit', pointer: (v) => Object.assign(v, PT), alpha: () => (o.frames ? ALPHA : 1), forced: () => FORCED,
@@ -144,7 +156,7 @@ export function makeSim(o = {}) {
     /* one bird now: its state, where it is from the eye and from its perch (m), its speed, bank, heading, climb, and on
        the window its middle and its span (CSS px; NaN behind the eye) */
     rec(b) {
-      const B = sim.B, q = B.projReal(b.p[0], b.p[1], b.p[2], C, {}), span = q.z > 0.5 ? (b.sz / B.MODEL_K) * (W / 2) / TANX / q.z : 0;
+      const B = sim.B, q = B.projReal(b.p[0], b.p[1], b.p[2], C, {}), span = q.z > 0.5 ? (b.sz / B.MODEL_K) * (W / 2) / FR.tanX / q.z : 0;
       const r = { t, id: b.id, st: b.st, p: b.p.slice(), V: b.V, phi: b.phi, psi: b.psi, gam: b.gam, x: q.x, y: q.y, z: q.z, span, eye: Math.hypot(b.p[0] - C.pos[0], b.p[1] - C.pos[1], b.p[2] - C.pos[2]) };
       const P = b.P;
       if (P && P.at && P.ok) {
