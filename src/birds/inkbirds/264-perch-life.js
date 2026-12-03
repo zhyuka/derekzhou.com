@@ -221,7 +221,7 @@
     if (FORCED || HOST.reduced()) return;
     var r = vstream(8000 + (++PW.k)), v = 2000 * (0.8 + 0.4 * r()), row = [], n = 0, i;
     for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onWork(o, lk)) { leave(o, key ? 'startle' : 'press'); n++; } else if (o.st === 'perch' && o.P && o.P.kind !== 'pointer') row.push(o); }
-    if (!n) { var cb = clickBird(lk.x, lk.y, C, 1.2); if (cb) { cb.gam = 60 * DEG; cb.V = 1.45 * cb.K.v; } }   // (the click-spawn bird from the link: a leap at the fingertip, at a perched bird's size or a little over, up and clear of the thumb by 100 ms, F2; its way is its speed and climb, 210: a push to its velocity is gone the next step)
+    if (!n) { var cb = clickBird(lk.x, lk.y, C, 1.2); if (cb) { cb.gam = 60 * DEG; cb.V = 1.45 * cb.K.v; } }   // (the click-spawn bird from the link: a leap at the fingertip, at a perched bird's size or a little over, its top edge 10 px over the link's centre by 50 ms and 24 px by 150 ms, F2 (the hub, 2026-12-03 08:36Z; .github/ci/flood.mjs measures it); its way is its speed and climb, 210: a push to its velocity is gone the next step)
     row.sort(function (a, c) { return Math.hypot(a.P.foot[0] - lk.x, a.P.foot[1] - lk.y) - Math.hypot(c.P.foot[0] - lk.x, c.P.foot[1] - lk.y); });
     var at = 0.03;
     for (i = 0; i < row.length; i++) { var b = row[i], d = Math.hypot(b.P.foot[0] - lk.x, b.P.foot[1] - lk.y) / v; at = Math.max(at + pick(b.r, [0.045, 0.075]), 0.06 + d); b.P.startleT = t + at; b.P.callW = 'call'; }

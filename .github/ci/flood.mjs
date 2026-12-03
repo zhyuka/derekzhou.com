@@ -16,7 +16,11 @@
 //     opposing changes of 10 % or more (the darker under 0.8) over a quarter of its area at once (WCAG 2.3.1);
 //   - the navigation: the link's own href (/work), by the cover frame's next few frames;
 //   - the fall-throughs: reduced motion, no WebGL2 and a modified click are not held (defaultPrevented false);
-//   - a lost context mid-flood: the paper at once, then /work.
+//   - a lost context mid-flood: the paper at once, then /work;
+//   - F2, the leap at the fingertip (the hub's ruling, 2026-12-03 08:36Z): the Work bird's top edge (the highest row of
+//     two or more pixels brightened by over 90 in R+G+B against the frame before the click, in a box from 150 px above
+//     the link to its foot, 40 px either side) at least 10 px above the link's centre by 50 ms and 24 px by 150 ms
+//     (the last frame at or before each).
 // Exit 1 on any failure. Frames at device scale 1 (SwiftShader's cost); the shader's geometry is in device px either way.
 import { launch, openPage, DT, SWIFTSHADER, loadPlaywright } from './harness.mjs';
 import { serve } from './serve.mjs';
@@ -108,6 +112,14 @@ async function rawShot(arm) {
   if (process.env.FLOOD_SHOTS) (await import('node:fs')).writeFileSync(`${process.env.FLOOD_SHOTS}/s${String(SHOTN++).padStart(3, '0')}.png`, b);   // (FLOOD_SHOTS=dir: every frame kept, to look at)
   return png(b);
 }
+function leapTop(a, b, lk, cssW) {   // F2: the top edge of what brightened above the link (b against a), in CSS px above its centre; null if none
+  const k = b.w / cssW, x0 = Math.max(0, Math.floor((lk.l - 40) * k)), x1 = Math.min(b.w, Math.ceil((lk.r + 40) * k)), y0 = Math.max(0, Math.floor((lk.t - 150) * k)), y1 = Math.min(b.h, Math.ceil(lk.b * k));
+  for (let y = y0; y < y1; y++) {
+    let n = 0; for (let x = x0; x < x1; x++) { const i = (y * b.w + x) * 4; if (b.px[i] + b.px[i + 1] + b.px[i + 2] - a.px[i] - a.px[i + 1] - a.px[i + 2] > 90) n++; }
+    if (n >= 2) return (lk.t + lk.b) / 2 - y / k;
+  }
+  return null;
+}
 async function step(arm) { await arm.page.clock.runFor(DT); arm.frames++; }
 async function toShown(arm, extra) {   // to the arm's own show, then extra frames (twins compare frames after the show)
   for (let i = 0; i < 2500; i++) { await step(arm); if (await arm.page.evaluate(() => document.querySelector('canvas.sky')?.classList.contains('on'))) break; }
@@ -146,6 +158,8 @@ for (const vp of VPS) {
   });
   await A.ctx.unrouteAll({ behavior: 'ignoreErrors' });   // (request interception keeps a page out of the back-forward cache: off, the page loaded)
   const clickAt = A.frames;
+  const lkr = await A.page.evaluate(() => { const r = document.getElementById('work-link')?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; });
+  const pre = await rawShot(A).catch(() => null), f2 = [];   // (F2: the frame before the click; per frame after it, the top edge's height above the link's centre)
   if (await held(A) !== true) { fail(`${tag}: a plain Work click was not held (the world running)`); continue; }
   const flash = [];   // per frame: the page's luminance, on a grid of 4 px
   let darker = 0, worst = 0, frame = 0, vDark = 0, vWorst = 0, vAt = null, exA = 0, exV = 0, outA = 0, outV = 0;
@@ -162,6 +176,7 @@ for (const vp of VPS) {
     if (cover || nav >= 0) break;
     const sh = await rawShot(A).catch(() => null);
     if (!sh) break;
+    if (pre && lkr && (frame + 1) * DT <= 150) f2.push([(frame + 1) * DT, leapTop(pre, sh, lkr, vp[0])]);
     const g = []; for (let y = 0; y < sh.h; y += 4) for (let x = 0; x < sh.w; x += 4) { const i = (y * sh.w + x) * 4; g.push(lum(sh.px[i], sh.px[i + 1], sh.px[i + 2])); }
     flash.push({ w: Math.ceil(sh.w / 4), h: Math.ceil(sh.h / 4), g });
   }
@@ -202,6 +217,12 @@ for (const vp of VPS) {
       }
       if (wy + ch >= h) break;
     }
+  }
+  {   // F2: the leap at the fingertip
+    const at = (ms) => f2.filter((e) => e[0] <= ms).pop(), a = at(50), c = at(150), fmt = (e) => (e ? `${e[1] === null ? 'none' : e[1].toFixed(0) + ' px'} at ${e[0]} ms` : 'no frame');
+    console.log(`flood ${tag}: F2, the Work bird's top edge above the link's centre: ${fmt(a)} (want 10 px), ${fmt(c)} (want 24 px)`);
+    if (!pre || !lkr) fail(`${tag}: F2 not measured (no frame before the click, or no link)`);
+    else if (!a || a[1] === null || a[1] < 10 || !c || c[1] === null || c[1] < 24) fail(`${tag}: F2: the Work bird's top edge ${fmt(a)}, ${fmt(c)}: want 10 px above the link's centre by 50 ms and 24 px by 150 ms`);
   }
   if (flashes) fail(`${tag}: ${flashes} windows of 341 x 256 flashing more than three times a second (a quarter of their area at once)`);
   if (A.logs.length) fail(`${tag}: console errors or CSP: ${A.logs.slice(0, 3).join(' | ')}`);

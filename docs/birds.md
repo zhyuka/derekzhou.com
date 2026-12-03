@@ -451,9 +451,11 @@ concurrent flood) goes to /work at once, a cut.
   - The press: a pointerdown on Work (onDown, no new listener) crouches the bird(s) on it a few px; nothing is
     committed, and with no click within 400 ms they settle by their own idle.
   - The click: the bird on "Work" lets go (crouched, at once; from a key, the startled crouch first), or with none
-    there one ordinary bird from the link (the click-spawn rule on this one link); its call runs out from the link at
-    2,000 px/s (+-20 %), each perched bird taking off as it reaches it, 45-75 ms a hop at least, nearest first: a call,
-    never a flush (264 floodCall).
+    there one ordinary bird from the link (the click-spawn rule on this one link, at 1.2 a perched bird's size,
+    climbing at 60 deg at 1.45 its cruise); its call runs out from the link at 2,000 px/s (+-20 %), each perched bird
+    taking off as it reaches it, 45-75 ms a hop at least, nearest first: a call, never a flush (264 floodCall). F2, the
+    leap at the fingertip (the hub's ruling, 2026-12-03 08:36Z): the Work bird's top edge at least 10 px above the link's
+    centre by 50 ms and 24 px by 150 ms, measured by .github/ci/flood.mjs.
   - The plan (a pure function of the flood's substream, subseed(SEEDR, 0xF100D + n) for the page life's n-th flood, the
     window, the sky's class, the link's box and the camera at the click; no clock, no DOM, no Math.random): every bird
     a closed-form path in metres in the level frame at the click (two cubics in time, C1 lines before, between and
