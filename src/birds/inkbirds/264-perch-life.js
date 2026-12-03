@@ -187,11 +187,11 @@
   }
   /* a click: a bird of the sky where it was clicked, in the world (at a gull's distance there), off on its way */
   var CQ = [0, 0, 0];
-  function clickBird(x, y, C) {
+  function clickBird(x, y, C, k) {   // (k: its size against a perched bird's, 0.55 by default; the Work link's leap 1.2)
     if (HOST.reduced() || FORCED) return null;
     var r = vstream(8000 + (++PW.k)), kind = weighted(r, [['gull', 70], ['crow', 20], ['swallow', 10]]);
     if (skyCls() === 'moon') kind = 'gull';   // (at night a gull: crows and swallows roost, physics: birds/day; drawn first all the same, the click's stream unchanged)
-    var b0 = { S: SORTS[kind], sz: B_SPAN * SORTS[kind].size * MODEL_K }, D = perchDepth(b0, 0.55);   // (a little beyond the perches: its span about 2.3 a mid bird's there, so it can come down soon)
+    var b0 = { S: SORTS[kind], sz: B_SPAN * SORTS[kind].size * MODEL_K }, D = perchDepth(b0, k || 0.55);   // (a little beyond the perches: its span about 2.3 a mid bird's there, so it can come down soon)
     rayAt(C, x, y, D, CQ);
     var F = newFlock(CQ[0], CQ[1], CQ[2], Math.atan2(C.f[0], C.f[2]) + (x < W / 2 ? -0.9 : 0.9), skyCls(), ['single', kind, 1]), b = F.lead;
     b.v[0] = LVC.vx + C.u[0] * 3; b.v[1] = LVC.vy + C.u[1] * 3; b.v[2] = LVC.vz + C.u[2] * 3;
@@ -221,7 +221,7 @@
     if (FORCED || HOST.reduced()) return;
     var r = vstream(8000 + (++PW.k)), v = 2000 * (0.8 + 0.4 * r()), row = [], n = 0, i;
     for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onWork(o, lk)) { leave(o, key ? 'startle' : 'press'); n++; } else if (o.st === 'perch' && o.P && o.P.kind !== 'pointer') row.push(o); }
-    if (!n) { var cb = clickBird(lk.x, lk.y, C); if (cb) { cb.v[0] += C.u[0] * 6; cb.v[1] += C.u[1] * 6; cb.v[2] += C.u[2] * 6; } }   // (the click-spawn bird from the link: up and clear by 100 ms)
+    if (!n) { var cb = clickBird(lk.x, lk.y, C, 1.2); if (cb) { cb.gam = 60 * DEG; cb.V = 1.45 * cb.K.v; } }   // (the click-spawn bird from the link: a leap at the fingertip, at a perched bird's size or a little over, up and clear of the thumb by 100 ms, F2; its way is its speed and climb, 210: a push to its velocity is gone the next step)
     row.sort(function (a, c) { return Math.hypot(a.P.foot[0] - lk.x, a.P.foot[1] - lk.y) - Math.hypot(c.P.foot[0] - lk.x, c.P.foot[1] - lk.y); });
     var at = 0.03;
     for (i = 0; i < row.length; i++) { var b = row[i], d = Math.hypot(b.P.foot[0] - lk.x, b.P.foot[1] - lk.y) / v; at = Math.max(at + pick(b.r, [0.045, 0.075]), 0.06 + d); b.P.startleT = t + at; b.P.callW = 'call'; }
