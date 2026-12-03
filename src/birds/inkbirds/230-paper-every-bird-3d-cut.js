@@ -72,7 +72,7 @@
     if (b.st === 'land') {   // (the flare: wings up and forward, braking beats, the feet out)
       var u = flareAt(b), GL = glide22(kind, GT2);
       gmix(GT1, GL, PERCH.poses.flare, smoothK(0, 0.5, u)); if (u > 0.75) gmix(GT1, GT1, PERCH.poses.touch, smoothK(0.75, 1, u));   // (the touch pose taken from the flare's, never from the glide: no snap at 0.75)
-      gbeat(kind, f * 1.45 * Math.max(0, TD - b.P.tl), 0.9, GP22); var M = gmean(kind), wb = 0.45 * (1 - smoothK(0.55, 1, u));
+      gbeat(kind, f * 1.45 * Math.max(0, TD - b.P.tl) + (b.P.ph0 || 0), 0.9, GP22); var M = gmean(kind), wb = 0.45 * (1 - smoothK(0.55, 1, u));   // (from the approach's beat's phase: a beat taken on at its own phase, not averaged with the opposite one in the hand-over (a gull beating up into its perch drew 37% of its glide's area: the by-eye review, 3a))
       for (var j = 0; j < 22; j++) s.P22[j] = GT1[j] + wb * (GP22[j] - M[j]);
       s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = wb; return;
     }
@@ -188,7 +188,10 @@
     if (u < 0.25) gmix(s.P22, Q.touch, Q.foldHalf, smoothK(0, 0.25, u));
     else if (u < 0.6) gmix(s.P22, Q.foldHalf, Q.foldLoose, smoothK(0.25, 0.6, u));
     else gmix(s.P22, Q.foldLoose, Q.fold, smoothK(0.6, 0.95, u));
-    var br = 2.4 * wave(b.vK + 7, AD / 3.1), bh = 1.8 * wave(b.vK + 19, AD / 2.3);
+    var ks = smoothK(0, 0.6, u), j, o, q;   /* (the by-eye review, 3b: two birds side by side stood stamped, the one fold and one breath; so each its own rest, a
+       few degrees its own on each wing, only ever more forward or raised (the wings kept over its feet), and its own breath's pace) */
+    for (j = 0; j < 2; j++) { o = j * NP; q = b.vK + 200 + 16 * j; s.P22[o] += ks * 6 * nz(q); s.P22[o + 1] += ks * (7 + 7 * nz(q + 1)); s.P22[o + 2] += ks * 5 * nz(q + 2); s.P22[o + 3] += ks * 0.05 * nz(q + 5); s.P22[o + 5] += ks * (5 + 5 * nz(q + 3)); s.P22[o + 10] += ks * 10 * nz(q + 4); }
+    var br = 2.4 * wave(b.vK + 7, AD / (3.1 * (1 + 0.25 * nz(b.vK + 31)))), bh = 1.8 * wave(b.vK + 19, AD / (2.3 * (1 + 0.25 * nz(b.vK + 37))));
     s.P22[0] += br; s.P22[NP] += br; s.P22[4] += bh; s.P22[NP + 4] += bh;
     var A = P.act;
     if (A) {

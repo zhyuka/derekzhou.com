@@ -48,7 +48,11 @@ the world (so many flocks within 2.6 km, by the sky, those flying in
 counted); every 8-16 s by day (24-48 s at dusk and night) one of them,
 of a kind that perches where the sky has one, is sent by the camera's way
 60-140 m wide of it (recruit), aimed 25 s ahead of the eye by day (4 s at
-dusk and night) and, by day, only one ahead of it and within 5.2 km (one
+dusk and night), and, the eye flying, on its flank: at least 1.2 times its
+distance to the side, so its way is 50 deg or more off the line from the
+eye till it is near (PASS_OFF, the by-eye review (2): aimed straight in, far off and
+gliding, it was drawn across the words as a scratch, 1,139 looks in one
+stay) and, by day, only one ahead of it and within 5.2 km (one
 behind a moving eye never catches it up); a turn of the letters that
 finds no bird in reach sends one too. From such flocks the words' birds
 come down. At a visit's start, before its first frame, the sky is filled.
@@ -66,10 +70,13 @@ snap. Per flock, not per bird: the followers fly places off the one goal. Perche
 landing and approaching birds are 264's (the flood's own call and lift), and the Work bird
 FLOOD2 launches itself. A crossing reached lets go of its meeting. A called gull does
 not slope-soar off the call, homeStep leaves the call its way, disperse passes a called
-flock by (sending no other out in its place), and recruit never sends one by the eye.
+flock by (sending no other out in its place), and recruit never sends one by the eye;
+a bird split off a reached flock (to come down on the words) carries the call's mark.
 One call at a time: a second re-aims from its own tap, a flock still pending on the first
 left to the new front; birdsClear and afterCut drop it. Measured (birds-motion.mjs, the
-natural scene at 960x600 and 390x844, seeds 1-3, called at 20 s): 98 flocks reached,
+natural scene at 960x600 and 390x844, called at 20 s; seeds 1-3, and from the by-eye
+review's PR seeds 1-20, the hub's ruling: with the horizon's far specks gone about one
+flock a scene is in reach at 20 s): 98 flocks reached on seeds 1-3, 63 on seeds 1-20 now,
 latencies 0.100-0.250 s; every bird's way over the ground on B (within 15 deg) by 1.36 of
 its modelled turn time at most (its kind's K.w and bank limit at its speed, 1.1/s of
 error, the roll in and out and 2 s; the bar 1.5): a crow's half turn about 8 s, a goose's
@@ -83,8 +90,13 @@ THE CROSSINGS (PR C, the hub, 2026-12-02: ink birds on every sky, no
 empty spell over 60 s, about a moving eye). A flying eye passes the
 sky's flocks once, so while it flies (3 m/s or more, straight: nothing
 new is sent while it turns faster than 0.6 deg/s) the sky sends flocks
-across its way (crossStep, 212): each a straight crossing coming at it
-aslant (135 deg off its way, give or take 20), timed to pass ahead of
+across its way (crossStep, 212): each a straight crossing square across
+it (90 deg off its way, give or take 10; a kind no faster than the eye,
+which could never catch a place ahead of it so, 110: the by-eye review,
+2026-12-02, (2): a crossing coming at the eye aslant was drawn edge on, a
+scratch across the words, and far off a speck on the horizon), of at most
+CROSS_N 7 birds, drawn from the kinds faster than the eye (1.1 times its
+speed) where the draw allows, timed to pass ahead of
 where the eye will be at a readable distance (crossAt, B2: where its kind
 is drawn CROSS_PX 8 px across on this window or a little larger, within
 CROSS_A 70-320 m; its height above the eye a part of the view's own),
@@ -97,17 +109,26 @@ they will be flown, each in the wind where it is (seatPlace). A draw
 the wind would hold under 7 m/s over the ground, or a quarter under its
 pace, or that is not 1.6 times the wind (too slow to wheel and wait), or
 whose time would fall more than a few looks after its slot, is drawn
-again next step (after 30 and 60 such steps, any). An awake crossing is
-aimed afresh at its meeting place (the least T of |D + V T| = gs T, its
-ground speed smoothed); one more than 6 s early wheels where it is till
-it is 2 s early, never in its last 45 s (a crossing can be held back,
-never hurried; a kind slower than the eye is planned a third slow, so it
-comes early rather than late); one that has crossed the eye's way near
-its place (within 2.5 times its distance: one nearly head-on wavering
-across the line far out has not), or cannot reach it, or is a minute
-past its time, is done (crossDone, B2, the hub's (iii)): it leaves
-across the eye's way (90 deg off it, give or take 30, on the side it is
-on), at its height, and down into the sea of cloud once 3 km off where
+again next step (after 30 and 60 such steps, any). An awake crossing of a
+fast kind (planned at CROSS_SP 0.92 of its pace, for room either way)
+flies straight to its place as that will be at its time, at the pace
+that takes it there then over the ground in its own wind, smoothed
+(CROSS_PACE 0.85-1.2 of its own: no wheel to wait; early past its
+slowest pace, it flies angled off its line to its place, up to 75 deg,
+on the side away from the eye's way), and is done once it is across the
+line of the eye's way anywhere. Late for 3 s running, its time moves on
+to the first its best pace still meets (at most CROSS_LATE 120 s at a
+time; with none for 10 s more, it is let go): let go at its time, a late
+one passed beside the window and the sky stood empty 79 s; a slow
+kind's is aimed afresh at its meeting place (the least T of |D + V T| =
+gs T, its ground speed smoothed), one more than 6 s early wheeling where
+it is till it is 2 s early, never in its last 45 s, and is done once it
+has crossed the eye's way near its place (within 2.5 times its distance).
+One that cannot reach its place, or is a minute past its time, is done
+too (crossDone, B2, the hub's (iii)): it leaves across the eye's way
+(90-120 deg off it, never forward of square, on the side it is on: 60
+deg off it, a bird out to the side flew away down the line from the eye,
+a scratch), at its height, and down into the sea of cloud once 3 km off where
 one lies under it (CROSS_SINK; nearer, the domes passing under it let it
 out again in sight); it is put to sleep (crossGone) once every bird of
 it is more than the widest window's half-angle (45 deg) and a drag's
@@ -123,7 +144,22 @@ has, so the sky's other draws are as they were; they never count in the
 sky's own number, are never thinned, sent by (recruit) or come down on
 the words, and keep their way through sleep; a flock 600 m behind a
 moving eye is no longer the sky's (it will not be seen again), and the
-flocks made far off come ahead of it, within 60 deg of its way. With no
+flocks made far off come from one side of its way (55-85 deg off it) to
+a place 150-450 m ahead of where it will be, out of the window all their
+way in (from ahead, within 60 deg, they were specks on the horizon for
+minutes: the by-eye review, (1)). The first sky's far flocks, the eye
+flying, are placed within 50 deg of its look by the size they are drawn
+(SEED_OFF, SEED_D 120-600 m: a gull 4-20 px across on a laptop) and
+elsewhere over the 2.6 km as before (ahead, nearly all were specks, rows
+of them on the horizon); an eye held still seeds as before, draw for
+draw. A done flock sent out (disperse) leaves across the eye's way as a
+done crossing does. Main's sky held 52-140 birds under 2 px in one 30 px
+band above the horizon and 0-4 % of the birds in view at 4 px or more;
+now at most 11 (the night's passage, at the first frame) and a median
+of 100 % (birds-population.mjs's long stays, 6 visits of 900 s on six
+skies, phone and laptop, bound them at 12 and 25 %); the longest spell
+with no bird at 4 px is 50.5 s (main 36-42 s; the bar 60), and the world
+held at most 50 flocks and 253 birds. With no
 bird in view 4 px across or more for 20 s and none coming within 30 s, one is sent by
 (recruit, from as far as 7.8 km). The morning's roost departure draws
 from its own stream (vstream 8803). Three fixes the crossings brought
@@ -323,8 +359,13 @@ THE WAY IT FACES: any way round. Each landing picks its heading over the whole c
 (10-40 deg; a hop round 90-180 deg; no clamp to a profile), toward the wind now and then (wantYaw: a bias, never a
 rule; the row's end look-out is gone, for the bytes), and it leaps off the way it faces (toward the eye, half as
 much). It never rests within SIDE 20 deg of side on (the hub, 2026-12-01: side on, the settled M is a small sliver):
-a landing's heading in that band goes out to its nearer edge, and a turn that would end in it goes on through to its
-far edge (restYaw, 260), so it passes through the band in a turn and never rests there. Over 1,000 landings of the
+a landing's heading in that band goes out past its nearer edge, and a turn that would end in it goes on through past its
+far edge (restYaw, 260: to 20-32 deg off side on, by how far in it was, so no two birds stand at the one edge), so it
+passes through the band in a turn and never rests there. Nor do two neighbours stand as one stamp (the by-eye review,
+3b): a bird landing or turning within 2 spans of a perched one that faces, or is turning to face, within 12 deg of its
+way stands 14-24 deg off it (apartYaw, 260), and each has its own rest (230 perchPose: a few degrees of its own on each
+wing, only ever more forward or raised, so its wings stay over its feet) and its own breath's pace; main held two
+neighbours in one pose and yaw on 56 looks of 24 stays (birds-motion.mjs's bound: none). Over 1,000 landings of the
 perch scene (winds 2-6 m/s): by 45 deg octant 10.8-14.2 % at the touch and 11.2-13.6 % of perched time (the test's
 bounds: 10-22 % for the six octants off side on, at most 25 % for the two about it, which keep the band's edges); and
 its drawn silhouette shorter than 0.22 of its span (a sliver: 0.16-0.17 side on, 0.66-0.76 front on, 0.25 at the

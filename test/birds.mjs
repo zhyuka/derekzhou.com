@@ -466,7 +466,7 @@ test('slope soaring: a gull in a windward face\'s lift glides along it and climb
   assert.ok(worstOut <= 1.5, `a glide outside lift climbed ${worstOut.toFixed(2)} m`);
   assert.ok(lee > 20, 'no leeward face found lifting nothing');
 });
-/* (delight-life 2) the night passage: a goose skein of 9-25 birds 300-600 m over the land on a straight way across the
+/* (delight-life 2) the night passage: a goose skein of 9-12 birds 300-600 m over the land on a straight way across the
    eye's sky, seeded as at a night opening's cut: it crosses the window (some bird of it on it; measured 17 of 20) and
    flies on, never turned to pass by the eye (240 s after its birth over 2.5 km from it; measured 17 of 20; with
    recruit() sending it on passes, 5 of 20, the skein circling near the eye for minutes). One born after the cut starts
@@ -522,7 +522,7 @@ test('the night passage: a high goose skein crosses the sky and flies on', () =>
   assert.ok(born >= 16, `only ${born} passages made`);
   assert.ok(seen >= 0.75 * born, `${seen} of ${born} passages crossed the window`);
   assert.ok(gone >= 0.75 * born, `${gone} of ${born} passages flew on (the rest kept near the eye)`);
-  assert.ok(Math.min(...ns) >= 9 && Math.max(...ns) <= 25, 'a passage of fewer than 9 or more than 25 geese');
+  assert.ok(Math.min(...ns) >= 9 && Math.max(...ns) <= 12, 'a passage of fewer than 9 or more than 12 geese');   // (12 at most: the by-eye review (1), never a row of specks over 12 in a band)
   assert.ok(Math.min(...hs) >= 250 && Math.max(...hs) <= 650, `a passage at ${Math.min(...hs).toFixed(0)}-${Math.max(...hs).toFixed(0)} m over the land`);
   assert.equal(farOk, far, `${far - farOk} of ${far} passages born after the cut within sight`);
 });

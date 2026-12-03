@@ -972,9 +972,12 @@ function turnTime(b) {
   const tt = e0 > e1 ? (e0 - e1) / w + Math.log(e1 / 15) / 1.1 : e0 > 15 ? Math.log(e0 / 15) / 1.1 : 0;
   return tt + 2 * K.bank / K.roll + 2;
 }
+/* (the hub's ruling, 2026-12-02 20:54Z) seeds 1-20 a size: the dust gone from the horizon, about one flock a scene is in
+   reach at 20 s (on main 79 flocks were in the window over seeds 1-3, 66 of them specks under 2 px beyond 1.5 km); the
+   floor of 40 reached flocks and the mechanism's bars kept */
 test('the flood\'s call: a reached flock turns after its own latency and is on B within its turn time; the rest unchanged; the same call, the same bytes', () => {
   let flocks = 0, late = 0, worstR = 0, lat = [], sameFail = '', twinFail = '', at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 20; seed++) {
     const sim = callScene(seed, size, 60, true), twin = callScene(seed, size, 60, false), again = callScene(seed, size, 60, true), B = sim.B, n = B.CALL.n, t0 = sim.t, S = new Map();
     for (let k = 0; k < 40 * 60; k++) {
       sim.frame(1 / 60); twin.frame(1 / 60); again.frame(1 / 60);
@@ -1026,3 +1029,111 @@ test('144 Hz: the flood\'s call turns every reached bird within the form bound',
   assert.ok(frames > 200, `too few frames of called birds (${frames})`);
   assert.ok(worst <= 1, `form jump ${worst.toFixed(2)}x its bound at ${at}`);
 });
+
+/* (the hub's by-eye review, 2026-12-02, 3a) a landing opens its wings to the air: the stalk seen at true size (wings edge
+   on, a V on a stick) never reads. In the first 0.3 s of every landing ('land': the flare and the feet out) the drawn
+   wing area is at least FLARE_MIN (40 % asked) of the same bird's gliding area at the same distance (the median of its gliding frames
+   over the last 2 s before it, each scaled by its depth squared) */
+/* (the hub's ruling, 2026-12-02 22:25Z) 38 % for now: one landing in 55, a gull beating up into its perch from more than
+   1 m under it, seen nearly edge on as it comes toward the eye (the drop scene, laptop, seed 4), which main drew at 37 %;
+   taken on at the approach's beat phase it is 39 %, the median landing's least 61 %. The follow-up (BACKLOG, birds): a
+   landing from below aimed off the line from the eye, as the passes are, and the bar back to 40 % */
+const FLARE_MIN = 0.38;
+const triArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
+test('a landing opens its wings: in its first 0.3 s at least 38% of its gliding area', () => {
+  let n = 0, worst = 1e9, at = ''; const least = [];
+  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
+    const glide = new Map(), land = new Map();
+    for (let k = 0; k < 30 * 60; k++) {
+      sim.frame(1 / 60); const B = sim.B; if (!B) continue; const DF = B.DF();
+      for (const b of B.BIRDS) {
+        const s = b.s; if (!s || s.seenF !== DF || !(s.spanPx > 4)) continue; const A = triArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2;
+        if (b.st === 'fly' || b.st === 'appr') { land.delete(b); if (s.flapW) continue; let h = glide.get(b); if (!h) glide.set(b, h = []); h.push([sim.t, A]); while (h.length && sim.t - h[0][0] > 2) h.shift(); }
+        else if (b.st === 'land') {
+          let L = land.get(b);
+          if (!L) { const h = glide.get(b); if (!h || h.length < 3) continue; const v = h.map((q) => q[1]).sort((p, q) => p - q); land.set(b, L = { t0: sim.t, ref: v[v.length >> 1], min: 1e9 }); n++; }
+          if (sim.t - L.t0 <= 0.3) { const r = A / L.ref; L.min = Math.min(L.min, r); if (r < worst) { worst = r; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}, ${((sim.t - L.t0) * 1000).toFixed(0)} ms in, ${b.kind}`; } }
+          else if (!L.done) { L.done = true; least.push(L.min); }
+        }
+      }
+    }
+  }
+  least.sort((p, q) => p - q);
+  console.log(`# landings ${n}: the first 0.3 s's drawn area against gliding at the same distance at least ${(100 * worst).toFixed(0)}% (${at}); the median landing's least ${(100 * least[least.length >> 1]).toFixed(0)}%`);
+  assert.ok(n >= 20, `too few landings (${n})`);
+  assert.ok(worst >= FLARE_MIN, `a landing drawn at ${(100 * worst).toFixed(0)}% of its gliding area (${at}; at least ${100 * FLARE_MIN}%)`);
+});
+
+/* (the hub's by-eye review, 2026-12-02, 3b) no two perched neighbours as one stamp: two birds within 2 spans of each other
+   never hold the same pose and yaw in one frame, their pose rows within POSE_SAME (each of the 22 against the larger of
+   the two, or 1 degree) and their yaws within YAW_SAME degrees. Each has its own rest and breath (230 perchPose), and a
+   bird landing or turning beside one that faces its way stands turned off it (260 apartYaw). Main held such a pair on 183
+   looks of a 5 minute fair-weather stay at 960x600. Over the perch scenes and a stay on each of six skies, both windows */
+const POSE_SAME = 0.02, YAW_SAME = 10;
+test('perched neighbours never stand as one stamp: never the same pose and yaw in one frame', () => {
+  let looks = 0, pairs = 0, same = 0, at = '', near = 1e9;
+  const runs = [];
+  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 4; seed++) runs.push([SCENES[cs](seed, size), 30, `${cs} ${size} ${seed}`]);
+  for (const sky of ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'aurora']) for (const size of ['960x600', '390x844']) { const sc = SCENES.natural(1, size); sc.opt.sky = sky; sc.opt.yaw = 0; sc.opt.speed = 12; runs.push([sc, 300, `natural ${sky} ${size}`]); }
+  for (const [sc, secs, name] of runs) {
+    sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
+    for (let k = 0; sim.t < secs; k++) {
+      sim.step(); if (k % 6) continue; const B = sim.B, P = [];
+      for (const b of B.BIRDS) { const s = b.s; if (b.st === 'perch' && b.P && s && s.seenF === B.DF() && s.spanPx > 2) P.push(b); }
+      if (P.length < 2) continue; looks++;
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const a = P[i].s, c = P[j].s, sp = Math.max(a.spanPx, c.spanPx); if (Math.hypot(a.HB[0] - c.HB[0], a.HB[1] - c.HB[1]) > 2 * sp) continue; pairs++;
+        let d = 0; for (let v = 0; v < 22; v++) d = Math.max(d, Math.abs(a.P22[v] - c.P22[v]) / Math.max(1, Math.abs(a.P22[v]), Math.abs(c.P22[v])));
+        const dy = Math.abs((((P[i].P.yaw - P[j].P.yaw) % 360) + 540) % 360 - 180); near = Math.min(near, d);
+        if (d < POSE_SAME && dy < YAW_SAME) { same++; at = `${name} t ${sim.t.toFixed(1)}, ${P[i].kind} and ${P[j].kind}, pose rows ${(100 * d).toFixed(1)}% apart, yaws ${dy.toFixed(1)} deg`; }
+      }
+    }
+  }
+  console.log(`# looks with two or more perched: ${looks}; neighbours within 2 spans: ${pairs}; the nearest pose rows ${(100 * near).toFixed(1)}% apart; the same pose and yaw: ${same}${at ? ' (' + at + ')' : ''}`);
+  assert.ok(pairs >= 500, `too few perched neighbours (${pairs})`);
+  assert.equal(same, 0, `${same} looks with two neighbours as one stamp (${at})`);
+});
+
+/* (the hub's by-eye review, 2026-12-02, 2; ruled 19:53Z and 21:24Z) no head-on scratch across the words. A slash: a flying
+   bird drawn under SLASH_W CSS px wide across its long axis and over SLASH_L long (its 46 points' principal axes, the pen's
+   1 px added) inside the name's, the line's or the credit's box, held SLASH_HOLD s or more running (one frame of a beat with
+   level wings does not read; a pose held that long does). None of SLASH_BIG px span or more; and of SLASH_PX or more, at most
+   HEAD_MAX a window flying within HEAD_OFF deg of the line from the eye (the head-on scratches: main 84 on the phone and 16
+   on the laptop, this branch 16 and 12; the hub's 40 over the run, split evenly so the two windows run side by side). The
+   small ticks left (4-5.6 px, 1.3-1.5 px wide: far skeins and passing crows near the eye's height) read as a far flock,
+   the hub's ruling; the crossings fly square across the eye's way, a pass by the eye is aimed at its flank (50 deg or
+   more off the line from it), and a done flock leaves square or behind the eye's way */
+const SLASH_PX = 4, SLASH_BIG = 6, SLASH_W = 1.5, SLASH_L = 3, SLASH_HOLD = 0.15, HEAD_OFF = 50, HEAD_MAX = 20;
+function heldSlashes(size, secs) {
+  let held = 0, big = 0, head = 0, longest = 0, at = '', looks = 0;
+  for (const sky of ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'aurora']) {
+    const sc = SCENES.natural(1, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.sky = sky; sc.opt.yaw = 0; sc.opt.speed = 12;
+    const sim = makeSim(sc.opt); sc.setup(sim); const H = sim.H, bx = SIZES[size].boxes, run = new Map();
+    for (let k = 0; sim.t < secs; k++) {
+      sim.step(); const B = sim.B; looks++;
+      for (const b of B.BIRDS) {
+        const s = b.s; if (b.st !== 'fly' || !s || s.seenF !== B.DF() || !(s.spanPx >= SLASH_PX)) continue;
+        const x = s.HB[0], y = H - s.HB[1]; let box = -1; for (let i = 0; i < 3; i++) if (x >= bx[4 * i] && x <= bx[4 * i + 2] && y >= bx[4 * i + 1] && y <= bx[4 * i + 3]) box = i; if (box < 0) continue;
+        const D = s.D46, n = D.length / 2; let mx = 0, my = 0; for (let i = 0; i < n; i++) { mx += D[2 * i]; my += D[2 * i + 1]; } mx /= n; my /= n;
+        let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < n; i++) { const dx = D[2 * i] - mx, dy = D[2 * i + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+        const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ca = Math.cos(a), sa = Math.sin(a); let l0 = 1e9, l1 = -1e9, w0 = 1e9, w1 = -1e9;
+        for (let i = 0; i < n; i++) { const dx = D[2 * i] - mx, dy = D[2 * i + 1] - my, u = dx * ca + dy * sa, v = -dx * sa + dy * ca; l0 = Math.min(l0, u); l1 = Math.max(l1, u); w0 = Math.min(w0, v); w1 = Math.max(w1, v); }
+        if (!(w1 - w0 + 1 < SLASH_W && l1 - l0 + 1 > SLASH_L)) continue;
+        let r = run.get(b); if (!r || r.last < k - 1) run.set(b, r = { t0: sim.t, last: k, counted: false }); r.last = k;
+        const dur = sim.t - r.t0 + 1 / 60;
+        if (dur > longest) { longest = dur; at = `${sky} t ${sim.t.toFixed(2)}, a ${b.kind} ${s.spanPx.toFixed(1)} px across in the ${['name', 'line', 'credit'][box]}'s box`; }
+        if (dur >= SLASH_HOLD && !r.counted) {
+          r.counted = true; held++; if (s.spanPx >= SLASH_BIG) big++;
+          const L = B.LVC, ex = b.p[0] - L.x, ey = b.p[1] - L.y, ez = b.p[2] - L.z, er = Math.hypot(ex, ey, ez) || 1, vr = Math.hypot(b.v[0], b.v[1], b.v[2]) || 1;
+          if (Math.acos(Math.min(1, Math.abs(ex * b.v[0] + ey * b.v[1] + ez * b.v[2]) / er / vr)) < HEAD_OFF * DEGR) head++;
+        }
+      }
+    }
+  }
+  console.log(`# ${size}: ${looks} frames over six skies; slashes held ${SLASH_HOLD} s or more in the words' boxes: ${held} of ${SLASH_PX} px or more (the longest ${longest.toFixed(3)} s${at ? ', ' + at : ''}), ${big} of ${SLASH_BIG} px or more, ${head} within ${HEAD_OFF} deg of the line from the eye`);
+  assert.equal(big, 0, `${big} slashes of ${SLASH_BIG} px span or more held ${SLASH_HOLD} s in the words' boxes`);
+  assert.ok(head <= HEAD_MAX, `${head} held slashes within ${HEAD_OFF} deg of the line from the eye (at most ${HEAD_MAX} a window)`);
+}
+test('no scratch across the words, laptop: no slash of 6 px or more held in their boxes, few head on, six skies', () => heldSlashes('960x600', 300));
+test('no scratch across the words, phone: no slash of 6 px or more held in their boxes, few head on, six skies', () => heldSlashes('390x844', 300));

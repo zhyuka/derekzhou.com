@@ -126,7 +126,21 @@
      on (90 or 270), out to the band's nearer edge, or (d, a turn's way) on through it to its far edge: it may pass through
      the band in a turn, never rest in it */
   var SIDE = 20;
-  function restYaw(y, d) { var c = Math.round((y - 90) / 180) * 180 + 90, e = y - c; return Math.abs(e) >= SIDE ? y : c + ((d || e) >= 0 ? SIDE : -SIDE); }
+  function restYaw(y, d) { var c = Math.round((y - 90) / 180) * 180 + 90, e = y - c; return Math.abs(e) >= SIDE ? y : c + ((d || e) >= 0 ? 1 : -1) * (SIDE + 0.6 * (SIDE - Math.abs(e))); }   // (out of side-on, each by its own way in: the by-eye review, 3b, saw two birds stood at the one SIDE, stamped)
+  /* (the by-eye review, 3b) its yaw on the perch a little its own: a neighbour within two spans facing within YAW_APART of
+     it (two crows into one wind) and it stands turned YAW_TURN off it, so no two side by side are drawn as one stamp */
+  var YAW_APART = 12, YAW_TURN = [14, 24];
+  function apartYaw(b, y) {
+    var P = b.P, w = 2 * perchSpan(b, P.k), k, i, q, e, hit;
+    for (k = 0; k < 6; k++) {
+      for (hit = false, i = 0; i < PERCHED.length; i++) { q = PERCHED[i]; if (q === b || !q.P || q.st !== 'perch') continue;
+        if (Math.abs(q.P.x - P.x) >= w || Math.abs(q.P.fy - P.fy) >= w) continue;
+        for (var j = 0; j < 2; j++) { var qy = j ? q.P.yawTo : q.P.yaw; if (qy === undefined || qy === null) continue; e = ((y - qy) % 360 + 540) % 360 - 180;   // (where it faces, and where it is turning to)
+          if (Math.abs(e) < YAW_APART) { y = restYaw(qy + (e >= 0 ? 1 : -1) * mix(b.r(), YAW_TURN[0], YAW_TURN[1])); hit = true; } } }
+      if (!hit) break;
+    }
+    return y;
+  }
   function perchTaken(x, y, w) { for (var i = 0; i < PERCHED.length; i++) { var q = PERCHED[i].P; if (q && Math.abs(q.x - x) < w && Math.abs(q.fy - y) < 2 * w) return true; } return false; }
   function pickLedge(b, r) {
     var L = ledges(), n = L.length, i, k;
