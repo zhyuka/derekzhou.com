@@ -15,14 +15,14 @@ import { SCENES } from './birds-scenes.mjs';
 
 const N = +(process.env.BIRDS_N || 4), SIZES = ['960x600', '390x844'];
 const SVG = process.argv.includes('--svg') ? process.argv[process.argv.indexOf('--svg') + 1] : null;
-const G = 9.81, FLY = { fly: 1, appr: 1, round: 1 };
+const G = 9.81, FLY = { fly: 1, appr: 1, round: 1 }, PERCH_M = 4;   // (m: how far under its perch's height a bird coming to it or leaving it may fly: the approach's dip, PDIP_Y of its way in)
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* every step of a scene: the watched birds' records, and for every bird in the world the invariants (a turn only by
    its bank; added or taken out only where it cannot be seen) */
-function play(name, size, seed) {
-  const sc = SCENES[name](seed, size), sim = makeSim(sc.opt), tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
-  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: 0, rise: 0 }, last = new Map(), wasHidden = new Map();
+function play(name, size, seed, arg) {
+  const sc = SCENES[name](seed, size, arg), sim = makeSim(sc.opt), tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
+  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map();
   let clicks = 0;
   let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
@@ -35,7 +35,18 @@ function play(name, size, seed) {
       }
       if (!was && sim.t - t0 > DT && sim.clicks === clicks) seen(b, 'popIn');   // (a click's bird is made where it is clicked: the owner's)
       /* never under the land and 15 m (but into the sea of cloud, going down into it) */
-      if (b.st in FLY) { const g = groundAt(b.p[0], b.p[2]), under = g + 12 - b.p[1]; if (under > 0 && !(seaW(b.p[0], b.p[2]) && b.F && b.F.goal && b.F.goal.k === 'sink')) { bad.low++; bad.lowWorst = Math.max(bad.lowWorst, under + 12); } }
+      /* (the hub, 2026-12-03) its floor as the code's (floorUp): the land and 12 m, but for a bird coming to its perch,
+         or off it until it first clears that, its perch's height less PERCH_M: a page perch rides with the eye at its own
+         height and the land rises under it (natural 390x844 seeds 6 and 14: a gull 9.9 m over the land coming to a link
+         0-6 m over it, one 10.5 m over it climbing off a link that had come down to 10.7) */
+      const g = groundAt(b.p[0], b.p[2]), P = b.P, pa = P && P.at && P.ok ? P.at[1] : null;
+      if (pa !== null && (b.st in FLY || b.st === 'perch' || b.st === 'land')) offPerch.set(b, pa);
+      if (b.st in FLY) {
+        let line = g + 12, py = pa;
+        if (py === null && offPerch.has(b)) { if (b.p[1] >= g + 12) offPerch.delete(b); else py = offPerch.get(b); }
+        if (py !== null) { line = Math.min(line, py - PERCH_M); if (b.p[1] < g + 12) bad.lowPerch = Math.min(bad.lowPerch, b.p[1] - py); }   // (how far under its perch, where only the perch let it be that low)
+        if (b.p[1] < line && !(seaW(b.p[0], b.p[2]) && b.F && b.F.goal && b.F.goal.k === 'sink')) { bad.low++; bad.lowWorst = Math.min(bad.lowWorst, b.p[1] - g); }
+      }
       /* never first seen coming out from under the land or the cloud: hidden, then out over the top that hid it while
          within sight (the 18 m under it that counts as hidden is a margin, not the cloud's edge) */
       const hid = B.hidden(b);
@@ -92,7 +103,7 @@ function invariants(p) {
   const b = p.bad, w = [];
   if (b.turn) w.push(`${b.turn} steps turned faster than its bank (worst by ${b.turnWorst.toFixed(2)} rad/s)`);
   if (b.popIn || b.popOut) w.push(`${b.popIn} added, ${b.popOut} taken out where seen (worst ${b.popWorst.toFixed(1)} px)`);
-  if (b.low) w.push(`${b.low} bird-steps under the land and 15 m (worst ${b.lowWorst.toFixed(1)} m under)`);
+  if (b.low) w.push(`${b.low} bird-steps under its floor (the land and 12 m, or its perch less ${PERCH_M} m; the lowest ${b.lowWorst.toFixed(1)} m over the land)`);
   if (b.rise) w.push(`${b.rise} times a bird came out from under the land or the cloud in sight`);
   return w;
 }
@@ -219,8 +230,12 @@ test('B17: a bird banks away from a dragged camera\'s way', () => {
 });
 /* (the birds at most 256: the cost bound, by construction since #595; 120 was set before the crossings, and at full length the
    world holds 139-161, the hub's ruling of 2026-12-03 10:12Z) */
+const NATURAL_TO = [['390x844', 6, 105], ['390x844', 14, 80]];   // (size, seed, s: the live sim's two near a page perch, run just past it)
 test('the world left to itself: turns by bank, adds and takes out unseen, stays bounded', () => {
-  const rows = cases('natural', (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 256) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; });
+  const check = (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 256) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; };
+  const rows = cases('natural', check).concat(NATURAL_TO.map(([size, seed, secs]) => { const p = play('naturalTo', size, seed, secs); return { p, ...check(p) }; }));
+  const lp = Math.min(...rows.map((r) => r.p.bad.lowPerch));
+  console.log(`#   under the land and 12 m only near its perch: ${rows.filter((r) => r.p.bad.lowPerch < Infinity).length} scenes, the lowest ${lp < Infinity ? lp.toFixed(1) : "-"} m over its perch (the floor allows ${-PERCH_M})`);
   assert.ok(report('natural: invariants', rows, 1) >= 1);
 });
 /* perched life (the research: a 10-30 deg step turn every 5-20 s, a hop-turn of 90 deg or more every 15-90 s, comfort
