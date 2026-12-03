@@ -150,11 +150,16 @@ void main() {
   if (B[10].x < FAR) g = max(g, sm(B[10].x - 0.15, B[10].x, t) * (1.0 - sm(B[10].x + 0.7, B[10].x + 0.85, t)));
   float tr = B[11].y * trim(seed, tw, 0.53, 0.19), fl = B[11].w * sm(B[9].z, B[9].w, t) * (hero ? 1.0 - sm(B[10].z, B[10].z + 0.15, t) : 1.0);
   float fr = ph * 64.0, r0f = floor(fr); gW = fr - r0f; gKr = kind * 67; gR0 = gKr + int(r0f); gR1 = gKr + int(mod(r0f + 1.0, 64.0)); gRt = gKr + (tr >= 0.0 ? 0 : 32); gAt = abs(tr); gG = g; gFl = fl; gBk = bkw;
-  /* the three corners (topology by kind; past its 58, a near bird's feathers: 4 a feather, its two vanes), seen */
+  /* the three corners (topology by kind; past its 58, a near bird's feathers: 4 a feather, its two vanes; any other's
+     body, 2 a quad), seen */
   vec3 oc[3]; int facet, bnd;
   if (tri < FL_NT) {
     for (int k = 0; k < 3; k++) oc[k] = posed(slot ? FL_TRI1[3 * tri + k] : FL_TRI0[3 * tri + k]);
     facet = slot ? FL_TF1[tri] : FL_TF0[tri]; bnd = slot ? FL_BND1[tri] : FL_BND0[tri];
+  } else if (B[7].w < 3.5) {   // (a far or a passing bird: its body, 2 triangles a quad; a bare wing at a distance draws as a glyph)
+    int ft = tri - FL_NT, fq = 2 * FL_QW + ft / 2, h2 = ft - 2 * (ft / 2); vec3 c4[4]; feather(fq, c4);
+    oc[0] = c4[0]; oc[1] = h2 == 0 ? c4[1] : c4[2]; oc[2] = h2 == 0 ? c4[2] : c4[3];
+    facet = 30 + 2 * fq + h2; bnd = h2 == 0 ? 3 : 6;
   } else {
     int ft = tri - FL_NT, fq = ft / 4, fv = ft - 4 * fq; vec3 c4[4]; feather(fq, c4);
     vec3 nf = cross(c4[2] - c4[0], c4[3] - c4[1]); nf /= max(length(nf), 1e-9);

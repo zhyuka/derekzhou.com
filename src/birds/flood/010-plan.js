@@ -365,8 +365,8 @@
   /* every feather's corners from a bird's 46 placed points X and its flare, into Y: 6 a feather (3 floats a corner),
      its quad a b c d, then its shaft's two ends (the midpoints of a b and of d c) raised off the quad by 0.12 of its
      width, so its two vanes lie at their own angles and take their own tones */
-  function floodFeatherAt(X, fl, Y) {
-    for (var q = 0; q < FL_NQ; q++) {
+  function floodFeatherAt(X, fl, Y, q0) {   // (q0: from that quad on; 2 FL_QW, the body alone: a far bird's)
+    for (var q = q0 || 0; q < FL_NQ; q++) {
       flFeather(q, X, fl, FLQ);
       var o = 18 * q, j, m, nx = 0, ny = 0, nz = 0, w = 0;
       for (j = 0; j < 12; j++) Y[o + j] = FLQ[j];
@@ -384,7 +384,9 @@
   }
   /* the feathers as triangles (corner ids into floodFeatherAt's: a feather's corners a b c d and its shaft's ends e f;
      its two vanes a e f d and e b c f, 2 triangles each), their outline bits and facets (one a vane) */
-  var FL_FEATHER = (function () { var T = [], O = [], F = []; for (var q = 0; q < FL_NQ; q++) { var a = 6 * q; T.push(a, a + 4, a + 5, a, a + 5, a + 3, a + 4, a + 1, a + 2, a + 4, a + 2, a + 5); O.push(1, 6, 3, 2); F.push(30 + 2 * q, 30 + 2 * q, 31 + 2 * q, 31 + 2 * q); } return { n: 6 * FL_NQ, T: T, O: O, F: F }; })();
+  var FL_FEATHER = (function () { var T = [], O = [], F = [], BT = [], BO = [], BF = []; for (var q = 0; q < FL_NQ; q++) { var a = 6 * q; T.push(a, a + 4, a + 5, a, a + 5, a + 3, a + 4, a + 1, a + 2, a + 4, a + 2, a + 5); O.push(1, 6, 3, 2); F.push(30 + 2 * q, 30 + 2 * q, 31 + 2 * q, 31 + 2 * q);
+    if (q >= 2 * FL_QW) { BT.push(a, a + 1, a + 2, a, a + 2, a + 3); BO.push(3, 6); BF.push(30 + 2 * q, 31 + 2 * q); } }
+    return { n: 6 * FL_NQ, T: T, O: O, F: F, BT: BT, BO: BO, BF: BF }; })();   // (BT: the body alone, 2 triangles a quad: a far bird's (the hub, 2026-12-03 02:31Z: a bare wing at a distance draws as a glyph))
 
   /* a bird's 46 points posed at t (L, m) into X; false before its birth or after it retires. PT the pose table */
   var FLR = { fl: 0, tw: 0 };   // (the last bird floodAt posed: its flare, for its feathers)
