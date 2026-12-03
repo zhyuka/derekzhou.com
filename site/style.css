@@ -588,6 +588,38 @@ footer a, .back-link {
   max-width: 34rem;
 }
 
+/* /work's projects (2026-12-02: their words src/work/projects.json, their markup tools/work.mjs's; docs/content.md).
+   Each a fact in mono (the year, the client), the title in the words' ink (a plain underlined word where it links),
+   its one line in the dimmed ink: the site's roles, emphasis by colour, never by weight. No page has one until the
+   source does. */
+.paper .project .fact {
+  font-family: var(--font-mono);
+  font-size: .8125rem;
+  color: var(--color-dimmed);
+}
+
+.paper .project h3 {
+  font-weight: 400;
+  margin-top: .25rem;
+}
+
+.paper .project h3 + .entry {
+  color: var(--color-dimmed);
+}
+
+.paper .project:last-child {
+  margin-bottom: clamp(3rem, 8vh, 5rem);
+}
+
+.paper .project a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--color-dimmed);
+  text-underline-offset: .18em;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .paper footer {
   padding-left: max(0px, env(safe-area-inset-left, 0px));
   padding-right: max(0px, env(safe-area-inset-right, 0px));

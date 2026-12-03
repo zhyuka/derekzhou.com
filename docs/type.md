@@ -31,7 +31,9 @@ for the Dinamo faces is bought:
 * the facts (the credit row, /work's section labels; to come: dates, roles, labels, captions,
   code): Geist Mono 400, .8125rem, dimmed; no uppercase, no tracking
 * /work (2026-11-30): its h1 "Work" the heading set in type; its entries the words' role
-  (Geist 400, 1.0625rem, 1.55, a 34rem measure), in ink; the same two families and weights
+  (Geist 400, 1.0625rem, 1.55, a 34rem measure), in ink; the same two families and weights.
+  Its projects (2026-12-02): the year and client a fact (Geist Mono, dimmed), the title the
+  words in ink (weight 400: the h3 is no bolder), its line the words in the dimmed ink
 
 As the site grows, new pages reuse these roles and nothing else: two
 weights only (400, 500), emphasis made by the text colour against the

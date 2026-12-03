@@ -32,6 +32,15 @@ if [ -z "${PW_CORE:-}" ]; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1 >/dev/null
   export PW_CORE="$RUNNER_TEMP/w7/node_modules/playwright-core"
 fi
+# (2026-12-02) the fonts' budgets grow with the letters the pages show: /work's projects (src/work/projects.json) may
+# bring new ones, and the fonts re-cut for them (npm run fonts) grow about 100 B a letter in Geist and 70 in Geist Mono.
+# Geist's line is 6.5 K at the 47 letters of 2026-12-02 and 120 B a letter more, Geist Mono's 5.5 K at its 23 and 80 B
+# more; the first paint's and the total's budgets (the home page's and /work's) grow by as much, and /work's document by
+# 100 B a project. Sized so twelve projects fit with room (test/fixtures/work-projects.json, re-cut: Geist 8,756 B for 78
+# letters, Geist Mono 6,892 for 57; /work's document 5,231 B, its first paint's bytes 23,724), and a full face never does.
+SANS_N=$(node tools/fontglyphs.mjs --count sans build/site); MONO_N=$(node tools/fontglyphs.mjs --count mono build/site)
+PROJECTS=$(grep -c '<article class="project">' build/site/work.html || true)
+export SANS_N MONO_N PROJECTS
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --json "$RUNNER_TEMP/load.json"
 # (a first paint over its budget is measured once more, and the earlier of the two medians kept: a runner busy for a
 # moment with the checks beside this one slows a run, it never speeds one)
@@ -53,8 +62,8 @@ const BUDGET = {
                                    // /assets/sound/notes-N.mp3, has no line on purpose: it is fetched only at the press, so a cold visit
                                    // that loads it fails here
   '/score.js': 10 * K,             // 9,810 (26,624 before Brotli) (the score the switch plays, deferred, low priority, 2026-11-12; its passages the same day; no chord under it, 2026-11-13; its tuning, room and wind, the same day; the night's quiet, 2026-11-16; the air heard and the sand, 2026-11-25; the sheet in parts, the same day: HYGIENE found nothing to cut)
-  '/assets/fonts/Geist-': 6.5 * K,  // 5,544 (Geist 400-500 cut to the pages' letters, .sub3; any .subN)
-  '/assets/fonts/GeistMono-': 5.5 * K,    // 4,556 (the credit row's letters)
+  '/assets/fonts/Geist-': 6.5 * K,  // 5,652 for 47 letters (Geist 400-500 cut to the pages' letters; any .subN), and 120 B a letter more (below)
+  '/assets/fonts/GeistMono-': 5.5 * K,    // 4,556 for 23 (the facts' letters), and 80 B a letter more (below)
   '/world.js': 123 * K,            // 125,005 on main d5314482, 2026-11-25 03:45Z: 122 K -> 123 K by the hub's ruling (#427 ripples, #432, #437 the hard rule's wedge each fit alone; together 77 B over; #424 the cloud sea's re-cut about 300 B more; load-perf is listing world.js's dead bytes for trims). 121,861 on main d8751198, 2026-11-25: 124 K -> 122 K by the hub's ruling of 2026-11-25 (the particle pipeline's removal, fcbc18ee, -3,259 B; the split measured and declined, #397; #405 the one queued world.js change, about 1.5 K of room left for it). 124,636 on main, 2026-11-24 (125,315 with the fog pools); 122 K -> 124 K by the hub's ruling of 2026-11-24: fog pools #375 + the next queued set; load-perf is weighing a split. 122,533 on main, 2026-11-24; 120 K -> 122 K by the hub's ruling of 2026-11-24 for the next queued set (#355 +454 B, #373 +199, #354 +118, #265 +1,026; about 124.3 K together); 111,129 on main, 2026-11-23 (102,463 at the first line). 113 K -> 120 K by the hub's ruling of 2026-11-23 for the queued night and sky set (#352 with #303 114,618 B, #335 112,589, #353 111,322, #340 111,404, #333 116,046; about 121.5 K together); the clouds' drift (#267, physics: clouds/drift) adds 1,839 B: trims in world.js follow as their own PRs
   '/realm-kit.js': 5 * K,          // 4,114
   '/realm-dunes.js': 13 * K,       // 12,898 (the clouds' shadows on the land: the map's read, the beam's share lost and the cloud's scattered light given back, physics: light/cloud-shadow, 2026-11-24); 12,338 (main 12,266, 22 B under 12 K; +72 B here for the air cells' ranges, laid along the low layer's wind: physics: clouds/drift, 2026-11-21; 9,190 before the sand physics: the slip face, physics: sand/S1, and the brink rebuilt per fragment, S2, 2026-11-15)
@@ -84,8 +93,15 @@ const BUDGET = {
   '/assets/still/1920x1080': 72 * K,   // 69,489
   '/assets/still/2268x1080': 80 * K,   // 77,334
 };
-const FIRST = 20 * K;   // 18,117 (31,269 before #135's stylesheet and #150's fonts): the document, the stylesheet, the hour and both fonts (the first paint waits for them)
-const TOTAL = 315 * K;  // 211,968: everything, cold; + the opening's still, its largest budget (80 K, 2026-11-12)
+// (2026-12-02) the fonts' lines grow with the letters the pages show (above); the first paint's and the total's by as much
+const GROW = { '/assets/fonts/Geist-': [47, 120, +process.env.SANS_N], '/assets/fonts/GeistMono-': [23, 80, +process.env.MONO_N] };
+let MORE = 0;
+for (const [k, [at, per, n]] of Object.entries(GROW)) {
+  if (!(n >= 0)) { console.log('::error::the pages\' letters were not counted (tools/fontglyphs.mjs --count)'); process.exit(1); }
+  BUDGET[k] += per * Math.max(0, n - at); MORE += per * Math.max(0, n - at);
+}
+const FIRST = 20 * K + MORE;   // (+ the fonts' growth, above) 18,117 (31,269 before #135's stylesheet and #150's fonts): the document, the stylesheet, the hour and both fonts (the first paint waits for them)
+const TOTAL = 315 * K + MORE;  // (+ the fonts' growth) 211,968: everything, cold; + the opening's still, its largest budget (80 K, 2026-11-12)
 const PAINT = 4000;     // ms, the first paint's median
 const key = (p) => p.startsWith('/assets/fonts/') ? Object.keys(BUDGET).find((k) => k.startsWith('/assets/fonts/') && p.startsWith(k))
   : p.startsWith('/assets/still/') ? p.replace(/^\/assets\/still\/[a-z]+-\d+-(hi|lo)-(\d+x\d+)\.avif$/, '/assets/still/$2') : p;
@@ -114,19 +130,23 @@ if (!(m.fcp <= PAINT)) err(`the first paint at ${Math.round(m.fcp)} ms, later th
 if (!fail) console.log(`load budget: ${m.res.length + 1} files, ${(total / K).toFixed(1)} KB of ${TOTAL / K}, the first paint's ${(first / K).toFixed(1)} KB of ${FIRST / K}, painted at ${Math.round(m.fcp)} ms of ${PAINT}`);
 process.exit(fail);
 JS
-# /work (2026-11-30, the paper page): its document at most 6 KB as sent, the bytes its first paint waits for (the
-# document, the stylesheet, the fonts) at most 20 KB, nothing from another origin, and its largest contentful paint
-# (the median of 3, the same mobile profile) by 1,000 ms (496 ms here, 2026-11-30)
+# /work (2026-11-30, the paper page): its document at most 6 KB as sent and 100 B a project (4,230 B with none, 5,231 with
+# the fixture's twelve), the bytes its first paint waits for (the document, the stylesheet, the fonts) at most 20 KB and
+# the fonts' growth (above), nothing from another origin, and its largest contentful paint (the median of 3, the same
+# mobile profile) by 1,000 ms (496 ms here, 2026-11-30)
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --path /work --json "$RUNNER_TEMP/work.json"
 node - "$RUNNER_TEMP/work.json" <<'JS'
 const m = require(process.argv[2])['mobile cold'], K = 1024;
+const grow = (base, at, per, n) => base + per * Math.max(0, n - at), N = +process.env.PROJECTS;
+const MORE = grow(6.5 * K, 47, 120, +process.env.SANS_N) + grow(5.5 * K, 23, 80, +process.env.MONO_N) - 12 * K, DOC = 6 * K + 100 * N, FIRST = 20 * K + MORE;
 let fail = 0, first = m.doc.encoded;
+if (!(MORE >= 0 && N >= 0)) { console.log('::error::/work: the pages\' letters or its projects were not counted'); process.exit(1); }
 const err = (s) => { console.log('::error::/work: ' + s); fail = 1; };
-if (m.doc.encoded > 6 * K) err(`the document is ${m.doc.encoded} B, over 6 KB`);
+if (m.doc.encoded > DOC) err(`the document is ${m.doc.encoded} B, over its ${DOC} B (6 KB and 100 B for each of its ${N} project(s))`);
 for (const r of m.res) { if (/^[a-z]+:/.test(r.name)) err(`a file from another origin: ${r.name}`); if (/\.woff2$/.test(r.name) || r.name === '/style.css') first += r.encoded; }
-if (first > 20 * K) err(`the first paint waits for ${first} B, over 20 KB`);
+if (first > FIRST) err(`the first paint waits for ${first} B, over its ${FIRST} B (20 KB and the fonts' growth)`);
 if (m.res.some((r) => /^\/(hour|world|realm-|inkbirds|sound|score|plan)/.test(r.name))) err('loads the home page\'s hour, world, birds or sound');
 if (!(m.lcp <= 1000)) err(`the largest contentful paint at ${Math.round(m.lcp)} ms, later than 1,000 ms`);
-console.log(`/work: the document ${m.doc.encoded} B, the first paint's ${first} B, LCP ${Math.round(m.lcp)} ms`);
+console.log(`/work: ${N} project(s); the document ${m.doc.encoded} B of ${DOC}, the first paint's ${first} B of ${FIRST}, LCP ${Math.round(m.lcp)} ms`);
 process.exit(fail);
 JS

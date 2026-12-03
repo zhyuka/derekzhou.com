@@ -59,3 +59,11 @@ the ring #173a63, selection #173a63 under #fdfcf7), touch-action auto so it scro
 lettered name as the home link, 7.5rem wide, 9.5rem from 48rem), main (padding-top clamp(3rem, 10vh, 8rem); the h1,
 then sections clamp(3rem, 8vh, 5rem) apart, entries 1.75rem; from 56rem a grid of 10rem and minmax(0, 32rem), 2rem
 apart, the labels left) and the footer, at the footer's inline inset.
+
+The paper's projects (2026-12-02; their words src/work/projects.json, their markup tools/work.mjs's: docs/content.md,
+"Adding a project to /work"): each an `article.project` in the Projects section's grid column, a `p.fact` (the year in a
+`time`, then " · " and the client), an `h3.entry` (the title, set at the words' size and weight 400, .25rem below the
+fact; a plain underlined word where it links: color inherit, the 1px dimmed underline at .18em, no tap highlight) and a
+`p.entry` (its line, in the dimmed ink). The fact is Geist Mono .8125rem dimmed, the section labels' role; the projects
+are 1.75rem apart, as entries are, and the last keeps the sections' gap, clamp(3rem, 8vh, 5rem), above the footer. No
+rule here matches a page until the source has a project (`.paper .project`).

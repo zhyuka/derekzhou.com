@@ -15,8 +15,15 @@ the copyright and the OFL notice in their name tables (IDs 0, 13, 14), and
 assets/fonts/OFL.txt ships beside them. A page that shows a letter its
 font lacks would draw it in the fallback face: CI's check "Every letter the
 pages show is in its font" (tools/checks/40-font-glyphs.sh) fails then.
-When the words gain a letter, run ./subset-fonts.sh and rename the fonts
-(.subN+1) and every reference in the same commit.
+When the words gain a letter, run `npm run fonts` (tools/fonts.mjs, 2026-12-02): it re-cuts
+each font that lacks one, renames it .subN+1, repoints every tracked file that names it and
+removes the old file, for one commit (it needs python3's fonttools and brotli, and says how
+to install them). `npm run work` runs it when /work's projects bring a letter. A font cut
+to all of printable Latin-1 and the common punctuation would hold any project's words, but
+weighs 15.9 + 13.6 KB (measured 2026-12-02), past the first paint's budget: so the cut
+follows the words, and the load budget's font lines grow with the letters the pages show
+(Geist 6.5 KB at 47 letters and 120 B a letter more, Geist Mono 5.5 KB at 23 and 80 B
+more; twelve sample projects re-cut to 8,756 + 6,892 B).
 font-display: optional + the metric-matched fallbacks give CLS = 0 by
 construction: 'Geist Fallback' (Arial) and 'Geist Fallback Android'
 (Roboto), 400 and 500 apart, their size-adjust the page's own text set in

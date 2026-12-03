@@ -1,8 +1,10 @@
 // fontglyphs.mjs: the letters each served font must hold, and the ones it does (load-perf, 2026-11-07).
 // The served fonts are cut to the letters the pages show (subset-fonts.sh, .sub3): Geist to every letter of every page's
-// text, Geist Mono to the credit row's (.credit, the only text set in mono). A page that shows a letter its font lacks
-// would draw that letter in the fallback face, so CI's check "Every letter the pages show is in its font"
-// (tools/checks/40-font-glyphs.sh) holds each cut font to the pages' letters, those the full face has.
+// text, Geist Mono to the facts' (class credit or fact: the credit row, /work's labels and its projects' years and
+// clients). A page that shows a letter its font lacks would draw that letter in the fallback face, so CI's check "Every
+// letter the pages show is in its font" (tools/checks/40-font-glyphs.sh) holds each cut font to the pages' letters,
+// those the full face has; npm run fonts (tools/fonts.mjs) re-cuts and renames a font that lacks one.
+//   node tools/fontglyphs.mjs --count sans|mono [DIR]  how many of those letters the full face has (the load budget)
 //   node tools/fontglyphs.mjs --text sans|mono [DIR]   the letters (DIR: the pages' folder, default site): subset-fonts.sh
 //   node tools/fontglyphs.mjs --check [DIR]            exit 1 unless every font holds its letters
 // Node built-ins only: the woff2's tables are Brotli (zlib), and only its cmap is read.
@@ -84,13 +86,20 @@ const hex = (c) => 'U+' + c.toString(16).toUpperCase().padStart(4, '0') + ' ' + 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2), i = a.indexOf('--text');
   if (i >= 0) { process.stdout.write(String.fromCodePoint(...letters(a[i + 1], a[i + 2] ? path.resolve(a[i + 2]) : undefined))); process.exit(0); }
-  if (!a.includes('--check')) { console.error('usage: --text sans|mono [DIR] | --check [DIR]'); process.exit(2); }
+  const n = a.indexOf('--count');
+  if (n >= 0) {
+    const dir = a[n + 2] ? path.resolve(a[n + 2]) : path.join(ROOT, 'site'), f = FONTS.find((x) => x.role === a[n + 1]);
+    if (!f) { console.error('usage: --count sans|mono [DIR]'); process.exit(2); }
+    const full = cmap(path.join(dir, f.full));
+    process.stdout.write(String(letters(f.role, dir).filter((c) => full.has(c)).length)); process.exit(0);
+  }
+  if (!a.includes('--check')) { console.error('usage: --text sans|mono [DIR] | --count sans|mono [DIR] | --check [DIR]'); process.exit(2); }
   const dir = a[a.indexOf('--check') + 1] ? path.resolve(a[a.indexOf('--check') + 1]) : path.join(ROOT, 'site');
   let fail = 0;
   for (const f of FONTS) {
     const want = letters(f.role, dir), full = cmap(path.join(dir, f.full)), cut = cmap(path.join(dir, f.cut));
     const missing = want.filter((c) => full.has(c) && !cut.has(c));
-    if (missing.length) { fail = 1; console.log(`::error::${f.cut} lacks ${missing.length} letter(s) the pages show in ${f.role}: ${missing.map(hex).join(', ')}. Run ./subset-fonts.sh (it cuts the fonts to the pages' letters), rename the fonts (.subN+1) and every reference in the same commit`); }
+    if (missing.length) { fail = 1; console.log(`::error::${f.cut} lacks ${missing.length} letter(s) the pages show in ${f.role}: ${missing.map(hex).join(', ')}. Run: npm run fonts (it re-cuts the font to the pages' letters, renames it .subN+1 and repoints every reference; commit them together)`); }
     console.log(`${f.cut}: ${cut.size} letters; the pages show ${want.length} in ${f.role}, ${want.filter((c) => !full.has(c)).length} of them not in the full face either`);
   }
   if (!fail) console.log('font glyphs: every letter the pages show is in its font');
