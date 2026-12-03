@@ -61,18 +61,24 @@ export function newestArtifact(list) {
 // THE GATE OF A COMMIT, from its checks (the hub's BACKLOG CI row, seen on #585, 2026-12-03). GitHub's runs index
 // (actions/workflows/gate.yml/runs?head_sha=) can lag minutes behind a Gate that has finished: woken by that very Gate,
 // the bot found no run and skipped #585 ("no gate run") until another Gate ended and woke it. The verdict job's check
-// run on the commit is current at once: its newest (a re-run's own) gives the run's id (its details_url); that run,
-// fetched by its id (current too), counts only if it is gate.yml's on this very commit (a PR's own workflow could name a
-// job verdict). The runs index stays only as the fallback for a commit with no such check yet. get(path) -> the JSON.
+// run on the commit is current at once: its newest (by id) gives the run's id (its details_url); that run, fetched by
+// its id (current too), counts only if it is gate.yml's on this very commit (a PR's own workflow could name a job
+// verdict), and the check's answer only if it belongs to the run's current attempt (else the run's own state). The runs index stays only as the fallback for a commit with no such check yet. get(path) -> the JSON.
 export const GATE_JOB = 'verdict';
 export async function gateRunOf(sha, get) {
   const cs = ((await get(`/commits/${sha}/check-runs?check_name=${GATE_JOB}&per_page=100`))?.check_runs || [])
     .filter((c) => c && c.name === GATE_JOB && /\/actions\/runs\/\d+/.test(c.details_url || ''))
-    .sort((a, b) => (Date.parse(b.started_at) || 0) - (Date.parse(a.started_at) || 0) || (b.id || 0) - (a.id || 0));
+    .sort((a, b) => (b.id || 0) - (a.id || 0));   // (newest first by id, which only grows: a re-run's check not started yet still ranks first)
   if (cs[0]) {
     const c = cs[0], run = await get(`/actions/runs/${c.details_url.match(/\/actions\/runs\/(\d+)/)[1]}`);
-    if (run && run.head_sha === sha && /(^|\/)\.github\/workflows\/gate\.yml$/.test(run.path || ''))
-      return { ...run, status: c.status === 'completed' ? 'completed' : c.status, conclusion: c.status !== 'completed' ? null : c.conclusion === 'skipped' ? 'cancelled' : c.conclusion, from: 'checks' };   // (the verdict job's own answer: skipped is a run a newer push cancelled)
+    if (run && run.head_sha === sha && /(^|\/)\.github\/workflows\/gate\.yml$/.test(run.path || '')) {
+      // the check's answer only if it is the run's current attempt's (started at or after run_started_at, which moves with
+      // each attempt): after a re-run of failed jobs, until attempt 2's verdict job starts, the newest check is attempt
+      // 1's failure, and read as the run's it would revert main as red twice while attempt 2 still runs (the hub's review
+      // of #590); else the run's own state
+      if (Date.parse(c.started_at) >= Date.parse(run.run_started_at)) return { ...run, status: c.status === 'completed' ? 'completed' : c.status, conclusion: c.status !== 'completed' ? null : c.conclusion === 'skipped' ? 'cancelled' : c.conclusion, from: 'checks' };   // (the verdict job's own answer: skipped is a run a newer push cancelled)
+      return { ...run, from: 'run' };
+    }
   }
   return (await get(`/actions/workflows/gate.yml/runs?head_sha=${sha}&per_page=1`))?.workflow_runs?.[0] || null;
 }

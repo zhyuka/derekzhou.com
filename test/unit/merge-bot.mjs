@@ -288,6 +288,7 @@ test('deploy gate: to unbaked, live goes to the newest tip the walk stops on tha
 
 // plant: {"file": ".github/ci/bot-rules.mjs", "find": "  if (cs[0]) {", "with": "  if (false) {", "why": "the gate read from the runs index alone again: a Gate that has finished, its index lagging, reads as no gate run (#585)"}
 // plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (run && run.head_sha === sha && /(^|\\/)\\.github\\/workflows\\/gate\\.yml$/.test(run.path || ''))", "with": "if (run && run.head_sha === sha)", "why": "any workflow's job named verdict taken for the Gate's"}
+// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (Date.parse(c.started_at) >= Date.parse(run.run_started_at)) return", "with": "if (true) return", "why": "a verdict check of an earlier attempt taken for a re-run's answer: main reverted as red twice while attempt 2 runs (the hub's review of #590)"}
 // plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (run.conclusion === 'success' && listed === false) return", "with": "if (false) return", "why": "a green gate whose verdict is not listed yet skipped as not green, silently"}
 test('merge bot: a PR\'s gate is read from its verdict check, current at once, not the runs index, which can lag (#585, 2026-12-03)', async () => {
   const { gateRunOf, gateAnswer, GATE_JOB } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
@@ -299,7 +300,7 @@ test('merge bot: a PR\'s gate is read from its verdict check, current at once, n
     if (p.startsWith('/actions/workflows/gate.yml/runs')) return { workflow_runs: index };
     throw new Error('unexpected ' + p);
   };
-  const gate = (id, s = sha, path = '.github/workflows/gate.yml') => ({ id: +id, head_sha: s, path, status: 'in_progress', conclusion: null, html_url: 'u' + id });
+  const gate = (id, s = sha, path = '.github/workflows/gate.yml', more = {}) => ({ id: +id, head_sha: s, path, status: 'in_progress', conclusion: null, html_url: 'u' + id, run_attempt: 1, run_started_at: '2026-12-02T23:00:00Z', ...more });
   // #585: the Gate finished (its verdict job green), the runs index still empty when the bot woke
   const g = await gateRunOf(sha, world([check(4242, 'completed', 'success', '2026-12-03T00:10:00Z')], { 4242: gate(4242) }, []));
   assert.equal(g && g.id, 4242, 'the run, found from its verdict check with the index empty');
@@ -316,6 +317,20 @@ test('merge bot: a PR\'s gate is read from its verdict check, current at once, n
   assert.equal((await gateRunOf(sha, world([check(6, 'completed', 'success', '2026-12-03T00:00:00Z')], { 6: gate(6, S('b')) }, [idx]))).id, 99, "nor a Gate on another commit: the index, as before");
   assert.equal((await gateRunOf(sha, world([], {}, [idx]))).id, 99, 'no verdict check yet: the runs index, as before');
   assert.equal(await gateRunOf(sha, world([], {}, [])), null);
+  // (the hub's review of #590) a re-run of failed jobs: until attempt 2's verdict job starts, the newest check is attempt
+  // 1's failure; the run by id is attempt 2, in progress, started after it. The check is not the current attempt's: the
+  // run's own state (else the bot reverts main as red twice while attempt 2 runs, or lands on attempt 1's green)
+  const a2 = gate(50, sha, undefined, { run_attempt: 2, run_started_at: '2026-12-03T01:00:00Z' });
+  const stale = await gateRunOf(sha, world([check(10, 'completed', 'failure', '2026-12-03T00:30:00Z')], { 10: { ...a2, id: 10 } }, []));
+  assert.deepEqual([stale.status, stale.conclusion, stale.run_attempt], ['in_progress', null, 2], "attempt 1's red verdict is not attempt 2's answer");
+  assert.match(gateAnswer({ run: stale, sha }).why, /waits for it/);
+  const staleGreen = await gateRunOf(sha, world([check(10, 'completed', 'success', '2026-12-03T00:30:00Z')], { 10: { ...a2, id: 10 } }, []));
+  assert.equal(staleGreen.status, 'in_progress', "nor attempt 1's green: no PR lands on it while a re-run goes");
+  const fresh = await gateRunOf(sha, world([check(10, 'completed', 'failure', '2026-12-03T00:30:00Z'), check(11, 'completed', 'success', '2026-12-03T01:10:00Z')], { 10: { ...a2, id: 10 }, 11: { ...a2, id: 11 } }, []));
+  assert.deepEqual([fresh.status, fresh.conclusion], ['completed', 'success'], "attempt 2's own verdict, once it has one: its answer");
+  const queued = await gateRunOf(sha, world([check(10, 'completed', 'failure', '2026-12-03T00:30:00Z'), check(12, 'queued', null, null)], { 10: { ...a2, id: 10 }, 12: { ...a2, id: 12 } }, []));
+  assert.equal(queued.id, 12, "a newer check not started yet ranks first (by id), not behind the older attempt's");
+  assert.equal(queued.status, 'in_progress', 'and, not started, the run answers');
   // its verdict artifact can lag the run as well: a green gate with none listed waits, said so; no run at all waits too
   assert.match(gateAnswer({ run: g, sha, listed: false, v: null }).why, /verdict is not listed yet: waits for the next pass/);
   assert.match(gateAnswer({ run: null, sha }).why, /no gate run for aaaaaaaaaa yet: waits for the next pass/);
