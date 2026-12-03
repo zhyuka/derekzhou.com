@@ -69,13 +69,15 @@ function against(x, b, fr) {
   return [n, w, at, ex, out];
 }
 
-async function canvasPixels(arm) {   // the canvas read back (preserveDrawingBuffer: the harness's)
-  return arm.page.evaluate(() => {
+async function canvasPixels(arm) {   // the canvas read back (preserveDrawingBuffer: the harness's), every byte, carried as base64 (an Array of 1.3 M numbers a frame was 4 s of the job's 43 min a read: the hub, 2026-12-03 04:50Z)
+  const r = await arm.page.evaluate(() => {
     const gl = window.__ci.gl; if (!gl) return null;
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    return { w, h, px: Array.from(px) };
+    let bin = ''; for (let i = 0; i < px.length; i += 0x8000) bin += String.fromCharCode.apply(null, px.subarray(i, i + 0x8000));
+    return { w, h, b64: btoa(bin) };
   });
+  return r && { w: r.w, h: r.h, px: new Uint8Array(Buffer.from(r.b64, 'base64')) };
 }
 function png(buf) {   // a screenshot decoded here (8-bit RGB or RGBA, not interlaced: Chromium's): { w, h, px RGBA }
   let o = 8, w = 0, h = 0, ct = 0; const idat = [];
