@@ -125,6 +125,7 @@ void main() {
   float seed = B[10].w, sp = B[5].w; bool hero = B[11].w >= 1.0;
   float phi = clamp(atan(sqrt(vh2) * psiDot / G), -70.0 * DEG, 70.0 * DEG) + B[11].x * trim(seed, tw, 0.31, 0.77);
   float re = rollEnv(B[10].x, t); phi = phi * (1.0 - re) + B[10].y * re;
+  phi += B[16].w;   // (a herald's steady bank)
   if (!hero && B[10].z < FAR && t > B[10].z) { float uw = min(1.0, (t - B[10].z) / 0.7); phi += 160.0 * DEG * 0.5 * (1.0 - cos(TAU * uw)); }
   float pk = B[9].y * sm(B[9].z, B[9].w, t) * (hero ? 1.0 - sm(B[10].z, B[10].z + 0.15, t) : 1.0);
   if (hero) phi *= 1.0 - sm(B[9].z, B[9].w, t) * (1.0 - sm(B[10].z, B[10].z + 0.15, t));   // (its flare level: no bank in the hold)

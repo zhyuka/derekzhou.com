@@ -106,7 +106,7 @@
      10 roll at (s), roll (rad, + right wing down), whiffle at (s; the hero: let go at), trim seed
      11 bank trim (rad), arm trim, retire (s), flare (the flare row's most)
      12 R0 t4 | 13 R1 t5 | 14 R2 brake off from | 15 R3 brake off by   the third cubic on [t4, t5] (R: R0 on the line from Q3; t4 FL_FAR: none); the brake row's let-go (0: none)
-     16 braking: yaw (rad, about the world's up), bank (rad), the tail's twist (rad), -: each with the brake's weight
+     16 braking: yaw (rad, about the world's up), bank (rad), the tail's twist (rad): each with the brake's weight; a steady bank (rad: a herald's)
      (the path: a line, P, a line, Q, a line, R, a line; each line the cubic before it's end velocity) */
   var FL_FAR = 1e9;
   function floodPack(B, i, d) {
@@ -122,7 +122,7 @@
     var R = d.R || d.Q, tr = d.R ? d.tR : [FL_FAR, FL_FAR + 1];
     for (k = 0; k < 3; k++) { B[o + 48 + k] = R[0][k]; B[o + 52 + k] = R[1][k]; B[o + 56 + k] = R[2][k]; B[o + 60 + k] = R[3][k]; }
     B[o + 51] = tr[0]; B[o + 55] = tr[1]; B[o + 59] = d.bk ? d.bk[0] : 0; B[o + 63] = d.bk ? d.bk[1] : 0;
-    B[o + 64] = d.yaw || 0; B[o + 65] = d.bank || 0; B[o + 66] = d.twist || 0; B[o + 67] = 0;
+    B[o + 64] = d.yaw || 0; B[o + 65] = d.bank || 0; B[o + 66] = d.twist || 0; B[o + 67] = d.hbank || 0;
   }
   /* a path as one line (p at time ta, velocity v): the cubics' points on it */
   function flLine(d, p, v, ta) {
@@ -190,6 +190,7 @@
     var phi = Math.atan(Math.sqrt(vh2) * psiDot / G);
     phi = Math.max(-70 * DEG, Math.min(70 * DEG, phi)) + b[o + 44] * flTrim(seed, tw, 0.31, 0.77);
     var re = flRollEnv(b[o + 40], t); phi = phi * (1 - re) + b[o + 41] * re;   // (the wave's roll: up to 80 deg, the one exception)
+    phi += b[o + 67];   // (a herald's steady bank: its underside to the eye on its way in)
     if (!hero && b[o + 42] < FL_FAR && t > b[o + 42]) { var uw = Math.min(1, (t - b[o + 42]) / 0.7); phi += 160 * DEG * 0.5 * (1 - Math.cos(TAU * uw)); }
     var pk = b[o + 37] * flSm(b[o + 38], b[o + 39], t) * (hero ? 1 - flSm(b[o + 42], b[o + 42] + 0.15, t) : 1);
     if (hero) phi *= 1 - flSm(b[o + 38], b[o + 39], t) * (1 - flSm(b[o + 42], b[o + 42] + 0.15, t));   // (its flare level: no bank in the hold)
@@ -505,10 +506,10 @@
     }
 
     /* 1. the flock: one body of one kind, a broad sheet 4-14 deg above the eye (and 15 m over the land), its long axis
-       along the click's side of the view on the level (from 18-24 m out to 55-70 m), flying across the view at 75-95 deg
+       along the click's side of the view on the level (from 18-24 m out to 50-62 m: a bird farther is a dash), flying across the view at 60-75 deg
        to the eye's heading; its rim over the click's side at 200-400 ms */
-    var fk = flPick(r, C.flock), fs = B_SPAN * SORTS[fk].size * MODEL_K, vF = FL_V[fk] * flU(r, 0.95, 1.05), dF = hrot(hd, -side * flU(r, 75, 95) * DEG);   // (entering from the left it flies right)
-    var elev = flU(r, 16, 26) * DEG, dNear = flU(r, 14, 19), dFar = flU(r, 55, 75), eb = Math.atan(V.tanX) * 0.8, ax = hrot(hd, side * eb + flU(r, -8, 8) * DEG);
+    var fk = flPick(r, C.flock), fs = B_SPAN * SORTS[fk].size * MODEL_K, vF = FL_V[fk] * flU(r, 0.95, 1.05), dF = hrot(hd, -side * flU(r, 60, 75) * DEG);   // (entering from the left it flies right; at 60-75 deg to the heading, the spec's: square across, a far bird's span lies along the view and draws as a scratch)
+    var elev = flU(r, 16, 26) * DEG, dNear = flU(r, 14, 19), dFar = flU(r, 50, 62), eb = Math.atan(V.tanX) * 0.8, ax = hrot(hd, side * eb + flU(r, -8, 8) * DEG);
     var cD = (dNear + dFar) / 2, A = (dFar - dNear) / 2 / Math.cos(eb) / fs, Bh = A / 2.8, nrm = [ax[2], 0, -ax[0]];
     var S = floodSheet(r, A, Bh, flU(r, 1.05, 1.2), Math.round(220 + 230 * ph)), yF = Math.max(cD * Math.tan(elev), (V.ground || -1e3) + 15);
     var tRim = flU(r, 0.2, 0.4), wF = [dF[0] * vF, 0, dF[2] * vF];
@@ -550,19 +551,21 @@
       var d = base(fk, FG.flock, flSpan(fk, r), r), p0 = sheetPt(S[i], cF);
       var Dh = Math.hypot(S[i][0] - S[org][0], S[i][1] - S[org][1]) / sp0, tw = tW + floodWaveT(Dh, vmax, 0.12) + flU(r, 0, 0.04);
       var pt = [p0[0] + wF[0] * tw, p0[1], p0[2] + wF[2] * tw], qe = [pt[0] - V.vc[0] * tw, pt[1] - V.vc[1] * tw, pt[2] - V.vc[2] * tw];
-      /* the wave's turn and roll only where the rolled bird shows its underwing wide (the hub, 2026-12-02 23:06Z): rolled,
-         its span stands across the view and only its chord, a seventh of it, shows: under 48 px of span that is a
-         scratch, so a bird that small flies straight on; under 30 px by the cover it glides, its wings spread (a far beat's upstroke
-         is edge-on: a scratch too) */
-      var spF = fpx * d.span / Math.max(1, qe[0] * V.f[0] + qe[1] * V.f[1] + qe[2] * V.f[2]);
+      /* the wave's turn and roll only where the rolled bird shows its underwing wide (the hub, 2026-12-02 23:06Z):
+         rolled, its span stands across the view and only its chord shows, 7.3 % of the span: under 40 px of span (a
+         chord under 3 px) that is a scratch, so a bird that small flies straight on; under 45 px by the cover it glides, its wings spread (a
+         far beat's upstroke, seen side on, is a scratch too), unless its span as seen, foreshortened along the ray, is
+         under 12 px: a glide that short is a dash, its beat a flicker of a speck */
       var q12 = [p0[0] + (wF[0] - V.vc[0]) * 1.2, p0[1] - V.vc[1] * 1.2, p0[2] + (wF[2] - V.vc[2]) * 1.2];   // (where it is at 1.2 s, by the eye)
-      if (fpx * d.span / Math.max(1, Math.hypot(q12[0], q12[1], q12[2])) < 30 * V.dpr) { d.bout = 0; d.flap = 0; d.glide = -FL_FAR; }
-      if (tw < 3.5 && spF >= 48 * V.dpr) {
-        var lft = [-dF[2], 0, dF[0]], sgn = -(qe[0] * lft[0] + qe[2] * lft[2]) > 0 ? 1 : -1;   // (the eye on its left: it rolls right, its underside to the eye, and turns right, away)
-        var dH = sgn * flU(r, 30, 40) * DEG, d1 = hrot(dF, dH), TT = 0.7, L = vF * TT, ch = L * Math.sin(Math.abs(dH) / 2) / (Math.abs(dH) / 2), bis = hrot(dF, dH / 2);
+      var q12l = Math.max(1, Math.hypot(q12[0], q12[1], q12[2])), sp12 = fpx * d.span / q12l / V.dpr, la = (-dF[2] * q12[0] + dF[0] * q12[2]) / q12l;
+      if (sp12 < 45 && sp12 * Math.sqrt(Math.max(0, 1 - la * la)) >= 12) { d.bout = 0; d.flap = 0; d.glide = -FL_FAR; }   // (its span as seen, across the ray)
+      var lft = [-dF[2], 0, dF[0]], sgn = -(qe[0] * lft[0] + qe[2] * lft[2]) > 0 ? 1 : -1;   // (the eye on its left: it rolls right, its underside to the eye, and turns right, away)
+      var dH = sgn * flU(r, 30, 40) * DEG, rl = sgn * flU(r, 55, 80) * DEG, bis = hrot(dF, dH / 2);
+      if (tw < 3.5 && fpx * d.span / Math.max(1, Math.hypot(qe[0], qe[1], qe[2])) >= 40 * V.dpr) {
+        var d1 = hrot(dF, dH), TT = 0.7, L = vF * TT, ch = L * Math.sin(Math.abs(dH) / 2) / (Math.abs(dH) / 2);
         var p3 = [pt[0] + bis[0] * ch, pt[1], pt[2] + bis[2] * ch];
         flCubic(d, pt, wF, p3, [d1[0] * vF, 0, d1[2] * vF], tw, tw + TT);
-        d.rollT = tw; d.roll = sgn * flU(r, 55, 80) * DEG;
+        d.rollT = tw; d.roll = rl;
       } else flLine(d, p0, wF, 0);
       birds.push(d);
     }
@@ -616,19 +619,19 @@
     }
     /* the heralds (the hub, 2026-12-02 23:06Z: birds passing, never a stroke along the top): two gliders crossing the
        upper view from opposite sides, one after the other, each at its own height and size (its span 14-32 % of the
-       width), moving across at 0.4-0.6 of the width a second in a glide down of 4-6 deg, nose down some 22 deg in
+       width), moving across at 0.4-0.6 of the width a second in a glide down of 4-6 deg, nose down some 25 deg in
        all, so the eye below and behind sees their planform, never edge-on */
     var hs0 = r() < 0.5 ? 1 : -1;
     for (i = 0; i < 2; i++) {
       var hk2 = flPick(r, C.over), hsp = flSpan(hk2, r), d = base(hk2, FG.herald, hsp, r), sg = i ? -hs0 : hs0;
-      var tEh = i ? flU(r, 0.55, 0.75) : flU(r, 0.28, 0.42), spx = V.W * (i ? flU(r, 0.14, 0.2) : flU(r, 0.24, 0.32)), yh = V.H * (i ? flU(r, 0.68, 0.74) : flU(r, 0.76, 0.82));
+      var tEh = i ? flU(r, 0.55, 0.75) : flU(r, 0.28, 0.42), spx = V.W * (i ? flU(r, 0.14, 0.2) : flU(r, 0.24, 0.32)), yh = V.H * (i ? flU(r, 0.72, 0.78) : flU(r, 0.8, 0.86));
       var zh = fpx * hsp / spx, ux = V.W * flU(r, 0.4, 0.6), vl = sg * ux * zh / fpx, gam = flU(r, 4, 6) * DEG;
       var rayH = flRay(V, sg > 0 ? -0.6 * spx : V.W + 0.6 * spx, yh), rzH = rayH[0] * V.f[0] + rayH[1] * V.f[1] + rayH[2] * V.f[2];
       var qh = [], wh = [], vhz = Math.hypot(V.vc[0] + vl * V.r[0], V.vc[2] + vl * V.r[2]);
       for (k = 0; k < 3; k++) { qh[k] = rayH[k] * zh / rzH + V.vc[k] * tEh; wh[k] = V.vc[k] + vl * V.r[k]; }
       wh[1] -= vhz * Math.tan(gam);   // (a glide down at gam: the eye below and behind sees its underside)
       flLine(d, qh, wh, tEh);
-      d.bout = 0; d.flap = 0; d.glide = -FL_FAR; d.pitch = -flU(r, 16, 20) * DEG; d.pf = -2; d.pF = -1;   // (gliding, its nose a further 16-20 deg down from the first: some 22 deg in all)
+      d.bout = 0; d.flap = 0; d.glide = -FL_FAR; d.pitch = -flU(r, 18, 22) * DEG; d.pf = -2; d.pF = -1; d.hbank = -sg * flU(r, 12, 18) * DEG;   // (banked toward the side it enters from, where the eye is beside it)   // (gliding, its nose a further 18-22 deg down from the first: some 25 deg in all)
       birds.push(d);
     }
     var nO = ph > 0.5 ? 10 : 6, pxO = ph > 0.5 ? [200, 1000] : [100, 500];
@@ -649,14 +652,14 @@
 
     /* 4. the closers (the hub, 2026-12-02 19:18Z: whole birds passing near at the sides, never a plank from the top
        edge): 2-3 of different kinds overtake from beside and behind the eye (born out of view) and glide on ahead along
-       the window's sides, 80-140 ms apart, settling at the depth where each one's image is 42-55 % of the window's
+       the window's sides, 80-140 ms apart, settling at the depth where each one's image is 40-52 % of the window's
        width, its centre 25-31 % in from its side and in the upper middle (its outer wingtip may pass the edge); then
        on ahead, slowly, receding behind the hero. At most 22 m/s through the air */
     var nC = ph > 0.5 ? 3 : 2, ck = C.close.slice(), tC = flU(r, 1.1, 1.18), sideC = r() < 0.5 ? -1 : 1;
     function toL(q) { return [q[0] * V.r[0] + q[1] * V.u[0] + q[2] * V.f[0], q[0] * V.r[1] + q[1] * V.u[1] + q[2] * V.f[1], q[0] * V.r[2] + q[1] * V.u[2] + q[2] * V.f[2]]; }
     for (i = 0; i < nC; i++) {
       var kind = ck.splice(Math.floor(r() * ck.length), 1)[0] || 'gull', span = flSpan(kind, r), d = base(kind, FG.close, span, r);
-      var sx = (i % 2 ? -sideC : sideC), Dc = Math.max(3, Math.min(14, 0.88 * span / (2 * V.tanX * flU(r, 0.42, 0.55))));
+      var sx = (i % 2 ? -sideC : sideC), Dc = Math.max(3, Math.min(14, 0.88 * span / (2 * V.tanX * flU(r, 0.4, 0.52))));
       var xs = sx * flU(r, 0.38, 0.5) * Dc * V.tanX, ys = flU(r, 0.12, 0.3) * Dc * V.tanY, tD = tC + i * flU(r, 0.08, 0.14);
       Dc = Math.min(Dc, 7.5 * (tD - 0.05) - 0.6); xs = sx * Math.abs(xs) / Math.max(1e-6, Math.abs(xs)) * Math.min(Math.abs(xs), 0.5 * Dc * V.tanX); ys = Math.min(ys, 0.3 * Dc * V.tanY);   // (no deeper than 7.5 m/s reaches from the start)
       var Tc = (Dc + 0.6) / 7.5, ta = Math.max(0.05, tD - Tc);
