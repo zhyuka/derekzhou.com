@@ -26,11 +26,12 @@
     if (pat === 'single') return 1; if (pat === 'pair') return 2;
     return weighted(r, LIFE_N[pat] || [[3, 1]]);
   }
-  /* a flock made at (x, y, z) heading psi; trimmed to the room left under BIRDS_MAX, none (null) with no room */
+  /* a flock made at (x, y, z) heading psi; the sky's own trimmed to the room left under BIRDS_MAX, none (null) with no
+     room; a click's (free) never: "there shouldnt be any limit" (the owner, 2026-11-13) */
   var BIRDS_MAX = 256;   // (the birds in the world at most: the cost bound, true by construction (the hub, 2026-12-03): with nothing holding the total, a change that reshuffled a sky could take it over, first light's seed 2 at 258)
-  function newFlock(x, y, z, psi, cls, what) {
+  function newFlock(x, y, z, psi, cls, what, free) {
     var fk = ++POP.k;
-    var r = sm32((visitSeed ^ Math.imul(9001 + fk, 0x9E3779B9)) >>> 0), w = what || flockWhat(r, cls), pat = w[0], kind = w[1], n = Math.min(w[2], BIRDS_MAX - BIRDS.length);
+    var r = sm32((visitSeed ^ Math.imul(9001 + fk, 0x9E3779B9)) >>> 0), w = what || flockWhat(r, cls), pat = w[0], kind = w[1], n = free ? w[2] : Math.min(w[2], BIRDS_MAX - BIRDS.length);
     if (n < 1) return null;
     var F = flockRec(fk, kind, pat, r);
     var sl = slotsOf(r, pat, n, kind), i;
