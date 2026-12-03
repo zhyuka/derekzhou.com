@@ -48,7 +48,8 @@ skipped as not green (bot-rules.mjs gateRunOf and gateAnswer, test/unit/merge-bo
 **The hub's review lands it (the owner, 2026-11-23: "just auto push stuff and u do everything quickly", choosing "Yes,
 everything").** The owner no longer merges each visible PR. Once the hub's review passes, the hub writes the line
 `<!-- hub-review SHA -->` into the PR's body, SHA its full head commit. The body edit starts a tick (merge.yml's
-pull_request_target `edited`), and the bot lands the PR on its green gate, visible or not, labelled needs-owner or not,
+pull_request_target `edited`; and merge.yml ticks every 10 minutes on a schedule besides, so a mark waits at most
+that long: from 2026-12-02 22:47Z GitHub started no pull_request_target run of it, the hub, 2026-12-03), and the bot lands the PR on its green gate, visible or not, labelled needs-owner or not,
 the bot's own files included. A push after the review moves the head, so the line no longer matches: it waits for a
 new one. (A body line, not a commit status: the hub's session may edit a PR's body but not write statuses.) The deploy walk counts a reviewed landing as the owner's own merge, so live follows it once
 its stills are up. The hub sends the owner a daily note of what went live, and "undo X" lands a revert the same way.
