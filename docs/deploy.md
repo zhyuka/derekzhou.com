@@ -35,6 +35,16 @@ proves it, the bot re-runs that tip's gate itself, once (2026-11-15: live waited
 cancelled merge for "a later gate" that never runs on that tip); cancelled again, the deploy gate says so and the
 owner looks (.github/ci/deploy-walk.mjs, its test in test/unit/verdict.mjs).
 
+A commit's gate is found from its verdict job's check run (2026-12-03, #585): GitHub's runs index
+(actions/workflows/gate.yml/runs?head_sha=) can lag minutes behind a Gate that has finished, and the bot, woken by that
+very Gate, found no run and skipped #585 until another Gate ended. The check run is current at once; it names the run,
+which the bot fetches by its id and trusts only as gate.yml's on that same commit (a PR's own workflow could name a job
+verdict). The check answers for the run only if it belongs to the run's current attempt (started at or after the run's
+run_started_at): after a re-run of failed jobs the newest check is the first attempt's until the second's verdict job
+starts, and read as the run's it would revert main as red twice while the re-run still ran; then the run's own state. The index is only the fallback for a commit with no verdict check yet. A green gate whose gate-verdict artifact
+is not listed yet is listed again for half a minute, then waits for the next tick, said so in the tick's plan, never
+skipped as not green (bot-rules.mjs gateRunOf and gateAnswer, test/unit/merge-bot.mjs).
+
 **The hub's review lands it (the owner, 2026-11-23: "just auto push stuff and u do everything quickly", choosing "Yes,
 everything").** The owner no longer merges each visible PR. Once the hub's review passes, the hub writes the line
 `<!-- hub-review SHA -->` into the PR's body, SHA its full head commit. The body edit starts a tick (merge.yml's
