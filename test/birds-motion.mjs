@@ -32,10 +32,15 @@ function run(cs, seed, hz, secs, each, size, all, sched) {
 }
 const sh = (f, i) => [f.D[2 * i] - f.hb[0], f.D[2 * i + 1] - f.hb[1]];
 function d2(a, b, c) { let m = 0; for (let i = 0; i < NV; i++) { const p = sh(a, i), q = sh(b, i), r = sh(c, i); m = Math.max(m, Math.hypot(p[0] - 2 * q[0] + r[0], p[1] - 2 * q[1] + r[1])); } return m; }
+/* the seeds a scene is flown on here: 1 to 6 (or BIRDS_N), and any the live sim found a fault on beyond them (cursor 12:
+   a landing onto a pointer stopped dead at the window's edge, 1.84x the form bound at 240 Hz, the hub's live-sim run of
+   2026-12-03) */
+const EXTRA = { cursor: [12] };
+function seedsOf(cs) { const n = Math.max(SEEDS, 6), out = []; for (let s = 1; s <= n; s++) out.push(s); for (const s of EXTRA[cs] || []) if (s > n) out.push(s); return out; }
 /* the worst form and body second differences over the landing scenes, each over its bound (1: at the bound) */
 function jumps(hz, scenes, states) {
   const k60 = (60 / hz) ** 2; let worst = { f: 0 }, worstB = { b: 0 };
-  for (const cs of scenes) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= Math.max(SEEDS, 6); seed++) for (const F of run(cs, seed, hz, 24, null, size).values())   // (a phone too, the hub's review 3: a snap up after a landing there read 3.9x the bound; with the frame's own pose a landing onto the pointer there holds too)
+  for (const cs of scenes) for (const size of ['960x600', '390x844']) for (const seed of seedsOf(cs)) for (const F of run(cs, seed, hz, 24, null, size).values())   // (a phone too, the hub's review 3: a snap up after a landing there read 3.9x the bound; with the frame's own pose a landing onto the pointer there holds too)
     for (let n = 1; n < F.length - 1; n++) {
       const a = F[n - 1], b = F[n], c = F[n + 1]; if (a.k < 10 || b.k !== a.k + 1 || c.k !== b.k + 1 || b.span < 6 || (states && !states.includes(b.st) && !(b.st === 'fly' && states.includes('takeoff') && b.lv <= 2 * hz))) continue;   // ('takeoff': flying, within 2 s of its perch)   // (the first frames: the scene was set up on the step clock)
       const lim = 0.25 * k60 * Math.max(1, ((RATE[b.kind] || 2) / 1.95) ** 2) * 1.2, f = d2(a, b, c) / b.span / lim;
