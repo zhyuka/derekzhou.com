@@ -191,7 +191,17 @@
     var rx = b.p[0] - LVC.x, ry = b.p[1] - LVC.y, rz = b.p[2] - LVC.z, d2 = rx * rx + ry * ry + rz * rz;
     if (d2 > 160 * 160) { b.evT = -1; return; }
     var vx = o[0] - LVC.vx, vy = o[1] - LVC.vy, vz = o[2] - LVC.vz, vv = vx * vx + vy * vy + vz * vz, tc = vv > 1e-3 ? clamp(-(rx * vx + ry * vy + rz * vz) / vv, 0, 4) : 0;
-    var cx = rx + vx * tc, cy = ry + vy * tc, cz = rz + vz * tc, dm = Math.sqrt(cx * cx + cy * cy + cz * cz), kv = wide && VW.tanX > 0 ? clamp(AVOID_TAN / VW.tanX, 1, AVOID_KV) : 1, R = Math.max(AVOID, 4 * b.sz) * kv + b.sz;   // (kv, for a bird of a flock (wide): as far again as the window sees narrower than 36 deg aside; a bird coming down to a perch keeps the plain radius, its perch near the eye, so no bird fills more of a phone's window (72 deg across its longer side, tall: 21 deg aside) than of a laptop's; B2 (a))
+    var cx = rx + vx * tc, cy = ry + vy * tc, cz = rz + vz * tc, dm;
+    if (Math.abs(LVC.w) > 0.02) {   // (an eye turning (a drag): its way an arc, not the line it is on; the nearest pass found along it, every 0.2 s of the next 4. A dodge chosen off the line went the way a drag then swung the eye: B17's seed 5 passed 10 m over it)
+      var es = len2(LVC.vx, LVC.vz), h0 = Math.atan2(LVC.vx, LVC.vz), bm = Infinity;
+      for (var q = 0; q <= 4.001; q += 0.2) {
+        var hq = h0 + LVC.w * q, ex = es * (Math.cos(h0) - Math.cos(hq)) / LVC.w, ez = es * (Math.sin(hq) - Math.sin(h0)) / LVC.w;
+        var qx = rx + o[0] * q - ex, qy = ry + vy * q, qz = rz + o[2] * q - ez, qm = qx * qx + qy * qy + qz * qz;
+        if (qm < bm) { bm = qm; tc = q; cx = qx; cy = qy; cz = qz; }
+      }
+    }
+    dm = Math.sqrt(cx * cx + cy * cy + cz * cz);
+    var kv = wide && VW.tanX > 0 ? clamp(AVOID_TAN / VW.tanX, 1, AVOID_KV) : 1, R = Math.max(AVOID, 4 * b.sz) * kv + b.sz;   // (kv, for a bird of a flock (wide): as far again as the window sees narrower than 36 deg aside; a bird coming down to a perch keeps the plain radius, its perch near the eye, so no bird fills more of a phone's window (72 deg across its longer side, tall: 21 deg aside) than of a laptop's; B2 (a))
     if (dm >= (b.evT >= 0 ? 1.6 * R : R)) { b.evT = -1; return; }   // (once turning away it keeps clear, past the threat: its goal would turn it back in)
     if (!(b.evT >= 0)) b.evT = t;
     if (t - b.evT < b.lat) return;   // (its own moment to notice)

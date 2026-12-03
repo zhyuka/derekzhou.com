@@ -633,10 +633,10 @@
   /* the land's height under a point (the world's own ground; 0 where it gives none) */
   function lvGround(x, z) { var g = HOST.ground && !FORCED ? HOST.ground(x, z) : -1e4; return g === g ? g : 0; }
   /* the camera's way: where it is and goes (m/s) */
-  var LVC = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }, LVP0 = [0, 0, 0], LVT0 = -1;
+  var LVC = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, w: 0 }, LVP0 = [0, 0, 0], LVT0 = -1;   // (w: the eye's turn, rad/s, about the up: a drag's or the flight's own)
   function lvCam(C) {
-    if (LVT0 >= 0 && t > LVT0) { var dtc = t - LVT0, k = Math.min(1, dtc / 0.3); LVC.vx += ((C.pos[0] - LVP0[0]) / dtc - LVC.vx) * k; LVC.vy += ((C.pos[1] - LVP0[1]) / dtc - LVC.vy) * k; LVC.vz += ((C.pos[2] - LVP0[2]) / dtc - LVC.vz) * k; }
-    if (Math.abs(C.pos[0] - LVC.x) + Math.abs(C.pos[2] - LVC.z) > 200) { LVC.vx = LVC.vy = LVC.vz = 0; }
+    if (LVT0 >= 0 && t > LVT0) { var dtc = t - LVT0, k = Math.min(1, dtc / 0.3), h0 = Math.atan2(LVC.vx, LVC.vz), s0 = len2(LVC.vx, LVC.vz); LVC.vx += ((C.pos[0] - LVP0[0]) / dtc - LVC.vx) * k; LVC.vy += ((C.pos[1] - LVP0[1]) / dtc - LVC.vy) * k; LVC.vz += ((C.pos[2] - LVP0[2]) / dtc - LVC.vz) * k; LVC.w += ((s0 > 1 && len2(LVC.vx, LVC.vz) > 1 ? angDiff(Math.atan2(LVC.vx, LVC.vz), h0) / dtc : 0) - LVC.w) * k; }
+    if (Math.abs(C.pos[0] - LVC.x) + Math.abs(C.pos[2] - LVC.z) > 200) { LVC.vx = LVC.vy = LVC.vz = LVC.w = 0; }
     LVP0[0] = C.pos[0]; LVP0[1] = C.pos[1]; LVP0[2] = C.pos[2]; LVT0 = t;
     LVC.x = C.pos[0]; LVC.y = C.pos[1]; LVC.z = C.pos[2];
     return LVC;

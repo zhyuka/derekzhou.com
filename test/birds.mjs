@@ -151,18 +151,20 @@ test('a bird sent into the cloud keeps over it: never under the land, never out 
 });
 test('a clicked bird lands on a letter', () => landTest('click: down by 23 s from the click (sent at 3 s)', 'click', 23));
 test('B17: a bird banks away from a dragged camera\'s way', () => {
-  const rows = cases('drag', (p) => {
+  const rows = cases('drag', (p) => {   // (seeds 1-5 at least: seed 5's drag swung the eye's way 39 deg onto the side its gull had dodged to, and it passed 10 m over the eye, 46 % of a phone's window; the eye's way now an arc while it turns, the hub's live-sim run, 2026-12-03)
     const w = invariants(p); let near = Infinity, big = 0;
     const b = p.tracks[0].length && p.sim.B.BIRDS.find((o) => o.id === p.tracks[0][0].id), m = b ? b.sz / p.sim.B.MODEL_K : 3;   // (its span, m)
     for (const q of p.tracks[0]) { near = Math.min(near, q.eye); if (q.z > 0.5 && q.x + q.span / 2 > 0 && q.x - q.span / 2 < p.sim.W && q.y + q.span / 2 > 0 && q.y - q.span / 2 < p.sim.H) big = Math.max(big, q.span / p.sim.W); }
     if (near < 3 * m) w.push(`came within ${near.toFixed(1)} m of the eye (${(near / m).toFixed(1)} spans)`);
     if (big > 0.35) w.push(`filled ${(100 * big).toFixed(0)} % of the window`);
     return { ok: !w.length, why: w.join('; ') };
-  });
+  }, Math.max(N, 5));
   assert.ok(report('drag: clear of the eye', rows, 1) >= 1);
 });
+/* (the birds at most 256: the cost bound, by construction since #595; 120 was set before the crossings, and at full length the
+   world holds 139-161, the hub's ruling of 2026-12-03 10:12Z) */
 test('the world left to itself: turns by bank, adds and takes out unseen, stays bounded', () => {
-  const rows = cases('natural', (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 120) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; });
+  const rows = cases('natural', (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 256) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; });
   assert.ok(report('natural: invariants', rows, 1) >= 1);
 });
 /* perched life (the research: a 10-30 deg step turn every 5-20 s, a hop-turn of 90 deg or more every 15-90 s, comfort

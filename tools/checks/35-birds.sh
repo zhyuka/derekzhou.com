@@ -53,6 +53,7 @@
 # plant: {"file": "src/birds/inkbirds/230-paper-every-bird-3d-cut.js", "find": "(b.st === 'fly' || b.st === 'appr') && TD - b.lvT < LVT", "with": "b.st === 'fly' && TD - b.lvT < LVT", "why": "the take-off's attitude ease cut when an approach begins inside it: the form snaps (the approach-inside-a-take-off test, 16x the 144 Hz bound)"}
 # plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "n = free ? w[2] : Math.min(w[2], BIRDS_MAX - BIRDS.length);", "with": "n = w[2];", "why": "nothing holds the birds in the world under the cost bound: first light's seed 2 holds 258 at t 632 s (the long-stay test, laptop)"}
 # plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "catchUp(J); J.m.push(b);", "with": "J.acc = 0; J.m.push(b);", "why": "a bird taking off to join a flock off view throws away the time the flock has not yet flown: its birds stand still a step (the lost-steps test, click seed 9)"}
+# plant: {"file": "src/birds/inkbirds/210-one-bird.js", "find": "    if (Math.abs(LVC.w) > 0.02) {", "with": "    if (false) {", "why": "the eye's way taken as the line it is on while a drag turns it: seed 5's gull dodges into the turn and passes 10 m over the eye (B17)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each
