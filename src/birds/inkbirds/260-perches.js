@@ -19,12 +19,12 @@
   })();
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
   var PMAX = 8;                // birds on the letters at once, at most (six at dusk and night)
-  var PDIP = [0.61, 0.032];    // the approach's low point: this share of the way in, this share of the way below
+  var PDIP = 0.61, PDIP_Y = 0.032;   // the approach's low point: this share of the way in, this share of the way below
   var PTAU = 0.75;             // the closing's tau-dot
   var PDAMP = 0.8;             // the share of its drift across the line to the perch it takes out each step of the last leg
   var PQUICK = 6;              // m/s: the closing a bird already in view needs to come straight in (else by the gate)
   var PGATE = 30;              // m: the gate's depth past the perch (the last leg's length: the research's last 30 m, in view)
-  var PLAND = [1.2, 10];       // the last of a landing (a curve to rest: landStep) from this tau (s) or this range (m)
+  var PLAND = 1.2, PLAND_D = 10;   // the last of a landing (a curve to rest: landStep) from this tau (s) or this range (m)
   var PFLARE = 0.6;            // s of tau: the flare (the feet out from 0.15)
   var PNOTICE = 9;             // s: the mean wait between the letters' turns to have a bird, memoryless (an exponential: arrivals at random, never a metronome) ...
   var PROOST = [3, 8];          // ... at afterglow and blue hour, when crows come in to roost on the name (delight-life 1: roost flights peak 15-30 min after sunset)
@@ -34,8 +34,8 @@
   var PDWELL = 8;              // s down before a passing flock may take it (just landed, it settles first)
   var PSTAY = [25, 90];        // s on a perch, by its own wish
   var PFIRST = 6;              // s: the first noticing
-  var PJ = { slow: 40, setout: 1.0, first: 3, gap: [12, 22], jerk: 900, jab: 300 };
-  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ.first, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, psx: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
+  var PJ_SLOW = 40, PJ_SETOUT = 1.0, PJ_FIRST = 3, PJ_GAP = [12, 22], PJ_JERK = 900, PJ_JAB = 300;   // the pointer: px/s it rests under, s resting before a bird may come, s to the first, s between birds, px/s it shakes one off, px/s a jab
+  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ_FIRST, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, psx: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
   var PTR = { x: 0, y: 0, n: 0, gone: true, down: false, steer: false, touch: false };
 
   /* ---------------- the ledges (the words' ink, on this window) ---------------- */
@@ -70,8 +70,9 @@
     }
     return (NAME_LEDGES = out);
   }
-  function wBoxes() { var b = HOST.words().boxes, k = 1 / (VW.bdpr || VW.dpr || 1), o = []; for (var i = 0; i < 6; i++) o.push([b[4 * i] * k, b[4 * i + 1] * k, b[4 * i + 2] * k, b[4 * i + 3] * k]); return o; }
-  function nameMap() { var nv = HOST.words().nvb; if (!nv) return null; var k = 1 / (VW.bdpr || VW.dpr || 1); return [nv[0] * k, nv[1] * k, nv[2] * k]; }
+  function cssK() { return 1 / (VW.bdpr || VW.dpr || 1); }   // (CSS px a device px of the words' boxes)
+  function wBoxes() { var b = HOST.words().boxes, k = cssK(), o = []; for (var i = 0; i < 6; i++) o.push([b[4 * i] * k, b[4 * i + 1] * k, b[4 * i + 2] * k, b[4 * i + 3] * k]); return o; }
+  function nameMap() { var nv = HOST.words().nvb; if (!nv) return null; var k = cssK(); return [nv[0] * k, nv[1] * k, nv[2] * k]; }
   /* every ledge: its surface (CSS px, along x), where its middle is, its slope; the name's from its ink (every column's
      tops, so a curve's and a slope's too), each link's glyph tops and the credit's (made at build time: PERCH_INK) */
   function ledges() {
@@ -88,7 +89,7 @@
     for (var L = 0; L < PERCH_INK.links.length; L++) {
       var b = B[3 + L]; if (!(b[2] > b[0])) continue;
       var em = (b[3] - b[1]) / 1.5, base = b[3] - 0.4286 * em, G2 = PERCH_INK.links[L], w = b[2] - b[0];
-      for (i = 0; i < G2.length; i++) { var x0 = b[0] + G2[i][0] * w, x1 = b[0] + Math.min(G2[i][1], 1) * w, yl = base - 1.5 - (G2[i][2] - 0.035) * em; out.push({ kind: 'link', pts: [[x0, yl], [x1, yl]], x: 0.5 * (x0 + x1), y: yl, slope: 0, k: P_LINK_K }); }
+      for (i = 0; i < G2.length; i++) { var x0 = b[0] + G2[i][0] * w, x1 = b[0] + Math.min(G2[i][1], 1) * w, yl = base - 1.5 - (G2[i][2] - 0.035) * em; flatLedge(out, x0, x1, yl); }
     }
     var bc = B[2];
     if (bc[2] > bc[0]) {
@@ -96,14 +97,16 @@
       for (i = 0; i < CR.length; i++) {
         var cl = CR[i]; if (!cl) continue;
         var cx0 = bc[0] + (i + 0.18) * 0.6 * ce, cx1 = bc[0] + (i + 0.82) * 0.6 * ce, yc = cb - 1 - cl * ce;
-        if (cx1 < bc[2]) out.push({ kind: 'link', pts: [[cx0, yc], [cx1, yc]], x: 0.5 * (cx0 + cx1), y: yc, slope: 0, k: P_LINK_K, credit: true });
+        if (cx1 < bc[2]) flatLedge(out, cx0, cx1, yc);
       }
     }
     PW.ledges = out;
     return out;
   }
+  function flatLedge(out, x0, x1, y) { out.push({ kind: 'link', pts: [[x0, y], [x1, y]], x: 0.5 * (x0 + x1), y: y, slope: 0, k: P_LINK_K }); }   // (a link's glyph top, or the credit's)
   function nearTop(T, y) { var b = NaN; for (var i = 0; i < T.length; i++) if (Math.abs(T[i] - y) <= PERCH_INK.flat && !(Math.abs(b - y) <= Math.abs(T[i] - y))) b = T[i]; return b; }
   function surfY(pts, x) { if (x < pts[0][0] || x > pts[pts.length - 1][0]) return NaN; for (var i = 1; i < pts.length; i++) if (x <= pts[i][0]) { var w = (x - pts[i - 1][0]) / Math.max(1e-6, pts[i][0] - pts[i - 1][0]); return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * w; } return NaN; }
+  function len3(x, y, z) { return Math.sqrt(x * x + y * y + z * z); }   // (a 2D length as len3(x, 0, z): the same bits)
   /* a perched bird's span on the window (CSS px) and so its depth (m) */
   function perchSpan(b, k) { return SPAN * view * b.S.size * PERCH.scale * (k || 1); }
   function perchDepth(b, k) { return (b.sz / MODEL_K) * (W / 2) / (VW.tanX * perchSpan(b, k)); }
@@ -115,7 +118,7 @@
   }
   /* where a perch is now (its foot point on the window, CSS px): a letter's ledge where the bird stands on it, or the tip */
   function perchFoot(P, o) {
-    if (P.kind === 'pointer') { o[0] = PTR.x; o[1] = PTR.y; return o; }
+    if (P.li < 0) { o[0] = PTR.x; o[1] = PTR.y; return o; }
     var L = ledges(), Lg = L[P.li]; if (!Lg || Lg.kind !== P.lk) { o[0] = NaN; return o; }
     var y = surfY(Lg.pts, P.x); o[0] = P.x; o[1] = y === y ? y : Lg.y;
     return o;
@@ -129,14 +132,14 @@
   function restYaw(y, d) { var c = Math.round((y - 90) / 180) * 180 + 90, e = y - c; return Math.abs(e) >= SIDE ? y : c + ((d || e) >= 0 ? 1 : -1) * (SIDE + 0.6 * (SIDE - Math.abs(e))); }   // (out of side-on, each by its own way in: the by-eye review, 3b, saw two birds stood at the one SIDE, stamped)
   /* (the by-eye review, 3b) its yaw on the perch a little its own: a neighbour within two spans facing within YAW_APART of
      it (two crows into one wind) and it stands turned YAW_TURN off it, so no two side by side are drawn as one stamp */
-  var YAW_APART = 12, YAW_TURN = [14, 24];
+  var YAW_APART = 12, YAW_TURN = 14, YAW_TURN1 = 24;
   function apartYaw(b, y) {
     var P = b.P, w = 2 * perchSpan(b, P.k), k, i, q, e, hit;
     for (k = 0; k < 6; k++) {
       for (hit = false, i = 0; i < PERCHED.length; i++) { q = PERCHED[i]; if (q === b || !q.P || q.st !== 'perch') continue;
         if (Math.abs(q.P.x - P.x) >= w || Math.abs(q.P.fy - P.fy) >= w) continue;
         for (var j = 0; j < 2; j++) { var qy = j ? q.P.yawTo : q.P.yaw; if (qy === undefined || qy === null) continue; e = ((y - qy) % 360 + 540) % 360 - 180;   // (where it faces, and where it is turning to)
-          if (Math.abs(e) < YAW_APART) { y = restYaw(qy + (e >= 0 ? 1 : -1) * mix(b.r(), YAW_TURN[0], YAW_TURN[1])); hit = true; } } }
+          if (Math.abs(e) < YAW_APART) { y = restYaw(qy + (e >= 0 ? 1 : -1) * mix(b.r(), YAW_TURN, YAW_TURN1)); hit = true; } } }
       if (!hit) break;
     }
     return y;
@@ -154,31 +157,31 @@
     }
     return null;
   }
-  /* a perch: a ledge's place (kind, its index, x and its foot's y, CSS px) or the tip's, and every field a landing and
+  /* a perch: a ledge's place (kind, its index, x and its foot's y, CSS px) or the tip's (index -1: li < 0 is the pointer), and every field a landing and
      a perched life set (one shape for every perch, so their steps stay optimised) */
   function perchRec(kind, li, x, fy, k) {
     return { kind: kind, lk: kind, li: li, x: x, fy: fy, k: k, foot: new Float64Array(2), at: new Float64Array(3), af: new Float64Array(3), v: new Float64Array(3), ok: false,
-      t0: 0, tries: 0, d0: 0, tau0: 0, ts: 0, go: 0, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
+      t0: 0, tries: 0, d0: 0, tau0: 0, go: 0, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
       tt: 0, yaw: 0, yaw0: 0, yawT: 0, yawTo: undefined, yawD: 0, hopTurn: false, pitch: 0, stay: 0, wake: 0, wakeNew: false, nextAct: 0, act: null, rz: 0, sw: 0, walk: null,
-      swing: 0, swingV: 0, swingP: 0, hop: 0, crouch: 0, leaving: null, lastComfort: 0, startleT: undefined, landYaw: false, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
+      swing: 0, swingV: 0, swingP: 0, hop: 0, crouch: 0, leaving: null, startleT: undefined, landYaw: false, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
   }
-  function perchCount() { var n = 0; for (var i = 0; i < PERCHED.length; i++) if (PERCHED[i].P && PERCHED[i].P.kind !== 'pointer') n++; return n; }
+  function perchCount() { var n = 0; for (var i = 0; i < PERCHED.length; i++) if (PERCHED[i].P && PERCHED[i].P.li >= 0) n++; return n; }
   var VPN = [0, 0, 0];
+  function camV(o) { o[0] = LVC.vx; o[1] = LVC.vy; o[2] = LVC.vz; }   // (the camera's velocity, into o)
   /* how soon a bird could be on a perch near the eye (s; Infinity: not in front, too near or far, or unable to keep its
      pace): the perch moves as the camera does (VPN) */
   function reachT(b, C, dmax) {
-    var dx = b.p[0] - C.pos[0], dy = b.p[1] - C.pos[1], dz = b.p[2] - C.pos[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), fwd = (dx * C.f[0] + dy * C.f[1] + dz * C.f[2]) / (d || 1);
+    var dx = b.p[0] - C.pos[0], dy = b.p[1] - C.pos[1], dz = b.p[2] - C.pos[2], d = len3(dx, dy, dz), fwd = (dx * C.f[0] + dy * C.f[1] + dz * C.f[2]) / (d || 1);
     if (d < 40 || d > dmax || fwd < 0.2 || !canHold(b, VPN)) return Infinity;
-    var lx = -VPN[2], lz = VPN[0], ll = Math.sqrt(lx * lx + lz * lz) || 1;   // (it comes in from the side, by its gate: in a head wind that is the quick way)
+    var lx = -VPN[2], lz = VPN[0], ll = len3(lx, 0, lz) || 1;   // (it comes in from the side, by its gate: in a head wind that is the quick way)
     return 3 + d / Math.max(closeMax(b, VPN, -dx / d, -dy / d, -dz / d, d), closeMax(b, VPN, lx / ll, 0, lz / ll, d));
   }
-  function notice(C) {
-    VPN[0] = LVC.vx; VPN[1] = LVC.vy; VPN[2] = LVC.vz;
+  function notice(C) {   // (VPN: the camera's velocity, set by perchesStep for this and noticePointer)
     var cl = skyCls(), dusk = cl === 'glow' || cl === 'blue', dark = dusk || cl === 'moon', cap = dark ? 6 : PMAX;
-    if ((dark && PW.appr) || t < PW.nextT || perchCount() >= cap || HOST.reduced()) return;   // (by day turns overlap: a bird far off is a while coming; the roost and the night one at a time)
+    if ((dark && PW.appr) || t < PW.nextT || perchCount() >= cap) return;   // (reduced motion: perchesStep never calls it) (by day turns overlap: a bird far off is a while coming; the roost and the night one at a time)
     if (!(PW.seekEnd > t)) { PW.seekEnd = t + PSEEK; PW.call = 1; }   // (this turn's look begins)
     PW.nextT = t + PLOOK;
-    if (t >= PW.seekEnd) { PW.seekEnd = 0; PW.nextT = t + (dusk ? pick(POP.r, PROOST) : -PNOTICE * Math.log(1 - POP.r())); return; }
+    if (t >= PW.seekEnd) { nextTurn(dusk); return; }
     var best = null, bs = 0, i, j;
     for (i = 0; i < FLOCKS.length; i++) {
       var F = FLOCKS[i]; if (F.far || !KINDS[F.kind].perch || F.crossA) continue;   // (a crossing passes: straight across and on, never down; nor are the sky's draws spent on it)
@@ -191,7 +194,7 @@
       }
     }
     if (!best) { if (PW.call && !dark) { PW.call = 0; recruit(1); } return; }   // (none in reach: one that perches is sent by)
-    PW.seekEnd = 0; PW.nextT = t + (dusk ? pick(POP.r, PROOST) : -PNOTICE * Math.log(1 - POP.r()));
+    nextTurn(dusk);
     /* from a flock: one to three of it come down, the rest fly on */
     var F0 = best.F, nd = F0.m.length > 2 ? 1 + Math.floor(POP.r() * Math.min(3, F0.m.length - 1)) : 1, list = [best];
     for (j = 0; j < F0.m.length && list.length < nd; j++) if (F0.m[j] !== best && F0.m[j].st === 'fly') list.push(F0.m[j]);
@@ -200,20 +203,21 @@
       startApproach(list[j], P, j * pick(list[j].r, [0.6, 1.4]));
     }
   }
-  /* the pointer resting (slow, in open sky) long enough: a bird of the sky may come to its tip */
+  function nextTurn(dusk) { PW.seekEnd = 0; PW.nextT = t + (dusk ? pick(POP.r, PROOST) : -PNOTICE * Math.log(1 - POP.r())); }   // (this turn done: the next one's wait)
+  /* the pointer resting (slow, in open sky) long enough: a bird of the sky may come to its tip (never under reduced motion: perchesStep) */
+  function ptrEdge(m) { return PTR.x < m || PTR.y < m || PTR.x > W - m || PTR.y > H - m; }   // (the tip within m px of the window's edge)
   function noticePointer(C) {
-    if (PTR.gone || PTR.down || PTR.steer || HOST.reduced() || PW.appr || t < PW.ptrNext || PW.ptrStill < PJ.setout) return;
-    if (PTR.x < 40 || PTR.y < 40 || PTR.x > W - 40 || PTR.y > H - 40) return;
-    for (var q = 0; q < PERCHED.length; q++) if (PERCHED[q].P.kind === 'pointer') return;
+    if (PTR.gone || PTR.down || PTR.steer || PW.appr || t < PW.ptrNext || PW.ptrStill < PJ_SETOUT) return;
+    if (ptrEdge(40)) return;
+    for (var q = 0; q < PERCHED.length; q++) if (PERCHED[q].P.li < 0) return;
     PW.ptrNext = t + PLOOK;   // (looked for again soon while it rests; the gap only once a bird comes)
-    VPN[0] = LVC.vx; VPN[1] = LVC.vy; VPN[2] = LVC.vz;
     var best = null, bd = 1e9;
     for (var i = 0; i < BIRDS.length; i++) {
       var b = BIRDS[i]; if (b.st !== 'fly' || !b.K.perch || (b.F && b.F.far)) continue;
       var T = reachT(b, C, 300);
       if (T < bd && T <= PREACH) { bd = T; best = b; }
     }
-    if (best) PW.ptrNext = t + pick(POP.r, PJ.gap);
+    if (best) PW.ptrNext = t + pick(POP.r, PJ_GAP);
     if (best) startApproach(best, perchRec('pointer', -1, PTR.x, PTR.y, P_PTR_K), 0);
   }
 

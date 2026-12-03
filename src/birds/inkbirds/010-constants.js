@@ -23,7 +23,7 @@
     moon:  { pat: [['skein', 20], ['pair', 15], ['single', 60]],
              kinds: { skein: [['goose', 1]], pair: [['gull', 60], ['goose', 40]], single: [['gull', 50], ['heron', 50]] } }
   };
-  var LIFE_N = { skein: [[5, 8], [6, 5], [7, 32], [9, 35], [11, 20]],   // how many birds a flock of each pattern has: [n, weight]
-                 line: [[3, 40], [5, 35], [6, 25]], pair: [[2, 1]], single: [[1, 1]], loose: [[5, 40], [6, 35], [7, 25]] };
+  var LIFE_N = { skein: [[5, 8], [6, 5], [7, 32], [9, 35], [11, 20]],   // how many birds a flock of each pattern has: [n, weight] (a pair and a single counted in lvCount, never here)
+                 line: [[3, 40], [5, 35], [6, 25]], loose: [[5, 40], [6, 35], [7, 25]] };
   var V_GEOM = { goose: { x: [1.9, 3.0], y: [1.15, 1.45] }, ibis: { x: [0.8, 1.0], y: [0.75, 0.9] } };   // a skein's places, per step out from the leader: spans back (x) and aside (y), laid along its way through the air (the goose's V wide, the ibis's wider)
   function skyCls() { var id = HOST.sky ? HOST.sky() : ''; return SKY_CLS[id] || 'day'; }

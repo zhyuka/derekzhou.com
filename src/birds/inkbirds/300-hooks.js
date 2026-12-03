@@ -18,15 +18,15 @@
       if (FLD.on) floodDraw(HOST.floodT());   // (the Work link's flood, over every bird: 245)
       else if (!FLD.posed && !FLD.broken) floodReady();   // (its pose table baked once its program is linked, after the show)
     },
-    visit: function () { clearAll(); },
+    visit: clearAll,
     /* the flood's call (212 birdsCall): heading B (radians, as psi), the tap in CSS px, the front's speed in CSS px/s; 346 calls it as
        BIRDS.call, as it calls BIRDS.flood (one way in: no window surface) */
     call: function (B, ox, oy, speed) { birdsCall(+B, +ox, +oy, +speed); },
     after: function (s) { afterCut(s >>> 0); },   // (the host, the frame after the cut: the visit's own read)
-    lost: function () { PROG = null; VAO = null; VBO = null; RING = null; BT = null; BROKEN = false; SAMPLERS = false; makeProgram(); floodLost(); },
+    lost: function () { PROG = VAO = VBO = RING = BT = null; BROKEN = SAMPLERS = false; makeProgram(); floodLost(); },
     boot: function () { makeProgram(); bootRing(); prebuild(); floodProgram(); floodBoot(); },   // the boot's stage B: the instance ring, its warm entry, the tables a landing needs (and the flood's)
     /* the Work link's flood (245): ready (linked and warmed), started at the click (the plan, its upload) */
-    flood: { ready: function () { return floodReady(); }, start: function (seed, nm, lk) { return floodStart(seed, nm, lk); }, end: function () { FLD.on = false; } }
+    flood: { ready: floodReady, start: floodStart, end: function () { FLD.on = false; } }
   };
   });
 })();

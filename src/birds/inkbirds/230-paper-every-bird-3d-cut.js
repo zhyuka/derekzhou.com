@@ -34,21 +34,22 @@
   function gmean(kind) { if (GMEAN[kind]) return GMEAN[kind]; var M = FP.pose(), T = FP.pose(); for (var i = 0; i < 120; i++) { gbeat(kind, i / 120, 1, T); for (var j = 0; j < 22; j++) M[j] += T[j] / 120; } return (GMEAN[kind] = M); }
   var WIND_ON = true, WINDV = [0, 0, 0];
   function windNow() { if (WIND_ON && HOST.wind && !FORCED) HOST.wind(WINDV); else WINDV[0] = WINDV[1] = WINDV[2] = 0; return WINDV; }
-  /* the basis now (forward, left, up: 9 numbers) into s.B, blended from the last one drawn while a change is fresh */
-  function basis(s, fx, fy, fz, lx, ly, lz, zx, zy, zz) {
+  /* the basis now (forward, left, up: 9 numbers, A) into s.B, blended from the last one drawn while a change is fresh */
+  function basis(s, A) {
     var B = s.B, u = s.bT0 >= 0 ? clamp((TD - s.bT0) / s.bTT, 0, 1) : 1;
     if (u < 1 && s.bFrom) {
       var w = ease(u), F0 = s.bFrom;
-      fx = F0[0] + (fx - F0[0]) * w; fy = F0[1] + (fy - F0[1]) * w; fz = F0[2] + (fz - F0[2]) * w;
-      zx = F0[6] + (zx - F0[6]) * w; zy = F0[7] + (zy - F0[7]) * w; zz = F0[8] + (zz - F0[8]) * w;
-      var fl = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1; fx /= fl; fy /= fl; fz /= fl;
-      var dz = zx * fx + zy * fy + zz * fz; zx -= dz * fx; zy -= dz * fy; zz -= dz * fz; var zl = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1; zx /= zl; zy /= zl; zz /= zl;
-      lx = zy * fz - zz * fy; ly = zz * fx - zx * fz; lz = zx * fy - zy * fx;
-    }
-    B[0] = fx; B[1] = fy; B[2] = fz; B[3] = lx; B[4] = ly; B[5] = lz; B[6] = zx; B[7] = zy; B[8] = zz;
+      ortho(B, F0[0] + (A[0] - F0[0]) * w, F0[1] + (A[1] - F0[1]) * w, F0[2] + (A[2] - F0[2]) * w, F0[6] + (A[6] - F0[6]) * w, F0[7] + (A[7] - F0[7]) * w, F0[8] + (A[8] - F0[8]) * w);
+    } else B.set(A);
+  }
+  /* forward made unit, up made square to it and unit, left their cross: into o (9 numbers) */
+  function ortho(o, fx, fy, fz, zx, zy, zz) {
+    var fl = Math.sqrt(fx * fx + fy * fy + fz * fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+    var dz = zx * fx + zy * fy + zz * fz; zx -= dz * fx; zy -= dz * fy; zz -= dz * fz; var zl = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    o[0] = fx; o[1] = fy; o[2] = fz; o[3] = zy * fz - zz * fy; o[4] = zz * fx - zx * fz; o[5] = zx * fy - zy * fx; o[6] = zx; o[7] = zy; o[8] = zz;
   }
   /* a change of state: blend from the last drawn basis */
-  function blendFrom(s, T) { if (!s || !s.B) return; if (!s.bFrom) s.bFrom = new Float64Array(9); for (var i = 0; i < 9; i++) s.bFrom[i] = s.B[i]; s.bT0 = TD; s.bTT = T; }
+  function blendFrom(s, T) { if (!s || !s.B) return; if (!s.bFrom) s.bFrom = new Float64Array(9); s.bFrom.set(s.B); s.bT0 = TD; s.bTT = T; }
   /* the wings in the air: the schedule's, or the beats it makes now (a burst: the first the biggest, about a fifth
      quicker than its level beat) */
   function wingsAir(b, s, rest) {
@@ -57,7 +58,7 @@
     var f = (w0 && w0.f) || 3, bu = b.burst;
     if (bu && !rest) {
       var ub = Math.max(0, TD - bu.t0), nb = ub * f * 1.2;
-      if (nb < bu.n) { gbeat(kind, nb, 1.3 - 0.18 * Math.min(1, nb / bu.n), s.P22); s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = 1; return; }
+      if (nb < bu.n) { gbeat(kind, nb, 1.3 - 0.18 * Math.min(1, nb / bu.n), s.P22); nob(s, 1); return; }
       b.burst = null;
       if (w0 && w0.wing && !b.wOff && b.st === 'fly') {   // (the schedule takes the burst's phase on, BW.skip: no half-beat at the handover, only the beat's size eased over XF_T)
         var pg = BW.psiAt(w0.wing, AD) - nb; BW.skip(w0.wing, (pg - Math.floor(pg)) / f);
@@ -66,30 +67,32 @@
       }
     }
     if (b.st === 'appr' && b.flapA !== undefined && !rest) {   // (down into the approach with strong beats, up into the perch gliding)
-      if (b.flapA > 0) { gbeat(kind, AD * f * 1.1, 1.15, s.P22); s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = 1; return; }
-      glide22(kind, s.P22); gmix(s.P22, s.P22, PERCH.poses.flare, 0.25 * smoothK(0.45, 1, b.P && b.P.d0 ? 1 - Math.min(1, dist3(b.p, b.P.at) / b.P.d0) : 0)); s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = 0; return;
+      if (b.flapA > 0) { gbeat(kind, AD * f * 1.1, 1.15, s.P22); nob(s, 1); return; }
+      glide22(kind, s.P22); gmix(s.P22, s.P22, PERCH.poses.flare, 0.25 * smoothK(0.45, 1, b.P && b.P.d0 ? 1 - Math.min(1, dist3(b.p, b.P.at) / b.P.d0) : 0)); nob(s, 0); return;
     }
     if (b.st === 'land') {   // (the flare: wings up and forward, braking beats, the feet out)
       var u = flareAt(b), GL = glide22(kind, GT2);
       gmix(GT1, GL, PERCH.poses.flare, smoothK(0, 0.5, u)); if (u > 0.75) gmix(GT1, GT1, PERCH.poses.touch, smoothK(0.75, 1, u));   // (the touch pose taken from the flare's, never from the glide: no snap at 0.75)
       gbeat(kind, f * 1.45 * Math.max(0, TD - b.P.tl) + (b.P.ph0 || 0), 0.9, GP22); var M = gmean(kind), wb = 0.45 * (1 - smoothK(0.55, 1, u));   // (from the approach's beat's phase: a beat taken on at its own phase, not averaged with the opposite one in the hand-over (a gull beating up into its perch drew 37% of its glide's area: the by-eye review, 3a))
       for (var j = 0; j < 22; j++) s.P22[j] = GT1[j] + wb * (GP22[j] - M[j]);
-      s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = wb; return;
+      nob(s, wb); return;
     }
     if (w0 && w0.wing && !b.wOff) { WS0 = BW.state(w0.wing, AD, s.WSD); BW.poseS(w0.wing, WS0, AD, s.P22, s.B3, WO);
       if (s.buE >= 0) { var ux = (TD - s.buE) / XF_T; if (ux >= 1) s.buE = -1; else {   // (out of a burst: the burst's beat at the schedule's own phase, eased into the schedule's)
         var wx = ease(ux); gbeat(kind, WS0.ph, 1.12, GT1); for (var q = 0; q < 22; q++) s.P22[q] = GT1[q] + wx * (s.P22[q] - GT1[q]); for (q = 0; q < 3; q++) s.B3[q] *= wx;
         s.flapW = 1 + wx * (WS0.e * swing - 1); return; } } }   // (the wing as it is at the frame's own time)   // (a speck that works out no wing holds its glide)
-    else { glide22(kind, s.P22); s.B3[0] = s.B3[1] = s.B3[2] = 0; }
-    s.flapW = WS0 ? WS0.e * swing : 0;
+    else { glide22(kind, s.P22); nob(s, 0); return; }
+    s.flapW = WS0.e * swing;
   }
+  /* no glide's bank (B3) and the wings' share of a beat, w */
+  function nob(s, w) { s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = w; }
   /* a change of what the wings are doing (a burst begun or ended, the approach's beats and glide, the flare, the perch,
      the leap): the pose carried over from the one last drawn, eased into the new one over XF_T s, never a snap */
   var XF_T = 0.22, XF_V = 0.06;
   function wingKey(b) { var k = b.st === 'fly' ? 1 : b.st === 'appr' ? 2 : b.st === 'round' ? 3 : b.st === 'land' ? 4 : 5; k = k * 8 + (b.burst ? 4 : 0) + (b.st === 'appr' ? (b.flapA === 1 ? 2 : b.flapA === 0 ? 1 : 0) : 0); return k; }   // (not the leave: perchPose eases into its opening itself)
   function wingXF(b, s) {
     var k = wingKey(b), i;
-    if (s.xKey >= 0 && k !== s.xKey && s.buE !== TD) { for (i = 0; i < 22; i++) { s.XF22[i] = s.LP22[i]; s.XV22[i] = s.LV22[i]; } for (i = 0; i < 3; i++) s.XB3[i] = s.LB3[i]; s.xFW = s.lFW; s.xT0 = TD; s.xT1 = s.lT; }
+    if (s.xKey >= 0 && k !== s.xKey && s.buE !== TD) { s.XF22.set(s.LP22); s.XV22.set(s.LV22); s.XB3.set(s.LB3); s.xFW = s.lFW; s.xT0 = TD; s.xT1 = s.lT; }
     s.xKey = k;
     if (s.xT0 >= 0) { var u = Math.max(0, TD - s.xT0) / XF_T; if (u >= 1) s.xT0 = -1; else { var w = ease(u), g = XF_V * (1 - Math.exp(-Math.max(0, TD - s.xT1) / XF_V)); for (i = 0; i < 22; i++) { var o = s.XF22[i] + s.XV22[i] * g; s.P22[i] = o + (s.P22[i] - o) * w; } for (i = 0; i < 3; i++) s.B3[i] = s.XB3[i] + (s.B3[i] - s.XB3[i]) * w; s.flapW = s.xFW + ((s.flapW || 0) - s.xFW) * w; } }   // (the pose, the glide's bank and the wings' angle of attack, all three)   // (from the old pose still moving as it was, its speed dying away over XF_V s: no stop at the change)
     var dl = TD - s.lT; for (i = 0; i < 22; i++) { s.LV22[i] = dl > 0 && dl < 0.1 ? (s.P22[i] - s.LP22[i]) / dl : 0; s.LP22[i] = s.P22[i]; } s.lT = TD; for (i = 0; i < 3; i++) s.LB3[i] = s.B3[i]; s.lFW = s.flapW || 0;
@@ -103,7 +106,7 @@
   function drawnAt(b, q, bb, o) { for (var i = 0; i < 3; i++) o[i] = q > 0 ? b.p[i] - (b.p[i] - b.pp[i]) * q : b.p[i] - b.v[i] * bb; return o; }
   /* a bird in the air, posed: its place now (between the last two steps: back along its way), its basis, its wings */
   function poseFly(b, C, s, rest, back) {
-    var kind = s.kind, i;
+    var i;
     drawnAt(b, QB, back, DP); var px = DP[0], py = DP[1], pz = DP[2];
     for (i = 0; i < 3; i++) VV[i] = b.v[i] - (b.v[i] - b.v0[i]) * QB;   // (its way at the frame's time: between its last two steps)
     var hs = Math.sin(b.psi), hc = Math.cos(b.psi); VV[0] -= WINDV[0]; VV[1] -= WINDV[1]; VV[2] -= WINDV[2]; var va = 1 - VV[0] * hs - VV[2] * hc;   // (through the air: the step's wind (a free bird's own gust left out: at an approach's start it would step the attitude by the gust)
@@ -119,8 +122,9 @@
     var bxx = fx * ca + ux * sa, bxy = fy * ca + uy * sa, bxz = fz * ca + uz * sa;
     var bzx = ux * ca - fx * sa, bzy = uy * ca - fy * sa, bzz = uz * ca - fz * sa;
     var rr = -(b.phi - (b.phi - b.phi0) * QB) * (1 - fu) - (b.tum - (b.tum - b.tum0) * QB), cr = Math.cos(rr), sr = Math.sin(rr);
-    var byx = lx * cr + bzx * sr, byy = ly * cr + bzy * sr, byz = lz * cr + bzz * sr;
-    var bzx2 = bzx * cr - lx * sr, bzy2 = bzy * cr - ly * sr, bzz2 = bzz * cr - lz * sr;
+    var O = BX9;
+    O[0] = bxx; O[1] = bxy; O[2] = bxz; O[3] = lx * cr + bzx * sr; O[4] = ly * cr + bzy * sr; O[5] = lz * cr + bzz * sr;
+    O[6] = bzx * cr - lx * sr; O[7] = bzy * cr - ly * sr; O[8] = bzz * cr - lz * sr;
     /* the landing: its attitude eased over the flare into the perched one it will stand in (the touch's yaw decided at
        the last leg's start); the take-off: out of the perched one it stood in over its first LVT s (264 toAir; the hub's audit,
        2026-11-30: it spun 80 deg in a step). Each by way of the yaw turned between its heading's and the perched one
@@ -134,22 +138,18 @@
         var y0 = Math.atan2(hx * C.r[0] + hz * C.r[2], hx * C.f[0] + hz * C.f[2]);
         var dy = angDiff(yT * DEG, y0); if (s.lyOn && Math.abs(dy - s.lyW) > Math.PI) dy += dy < s.lyW ? TAU : -TAU; s.lyW = dy; s.lyOn = true;   // (the way round kept from drawing to drawing: by the shorter way alone, a flight heading passing behind the perched yaw (180 deg apart) turned the blend the other way round in a frame, the bird drawn mirrored: 1.25x the 60 Hz bound and 16x at 240 Hz, a landing on the pointer, B2)
         perchBasis(C, (y0 + dy * wl) / DEG, PERCH.pitch * DEG, 0, PB9);
-        bxx += (PB9[0] - bxx) * wl; bxy += (PB9[1] - bxy) * wl; bxz += (PB9[2] - bxz) * wl; bzx2 += (PB9[6] - bzx2) * wl; bzy2 += (PB9[7] - bzy2) * wl; bzz2 += (PB9[8] - bzz2) * wl;
-        var fl2 = Math.sqrt(bxx * bxx + bxy * bxy + bxz * bxz) || 1; bxx /= fl2; bxy /= fl2; bxz /= fl2;
-        var dz2 = bzx2 * bxx + bzy2 * bxy + bzz2 * bxz; bzx2 -= dz2 * bxx; bzy2 -= dz2 * bxy; bzz2 -= dz2 * bxz;
-        var zl2 = Math.sqrt(bzx2 * bzx2 + bzy2 * bzy2 + bzz2 * bzz2) || 1; bzx2 /= zl2; bzy2 /= zl2; bzz2 /= zl2;
-        byx = bzy2 * bxz - bzz2 * bxy; byy = bzz2 * bxx - bzx2 * bxz; byz = bzx2 * bxy - bzy2 * bxx;
+        ortho(O, O[0] + (PB9[0] - O[0]) * wl, O[1] + (PB9[1] - O[1]) * wl, O[2] + (PB9[2] - O[2]) * wl, O[6] + (PB9[6] - O[6]) * wl, O[7] + (PB9[7] - O[7]) * wl, O[8] + (PB9[8] - O[8]) * wl);
       }
     }
-    basis(s, bxx, bxy, bxz, byx, byy, byz, bzx2, bzy2, bzz2);
+    basis(s, O);
     place(b, s, C, px, py, pz);
     return true;
   }
   /* the 46 vertices from its pose, scaled to its size, turned by its basis, from the camera; the 16 points beside them */
   function place(b, s, C, px, py, pz) {
-    var V = s.V46, F = s.F46, i;
+    var V = s.V46, F = s.F46;
     if (!sameFlex(s)) LB.flexOf(s.kind, s.P22, F);
-    for (i = 0; i < 3 * NV; i++) V[i] = F[i];
+    for (var i = 0; i < 3 * NV; i++) V[i] = F[i];
     LB.bodyOn(NV, s.B3, V);
     s.flat = b.st === 'land' ? 0.9 * smoothK(0.5, 1, flareAt(b)) : 0;   // (into the perched flattening over the flare)
     placeAt(b, s, C, px, py, pz, V);
@@ -160,7 +160,7 @@
     var P = s.P22, G = s.G22, i, same = s.gKind === s.kind;
     for (i = 0; i < 22 && same; i++) same = G[i] === P[i];
     if (same) return true;
-    for (i = 0; i < 22; i++) G[i] = P[i];
+    G.set(P);
     s.gKind = s.kind;
     return false;
   }
@@ -178,13 +178,13 @@
       x -= e * d0; y -= e * d1; z -= e * d2;
       X[3 * i] = ox + x * B[0] + y * B[3] + z * B[6]; X[3 * i + 1] = oy + x * B[1] + y * B[4] + z * B[7]; X[3 * i + 2] = oz + x * B[2] + y * B[5] + z * B[8];
     }
-    for (i = 0; i < 16; i++) { var vi = P16MAP[i]; if (vi < 0) { s.X16[3 * i] = ox; s.X16[3 * i + 1] = oy; s.X16[3 * i + 2] = oz; } else { s.X16[3 * i] = X[3 * vi]; s.X16[3 * i + 1] = X[3 * vi + 1]; s.X16[3 * i + 2] = X[3 * vi + 2]; } }
     s.body[0] = ox; s.body[1] = oy; s.body[2] = oz;
+    for (i = 0; i < 48; i++) { var vi = P16MAP[(i / 3) | 0]; s.X16[i] = vi < 0 ? s.body[i % 3] : X[3 * vi + i % 3]; }
   }
   /* the perched pose: settling (touch, half folded, loose, folded: two or three small adjustments), its own breath (its
      own slow noise, never a clock's sine), its wings raised or a rouse, a crouch to leave, a hop (a turn or a step) */
   function perchPose(b, s) {
-    var P = b.P, kind = s.kind, Q = PERCH.poses, u = Math.max(0, TD - P.tt);
+    var P = b.P, Q = PERCH.poses, u = Math.max(0, TD - P.tt);
     if (u < 0.25) gmix(s.P22, Q.touch, Q.foldHalf, smoothK(0, 0.25, u));
     else if (u < 0.6) gmix(s.P22, Q.foldHalf, Q.foldLoose, smoothK(0.25, 0.6, u));
     else gmix(s.P22, Q.foldLoose, Q.fold, smoothK(0.6, 0.95, u));
@@ -200,11 +200,11 @@
       else { var sk = 7 * wa * Math.sin(TAU * 1.5 * ua * A.T); s.P22[0] += sk; s.P22[NP] += sk; s.P22[4] -= 0.7 * sk; s.P22[NP + 4] -= 0.7 * sk; }   // (a rouse: a slow shake (1.5 Hz, drawn under 4 Hz), never a flicker (a real one is 10+ Hz, at a few px glitter))
     }
     if (P.leaving) gmix(s.P22, s.P22, Q.open, smoothK(0.25, 1, (TD - P.leaving.t0) / Math.max(0.05, P.leaving.tc)));   // (its wings opening from a quarter into the crouch)
-    s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = 0;
+    nob(s, 0);
   }
   /* the perched pose's scratch; tilt turns a vector by the perch's elevation (PERCH.el, in TCE/TSE) about the camera's right */
-  var RQ = [0, 0, 0], PFD = [0, 0], F0V = [0, 0, 0], L0V = [0, 0, 0], U0V = [0, 0, 0], T1 = [0, 0, 0], T2 = [0, 0, 0], T3 = [0, 0, 0], TCE = 1, TSE = 0;
-  function tilt(C, v0, v1, v2, o) { var a = v0 * C.u[0] + v1 * C.u[1] + v2 * C.u[2], bb = v0 * C.f[0] + v1 * C.f[1] + v2 * C.f[2], c = v0 * C.r[0] + v1 * C.r[1] + v2 * C.r[2], a2 = a * TCE + bb * TSE, b2 = bb * TCE - a * TSE; o[0] = C.r[0] * c + C.u[0] * a2 + C.f[0] * b2; o[1] = C.r[1] * c + C.u[1] * a2 + C.f[1] * b2; o[2] = C.r[2] * c + C.u[2] * a2 + C.f[2] * b2; }
+  var RQ = [0, 0, 0], PFD = [0, 0], F0V = [0, 0, 0], L0V = [0, 0, 0], U0V = [0, 0, 0], TCE = 1, TSE = 0;
+  function tilt(C, v0, v1, v2, o, j) { var a = v0 * C.u[0] + v1 * C.u[1] + v2 * C.u[2], bb = v0 * C.f[0] + v1 * C.f[1] + v2 * C.f[2], c = v0 * C.r[0] + v1 * C.r[1] + v2 * C.r[2], a2 = a * TCE + bb * TSE, b2 = bb * TCE - a * TSE; for (var i = 0; i < 3; i++) o[j + i] = C.r[i] * c + C.u[i] * a2 + C.f[i] * b2; }
   /* the rest rule: its body over its foot (CSS px up from it) by as much as puts its feet (points 0, 2 and 3: the
      wings' root) on the surface (a letter's ink under them; on the tip, the tip), with its pose and basis as they are.
      Its perched poses keep its wings at or above its feet, so standing on them it stands on top (the hub's re-review 3) */
@@ -222,11 +222,15 @@
      fading to none over fw px past its ends, all of them faded in by lm (0 at its own ledge's end, 1 fw past it) */
   function nbAdd(P, sx, base, fw, lm) {
     var L = P.nbL, lw = Math.log(lm);
-    for (var j = 0; j < P.nbN; j++) {
-      var p = L[P.nb[j]].pts, n = p.length, y = surfY(p, sx);
-      if (y === y) smAdd(base - y + lw);
-      else { var we = sx < p[0][0] ? p[0][0] - sx : sx - p[n - 1][0]; if (we < fw) smAdd(base - (sx < p[0][0] ? p[0][1] : p[n - 1][1]) + Math.log(1 - we / fw) + lw); }
-    }
+    for (var j = 0; j < P.nbN; j++) inkAdd(L[P.nb[j]].pts, sx, base, fw, lw);
+  }
+  /* one ledge's term (its points p), lw added in the log; returns how far past its ends sx is (undefined on its ink).
+     (Its own ledge's passes lw 0: x + 0 is x but for -0, and smAdd's sums are the same for either zero) */
+  function inkAdd(p, sx, base, fw, lw) {
+    var n = p.length, y = surfY(p, sx), we;
+    if (y === y) smAdd(base - y + lw);
+    else { we = sx < p[0][0] ? p[0][0] - sx : sx - p[n - 1][0]; if (we < fw) smAdd(base - (sx < p[0][0] ? p[0][1] : p[n - 1][1]) + Math.log(1 - we / fw) + lw); }
+    return we;
   }
   function restSolve(b, C, s, fxp, fyp, lift, V, at) {
     if (!V) { LB.geom(s.kind, s.P22, s.B3, s.V46, 'this'); V = s.V46; }
@@ -247,13 +251,8 @@
            weighted, its weight fading to none over fw px past a ledge's ends, the points far from its feet not
            counted, smoothly; the lowest of them all by a soft max, 1 px wide: so the rest never kinks as one point
            passes another, nor jumps as a point crosses from one glyph's ink to the next */
-        var lp = lg.pts, ln = lp.length, sf = surfY(lp, sx), ax = Math.abs(sx - fxp) - 0.18 * sp, base = syy - (ax > 0 ? 3 * ax : 0);
-        if (sf === sf) smAdd(base - sf);
-        else {
-          var we = sx < lp[0][0] ? lp[0][0] - sx : sx - lp[ln - 1][0];
-          if (we < fw) smAdd(base - (sx < lp[0][0] ? lp[0][1] : lp[ln - 1][1]) + Math.log(1 - we / fw));
-          if (we > 1e-3) nbAdd(P, sx, base, fw, Math.min(1, we / fw));
-        }
+        var ax = Math.abs(sx - fxp) - 0.18 * sp, base = syy - (ax > 0 ? 3 * ax : 0), we = inkAdd(lg.pts, sx, base, fw, 0);
+        if (we > 1e-3) nbAdd(P, sx, base, fw, Math.min(1, we / fw));
       }
       var err = SMS > 0 ? SMX + Math.log(SMS) - 1.6 : low - fyp;
       up += err; if (Math.abs(err) < 0.05) break;
@@ -295,7 +294,7 @@
     if (L && L.hop0 && !turning) hopL = L.hop0 * 0.05 * (1 - ease((TD - L.t0) / Math.max(L.tc, 1e-3)));   // (a hop it left in: its lift eased out with the crouch)
     var sw = (P.swing || 0) - ((P.swing || 0) - (P.swingP || 0)) * QB, pt = (P.pitch + 3 * wave(b.vK + 31, AD / 3.7) - crouch * 10 + sw * 20) * DEG, rl = sw * 0.8;   // (its lean at the frame's time, between the last two steps', as the tip it stands on)
     perchBasis(C, yawNow, pt, rl, PB9);
-    basis(s, PB9[0], PB9[1], PB9[2], PB9[3], PB9[4], PB9[5], PB9[6], PB9[7], PB9[8]);
+    basis(s, PB9);
     var up;
     if (turning && P.yawTo !== undefined && P.kind !== 'pointer' && !P.walk) {   // (walking, solved as it goes: its foot moves under the turn) (a turn is a hop from one rest to the next: off the ink, its rest eased from the one it stood at to the one it will stand at, solved once at its start)
       if (P.rT !== P.yawT) { P.rT = P.yawT; P.rA = s.rU || P.rest || 0; LB.geom(s.kind, s.P22, s.B3, s.V46, 'this'); var R = prb(b); perchBasis(C, P.yawTo, pt, rl, R.B); P.rB = restSolve(b, C, R, PFD[0], PFD[1], 0, s.V46); }
@@ -315,7 +314,7 @@
     return true;
   }
   /* the perched attitude: its yaw about the camera's up (from facing the camera), its pitch and roll, the eye's tilt */
-  var PB9 = new Float64Array(9), LVT = 0.8;   // (LVT: a half turn to its heading eased over it turns at most 6 deg a 1/60 s frame)
+  var PB9 = new Float64Array(9), BX9 = new Float64Array(9), LVT = 0.8;   // (LVT: a half turn to its heading eased over it turns at most 6 deg a 1/60 s frame)
   function perchBasis(C, yawNow, pt, rl, o) {
     var yw = yawNow * DEG, el = PERCH.el * DEG;
     var cy = Math.cos(yw), sy = Math.sin(yw), i;
@@ -326,18 +325,14 @@
     var ux = U0V[0] * cp - F0V[0] * spt, uy = U0V[1] * cp - F0V[1] * spt, uz = U0V[2] * cp - F0V[2] * spt;
     var lx = L0V[0] * cr + ux * sr, ly = L0V[1] * cr + uy * sr, lz = L0V[2] * cr + uz * sr, zx = ux * cr - L0V[0] * sr, zy = uy * cr - L0V[1] * sr, zz = uz * cr - L0V[2] * sr;
     TCE = Math.cos(el); TSE = Math.sin(el);
-    tilt(C, fx, fy, fz, T1); tilt(C, lx, ly, lz, T2); tilt(C, zx, zy, zz, T3);
-    for (i = 0; i < 3; i++) { o[i] = T1[i]; o[3 + i] = T2[i]; o[6 + i] = T3[i]; }
+    tilt(C, fx, fy, fz, o, 0); tilt(C, lx, ly, lz, o, 3); tilt(C, zx, zy, zz, o, 6);
   }
   function projectBird(s, C, N) {
-    var i, xc, yc, zc, X = s.X46, k = VW.outW / Math.max(1, W), fx = (VW.outW / 2) / VW.tanX, fy = (VW.outH / 2) / VW.tanY;
+    var i, zc, X = s.X46, k = VW.outW / Math.max(1, W);
     for (i = 0; i < NV; i++) {   // every vertex, and its 1/depth for the pass's nearest facet
-      var ax = X[3 * i], ay = X[3 * i + 1], az = X[3 * i + 2];
-      zc = ax * C.f[0] + ay * C.f[1] + az * C.f[2];
+      zc = winAt(C, X[3 * i], X[3 * i + 1], X[3 * i + 2], s.D46, 2 * i);
       if (!(zc > 0.5)) return false;
-      xc = ax * C.r[0] + ay * C.r[1] + az * C.r[2]; yc = ax * C.u[0] + ay * C.u[1] + az * C.u[2];
-      var dx = VW.outW / 2 + fx * xc / zc, dy = VW.outH / 2 + fy * yc / zc;
-      s.D46[2 * i] = dx; s.D46[2 * i + 1] = dy; s.IZ[i] = 1 / zc;
+      s.IZ[i] = 1 / zc;
     }
     var bz = s.body[0] * C.f[0] + s.body[1] * C.f[1] + s.body[2] * C.f[2];
     s.n = bz > 0.5 ? (W / 2) / VW.tanX * MPU / bz : 0;
@@ -369,27 +364,21 @@
      not show: the same sums, half the work */
   var ONE3 = new Float64Array(3);
   function oneTone(N, eye, L, area) {
-    var LT = FP2.LT, C = LT.ONE, sd = L.sunDir, sv = L.sunVis === undefined ? 1 : L.sunVis, sc = L.sunC, au = L.ambU, ad = L.ambD, cl = L.clLit, f, ma = 0;
+    var LT = FP2.LT, C = LT.ONE, sd = L.sunDir, sv = L.sunVis === undefined ? 1 : L.sunVis, sc = L.sunC, au = L.ambU, ad = L.ambD, cl = L.clLit, f, k, ma = 0;
     var seaLit = LZ.seaLit, back = C.RIM ? Math.max(0, -(eye[0] * sd[0] + eye[1] * sd[1] + eye[2] * sd[2])) : 0;
-    /* (the same products in the same order as per facet and channel; only the loads lifted out of the loop) */
-    var ex = eye[0], ey = eye[1], ez = eye[2], s0 = sd[0], s1 = sd[1], s2 = sd[2], WRAP = C.WRAP, WRAP1 = 1 + WRAP, TRANS = C.TRANS, SKYT = C.SKYT, SKYT1 = 1 - SKYT;
-    var BOUNCE = C.BOUNCE, RIM = C.RIM, RIM_P = LT.RIM_P, GAIN = LT.GAIN, P0 = LT.PAPER[0], P1 = LT.PAPER[1], P2 = LT.PAPER[2], SUN_K = C.SUN_K;
-    var k0 = SUN_K * sc[0], k1 = SUN_K * sc[1], k2 = SUN_K * sc[2], ad0 = ad[0], ad1 = ad[1], ad2 = ad[2], au0 = au[0] - ad0, au1 = au[1] - ad1, au2 = au[2] - ad2, c0 = cl[0], c1 = cl[1], c2 = cl[2];
-    var o0 = 0, o1 = 0, o2 = 0;
+    /* (the same products in the same order as per facet and channel) */
+    ONE3[0] = ONE3[1] = ONE3[2] = 0;
     for (f = 0; f < NFAC; f++) {
-      var nx = N[3 * f], ny = N[3 * f + 1], nz = N[3 * f + 2], ne = nx * ex + ny * ey + nz * ez;
+      var nx = N[3 * f], ny = N[3 * f + 1], nz = N[3 * f + 2], ne = nx * eye[0] + ny * eye[1] + nz * eye[2];
       if (ne < 0) { nx = -nx; ny = -ny; nz = -nz; ne = -ne; }
-      var dS = nx * s0 + ny * s1 + nz * s2;
-      var direct = sv * Math.min(1, Math.max(0, (dS + WRAP) / WRAP1)), through = sv * TRANS * Math.max(-dS, 0);
-      var wsky = SKYT + SKYT1 * (0.5 + 0.5 * nz), bnc = BOUNCE * Math.max(-nz, 0) * seaLit;
-      var rim = RIM ? sv * RIM * Math.pow(1 - ne, RIM_P) * (0.4 + 0.6 * back) : 0, a = area ? area[f] : 1, dtr = direct + through + rim;
-      o0 += a * GAIN * P0 * (k0 * dtr + ad0 + au0 * wsky + bnc * c0);
-      o1 += a * GAIN * P1 * (k1 * dtr + ad1 + au1 * wsky + bnc * c1);
-      o2 += a * GAIN * P2 * (k2 * dtr + ad2 + au2 * wsky + bnc * c2);
+      var dS = nx * sd[0] + ny * sd[1] + nz * sd[2];
+      var direct = sv * Math.min(1, Math.max(0, (dS + C.WRAP) / (1 + C.WRAP))), through = sv * C.TRANS * Math.max(-dS, 0);
+      var wsky = C.SKYT + (1 - C.SKYT) * (0.5 + 0.5 * nz), bnc = C.BOUNCE * Math.max(-nz, 0) * seaLit;
+      var rim = C.RIM ? sv * C.RIM * Math.pow(1 - ne, LT.RIM_P) * (0.4 + 0.6 * back) : 0, a = area ? area[f] : 1, dtr = direct + through + rim;
+      for (k = 0; k < 3; k++) ONE3[k] += a * LT.GAIN * LT.PAPER[k] * (C.SUN_K * sc[k] * dtr + ad[k] + (au[k] - ad[k]) * wsky + bnc * cl[k]);
       ma += a;
     }
-    if (ma > 0) { o0 /= ma; o1 /= ma; o2 /= ma; }
-    ONE3[0] = o0; ONE3[1] = o1; ONE3[2] = o2;
+    if (ma > 0) for (k = 0; k < 3; k++) ONE3[k] /= ma;
     return ONE3;
   }
   function lightBird(s, rest, dt) {
@@ -398,7 +387,7 @@
     FP2.facetNormals(kind, VZ, s.NZ);
     var ex = -s.body[0], ey = -s.body[1], ez = -s.body[2], el = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
     EYEZ[0] = ex / el; EYEZ[1] = ez / el; EYEZ[2] = ey / el;
-    for (f = 0; f < NFAC; f++) s.FA[f] = 1e-3;
+    s.FA.fill(1e-3);
     for (i = 0; i < tf.length; i++) s.FA[tf[i]] += Math.abs(triA(s.D46, T[3 * i], T[3 * i + 1], T[3 * i + 2]));   // (each facet's area on the window, device px)
     var one = s.lod > 0 && !FORCED && !(s.halo > 0) ? FP2.light(kind, s.NZ, EYEZ, LZ, s.FE, s.FA) : oneTone(s.NZ, EYEZ, LZ, s.FA);
     var e = rest || !s.eOk ? 1 : 1 - Math.exp(-dt / TONE_T);
@@ -413,7 +402,7 @@
   function cloudWeights(s, C) {
     if (FORCED) { s.cw[0] = s.cw[1] = s.cw[2] = 0; return; }
     var cov = HOST.cover(), X = s.X16, q;
-    CWP[0] = X[0]; CWP[1] = X[1]; CWP[2] = X[2]; CWP[3] = s.body[0]; CWP[4] = s.body[1]; CWP[5] = s.body[2]; CWP[6] = X[18]; CWP[7] = X[19]; CWP[8] = X[20];   // its left tip, its body, its right tip
+    for (q = 0; q < 3; q++) { CWP[q] = X[q]; CWP[3 + q] = s.body[q]; CWP[6 + q] = X[18 + q]; }   // its left tip, its body, its right tip
     HOST.cloudBetween3(C.pos[0], C.pos[1], C.pos[2], CWP, CWL);
     for (q = 0; q < 3; q++) s.cw[q] = Math.max(ease(CWL[q] / CLOUD_IN), cov);
   }

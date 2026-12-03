@@ -19,18 +19,19 @@
         out.push('ivec4(' + T[3 * i] + ', ' + T[3 * i + 1] + ', ' + T[3 * i + 2] + ', ' + (F.tf[i] + 256 * inn) + ')');
       }
       for (var k2 in E) if (E[k2] === 1) { var ab = k2.split('_'); bnd.push('ivec2(' + ab[0] + ', ' + ab[1] + ')'); }
-      return { n: nT, tri: out.join(', '), nb: bnd.length, bnd: bnd.join(', ') };
+      return { tri: out, bnd: bnd };
     }
+    function arr(ty, nm, L) { return 'const ' + ty + ' ' + nm + '[' + L.length + '] = ' + ty + '[' + L.length + '](' + L.join(', ') + ');\n'; }
     var a = topo('gull'), b = topo('goose');
-    return { n: a.n, src: 'const ivec4 TRI0[' + a.n + '] = ivec4[' + a.n + '](' + a.tri + ');\nconst ivec4 TRI1[' + b.n + '] = ivec4[' + b.n + '](' + b.tri + ');\n' +
-      'const ivec2 BE0[' + a.nb + '] = ivec2[' + a.nb + '](' + a.bnd + ');\nconst ivec2 BE1[' + b.nb + '] = ivec2[' + b.nb + '](' + b.bnd + ');\n' +
-      'const int NBE0 = ' + a.nb + ', NBE1 = ' + b.nb + ', NTRI = ' + a.n + ';\nconst int CH[7] = int[7](' + CHAIN.join(', ') + ');\n' };
+    return { src: arr('ivec4', 'TRI0', a.tri) + arr('ivec4', 'TRI1', b.tri) + arr('ivec2', 'BE0', a.bnd) + arr('ivec2', 'BE1', b.bnd) +
+      'const int NBE0 = ' + a.bnd.length + ', NBE1 = ' + b.bnd.length + ', NTRI = ' + a.tri.length + ';\n' + arr('int', 'CH', CHAIN) };
   })();
   var GRADE_GLSL = `@glsl grade-glsl`;
   var VS_PAPER = HOST.glsl.HEAD + HOST.glsl.FRAME_U + (HOST.glsl.AIR || HOST.glsl.LIB) + `@glsl vs-paper` + GRADE_GLSL + `@glsl vs-paper-2`;
   var FS_PAPER = HOST.glsl.HEAD + HOST.glsl.FRAME_U + `@glsl fs-paper` + PASS_TOPO.src + GRADE_GLSL + `@glsl fs-paper-2`;
   var NF = 28, PTW = NV + NFAC + 4, CAP = MAXP, BTX = new Float32Array(CAP * PTW * 4), BT = null, PTS_UNIT = 6;   // 7 vec4 a bird; its 46 points and 30 facet lights a row of the points' texture, unit 6
-  var PROG = null, BROKEN = false, VAO = null, VBO = null, RING = null, RI = 0, INST = new Float32Array(CAP * NF), UGR = new Float32Array(4), USC = new Float32Array(4), UCL = new Float32Array(2), ULAND = new Float32Array(3), UBL = new Float32Array(4), UGL = new Float32Array(4), UMODE = new Float32Array(4), UINKF = new Float32Array(3);
+  var PROG = null, BROKEN = false, VAO = null, VBO = null, RING = null, RI = 0, INST = new Float32Array(CAP * NF), UGR = new Float32Array([1, 1, 0, 1]), USC = new Float32Array(4), UCL = new Float32Array(2), ULAND = new Float32Array(3), UBL = new Float32Array(4), UGL = new Float32Array([0.02, 0.09, 0.35, 0.5]), UMODE = new Float32Array([0, GLOW_ENC, HALO_A, 0]), UINKF = new Float32Array(3);
+  /* (UGL, the light wrap: the bloom's light under the bird from, to; the paper thinned by (px), lifted by) */
   /* the paper's program: asked for as the module is made (the engine links it while its still sky shows, never in
      flight); drawn once it is linked */
   function makeProgram() { if (!PROG && !BROKEN) PROG = HOST.program(VS_PAPER, FS_PAPER, 'paper'); }
@@ -54,11 +55,12 @@
   /* the points' texture: a row a bird (46 points: device px, 1/depth; 30 facets' light), RGBA32F, read by
      texelFetch only (no filtering) */
   function makePts() {
-    BT = gl.createTexture(); gl.activeTexture(GL_TEXTURE0 + PTS_UNIT); gl.bindTexture(GL_TEXTURE_2D, BT);
+    BT = gl.createTexture(); unitTex(PTS_UNIT, BT);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, PTW, CAP); gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
   }
+  function unitTex(n, tx) { gl.activeTexture(GL_TEXTURE0 + n); gl.bindTexture(GL_TEXTURE_2D, tx); }
   /* more birds in view than the stores hold (none is left undrawn: every bird the window can show is drawn): the
      stores twice as large, the ring's buffers and the points' texture made again at that size. Rare (a few times a
      visit at most, at many clicks); the programs and the VAOs' pointers stay as they are */
@@ -85,11 +87,12 @@
     return true;
   }
   /* the body point on the window (device px) and its depth */
-  function bodyAt(s, C, o) {
-    var ax = s.body[0], ay = s.body[1], az = s.body[2], zc = ax * C.f[0] + ay * C.f[1] + az * C.f[2];
-    o[2] = zc; if (!(zc > 0.5)) return false;
-    o[0] = VW.outW / 2 + (VW.outW / 2) / VW.tanX * (ax * C.r[0] + ay * C.r[1] + az * C.r[2]) / zc; o[1] = VW.outH / 2 + (VW.outH / 2) / VW.tanY * (ax * C.u[0] + ay * C.u[1] + az * C.u[2]) / zc;
-    return true;
+  function bodyAt(s, C, o) { return (o[2] = winAt(C, s.body[0], s.body[1], s.body[2], o, 0)) > 0.5; }
+  /* a point (from the camera) on the window, device px, into o[j], o[j + 1] when its depth (returned) is over 0.5 */
+  function winAt(C, ax, ay, az, o, j) {
+    var zc = ax * C.f[0] + ay * C.f[1] + az * C.f[2];
+    if (zc > 0.5) { o[j] = VW.outW / 2 + (VW.outW / 2) / VW.tanX * (ax * C.r[0] + ay * C.r[1] + az * C.r[2]) / zc; o[j + 1] = VW.outH / 2 + (VW.outH / 2) / VW.tanY * (ax * C.u[0] + ay * C.u[1] + az * C.u[2]) / zc; }
+    return zc;
   }
   /* a held speck moved: its body where it is now (from the camera), its last points shifted with it on the window and
      scaled by its depth (under SPECK px a turn of its form changes no pixel); its tone, cloud and pen kept */
@@ -111,9 +114,8 @@
     if (r === 'lost' || r === false) { if (r === false && PROG.u && !PROG.ok) BROKEN = true; return false; }
     if (!RING) bootRing();   // (the harness's stills and forced colours, which have no boot: made at the first draw)
     if (!SAMPLERS) {   // (the samplers' units, once: uDepth 2, uCloud 4, uBloom 5, uHz 14, uPts PTS_UNIT)
-      gl.useProgram(PROG.p); var u = PROG.u;
-      if (u.uDepth) gl.uniform1i(u.uDepth, 2); if (u.uCloud) gl.uniform1i(u.uCloud, 4); if (u.uBloom) gl.uniform1i(u.uBloom, 5);
-      if (u.uHz) gl.uniform1i(u.uHz, 14); if (u.uPts) gl.uniform1i(u.uPts, PTS_UNIT);
+      gl.useProgram(PROG.p); var u = PROG.u, k, UN = { uDepth: 2, uCloud: 4, uBloom: 5, uHz: 14, uPts: PTS_UNIT };
+      for (k in UN) if (u[k]) gl.uniform1i(u[k], UN[k]);
       SAMPLERS = true;
     }
     return true;
@@ -136,8 +138,8 @@
       var bb = b.stT === t ? back : back - (t - b.stT), qb = b.stT === t && !b.cs && STEP_DT > 0 ? clamp(back / STEP_DT, 0, 1) : 0;   // (bb: back to the frame's time from its own last step)
       drawnAt(b, qb, bb, DP); projReal(DP[0], DP[1], DP[2], C, tmp3);
       if (!(tmp3.z > 1)) continue;
-      var rpx = 0.75 * b.sz * fcss / Math.max(tmp3.z, 1) + 8;
-      if (tmp3.z > 1 && !inView(tmp3.x, tmp3.y, rpx, rpx)) continue;
+      var rpx = 0.75 * b.sz * fcss / tmp3.z + 8;   // (its depth over 1: past the line above)
+      if (!inView(tmp3.x, tmp3.y, rpx, rpx)) continue;
       if (b.st === 'fly' && (unseen(b) || hidden(b))) continue;
       b.dq = tmp3.z; DRAWQ[nq++] = b;
     }
@@ -160,7 +162,7 @@
       if (s.st !== b.st) { if (s.st && ((s.st === 'land' && b.st === 'perch') || (s.st === 'perch' && b.st === 'fly'))) blendFrom(s, s.st === 'land' ? BLEND_T[0] : BLEND_T[1]); s.st = b.st; }
       s.ldt += fdt;
       if (!poseDrawn(b, s, C, N, moving, b.stT === t ? back : back - (t - b.stT))) continue;
-      packBird(nB, s, 1, NEARMOST * b.sz + 2, true, N, s.haloE, -1, 1, FORCED ? Math.max(s.floorPx, 1.5 * VW.outW / Math.max(1, W)) : s.floorPx);
+      packBird(nB, s, NEARMOST * b.sz + 2, N, s.haloE, -1, 1, FORCED ? Math.max(s.floorPx, 1.5 * VW.outW / Math.max(1, W)) : s.floorPx);
       nB++;
     }
 
@@ -170,15 +172,15 @@
     gl.useProgram(P.p); if (!FORCED) HOST.frameUniforms(P);
     RI = (RI + 1) % RING.length; VAO = RING[RI][0]; VBO = RING[RI][1];
     gl.bindVertexArray(VAO); gl.bindBuffer(GL_ARRAY_BUFFER, VBO); gl.bufferSubData(GL_ARRAY_BUFFER, 0, INST, 0, nB * NF);
-    gl.activeTexture(GL_TEXTURE0 + PTS_UNIT); gl.bindTexture(GL_TEXTURE_2D, BT); gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, PTW, nB, GL_RGBA, GL_FLOAT, BTX, 0); gl.activeTexture(GL_TEXTURE0);   // (the drawn birds' rows)
-    UGR[0] = E ? E.exposure : 1; UGR[1] = E ? E.sat : 1; UGR[2] = 0; UGR[3] = 1;
+    unitTex(PTS_UNIT, BT); gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, PTW, nB, GL_RGBA, GL_FLOAT, BTX, 0); gl.activeTexture(GL_TEXTURE0);   // (the drawn birds' rows)
+    UGR[0] = E ? E.exposure : 1; UGR[1] = E ? E.sat : 1;
     USC[0] = VW.sUx; USC[1] = VW.sUy; USC[2] = VW.hUx; USC[3] = VW.hUy;
     UCL[0] = VW.hUx - 0.5 / Math.max(1, VW.outW / 2); UCL[1] = VW.hUy - 0.5 / Math.max(1, VW.outH / 2);
-    ULAND[0] = ULAND[1] = tex ? 1 : 0; ULAND[2] = clamp((VW.ddpr || VW.dpr) / Math.max(VW.dpr, 0.5), 1, 2) > 1 ? 1 / clamp((VW.ddpr || VW.dpr) / Math.max(VW.dpr, 0.5), 1, 2) : 1;
+    var dd = clamp((VW.ddpr || VW.dpr) / Math.max(VW.dpr, 0.5), 1, 2);
+    ULAND[0] = ULAND[1] = tex ? 1 : 0; ULAND[2] = dd > 1 ? 1 / dd : 1;
     UBL[0] = VW.bUx || 1; UBL[1] = VW.bUy || 1; UBL[2] = VW.bloom || 0; UBL[3] = tex ? 1 : 0;
-    UGL[0] = GLARE_P[0]; UGL[1] = GLARE_P[1]; UGL[2] = GLARE_P[2]; UGL[3] = GLARE_P[3];
     var fc = FORCED && HOST.forced ? HOST.forced() : null;
-    UMODE[0] = FORCED ? 1 : 0; UMODE[1] = GLOW_ENC; UMODE[2] = HALO_A; UMODE[3] = 0;
+    UMODE[0] = FORCED ? 1 : 0;
     if (fc) { UINKF[0] = fc.ink[0]; UINKF[1] = fc.ink[1]; UINKF[2] = fc.ink[2]; }
     var u = P.u;
     gl.uniform2f(u.uOut, VW.outW, VW.outH); gl.uniform4fv(u.uGr, UGR);
@@ -190,25 +192,24 @@
     gl.drawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, nB);
     gl.disable(GL_BLEND); gl.depthMask(true);
     gl.bindVertexArray(null);
-    if (tex) { gl.activeTexture(GL_TEXTURE14); gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0); }   // (TG.hz off unit 14 again: the clouds' accumulation binds its own there)
-    gl.activeTexture(GL_TEXTURE0 + PTS_UNIT); gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
+    if (tex) { unitTex(14, null); gl.activeTexture(GL_TEXTURE0); }   // (TG.hz off unit 14 again: the clouds' accumulation binds its own there)
+    unitTex(PTS_UNIT, null); gl.activeTexture(GL_TEXTURE0);
     HOST.count(1, nB);
   }
   /* one bird's instance (7 vec4) and its row of the points' texture (its 46 points, device px and 1/depth;
      its 30 facets' light, linear, when its planes show) */
-  function packBird(nB, s, op, slack, cloudOn, N, haloE, gE, gdir, floor) {
+  function packBird(nB, s, slack, N, haloE, gE, gdir, floor) {
     var o = nB * NF, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i, r = nB * PTW * 4, D = s.D46;
     for (i = 0; i < NV; i++) { var x = D[2 * i], y = D[2 * i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; BTX[r + 4 * i] = x; BTX[r + 4 * i + 1] = y; BTX[r + 4 * i + 2] = s.IZ[i]; BTX[r + 4 * i + 3] = 0; }
     var lod = FORCED || N > 0 ? 0 : s.lod;                // (the night's one tone, its glow: no planes; forced colours flat)
     if (lod > 0) for (i = 0; i < NFAC; i++) { BTX[r + 4 * (NV + i)] = s.FE[3 * i]; BTX[r + 4 * (NV + i) + 1] = s.FE[3 * i + 1]; BTX[r + 4 * (NV + i) + 2] = s.FE[3 * i + 2]; BTX[r + 4 * (NV + i) + 3] = 0; }
     INST[o] = x0; INST[o + 1] = y0; INST[o + 2] = x1; INST[o + 3] = y1;
     INST[o + 4] = nB; INST[o + 5] = LB.flexKind(s.kind).slotted ? 1 : 0; INST[o + 6] = floor; INST[o + 7] = s.filt;
-    INST[o + 8] = s.E[0]; INST[o + 9] = s.E[1]; INST[o + 10] = s.E[2]; INST[o + 11] = op;
+    INST[o + 8] = s.E[0]; INST[o + 9] = s.E[1]; INST[o + 10] = s.E[2]; INST[o + 11] = 1;
     INST[o + 12] = s.body[0]; INST[o + 13] = s.body[1]; INST[o + 14] = s.body[2]; INST[o + 15] = slack;
-    INST[o + 16] = cloudOn ? s.cw[0] : 0; INST[o + 17] = cloudOn ? s.cw[1] : 0; INST[o + 18] = cloudOn ? s.cw[2] : 0; INST[o + 19] = N;
+    INST[o + 16] = s.cw[0]; INST[o + 17] = s.cw[1]; INST[o + 18] = s.cw[2]; INST[o + 19] = N;
     INST[o + 20] = haloE; INST[o + 21] = 1; INST[o + 22] = gE; INST[o + 23] = gdir;   // ([21], aM.y: the light's scale, 1 for every bird)
     INST[o + 24] = lod; INST[o + 25] = 0; INST[o + 26] = 0; INST[o + 27] = 0;
   }
-  var GLARE_P = [0.02, 0.09, 0.35, 0.5];   // the light wrap: the bloom's light under the bird from, to; the paper thinned by (px), lifted by
 
 
