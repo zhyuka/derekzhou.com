@@ -41,6 +41,9 @@ export const SCENES = {
     sc.opt.speed = 12; sc.opt.yaw = 0; sc.opt.wind = [0, seed % 2 ? -6.5 : 6.5];
     return sc;
   },
+  /* the same on a phone held tall with the wind behind, 120 s: no bar of time there, so each scene gets its ending (down
+     on the tip, or the tip given up: three passes and a go round at most, 88-92 s on main) */
+  galeCursorLong: (seed, size) => { const sc = SCENES.galeCursor(seed, size); sc.secs = Math.max(sc.secs, 120); return sc; },
   /* a pair sent down into the sea of cloud below (the eye over a patch of it): hidden in it, then taken out */
   sink: (seed, size) => {
     const r = rand(seed), opt = air(r, size); opt.pos = GROUND ? [0, 40, -1300] : [1800, 40, 0]; opt.yaw = 0;   // (over the sea, inside the recording: +-1500 m about the landing)

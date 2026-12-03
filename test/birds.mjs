@@ -132,7 +132,63 @@ test('a gull lands in the page\'s wind along the camera\'s way (5586a97 landed n
 test('a flock\'s droppers are down by 20 s', () => landTest('drop: droppers down by 20 s', 'drop', 20));
 // (12 seeds at least: on 4 the median sits on a coin's edge; the shared gusts add ~0.8 s, physical, the bar unchanged)
 test('a gull rides the moving pointer by 10 s', () => landTest('cursor: on the moving tip by 10 s', 'cursor', 10, 'pointer', undefined, Math.max(N, 12)));
-test('a gull comes to the moving pointer in the page\'s wind along the camera\'s way', () => landTest('gale cursor: on the tip by 10 s, 6.5 m/s head or tail', 'galeCursor', 10, 'pointer', 1 / 3));
+/* (the hub, 2026-12-03) each wind its own bar. Into a 6.5 m/s head wind a gull keeps pace with the 12 m/s eye at 18.5 m/s
+   of its 22 and closes slowly: down by 16 s. With it behind, on a view at least 36 m wide at the perch: by 10 s. On a
+   narrower view (a phone held tall: 24-27 m at the perch) no bar of time, by geometry: the perch's own airspeed (5.5 m/s)
+   is barely over the gull's slowest (0.45 of its pace, 4.95), so it can slow to rest on the perch only coming from 65 deg
+   or more off the perch's way, from beside or behind; and no point in view 25 m or more from the perch lies there. So
+   'never against the perch's way', the airspeed floor and 'into view 25 m out' cannot all hold. There it wheels round into
+   the wind (a bird lands into the wind) and closes, or falls behind the eye and tries again. The bar: its way to the tip
+   ends, down on it or the tip given up (run to 120 s: its passes are bounded), every invariant held, with no bar of
+   time; how long it heads against the perch's way in view is reported, not barred (every tail-wind landing, on any
+   window, wheels round into the wind in view: 0.7-6.5 s on main). (Not 'out of view at the end': a bird trying again
+   comes in and out of view, so that turns on the moment the scene stops: seed 6 out at 30 s, in at 75.) Seeds 4, 6, 10
+   and 12 at 390x844 are such scenes. */
+const NARROW = 36, TAILW = 3, GALE_EXTRA = { '390x844': [4, 6, 10, 12] };
+function galeCursorCases() {
+  const out = [];
+  for (const size of SIZES) {
+    const seeds = [...new Set([...Array.from({ length: N }, (_, i) => i + 1), ...(GALE_EXTRA[size] || [])])];
+    for (const seed of seeds) {
+      const p = play(size === '390x844' && seed % 2 === 0 ? 'galeCursorLong' : 'galeCursor', size, seed), tr = p.tracks[0], B = p.sim.B, w = invariants(p), hard = [];
+      /* the perch's way (its motion over the ground) and its depth, from the records */
+      let wx = 0, wz = 0; const Ds = [];
+      for (let i = 1; i < tr.length; i++) if (tr[i].pf && tr[i - 1].pf) { wx += (tr[i].p[0] - tr[i].pf[0]) - (tr[i - 1].p[0] - tr[i - 1].pf[0]); wz += (tr[i].p[2] - tr[i].pf[2]) - (tr[i - 1].p[2] - tr[i - 1].pf[2]); if (tr[i].D) Ds.push(tr[i].D); }
+      const wl = Math.hypot(wx, wz) || 1, fx = wx / wl, fz = wz / wl, tail = B.WINDV[0] * fx + B.WINDV[2] * fz;
+      Ds.sort((a, b) => a - b); const D = Ds.length ? Ds[Ds.length >> 1] : 0, width = 2 * B.VW.tanX * D;
+      const wind = tail > TAILW && width < NARROW ? 'narrow' : tail > 0 ? 'tail' : 'head';
+      const L = landing(tr, p.sim, 'pointer'), down = L.down - p.t0, td = tr.findIndex((o) => o.st === 'perch');
+      const back = DT * tr.filter((q, i) => (td < 0 || i < td) && q.st in FLY && inView(q, p.sim) && Math.sin(q.psi) * fx + Math.cos(q.psi) * fz < 0).length;   // (s heading more than 90 deg off the perch's way, in view)
+      let gave = Infinity;
+      if (wind === 'narrow') {
+        const pi = tr.findIndex((q) => q.kind === 'pointer'), gi = pi < 0 ? -1 : tr.findIndex((q, i) => i > pi && q.kind !== 'pointer');   // (on its way to the tip, then not: given up)
+        if (gi >= 0 && !(down < Infinity)) gave = tr[gi].t - p.t0;
+        if (!(down < Infinity) && !(gave < Infinity)) hard.push(`bird 0 still on its way to the tip at ${p.sim.t - p.t0 | 0} s`);
+        if (down < Infinity && L.seenFrom < 25) hard.push(`bird 0 came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
+      } else {
+        if (!(down <= (wind === 'head' ? 16 : 10))) w.push(`bird 0 down ${fmt(down)} (by ${wind === 'head' ? 16 : 10} s)`);
+        if (L.seenFrom < 25) hard.push(`bird 0 came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
+      }
+      if (L.slide) hard.push(`bird 0 feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
+      out.push({ p, wind, down, gave, width, back, ok: !w.length && !hard.length, hard: invariants(p).length + hard.length, why: w.concat(hard).join('; ') });
+    }
+  }
+  return out;
+}
+test('a gull comes to the moving pointer in the page\'s wind along the camera\'s way: head wind by 16 s, tail by 10, a narrow view in a tail wind down or given up', () => {
+  const rows = galeCursorCases(), med = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+  report('gale cursor: on the tip, 6.5 m/s head (by 16 s) or tail (by 10 s; a view under 36 m at the perch: down, or the tip given up, no time)', rows, 1);
+  for (const [k, by] of [['head', 16], ['tail', 10]]) {
+    const R = rows.filter((r) => r.wind === k), late = R.filter((r) => !(r.down <= 2 * by)).length / Math.max(1, R.length);
+    if (!R.length) continue;
+    console.log(`#   ${k}: ${R.length} scenes, median ${fmt(med(R.map((r) => r.down)))}, not down by ${2 * by} s: ${(100 * late).toFixed(0)} %, heading against the perch's way in view: median ${med(R.map((r) => r.back)).toFixed(1)} s`);
+    assert.ok(med(R.map((r) => r.down)) <= by, `${k} wind: median ${fmt(med(R.map((r) => r.down)))} over ${by} s`);
+    assert.ok(late <= 1 / 3 + 1e-9, `${k} wind: ${(100 * late).toFixed(0)} % not down by ${2 * by} s`);
+  }
+  const nr = rows.filter((r) => r.wind === 'narrow');
+  console.log(`#   narrow view, tail wind: ${nr.length} scenes (view ${nr.length ? Math.min(...nr.map((r) => r.width)).toFixed(0) + '-' + Math.max(...nr.map((r) => r.width)).toFixed(0) : '-'} m at the perch), down ${nr.filter((r) => r.down < Infinity).length} (${nr.filter((r) => r.down < Infinity).map((r) => `seed ${r.p.seed} ${fmt(r.down)}`).join(', ')}), gave up the tip ${nr.filter((r) => r.gave < Infinity).length} (${nr.filter((r) => r.gave < Infinity).map((r) => `seed ${r.p.seed} ${fmt(r.gave)}`).join(', ')}); heading against the perch's way in view ${nr.map((r) => r.back.toFixed(1)).join(', ')} s`);
+  assert.equal(rows.filter((r) => r.hard).length, 0, 'a scene broke a rule (in view, feet, turns, unseen births; a narrow view: still on its way to the tip at its end)');
+});
 test('a flock sent down into the sea of cloud is hidden in it, then taken out', () => {
   const gone = [];
   const rows = cases('sink', (p) => {

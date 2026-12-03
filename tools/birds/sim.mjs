@@ -161,7 +161,7 @@ export function makeSim(o = {}) {
       const P = b.P;
       if (P && P.at && P.ok) {
         const d = [b.p[0] - P.at[0], b.p[1] - P.at[1], b.p[2] - P.at[2]], u = [b.v[0] - P.v[0], b.v[1] - P.v[1], b.v[2] - P.v[2]], rng = Math.hypot(...d);
-        r.kind = P.kind; r.gated = !!P.gated; r.d0 = P.d0; r.tau0 = P.tau0; r.go = P.go; r.tries = P.tries; r.pf = d; r.rng = rng; r.close = -(d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (rng || 1);
+        r.kind = P.kind; r.D = P.D; r.gated = !!P.gated; r.d0 = P.d0; r.tau0 = P.tau0; r.go = P.go; r.tries = P.tries; r.pf = d; r.rng = rng; r.close = -(d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (rng || 1);
         r.tau = r.close > 1e-3 ? rng / r.close : Infinity;
         const f = B.perchFoot(P, [0, 0]); r.foot = f.slice(); r.walking = !!P.walk;
         if (b.st === 'perch') { r.yaw = P.yaw; r.yawTo = P.yawTo; r.hopTurn = !!P.hopTurn; r.act = P.act ? P.act.k : null; r.leaving = !!P.leaving; }
