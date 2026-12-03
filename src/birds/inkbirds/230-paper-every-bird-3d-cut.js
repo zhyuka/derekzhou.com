@@ -127,7 +127,7 @@
        (any way round: a blend straight between two facing far apart flips through a degenerate frame) */
     var wl = 0, yT = 0, hx = fx, hz = fz;
     if (b.st === 'land' && b.P && b.P.landYaw) { wl = smoothK(0, 1, fu); yT = b.P.yaw; }
-    else if (b.st === 'fly' && TD - b.lvT < LVT) { wl = 1 - smoothK(0, LVT, TD - b.lvT); yT = b.lvY; hx = Math.sin(b.psi); hz = Math.cos(b.psi); }   // (its heading, not its way through the air: the leap is mostly up)
+    else if ((b.st === 'fly' || b.st === 'appr') && TD - b.lvT < LVT) { wl = 1 - smoothK(0, LVT, TD - b.lvT); yT = b.lvY; hx = Math.sin(b.psi); hz = Math.cos(b.psi); }   // (its heading, not its way through the air: the leap is mostly up)   // (and on an approach begun inside it: a bird off on a wish or to a flock can pick its next ledge 0.2 s up, and the ease cut there snapped its form 11-30x the 240 Hz bound on a phone, the hub's audit of 2026-12-03)
     {
       var lk = b.st === 'land' ? -1 : b.lvT; if (!(wl > 0) || s.lyK !== lk) s.lyOn = false; s.lyK = lk;   // (one blend's way round: a landing's, or a take-off's (its lvT), never carried from the one to the other over a perch, drawn elsewhere)
       if (wl > 0) {

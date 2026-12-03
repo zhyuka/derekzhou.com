@@ -706,6 +706,64 @@ test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60
   assert.ok(worst <= 15, `a take-off turned ${worst.toFixed(1)} deg in a 1/60 s frame (${at})`);
 });
 
+/* (the hub's audit, 2026-12-03) a take-off starts on the take-off's own state, never its approach's: at its first step up a
+   bird is level (its bank reset, then rolled at most a step's worth), at the motion model's take-off speed (at least 0.75
+   of its kind's) and not diving. The reset sat inside a // comment from 2026-11-30: a take-off kept the approach's speed
+   (0.76 of the expected, median), its descent (-10 deg, median; 84 of 103 take-offs diving) and its bank (16 of 103 over
+   20 deg, up to 34). Each settled bird sent off 3 s after it settles, so every scene takes off within its 24 s */
+test('a take-off starts level, at its take-off speed and not diving (never its approach\'s state)', () => {
+  let n = 0, worst = { phi: 0, v: 9, gam: 9 }, at = { phi: '', v: '', gam: '' };
+  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; const sim = makeSim(sc.opt); sc.setup(sim); const M = new Map();
+    for (let k = 0; k < 24 * 60; k++) {
+      sim.step(); const B = sim.B; if (!B) continue;
+      for (const b of B.BIRDS) {
+        let m = M.get(b); if (!m) M.set(b, m = { prev: b.st, t: -1 });
+        if (b.st === 'perch' && b.P && m.t < 0) m.t = sim.t; else if (b.st === 'perch' && m.t >= 0 && sim.t - m.t > 3) { B.leave(b, 'own'); m.t = Infinity; }
+        if (m.prev === 'perch' && b.st === 'fly') {
+          n++; const w = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind}`, phi = Math.abs(b.phi) * 180 / Math.PI, v = b.V / b.K.v, gam = b.gam * 180 / Math.PI;
+          if (phi > worst.phi) { worst.phi = phi; at.phi = w; } if (v < worst.v) { worst.v = v; at.v = w; } if (gam < worst.gam) { worst.gam = gam; at.gam = w; }
+        }
+        m.prev = b.st;
+      }
+    }
+  }
+  console.log(`# take-offs ${n}: at the first step up, the most bank ${worst.phi.toFixed(1)} deg (${at.phi}), the least speed ${worst.v.toFixed(2)} of its kind's (${at.v}), the least climb ${worst.gam.toFixed(1)} deg (${at.gam})`);
+  assert.ok(n >= 30, `too few take-offs (${n})`);
+  assert.ok(worst.phi <= 10, `a take-off started ${worst.phi.toFixed(1)} deg banked (${at.phi})`);
+  assert.ok(worst.v >= 0.74, `a take-off started at ${worst.v.toFixed(2)} of its kind's speed (${at.v})`);
+  assert.ok(worst.gam >= -1, `a take-off started diving, ${worst.gam.toFixed(1)} deg (${at.gam})`);
+});
+
+/* (the hub's audit, 2026-12-03) a bird off on a wish or to a flock can pick its next ledge within its take-off's ease
+   (0.2 s up): its attitude stays eased out of the perched one through the approach, every frame within the form bound at
+   144 Hz. With the ease cut at the approach, the form snapped 11-30x the 240 Hz bound on a phone (past the 24 s the scenes
+   above fly). Here each bird is sent on an approach 0.2 s after every take-off, and scored until it lands */
+test('144 Hz: an approach begun inside a take-off keeps its attitude eased (every frame within the form bound)', () => {
+  const k60 = (60 / 144) ** 2; let worst = { f: 0 }, frames = 0, sent = 0;
+  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 4; seed++) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim); const M = new Map();
+    for (let k = 0; k < 24 * 144; k++) {
+      sim.frame(1 / 144); const B = sim.B; if (!B) continue; const DF = B.DF();
+      for (const b of B.BIRDS) {
+        let m = M.get(b); if (!m) M.set(b, m = { prev: b.st, t: -1, up: -1, F: [] });
+        if (b.st === 'perch' && b.P && m.t < 0) m.t = sim.t; else if (b.st === 'perch' && m.t >= 0 && sim.t - m.t > 3) { B.leave(b, 'own'); m.t = Infinity; }
+        if (m.prev === 'perch' && b.st === 'fly') { m.up = sim.t; m.F = []; }
+        if (m.up >= 0 && b.st === 'fly' && sim.t - m.up >= 0.2 && !m.sent) { const P = B.pickLedge(b, b.r); if (P) { B.startApproach(b, P, 0); m.sent = true; sent++; } }
+        m.prev = b.st;
+        const s = b.s; if (m.up < 0 || sim.t - m.up > 1 || b.st === 'land' || b.st === 'perch' || !s || s.seenF !== DF || !(s.spanPx >= 6)) { if (b.st === 'land' || b.st === 'perch') m.up = -1; continue; }   // (an approach sent here can land within the ease, onto the ledge it left: the landing's own blend then, a case no natural take-off showed in 211; scored up to it)
+        const F = m.F; F.push({ k, span: s.spanPx, hb: [s.HB[0], s.HB[1]], D: Float64Array.from(s.D46), kind: b.kind, st: b.st });
+        const L = F.length; if (L < 3 || F[L - 1].k !== F[L - 2].k + 1 || F[L - 2].k !== F[L - 3].k + 1) continue;
+        const a = F[L - 3], c = F[L - 2], d = F[L - 1], lim = 0.25 * k60 * Math.max(1, ((RATE[c.kind] || 2) / 1.95) ** 2) * 1.2, f = d2(a, c, d) / c.span / lim; frames++;
+        if (f > worst.f) worst = { f, at: `${cs} ${size} ${seed} ${(sim.t - m.up).toFixed(3)} s up, ${c.st}` };
+      }
+    }
+  }
+  console.log(`# approaches sent inside a take-off: ${sent}, ${frames} frames; worst form ${worst.f.toFixed(2)} of its bound (${worst.at})`);
+  assert.ok(sent >= 10, `too few approaches inside a take-off (${sent})`);
+  assert.ok(worst.f <= 1, `form jump ${worst.f.toFixed(2)}x its bound at ${worst.at}`);
+});
+
 /* background pixels enclosed by a drawn bird's facets (pixel centres, at 2 device px a CSS px) */
 function enclosed(D, T) {
   const R = 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
