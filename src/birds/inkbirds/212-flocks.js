@@ -97,7 +97,6 @@
       }
     }
   }
-  /* a bird leaves its flock (to land, or a straggler on its own way): a flock of its own, on its own goal */
   /* a flock off view or far (off: off view), a coarse step of cdt s: its leader flown, the rest held in their places */
   function coarseFly(F, cdt, off) {
     var L = F.lead, j, b, w;
@@ -127,6 +126,7 @@
     var a = F.acc; if (!(a > 0) || !F.lead) return; F.acc = 0;
     for (var j = 0; j < F.m.length; j++) { var b = F.m[j]; if (b.st !== 'fly') continue; coast(b, a); b.age += a; b.stT = t; }   // (carried on along its way: no turn made in a step, which a coarse step's held places would be)
   }
+  /* a bird leaves its flock (to land, or a straggler on its own way): a flock of its own, on its own goal */
   function splitOff(b) {
     var F0 = b.F; if (!F0 || F0.m.length < 2) return F0;
     if ((F0.off || F0.far || F0.spk) && F0.acc > 0) { coast(b, F0.acc); b.age += F0.acc; b.stT = t; }   // (a bird off a flock in a coarse step: the time it has not flown flown on its way, as it leaves)
