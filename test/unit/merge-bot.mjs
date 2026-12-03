@@ -71,6 +71,22 @@ test('merge bot: the hub\'s review of a PR\'s head lands it (the owner, 2026-11-
   assert.match(yml, /types: \[opened, reopened, ready_for_review, labeled, unlabeled, edited\]/, 'the review line starts a tick at once');
 });
 
+/* (the hub, 2026-12-03 07:22Z) a floor under the events: GitHub started no pull_request_target run of merge.yml from
+   2026-12-02 22:47Z, and a mark then waited for the next Gate or Stills to complete (#593: 50 min). merge.yml ticks every
+   10 minutes on a schedule, main's copy with MERGE_TOKEN in the one merge-train group, and keeps pull_request_target */
+test('merge bot: a scheduled tick every 10 minutes, admitted by the job\'s if, in the one merge train', async () => {
+  const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/merge.yml'), 'utf8');
+  const on = yml.slice(yml.indexOf('\non:\n'), yml.indexOf('\npermissions:')), cond = (/\n  merge:\n[\s\S]*?\n    if: >-\n((?:      .*\n)+)/.exec(yml) || [])[1] || '';
+  assert.match(on, /\n  schedule:\n    - cron: '\*\/10 \* \* \* \*'\n/, 'merge.yml runs every 10 minutes');
+  assert.ok(/\n  pull_request_target:\n/.test(on) && /\n  workflow_run:\n/.test(on), 'the event paths stay');
+  assert.match(cond, /^      github\.event_name == 'schedule' \|\|$/m, 'the job\'s if admits a scheduled tick on its own');
+  assert.match(yml, /MERGE_TOKEN: \$\{\{ github\.event_name != 'workflow_dispatch' && secrets\.MERGE_TOKEN \|\| '' \}\}/, 'a scheduled tick is a real one (only a dispatch is dry)');
+  assert.match(yml, /group: merge-train\$\{\{ github\.event_name == 'workflow_dispatch' && '-dry' \|\| '' \}\}/, 'in the one merge train');
+  assert.match(yml, /ref: \$\{\{ github\.event_name == 'workflow_dispatch' && github\.sha \|\| 'main' \}\}/, 'main\'s copy of the bot');
+});
+// plant: {"file": ".github/workflows/merge.yml", "find": "      github.event_name == 'schedule' ||", "with": "      github.event_name == 'schedule' && false ||", "why": "the schedule runs but the job's if skips it: a mark waits for a Gate again"}
+// plant: {"file": ".github/workflows/merge.yml", "find": "    - cron: '*/10 * * * *'", "with": "    - cron: '0 0 1 1 *'", "why": "the floor once a year: a mark waits for a Gate again"}
+
 test('merge bot: a review holds through merges of main, not through a new commit of its own', async () => {
   const { reviewedShas, reviewHolds } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
   const A = 'a'.repeat(40), B = 'b'.repeat(40);
