@@ -298,3 +298,27 @@ test('flood: the heralds pass seen from below, never a stroke; no bird a sliver 
     }
   }
 });
+
+/* the hub's bar of 2026-12-03 02:31Z, phone and laptop, 12 seeds: never edge-on. No flood bird whose span is 12 px or
+   more (its model span at its distance) drawn under 40 % of its planform's area at that distance (the heralds'
+   measure, above) for more than 100 ms running, from the click to the cover; a beat passing edge-on is fine, a held
+   one isn't. Prints the worst bird */
+test('flood: no bird held edge-on (the hub of 02:31Z; phone and laptop, 12 seeds)', () => {
+  let worst = null;
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1)), n = P.B.length / NF, run = new Map(), fpx = V.W / 2 / V.tanX;
+    for (let T = 0; T < F.FL_TC * 1000; T += 25) {
+      const t = T / 1000;
+      for (let i = 0; i < n; i++) {
+        const b = birdTris(V, P, i, t); let bad = false;
+        if (b && b.tris.length && inWindow(V, b.tris)) {
+          const sp = fpx * P.B[i * NF + 23] / Math.max(0.05, Math.hypot(...b.L[0]));
+          if (sp >= 12) { const pf = planform(V, b.tris); bad = pf < 0.4; if (!worst || pf < worst.pf) worst = { pf, w, h, seed, i, g: P.B[i * NF + 31], T }; }
+        }
+        const r = bad ? (run.get(i) || 0) + 25 : 0; run.set(i, r);
+        assert.ok(r <= 100, `${w}x${h} seed ${seed}: bird ${i} (group ${P.B[i * NF + 31]}) held under 40 % of its planform for ${r} ms to ${T} ms`);
+      }
+    }
+  }
+  console.log(`# never edge-on: the worst bird drawn at ${(100 * worst.pf).toFixed(0)} % of its planform (${worst.w}x${worst.h} seed ${worst.seed}, bird ${worst.i}, group ${worst.g}, ${worst.T} ms; a passing beat)`);
+});

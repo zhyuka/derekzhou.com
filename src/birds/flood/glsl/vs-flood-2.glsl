@@ -124,10 +124,10 @@ void main() {
   float vh2 = v.x * v.x + v.z * v.z, psiDot = vh2 > 1e-6 ? (v.z * ac.x - v.x * ac.z) / vh2 : 0.0;
   float seed = B[10].w, sp = B[5].w; bool hero = B[11].w >= 1.0;
   float phi = clamp(atan(sqrt(vh2) * psiDot / G), -70.0 * DEG, 70.0 * DEG) + B[11].x * trim(seed, tw, 0.31, 0.77);
-  float re = rollEnv(B[10].x, t); phi = phi * (1.0 - re) + B[10].y * re;
-  phi += B[16].w;   // (a herald's steady bank)
+  float re = rollEnv(B[10].x, t); phi = (phi + (hero ? 0.0 : B[16].w)) * (1.0 - re) + B[10].y * re;   // (its steady bank; the wave's roll in its place)
   if (!hero && B[10].z < FAR && t > B[10].z) { float uw = min(1.0, (t - B[10].z) / 0.7); phi += 160.0 * DEG * 0.5 * (1.0 - cos(TAU * uw)); }
   float pk = B[9].y * sm(B[9].z, B[9].w, t) * (hero ? 1.0 - sm(B[10].z, B[10].z + 0.15, t) : 1.0);
+  if (hero) pk += B[16].w * (1.0 - sm(B[9].z, B[9].w, t));   // (the hero's glide in: nose down till the flare)
   if (hero) phi *= 1.0 - sm(B[9].z, B[9].w, t) * (1.0 - sm(B[10].z, B[10].z + 0.15, t));   // (its flare level: no bank in the hold)
   vec3 vf = v;
   if (hero) { float hw = sm(B[9].z, B[9].w, t) * (1.0 - sm(B[10].z, B[10].z + 0.15, t)); if (hw > 0.0) { vec3 ph0, vh0; path(B[3].w, ph0, vh0); vf = mix(v, vh0, hw); } }   // (flared: held to its hold's heading)
