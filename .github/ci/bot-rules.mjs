@@ -58,6 +58,36 @@ export function newestArtifact(list) {
   return live[0] || null;
 }
 
+// THE GATE OF A COMMIT, from its checks (the hub's BACKLOG CI row, seen on #585, 2026-12-03). GitHub's runs index
+// (actions/workflows/gate.yml/runs?head_sha=) can lag minutes behind a Gate that has finished: woken by that very Gate,
+// the bot found no run and skipped #585 ("no gate run") until another Gate ended and woke it. The verdict job's check
+// run on the commit is current at once: its newest (a re-run's own) gives the run's id (its details_url); that run,
+// fetched by its id (current too), counts only if it is gate.yml's on this very commit (a PR's own workflow could name a
+// job verdict). The runs index stays only as the fallback for a commit with no such check yet. get(path) -> the JSON.
+export const GATE_JOB = 'verdict';
+export async function gateRunOf(sha, get) {
+  const cs = ((await get(`/commits/${sha}/check-runs?check_name=${GATE_JOB}&per_page=100`))?.check_runs || [])
+    .filter((c) => c && c.name === GATE_JOB && /\/actions\/runs\/\d+/.test(c.details_url || ''))
+    .sort((a, b) => (Date.parse(b.started_at) || 0) - (Date.parse(a.started_at) || 0) || (b.id || 0) - (a.id || 0));
+  if (cs[0]) {
+    const c = cs[0], run = await get(`/actions/runs/${c.details_url.match(/\/actions\/runs\/(\d+)/)[1]}`);
+    if (run && run.head_sha === sha && /(^|\/)\.github\/workflows\/gate\.yml$/.test(run.path || ''))
+      return { ...run, status: c.status === 'completed' ? 'completed' : c.status, conclusion: c.status !== 'completed' ? null : c.conclusion === 'skipped' ? 'cancelled' : c.conclusion, from: 'checks' };   // (the verdict job's own answer: skipped is a run a newer push cancelled)
+  }
+  return (await get(`/actions/workflows/gate.yml/runs?head_sha=${sha}&per_page=1`))?.workflow_runs?.[0] || null;
+}
+// What a PR's gate says, for the landing loop: { go: true } to read on, else { why } to skip it this tick. A green gate
+// whose verdict artifact is not listed yet (the artifacts list can lag the run too) waits for the next pass, said so.
+export function gateAnswer({ run, sha, listed, v }) {
+  const at = sha.slice(0, 10);
+  if (!run) return { why: `no gate run for ${at} yet: waits for the next pass` };
+  if (run.status !== 'completed') return { why: `its gate is ${run.status} on ${at}: waits for it` };
+  if (run.conclusion === 'cancelled') return { why: 'its gate was cancelled (a newer push): skipped' };
+  if (run.conclusion === 'success' && listed === false) return { why: `its gate is green on ${at} but its verdict is not listed yet: waits for the next pass` };
+  if (!v || !v.gate_ok || v.sha !== sha) return { why: `the gate is not green on ${at} (${run.conclusion}${v ? ', gate_ok ' + v.gate_ok : ', no verdict'}): skipped` };
+  return { go: true };
+}
+
 // THE STILLS (docs/deploy.md, "The stills"). Once a tip has the bake (tools/gpu/bake-stills.js: #197 onward), the
 // Cloudflare build of it fetches the release for its world's key, so live moves there only once the stills job
 // (stills.yml) has looked and said so: the commit status `stills`, success, whether the set is up or the world has
