@@ -26,10 +26,12 @@
     if (pat === 'single') return 1; if (pat === 'pair') return 2;
     return weighted(r, LIFE_N[pat] || [[3, 1]]);
   }
-  /* a flock made at (x, y, z) heading psi */
+  /* a flock made at (x, y, z) heading psi; trimmed to the room left under BIRDS_MAX, none (null) with no room */
+  var BIRDS_MAX = 256;   // (the birds in the world at most: the cost bound, true by construction (the hub, 2026-12-03): with nothing holding the total, a change that reshuffled a sky could take it over, first light's seed 2 at 258)
   function newFlock(x, y, z, psi, cls, what) {
     var fk = ++POP.k;
-    var r = sm32((visitSeed ^ Math.imul(9001 + fk, 0x9E3779B9)) >>> 0), w = what || flockWhat(r, cls), pat = w[0], kind = w[1], n = w[2];
+    var r = sm32((visitSeed ^ Math.imul(9001 + fk, 0x9E3779B9)) >>> 0), w = what || flockWhat(r, cls), pat = w[0], kind = w[1], n = Math.min(w[2], BIRDS_MAX - BIRDS.length);
+    if (n < 1) return null;
     var F = flockRec(fk, kind, pat, r);
     var sl = slotsOf(r, pat, n, kind), i;
     for (i = 0; i < n; i++) { var b = newBird(kind, sm32((visitSeed ^ Math.imul(77003 + fk * 31 + i, 0x85EBCA6B)) >>> 0), x, y, z, psi, 0, F); b.slot = sl[i]; F.m.push(b); }
@@ -148,7 +150,8 @@
       if (ev > 3) a = Math.atan2(LVC.vx, LVC.vz) + (a < Math.PI ? 1 : -1) * (FAR_A[0] + (FAR_A[1] - FAR_A[0]) * ((a % Math.PI) / Math.PI));   // (a moving eye: out to one side of its way, 55-85 deg off it, out of the window all its way in: from ahead (within 60 deg) it was a speck on the horizon for minutes (the by-eye review (1)))
       var x = LVC.x + d * Math.sin(a), z = LVC.z + d * Math.cos(a);
       if (y < lvGround(x, z) + 30) continue;
-      var F = newFlock(x, y, z, 0, cls, what), T = d / F.lead.K.v;
+      var F = newFlock(x, y, z, 0, cls, what); if (!F) return null;
+      var T = d / F.lead.K.v;
       var fw = ev > 3 ? mix(r(), FAR_AHEAD[0], FAR_AHEAD[1]) / ev : 0, ax = LVC.x + LVC.vx * (T + fw) + (r() - 0.5) * (ev > 3 ? 200 : LIVE_R) - x, az = LVC.z + LVC.vz * (T + fw) + (r() - 0.5) * (ev > 3 ? 200 : LIVE_R) - z;   // (a moving eye: to a place 150-450 m ahead of where it will be, so it comes into the window near, at the size it is drawn (a gull 4-12 px on a laptop))
       var g = sendOn(F, cls, Math.atan2(ax, az), T * 1.2);
       for (var m = 0; m < F.m.length; m++) F.m[m].psi = g.psi;
@@ -283,7 +286,7 @@
       if (k === KT) { if (KT === 60) { POP.crossF = 0; POP.crossT = t + HZ; } else POP.crossF++; return; }
       POP.crossF = 0;
       HOST.wind(PASSA, y - lvGround(x0, z0)); var wu = PASSA[0] * ux + PASSA[2] * uz, ww = PASSA[0] * PASSA[0] + PASSA[2] * PASSA[2], sq = wu * wu - ww + V * V, sa = wu + Math.sqrt(Math.max(0, sq)), ah = sq > 0 ? Math.atan2(sa * ux - PASSA[0], sa * uz - PASSA[2]) : hd;   // (its heading through the air that, with the wind at its start, keeps it on its way: a + w along u, |a| = V)
-      var k0 = POP.k; POP.k = 70000 + POP.crN++; var F = newFlock(x0, Math.max(y, lvGround(x0, z0) + 40), z0, ah, cls, what); POP.k = k0;   // (its own flock keys, as a passage's: the sky's other flocks keep their draws; over the land where it starts, coming down to its height on its way: a start required to be at that height turned away every draw toward high ground, the schedule 172 s late)
+      var k0 = POP.k; POP.k = 70000 + POP.crN++; var F = newFlock(x0, Math.max(y, lvGround(x0, z0) + 40), z0, ah, cls, what); POP.k = k0; if (!F) return;   // (its own flock keys, as a passage's: the sky's other flocks keep their draws; over the land where it starts, coming down to its height on its way: a start required to be at that height turned away every draw toward high ground, the schedule 172 s late)
       sendOn(F, cls, hd, Tc - t + 60, y); F.cross = F.crossDue = Tc; F.crossA = A; F.crossW = V >= 1.1 * v ? 1 : 0;
       for (k = 1; k < F.m.length; k++) { holdPlace(F, F.m[k]); seatPlace(F, F.m[k]); }   // (its birds in their places as they will be flown, drift and all)
       POP.crossT = Tc;
@@ -331,7 +334,7 @@
   function addOutOfView(C, cls, r) {
     var side = r() < 0.5 ? 1 : -1, d = mix(r(), 150, 700), look = Math.atan2(C.f[0], C.f[2]), a = look + side * (VW.tanX ? Math.atan(VW.tanX * 1.9) : 1.2);
     var x = C.pos[0] + d * Math.sin(a), z = C.pos[2] + d * Math.cos(a), y = C.pos[1] + mix(r(), 10, 120);
-    var F = newFlock(x, y, z, look - side * mix(r(), 1.2, 1.9), cls);
+    var F = newFlock(x, y, z, look - side * mix(r(), 1.2, 1.9), cls); if (!F) return null;
     sendOn(F, cls, F.lead.psi, 600).home = false;
     for (var i = 0; i < F.m.length; i++) if (!outOfView(F.m[i], C)) { dropFlock(F); return null; }
     return F;
@@ -367,7 +370,7 @@
     var n = Math.round(pick(r, PASS_N)), h = pick(r, PASS_H), Tc = pick(r, PASS_TC), side = r() < 0.5 ? 1 : -1, u = (r() - 0.5) * 1.4, v = mix(r(), 0.2, 0.9);
     if (!passWay(C, h, Tc, side, near, u, v)) return;
     var k0 = POP.k; POP.k = 50000 + POP.passN++;   // (its own flock keys: the sky's other flocks keep theirs)
-    var F = newFlock(PASSW[0], PASSW[1], PASSW[2], PASSW[3], cls, ['skein', 'goose', n]); POP.k = k0;
+    var F = newFlock(PASSW[0], PASSW[1], PASSW[2], PASSW[3], cls, ['skein', 'goose', n]); POP.k = k0; if (!F) return;
     sendOn(F, cls, PASSW[3], 900, PASSW[1]);
     F.passage = 1;
     return F;
@@ -452,7 +455,7 @@
       var F = SLEEP[SWK], L = F.lead, dt = t - F.zT;
       var x = L.p[0] + L.v[0] * dt - LVC.x, y = L.p[1] + L.v[1] * dt - LVC.y, z = L.p[2] + L.v[2] * dt - LVC.z, d = Math.sqrt(x * x + y * y + z * z);
       var s0 = SIGHT0[F.kind]; if (!(s0 > 0) || t - (SIGHTT[F.kind] || -99) > 1.5) { s0 = SIGHT0[F.kind] = sightD(F.kind, LVC.y); SIGHTT[F.kind] = t; }
-      if (d < 1.5 * s0 && d < 1.05 * sightD(F.kind, L.p[1] + L.v[1] * dt)) { SLEEP.splice(SWK, 1); wakeFlock(F, dt); }
+      if (d < 1.5 * s0 && d < 1.05 * sightD(F.kind, L.p[1] + L.v[1] * dt) && BIRDS.length + F.m.length <= BIRDS_MAX) { SLEEP.splice(SWK, 1); wakeFlock(F, dt); }   // (no room under BIRDS_MAX: it sleeps on, looked at again)
       else SWK++;
     }
   }
