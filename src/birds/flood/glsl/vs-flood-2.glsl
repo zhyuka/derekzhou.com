@@ -2,7 +2,7 @@
 const vec3 PAPER = vec3(253.0, 252.0, 247.0) / 255.0;
 const float ZN = 0.06, FAR = 1.0e8, BH = 0.15, G = 9.81, TAU = 6.2831853, DEG = 0.017453293;
 vec4 B[17];
-int gR0, gR1, gKr, gRt; float gW, gG, gAt, gFl, gBk, gTw;   // (the pose's rows and weights, set once a corner)
+int gR0, gR1, gKr, gRt; float gW, gG, gAt, gFl, gBk, gTw; bool gHe;   // (the pose's rows and weights, set once a corner)
 
 void path(float t, out vec3 p, out vec3 v) {   // (flPath's: a line, P, a line, Q, a line, R, a line)
   float T[6] = float[6](B[0].w, B[1].w, B[2].w, B[3].w, B[12].w, B[13].w); int last = -1;
@@ -54,16 +54,16 @@ void bodyPart(int b, float fl, out vec3 P[4]) {
     P[2] = bpt(1.5 - 5.5 * BA[sg + 1], R * BR[sg + 1], float(k + 1) * PI3 + PI6); P[3] = bpt(1.5 - 5.5 * BA[sg + 1], R * BR[sg + 1], float(k) * PI3 + PI6); }
   else if (b < 24) { int kh = b - 18; P[0] = bpt(1.5, R * 0.7, float(kh) * PI3 + PI6); P[1] = bpt(1.5, R * 0.7, float(kh + 1) * PI3 + PI6); P[2] = bpt(2.5, R * 0.25, float(kh + 1) * PI3 + PI6); P[3] = bpt(2.5, R * 0.25, float(kh) * PI3 + PI6); }
   else if (b < 34) {
-    float th = (15.0 + 45.0 * fl) * DEG, ps = -th + 2.0 * th * (float(b - 24) + 0.5) / 10.0;
+    float th = (4.0 + 56.0 * fl) * DEG, ps = -th + 2.0 * th * (float(b - 24) + 0.5) / 10.0, wb = 0.2 + 0.08 * fl, wt = 0.3 + 0.1 * fl;
     vec3 d = vec3(-cos(ps), sin(ps), -0.17), pp = vec3(sin(ps), cos(ps), 0.0), B0 = vec3(-4.0, 0.25 * ps, -0.1 * R), T = B0 + 3.2 * d;
-    P[0] = B0 - 0.28 * pp; P[1] = B0 + 0.28 * pp; P[2] = T + 0.4 * pp; P[3] = T - 0.4 * pp;
+    P[0] = B0 - wb * pp; P[1] = B0 + wb * pp; P[2] = T + wt * pp; P[3] = T - wt * pp;
     float ct = cos(gTw), stw = sin(gTw); for (int j = 0; j < 4; j++) P[j] = vec3(P[j].x, P[j].y * ct - P[j].z * stw, P[j].y * stw + P[j].z * ct);   // (twisted with the turn)
-  } else { float sgn = b == 34 ? 1.0 : -1.0, zt = -0.3 * R, zb = zt - 1.6 * fl - 0.1; P[0] = vec3(-2.0, sgn * 0.5 - 0.17, zt); P[1] = vec3(-2.0, sgn * 0.5 + 0.17, zt); P[2] = vec3(-2.0, sgn * 0.5 + 0.17, zb); P[3] = vec3(-2.0, sgn * 0.5 - 0.17, zb); }
+  } else { float sgn = b == 34 ? 1.0 : -1.0, zt = -0.3 * R, zb = zt - 1.7 * fl; P[0] = vec3(-2.0, sgn * 0.5 - 0.17, zt); P[1] = vec3(-2.0, sgn * 0.5 + 0.17, zt); P[2] = vec3(-2.0, sgn * 0.5 + 0.17, zb); P[3] = vec3(-2.0, sgn * 0.5 - 0.17, zb); }
 }
 void feather(int q, out vec3 c[4]) {
   if (q >= 2 * FL_QW) {   // (the body: its frame from the root ring's points)
     vec3 P0 = posed(0), fw = P0 - posed(2), up = posed(1) - posed(3); float cr = max(length(fw), 1e-9); fw /= cr; up /= max(length(up), 1e-9);
-    vec3 lf = cross(up, fw), BP[4]; bodyPart(q - 2 * FL_QW, gFl, BP);
+    vec3 lf = cross(up, fw), BP[4]; bodyPart(q - 2 * FL_QW, gHe ? gFl : 0.0, BP);   // (the tail's fan and the feet: the hero's flare alone)
     for (int j = 0; j < 4; j++) c[j] = P0 + cr * (BP[j].x * fw + BP[j].y * lf + BP[j].z * up);
     return;
   }
@@ -149,7 +149,7 @@ void main() {
   g = max(g, sm(B[9].x, B[9].x + 0.15, t));
   if (B[10].x < FAR) g = max(g, sm(B[10].x - 0.15, B[10].x, t) * (1.0 - sm(B[10].x + 0.7, B[10].x + 0.85, t)));
   float tr = B[11].y * trim(seed, tw, 0.53, 0.19), fl = B[11].w * sm(B[9].z, B[9].w, t) * (hero ? 1.0 - sm(B[10].z, B[10].z + 0.15, t) : 1.0);
-  float fr = ph * 64.0, r0f = floor(fr); gW = fr - r0f; gKr = kind * 67; gR0 = gKr + int(r0f); gR1 = gKr + int(mod(r0f + 1.0, 64.0)); gRt = gKr + (tr >= 0.0 ? 0 : 32); gAt = abs(tr); gG = g; gFl = fl; gBk = bkw;
+  float fr = ph * 64.0, r0f = floor(fr); gW = fr - r0f; gKr = kind * 67; gR0 = gKr + int(r0f); gR1 = gKr + int(mod(r0f + 1.0, 64.0)); gRt = gKr + (tr >= 0.0 ? 0 : 32); gAt = abs(tr); gG = g; gFl = fl; gBk = bkw; gHe = hero;
   /* the three corners (topology by kind; past its 58, a near bird's feathers: 4 a feather, its two vanes; any other's
      body, 2 a quad), seen */
   vec3 oc[3]; int facet, bnd;

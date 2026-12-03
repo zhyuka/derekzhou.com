@@ -493,9 +493,11 @@ concurrent flood) goes to /work at once, a cut.
     body lies along its way through the air; its bank is the coordinated turn's, read off the way over +-0.15 s (so it
     never pops where a cubic meets a line), plus its own steady bank and pitch (flFace: the least that turn its up
     0.62 or more along the ray to it, in flAttitude's own frame), with the wave's roll the one exception. Every bird
-    has a body, head and fanned tail (36 quads: two triangles each on a far or passing bird, two vanes each on a
-    feathered one): a bare M wing at a distance draws as a glyph at any attitude. One flood in four one goose of the
-    skein whiffles (FL_WHIFF).
+    has a body and head and a tail closed to a narrow wedge (+-4 deg, a sixth of the fanned tail's width), its feet
+    tucked: a bare M wing at a distance draws as a glyph at any attitude. Only the hero fans its tail (to +-60 deg) and
+    drops its feet, and only with its flare (the hub, 2026-12-03 06:20Z: a bird cruising past keeps its tail closed and
+    its feet tucked). 36 quads: two vanes each on a feathered bird; on a far or passing one two triangles each and no
+    feet (FL_NBF, 34). One flood in four one goose of the skein whiffles (FL_WHIFF).
   - The look's bars, each a proof in test/unit/flood.mjs (Node raster, phone and laptop, 12 seeds; the hub's of
     2026-12-02/03): no one tone over 1/6 of the window before 1,300 ms; the hero seen whole 120 ms at half the width
     or more; no closer over 40 % of the top edge; never an emblem (the hero's silhouette at most 0.75 like its mirror,

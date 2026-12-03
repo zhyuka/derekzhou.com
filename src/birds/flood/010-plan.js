@@ -278,20 +278,24 @@
   /* the four corners of feather quad q (0 .. FL_NQ - 1) from the placed points X (3 a point), into o (12) */
   /* the body (the hub, 2026-12-02 19:18Z: a near bird whole: head, body, the fanned tail, feet down): its part b
      (0 .. FL_NB - 1) as 4 corners in the bird's own frame from its root's leading point, in root chords (x forward, y
-     left, z up): the body a spindle (3 x 6 quads), the head a blunt cone (6: never a spire), the tail 10 feathers fanning +-15 deg, +-60 deg
-     at the full flare, the feet (2) hanging down with the flare. The shader's bodyPart, line for line */
+     left, z up): the body a spindle (3 x 6 quads), the head a blunt cone (6: never a spire), the tail 10 feathers closed to
+     a narrow wedge (+-4 deg: a sixth of the fanned tail's width), the feet (2) tucked (no area); only the hero fans its tail (to +-60 deg)
+     and drops its feet, and only with its flare (the hub, 2026-12-03 06:20Z: a bird cruising past keeps its tail closed and its feet
+     tucked). Far birds draw the first FL_NBF (no feet). The shader's bodyPart, line for line */
   var FLBA = [0, 0.35, 0.75, 1], FLBR = [0.7, 1, 0.8, 0.35];
+  var FL_NBF = 34;   // (a far bird's body quads: no feet)
   function flBody(b, fl, o) {
     var R = 0.9, j, st, kk, P = [];
+    fl = FLR.he ? fl : 0;   // (the tail's fan and the feet: the hero's flare alone)
     function pt(x, rr, ph) { return [x, rr * Math.cos(ph), rr * Math.sin(ph)]; }
     if (b < 18) { var sg = (b / 6) | 0, k = b % 6; P = [[sg, k], [sg, k + 1], [sg + 1, k + 1], [sg + 1, k]].map(function (a) { return pt(1.5 - 5.5 * FLBA[a[0]], R * FLBR[a[0]], a[1] * Math.PI / 3 + Math.PI / 6); }); }
     else if (b < 24) { var kh = b - 18; P = [[0, kh], [0, kh + 1], [1, kh + 1], [1, kh]].map(function (a) { return pt(a[0] ? 2.5 : 1.5, R * (a[0] ? 0.25 : 0.7), a[1] * Math.PI / 3 + Math.PI / 6); }); }
     else if (b < 34) {
-      var it = b - 24, th = (15 + 45 * fl) * DEG, ps = -th + 2 * th * (it + 0.5) / 10, dx = -Math.cos(ps), dy = Math.sin(ps), px = Math.sin(ps), py = Math.cos(ps);
-      var Bx = -4, By = 0.25 * ps, Bz = -0.1 * R, Tx = Bx + 3.2 * dx, Ty = By + 3.2 * dy, Tz = Bz - 3.2 * 0.17;
-      P = [[Bx - 0.28 * px, By - 0.28 * py, Bz], [Bx + 0.28 * px, By + 0.28 * py, Bz], [Tx + 0.4 * px, Ty + 0.4 * py, Tz], [Tx - 0.4 * px, Ty - 0.4 * py, Tz]];
+      var it = b - 24, th = (4 + 56 * fl) * DEG, ps = -th + 2 * th * (it + 0.5) / 10, dx = -Math.cos(ps), dy = Math.sin(ps), px = Math.sin(ps), py = Math.cos(ps);
+      var Bx = -4, By = 0.25 * ps, Bz = -0.1 * R, Tx = Bx + 3.2 * dx, Ty = By + 3.2 * dy, Tz = Bz - 3.2 * 0.17, wb = 0.2 + 0.08 * fl, wt = 0.3 + 0.1 * fl;
+      P = [[Bx - wb * px, By - wb * py, Bz], [Bx + wb * px, By + wb * py, Bz], [Tx + wt * px, Ty + wt * py, Tz], [Tx - wt * px, Ty - wt * py, Tz]];
       var ct = Math.cos(FLR.tw), stw = Math.sin(FLR.tw); P = P.map(function (q) { return [q[0], q[1] * ct - q[2] * stw, q[1] * stw + q[2] * ct]; });   // (twisted with the turn)
-    } else { var sgn = b === 34 ? 1 : -1, zt = -0.3 * R, zb = zt - 1.6 * fl - 0.1; P = [[-2, sgn * 0.5 - 0.17, zt], [-2, sgn * 0.5 + 0.17, zt], [-2, sgn * 0.5 + 0.17, zb], [-2, sgn * 0.5 - 0.17, zb]]; }
+    } else { var sgn = b === 34 ? 1 : -1, zt = -0.3 * R, zb = zt - 1.7 * fl; P = [[-2, sgn * 0.5 - 0.17, zt], [-2, sgn * 0.5 + 0.17, zt], [-2, sgn * 0.5 + 0.17, zb], [-2, sgn * 0.5 - 0.17, zb]]; }
     for (j = 0; j < 4; j++) for (st = 0; st < 3; st++) o[3 * j + st] = P[j][st];
     return o;
   }
@@ -385,18 +389,18 @@
   /* the feathers as triangles (corner ids into floodFeatherAt's: a feather's corners a b c d and its shaft's ends e f;
      its two vanes a e f d and e b c f, 2 triangles each), their outline bits and facets (one a vane) */
   var FL_FEATHER = (function () { var T = [], O = [], F = [], BT = [], BO = [], BF = []; for (var q = 0; q < FL_NQ; q++) { var a = 6 * q; T.push(a, a + 4, a + 5, a, a + 5, a + 3, a + 4, a + 1, a + 2, a + 4, a + 2, a + 5); O.push(1, 6, 3, 2); F.push(30 + 2 * q, 30 + 2 * q, 31 + 2 * q, 31 + 2 * q);
-    if (q >= 2 * FL_QW) { BT.push(a, a + 1, a + 2, a, a + 2, a + 3); BO.push(3, 6); BF.push(30 + 2 * q, 31 + 2 * q); } }
+    if (q >= 2 * FL_QW && q < 2 * FL_QW + FL_NBF) { BT.push(a, a + 1, a + 2, a, a + 2, a + 3); BO.push(3, 6); BF.push(30 + 2 * q, 31 + 2 * q); } }
     return { n: 6 * FL_NQ, T: T, O: O, F: F, BT: BT, BO: BO, BF: BF }; })();   // (BT: the body alone, 2 triangles a quad: a far bird's (the hub, 2026-12-03 02:31Z: a bare wing at a distance draws as a glyph))
 
   /* a bird's 46 points posed at t (L, m) into X; false before its birth or after it retires. PT the pose table */
-  var FLR = { fl: 0, tw: 0 };   // (the last bird floodAt posed: its flare, for its feathers)
+  var FLR = { fl: 0, tw: 0, he: false };   // (the last bird floodAt posed: its flare, its twist, the hero or not, for its feathers)
   var FLA = {}, FLP = [0, 0, 0], FLV = [0, 0, 0], FLC = [0, 0, 0];
   function floodAt(B, i, t, tw, PT, X) {
     var o = i * FL_NF;
     if (t < B[o + 27] || t > B[o + 46]) return false;
     flPath(B, o, t, FLP, FLV, FLC);
     var A = flAttitude(B, o, t, tw, FLP, FLV, FLC, FLA), kr = B[o + 19] * FL_ROWS, sp = B[o + 23];
-    FLR.fl = A.flr; FLR.tw = A.tw;
+    FLR.fl = A.flr; FLR.tw = A.tw; FLR.he = B[o + 47] >= 1;
     if (B[o + 31] <= FG.other) { var sd = B[o + 43]; FLP[0] += 0.3 * sp * Math.sin(TAU * (0.13 * t + sd)); FLP[1] += 0.15 * sp * Math.sin(TAU * (0.17 * t + 2 * sd)); FLP[2] += 0.3 * sp * Math.sin(TAU * (0.11 * t + 3 * sd)); }   // (each flock bird's slow wander, +-0.3 span)
     var f = A.ph * 64, r0 = Math.floor(f), r1 = (r0 + 1) % 64, w = f - r0, tr = A.trim, rt = tr >= 0 ? 0 : 32, at = Math.abs(tr), j, k;
     for (j = 0; j < 46; j++) {

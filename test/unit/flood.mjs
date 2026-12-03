@@ -322,3 +322,24 @@ test('flood: no bird held edge-on (the hub of 02:31Z; phone and laptop, 12 seeds
   }
   console.log(`# never edge-on: the worst bird drawn at ${(100 * worst.pf).toFixed(0)} % of its planform (${worst.w}x${worst.h} seed ${worst.seed}, bird ${worst.i}, group ${worst.g}, ${worst.T} ms; a passing beat)`);
 });
+
+/* the hub's bar of 2026-12-03 06:20Z: a bird cruising past keeps its tail closed and its feet tucked. Every bird but
+   the hero, at any flare: the tail's width (its 10 feathers' corners across, y) at most a third of the hero's fanned
+   at the full flare, the feet no area; the hero closed too outside its flare. The far birds draw no feet */
+test('flood: only the hero fans its tail and drops its feet, in its flare (the hub of 06:20Z)', () => {
+  const o = new Float64Array(12), span = (he, fl) => {
+    F.FLR.he = he; F.FLR.tw = 0; let lo = Infinity, hi = -Infinity;
+    for (let b = 24; b < 34; b++) { F.flBody(b, fl, o); for (let j = 0; j < 4; j++) { lo = Math.min(lo, o[3 * j + 1]); hi = Math.max(hi, o[3 * j + 1]); } }
+    return hi - lo;
+  }, feet = (he, fl) => { F.FLR.he = he; let a = 0; for (let b = 34; b < 36; b++) { F.flBody(b, fl, o); a += Math.abs(o[8] - o[2]) * Math.abs(o[4] - o[1]); } return a; };
+  const fan = span(true, 1);
+  for (const fl of [0, 0.5, 1]) {
+    assert.ok(span(false, fl) <= fan / 3, `a passing bird's tail ${span(false, fl).toFixed(2)} wide at flare ${fl}, the fan ${fan.toFixed(2)}`);
+    assert.equal(feet(false, fl), 0, `a passing bird's feet down at flare ${fl}`);
+  }
+  assert.ok(span(true, 0) <= fan / 3 && feet(true, 0) === 0, 'the hero fanned or footed outside its flare');
+  assert.ok(feet(true, 1) > 0, 'the hero\'s feet never drop');
+  assert.equal(F.FL_FEATHER.BT.length, 6 * F.FL_NBF, 'a far bird draws its feet');
+  console.log(`# the tail: closed ${span(false, 0).toFixed(2)} root chords across, fanned ${fan.toFixed(2)} (${(100 * span(false, 0) / fan).toFixed(0)} %)`);
+  F.FLR.he = false;
+});

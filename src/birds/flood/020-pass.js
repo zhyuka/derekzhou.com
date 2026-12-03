@@ -16,7 +16,7 @@
     return topo('gull', 0) + topo('goose', 1) + 'const int FL_NT = ' + LB.flexKind('gull').tri.length / 3 + ', FL_QW = ' + FL_QW + ', FL_NPRI = ' + FL_NPRI + ', FL_PSEG = ' + FL_PSEG + ', FL_NPC = ' + FL_NPC + ';\n' +
       'const int FL_RING[24] = int[24](' + ints(R) + ');\nconst int FL_OL[10] = int[10](' + ints(O) + ');\nconst float FL_ARM[36] = float[36](' + A.join(', ') + ');\n';
   })();
-  var FL_NT = LB.flexKind('gull').tri.length / 3, FL_NTF = FL_NT + 4 * FL_NQ, FL_NTB = FL_NT + 2 * FL_NB;   // (triangles: a near one's with its feathers, 4 a feather; any other's with its body, 2 a quad)
+  var FL_NT = LB.flexKind('gull').tri.length / 3, FL_NTF = FL_NT + 4 * FL_NQ, FL_NTB = FL_NT + 2 * FL_NBF;   // (triangles: a near one's with its feathers, 4 a feather; any other's with its body, 2 a quad, no feet)
   var VS_FLOOD = HOST.glsl.HEAD + HOST.glsl.FRAME_U + (HOST.glsl.AIR || HOST.glsl.LIB) + `@glsl vs-flood` + FL_TOPO + GRADE_GLSL + `@glsl vs-flood-2`, FS_FLOOD = HOST.glsl.HEAD + `@glsl fs-flood`;
   var FL_UNIT = [7, 8];   // the pose table's unit, the plan's
   /* two plan slots (an ebbing flood's tail and a new one); each: its table, its far ids (static, back to front) and its
