@@ -23,7 +23,8 @@
     FORCED = f; dirty = true; clearAll();
   }
   /* the window changed shape, or the words moved: measured again (the birds are the world's: nothing about them moves) */
-  function relayout() { measure(); if (FORCED) forcedCam(); PW.ledges = null; }
+  function relayout() { remeasure(); PW.ledges = null; }
+  function remeasure() { measure(); if (FORCED) forcedCam(); }
   /* the sky begins again (a visit, a reset) */
   function clearAll() { birdsClear(); STILL.done = false; STILL.t = 0; }
   /* reduced motion: one still frame, the world's own birds as they are a little way into the visit: the same visit
@@ -32,7 +33,7 @@
   var STILL = { done: false, t: 0 };
   function stillStep(quota) {
     if (STILL.done) return true;
-    forcedCheck(); measure(); if (FORCED) forcedCam();
+    forcedCheck(); remeasure();
     var C = camStep(); if (!C) return false;
     var dt = STILL_DT, n = 0;
     while (STILL.t < STILL_T && n * Math.max(1, BIRDS.length) < quota) { t += dt; STILL.t += dt; STEPS++; birdsStep(C, dt); n++; if (HOST.budget && HOST.budget() <= 0) break; }

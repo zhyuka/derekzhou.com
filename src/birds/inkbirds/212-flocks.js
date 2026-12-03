@@ -43,31 +43,37 @@
      its kind flying the same way joins it: a place at the end of its pattern, eased into by its own steering. (The
      flocks that may join, sorted by their leader's x: a flock looks only at those within 40 m of it in x and takes the
      first of them in FLOCKS' order, as a search of every flock would; the pairs no longer grow as the count squared) */
-  var JI = new Int32Array(64), JX = new Float64Array(64), JO = new Int32Array(64);
-  /* O[0..n) sorted in place by K[O[i]], least first (a heapsort: no store made, as a typed array's sort with a rule makes) */
-  function heapSort(O, K, n) {
-    var i, e, v;
-    for (i = (n >> 1) - 1; i >= 0; i--) siftDown(O, K, i, n);
-    for (e = n - 1; e > 0; e--) { v = O[0]; O[0] = O[e]; O[e] = v; siftDown(O, K, 0, e); }
+  /* the flocks a step sorts (joinStep's by their leader's x, disperse's by distance: never both at once): SI[k] a flock's
+     index, SK[k] its key; sortPut adds one (the stores doubled when full), sortAll returns SO, the order of the first n */
+  var SI = new Int32Array(64), SK = new Float64Array(64), SO = new Int32Array(64);
+  function sortPut(n, i, key) {
+    if (n === SI.length) { var I2 = new Int32Array(2 * n), K2 = new Float64Array(2 * n); I2.set(SI); K2.set(SK); SI = I2; SK = K2; SO = new Int32Array(2 * n); }
+    SI[n] = i; SK[n] = key; return n + 1;
+  }
+  /* SO[0..n) sorted in place by SK[SO[i]], least first (a heapsort: no store made, as a typed array's sort with a rule makes) */
+  function sortAll(n) {
+    var i, e, v, O = SO;
+    for (i = 0; i < n; i++) O[i] = i;
+    for (i = (n >> 1) - 1; i >= 0; i--) siftDown(O, SK, i, n);
+    for (e = n - 1; e > 0; e--) { v = O[0]; O[0] = O[e]; O[e] = v; siftDown(O, SK, 0, e); }
+    return O;
   }
   function siftDown(O, K, r, m) { var c, v; while ((c = 2 * r + 1) < m) { if (c + 1 < m && K[O[c + 1]] > K[O[c]]) c++; if (K[O[c]] <= K[O[r]]) return; v = O[r]; O[r] = O[c]; O[c] = v; r = c; } }
   function joinStep() {
     var n = 0, i, j, k;
     for (j = 0; j < FLOCKS.length; j++) {
       var C = FLOCKS[j]; if (C.far || C.m.length > 2 || !C.lead || C.lead.st !== 'fly') continue;
-      if (n === JI.length) { var I2 = new Int32Array(2 * n), X2 = new Float64Array(2 * n); I2.set(JI); X2.set(JX); JI = I2; JX = X2; JO = new Int32Array(2 * n); }
-      JI[n] = j; JX[n] = C.lead.p[0]; n++;
+      n = sortPut(n, j, C.lead.p[0]);
     }
     if (!n) return;
-    for (k = 0; k < n; k++) JO[k] = k;
-    var O = JO; heapSort(O, JX, n);
+    var O = sortAll(n);
     for (i = 0; i < FLOCKS.length; i++) {
       var A = FLOCKS[i]; if (A.far || !A.lead || A.lead.st !== 'fly') continue;
       var ax = A.lead.p[0], lo = 0, hi = n;
-      while (lo < hi) { var mid = (lo + hi) >> 1; if (JX[O[mid]] < ax - 40) lo = mid + 1; else hi = mid; }
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (SK[O[mid]] < ax - 40) lo = mid + 1; else hi = mid; }
       var best = -1;
-      for (k = lo; k < n && JX[O[k]] <= ax + 40; k++) {
-        j = JI[O[k]]; if (best >= 0 && j > best) continue;
+      for (k = lo; k < n && SK[O[k]] <= ax + 40; k++) {
+        j = SI[O[k]]; if (best >= 0 && j > best) continue;
         var B = FLOCKS[j]; if (B === A || B.kind !== A.kind || B.m.length > A.m.length) continue;
         if (A.m.length + B.m.length > 11) continue;
         var dx = B.lead.p[0] - A.lead.p[0], dy = B.lead.p[1] - A.lead.p[1], dz = B.lead.p[2] - A.lead.p[2];
@@ -144,12 +150,14 @@
       if (y < lvGround(x, z) + 30) continue;
       var F = newFlock(x, y, z, 0, cls, what), T = d / F.lead.K.v;
       var fw = ev > 3 ? mix(r(), FAR_AHEAD[0], FAR_AHEAD[1]) / ev : 0, ax = LVC.x + LVC.vx * (T + fw) + (r() - 0.5) * (ev > 3 ? 200 : LIVE_R) - x, az = LVC.z + LVC.vz * (T + fw) + (r() - 0.5) * (ev > 3 ? 200 : LIVE_R) - z;   // (a moving eye: to a place 150-450 m ahead of where it will be, so it comes into the window near, at the size it is drawn (a gull 4-12 px on a laptop))
-      F.goal = null; var g = newGoal(F, 'commute', F.r, cls); g.psi = Math.atan2(ax, az); g.T = T * 1.2; g.home = true;
+      var g = sendOn(F, cls, Math.atan2(ax, az), T * 1.2);
       for (var m = 0; m < F.m.length; m++) F.m[m].psi = g.psi;
       return F;
     }
     return null;
   }
+  /* a commute on a way given (psi, for T s, at a height y if given), counted as the sky's while it comes in (home) */
+  function sendOn(F, cls, psi, T, y) { var g = newGoal(F, 'commute', F.r, cls); g.psi = psi; g.T = T; if (y !== undefined) g.y = y; g.home = true; return g; }
   function len2(x, z) { return Math.sqrt(x * x + z * z); }   // (Math.hypot builds its arguments: a step makes no objects)
   /* THE CROSSINGS (PR C: the population about a moving eye). A flying eye passes the sky's flocks once: those behind it
      it never sees again, and one coming the other way is in view a few seconds. So while the eye flies (3 m/s or more)
@@ -167,14 +175,18 @@
   var CPQ = [0, 0];
   function crossReach(F, L, T, V, evx, evz, ps) {   // (its place at T from now, from it, in CPQ; and whether its best pace V reaches it by then)
     var px = LVC.x + evx * T + Math.sin(ps) * F.crossA - L.p[0], pz = LVC.z + evz * T + Math.cos(ps) * F.crossA - L.p[2], pl = len2(px, pz) || 1; CPQ[0] = px; CPQ[1] = pz;
-    return pl <= crossGs(F, V, px / pl, pz / pl) * T;
+    return pl <= gsOf(V, F.cwx || 0, F.cwz || 0, px / pl, pz / pl) * T;
   }
-  function crossGs(F, V, ux, uz) { var wx = F.cwx || 0, wz = F.cwz || 0, wa = wx * ux + wz * uz, wp = wx * uz - wz * ux, va = V * clamp(1 - 0.2 * wa / V, 0.85, 1.35); return wa + Math.sqrt(Math.max(0, va * va - wp * wp)); }
+  function gsOf(V, wx, wz, ux, uz) { var wa = wx * ux + wz * uz, wp = wx * uz - wz * ux, va = V * clamp(1 - 0.2 * wa / V, 0.85, 1.35); return wa + Math.sqrt(Math.max(0, va * va - wp * wp)); }   // (the wind (wx, wz); as passWay and crossStep fly it too)
   function crossAir(F, G, ux, uz) { var wx = F.cwx || 0, wz = F.cwz || 0, wa = wx * ux + wz * uz, wp = wx * uz - wz * ux, va = Math.sqrt((G - wa) * (G - wa) + wp * wp); return va / clamp(1 - 0.2 * wa / Math.max(1, va), 0.85, 1.35); }
+  /* how far p lies to the side of the eye's way ps */
+  function latOf(p, ps) { return (p[0] - LVC.x) * Math.cos(ps) - (p[2] - LVC.z) * Math.sin(ps); }
+  /* a way out across the eye's way (90-120 deg off it), on the side p is on */
+  function outWay(p, r) { var ps = Math.atan2(LVC.vx, LVC.vz); return ps + (latOf(p, ps) >= 0 ? 1 : -1) * (Math.PI / 2 + r() * (Math.PI / 6)); }
   function crossDone(F) {
-    F.paceK = 0;   // (its own pace again, the crossing done)
-    var L = F.lead, g = newGoal(F, 'out', F.r, POP.cls), ps = Math.atan2(LVC.vx, LVC.vz), lat = (L.p[0] - LVC.x) * Math.cos(ps) - (L.p[2] - LVC.z) * Math.sin(ps);
-    g.psi = ps + (lat >= 0 ? 1 : -1) * (Math.PI / 2 + F.r() * (Math.PI / 6)); g.y = L.p[1]; g.leave = true;   // (out across the eye's way (90-120 deg off it, never forward of square: 60 deg off it, a bird out to the side flew off down the line from the eye, a scratch: the by-eye review, 2), on the side it is on: the eye goes on and it falls behind within a minute or so; away from the eye, ahead of it, was the eye's own way, and a done crossing flew beside it for 12 minutes, B2; at its own height, not climbing into the clearer air aloft)
+    F.cross = 0; F.paceK = 0;   // (its own pace again, the crossing done)
+    var L = F.lead, g = newGoal(F, 'out', F.r, POP.cls);
+    g.psi = outWay(L.p, F.r); g.y = L.p[1]; g.leave = true;   // (out across the eye's way (90-120 deg off it, never forward of square: 60 deg off it, a bird out to the side flew off down the line from the eye, a scratch: the by-eye review, 2), on the side it is on: the eye goes on and it falls behind within a minute or so; away from the eye, ahead of it, was the eye's own way, and a done crossing flew beside it for 12 minutes, B2; at its own height, not climbing into the clearer air aloft)
   }
   /* a done crossing gone: every bird of it behind the view by more than the widest window's half-diagonal (CROSS_VIEW,
      45 deg: 2560x1440's is 39.8, a tall phone's 42.7) and a drag's turn of a second (CROSS_DRAG, 70 deg: a drag turns the
@@ -202,7 +214,7 @@
   var CROSS_SINK = 3000;
   function crossSink(F) { var L = F.lead; if (!L || L.st !== 'fly' || F.cross || !F.goal || F.goal.k !== 'out' || F.crossS) return; var dx = L.p[0] - LVC.x, dz = L.p[2] - LVC.z; if (dx * dx + dz * dz < CROSS_SINK * CROSS_SINK) return; F.crossS = true; var g0 = F.goal, g = newGoal(F, 'sink', F.r, POP.cls); if (g.k !== 'sink') F.goal = g0; }
   /* the crossings still on their way in a list; one a minute past its time is let go wherever it is (a flock of the sky's) */
-  function crossLive(L) { for (var k = 0, m = 0; k < L.length; k++) if (L[k].cross) { if (L[k].crossDue < t - 60) { L[k].cross = 0; if (L[k].lead && L[k].goal && L[k].goal.k !== 'sink') crossDone(L[k]); } else m++; } return m; }
+  function crossLive(L) { for (var k = 0, m = 0, F; k < L.length; k++) if ((F = L[k]).cross) { if (F.crossDue < t - 60) { F.cross = 0; if (F.lead && F.goal && F.goal.k !== 'sink') crossDone(F); } else m++; } return m; }
   function crossStep(C, cls, first) {
     var evx = LVC.vx, evz = LVC.vz, v = len2(evx, evz), r = POP.cr || (POP.cr = vstream(8802)), k, n = 0;   // (their own stream: the sky's other draws as they were)
     if (FORCED) return;
@@ -215,19 +227,19 @@
     for (k = 0; k < FLOCKS.length; k++) {
       var Fc = FLOCKS[k], Lc = Fc.lead; if (Fc.crossA && !Fc.cross) crossSink(Fc);
       if (!Fc.cross || !Lc || Lc.st !== 'fly' || !Fc.goal || (Fc.goal.k !== 'commute' && Fc.goal.k !== 'loiter')) continue;
-      if (cls === 'moon' && !NIGHT_K[Fc.kind]) { Fc.cross = 0; crossDone(Fc); continue; }   // (night: a crow, swallow or finch sent across at dusk goes on out, and down)
+      if (cls === 'moon' && !NIGHT_K[Fc.kind]) { crossDone(Fc); continue; }   // (night: a crow, swallow or finch sent across at dusk goes on out, and down)
       if (Fc.crossW) {   // (straight across the eye's way: to its place as it will be at its time, at the pace that takes it there then (CROSS_PACE): no wheel to wait, no race to the earliest meeting; its way then, and the size it passes at, as planned)
         var T0 = Math.max(2, Fc.crossDue - t), Tw = T0, Vm = CROSS_PACE[1] * Math.max(1, Lc.K.v * paceOf(Lc));
         if (Fc.cwx === undefined) { Fc.cwx = Lc.wx || 0; Fc.cwz = Lc.wz || 0; } else { Fc.cwx += ((Lc.wx || 0) - Fc.cwx) * 0.05; Fc.cwz += ((Lc.wz || 0) - Fc.cwz) * 0.05; }   // (its own wind, smoothed: a gust's step is not its way's wind)
         if (!crossReach(Fc, Lc, T0, Vm, evx, evz, ps)) { if (!(Fc.slowAt >= 0)) Fc.slowAt = t; } else Fc.slowAt = -1;
         if (Fc.slowAt >= 0 && t - Fc.slowAt > 3) {   // (late for 3 s running: its time moved on, to the first its best pace still meets its place; let go at its time, a late one passed beside the window and the sky stood empty 79 s, the by-eye review's long stays)
           for (Tw = T0 + 1; Tw <= T0 + CROSS_LATE && !crossReach(Fc, Lc, Tw, Vm, evx, evz, ps); Tw += 1);
-          if (Tw > T0 + CROSS_LATE) { if (!(Fc.lateAt >= 0)) Fc.lateAt = t; if (t - Fc.lateAt > 10) { Fc.cross = 0; crossDone(Fc); continue; } Tw = T0 + CROSS_LATE; } else Fc.lateAt = -1;   // (no place it can reach within CROSS_LATE s of its time for 10 s more: let go)
+          if (Tw > T0 + CROSS_LATE) { if (!(Fc.lateAt >= 0)) Fc.lateAt = t; if (t - Fc.lateAt > 10) { crossDone(Fc); continue; } Tw = T0 + CROSS_LATE; } else Fc.lateAt = -1;   // (no place it can reach within CROSS_LATE s of its time for 10 s more: let go)
           Fc.crossDue = t + Tw; Fc.slowAt = -1;
         }
         crossReach(Fc, Lc, Tw, Vm, evx, evz, ps); var px = CPQ[0], pz = CPQ[1];
-        var latw = (Lc.p[0] - LVC.x) * Math.cos(ps) - (Lc.p[2] - LVC.z) * Math.sin(ps); if (Fc.crossL === undefined) Fc.crossL = latw;
-        if (latw * Fc.crossL < 0) { Fc.cross = 0; crossDone(Fc); continue; }   // (across the eye's way, wherever: done, on and out; never back to its place (early, it turned back in view and passed 7 m off the eye))
+        var latw = latOf(Lc.p, ps); if (Fc.crossL === undefined) Fc.crossL = latw;
+        if (latw * Fc.crossL < 0) { crossDone(Fc); continue; }   // (across the eye's way, wherever: done, on and out; never back to its place (early, it turned back in view and passed 7 m off the eye))
         if (Fc.goal.k === 'loiter') Fc.goal.k = 'commute';
         var Vk = Math.max(1, Lc.K.v * paceOf(Lc)), pq = len2(px, pz) || 1, need = crossAir(Fc, pq / Tw, px / pq, pz / pq), hq = Math.atan2(px, pz);   // (need: its pace through the air for the ground speed it needs, in its own wind)
         if (need < CROSS_PACE[0] * Vk) {   // (early, past what its slowest pace takes up: angled off its line to its place (never wheeling: a wheel swung it wide, and late), on the side away from the eye's way, closing as fast as it needs; early and straight, it reached the eye's line far ahead and was done there, 500-700 m off, under 4 px)
@@ -241,10 +253,10 @@
       var dx0 = LVC.x + Math.sin(ps) * Fc.crossA - Lc.p[0], dz0 = LVC.z + Math.cos(ps) * Fc.crossA - Lc.p[2], qa = evx * evx + evz * evz - gs * gs, qb = 2 * (dx0 * evx + dz0 * evz), qc = dx0 * dx0 + dz0 * dz0, qd = qb * qb - 4 * qa * qc;   // (where it meets that place: |D + V T| = gs T, the least T > 0)
       if (Math.abs(qa) < 1e-6) Tq = qb < 0 ? -qc / qb : 0; else if (qd >= 0) { var r1 = (-qb - Math.sqrt(qd)) / (2 * qa), r2 = (-qb + Math.sqrt(qd)) / (2 * qa); Tq = r1 > 0 && (r1 < r2 || r2 <= 0) ? r1 : r2 > 0 ? r2 : 0; }
       qx = dx0 + evx * Tq; qz = dz0 + evz * Tq;   // (none: at it as it is now)
-      var lat = (Lc.p[0] - LVC.x) * Math.cos(ps) - (Lc.p[2] - LVC.z) * Math.sin(ps);
+      var lat = latOf(Lc.p, ps);
       if (Fc.crossL === undefined) Fc.crossL = lat;
-      if (lat * Fc.crossL < 0) { if ((Lc.p[0] - LVC.x) * Math.sin(ps) + (Lc.p[2] - LVC.z) * Math.cos(ps) < 2.5 * Fc.crossA) { Fc.cross = 0; crossDone(Fc); continue; } Fc.crossL = lat; }   // (it has crossed the eye's way near its place: on and out; one coming nearly head-on that wavers across the eye's line far out has not: a crow let go so 1.7 km off left the sky empty 123 s)
-      if (Tq <= 0 && lat * Fc.crossL > 0) { Fc.cross = 0; crossDone(Fc); continue; }   // (out of its reach: let go)
+      if (lat * Fc.crossL < 0) { if ((Lc.p[0] - LVC.x) * Math.sin(ps) + (Lc.p[2] - LVC.z) * Math.cos(ps) < 2.5 * Fc.crossA) { crossDone(Fc); continue; } Fc.crossL = lat; }   // (it has crossed the eye's way near its place: on and out; one coming nearly head-on that wavers across the eye's line far out has not: a crow let go so 1.7 km off left the sky empty 123 s)
+      if (Tq <= 0 && lat * Fc.crossL > 0) { crossDone(Fc); continue; }   // (out of its reach: let go)
       var early = Fc.crossDue - t - Tq, gq = Fc.goal;
       if (early > 6 && Tq > 45 && lat * Fc.crossL > 0 && Lc.K.v > 1.6 * len2(WINDV[0], WINDV[2])) { if (gq.k !== 'loiter') { gq.k = 'loiter'; gq.cx = Lc.p[0]; gq.cz = Lc.p[2]; gq.R = 80; gq.psi = Lc.psi; } continue; }   // (early: it waits where it is, wheeling (never in its last 45 s: a wheel there swung it wide, and late), never faster than its kind: a crossing can be held back, not hurried)
       if (gq.k === 'loiter') { if (early > 2 && Tq > 45) continue; gq.k = 'commute'; }
@@ -259,7 +271,7 @@
       if (what[2] > CROSS_N) what = [what[0], what[1], CROSS_N];   // (at most CROSS_N birds a crossing: drawn now from the fast kinds, the skeins of 9-11, two dozen of them on their way held 270 birds, over the cost bound's 256)
       var V = KINDS[what[1]].v, A = crossAt(what[1], r), sd = r() < 0.5 ? 1 : -1, hd = ps + sd * ((V < 1.1 * v ? CROSS_HDS : CROSS_HD) + (r() - 0.5) * CROSS_HDW), ux = Math.sin(hd), uz = Math.cos(hd);
       var cl = LVC.y - lvGround(LVC.x, LVC.z), dyc = A * VW.tanY * mix(r(), 0.08, 0.5), y = LVC.y + dyc;
-      HOST.wind(PASSA, cl + dyc); var wl = PASSA[0] * ux + PASSA[2] * uz, wp = PASSA[0] * uz - PASSA[2] * ux, va = V * clamp(1 - 0.2 * wl / V, 0.85, 1.35), sp = (V < v ? 0.75 : V < 1.1 * v ? 0.85 : CROSS_SP) * (wl + Math.sqrt(Math.max(0, va * va - wp * wp)));   // (its ground speed on its way in the wind, as goalVel flies it, and a quarter less: a flock flies slower than its kind alone; a kind slower than the eye a third less, as a heron came 30 s late: early it is held back, late it cannot be hurried)
+      HOST.wind(PASSA, cl + dyc); var sp = (V < v ? 0.75 : V < 1.1 * v ? 0.85 : CROSS_SP) * gsOf(V, PASSA[0], PASSA[2], ux, uz);   // (its ground speed on its way in the wind, as goalVel flies it, and a quarter less: a flock flies slower than its kind alone; a kind slower than the eye a third less, as a heron came 30 s late: early it is held back, late it cannot be hurried)
       if (POP.crossF <= 30 && (sp < 7 || sp < 0.75 * V || V < 1.6 * len2(PASSA[0], PASSA[2]))) { POP.crossF++; if (first) { n--; m--; continue; } return; }   // (after 30 draws of none, any: in a gale every kind fails, and the sky had none for 6 minutes; a draw refused at the cut is not one of its places, or a gale's opening placed none and the first came at 641 s)   // (one the wind would hold under 7 m/s over the ground, or a quarter under its pace, or too slow against it to wheel and wait (held back, a heron arrived 50 s early): another drawn next step; a heron into the wind fell to 3 m/s, never reached its place and was let go 8 km off, its slot left empty)
       var Tc = Math.max(POP.crossT + pick(r, cls === 'first' ? CROSS_GAP_FIRST : CROSS_GAP), t + (first ? 6 : 20)), x0, z0;
       var KT = first || POP.crossF > 60 ? 60 : 3;   // (a few looks just after its time, else another crossing drawn next step: the first time that worked for a slow kind, 190 s on, left the sky empty 102 s; after 60 steps of none, any time: the wind's own refusals give way at 30)
@@ -272,7 +284,7 @@
       POP.crossF = 0;
       HOST.wind(PASSA, y - lvGround(x0, z0)); var wu = PASSA[0] * ux + PASSA[2] * uz, ww = PASSA[0] * PASSA[0] + PASSA[2] * PASSA[2], sq = wu * wu - ww + V * V, sa = wu + Math.sqrt(Math.max(0, sq)), ah = sq > 0 ? Math.atan2(sa * ux - PASSA[0], sa * uz - PASSA[2]) : hd;   // (its heading through the air that, with the wind at its start, keeps it on its way: a + w along u, |a| = V)
       var k0 = POP.k; POP.k = 70000 + POP.crN++; var F = newFlock(x0, Math.max(y, lvGround(x0, z0) + 40), z0, ah, cls, what); POP.k = k0;   // (its own flock keys, as a passage's: the sky's other flocks keep their draws; over the land where it starts, coming down to its height on its way: a start required to be at that height turned away every draw toward high ground, the schedule 172 s late)
-      F.goal = null; var g = newGoal(F, 'commute', F.r, cls); g.psi = hd; g.y = y; g.T = Tc - t + 60; g.home = true; F.cross = F.crossDue = Tc; F.crossA = A; F.crossW = V >= 1.1 * v ? 1 : 0;
+      sendOn(F, cls, hd, Tc - t + 60, y); F.cross = F.crossDue = Tc; F.crossA = A; F.crossW = V >= 1.1 * v ? 1 : 0;
       for (k = 1; k < F.m.length; k++) { holdPlace(F, F.m[k]); seatPlace(F, F.m[k]); }   // (its birds in their places as they will be flown, drift and all)
       POP.crossT = Tc;
     }
@@ -320,7 +332,7 @@
     var side = r() < 0.5 ? 1 : -1, d = mix(r(), 150, 700), look = Math.atan2(C.f[0], C.f[2]), a = look + side * (VW.tanX ? Math.atan(VW.tanX * 1.9) : 1.2);
     var x = C.pos[0] + d * Math.sin(a), z = C.pos[2] + d * Math.cos(a), y = C.pos[1] + mix(r(), 10, 120);
     var F = newFlock(x, y, z, look - side * mix(r(), 1.2, 1.9), cls);
-    F.goal = null; var g = newGoal(F, 'commute', F.r, cls); g.psi = F.lead.psi; g.T = 600;
+    sendOn(F, cls, F.lead.psi, 600).home = false;
     for (var i = 0; i < F.m.length; i++) if (!outOfView(F.m[i], C)) { dropFlock(F); return null; }
     return F;
   }
@@ -344,7 +356,7 @@
     for (k = 0; k < 24; k++, Tc += 30) {   // (later, farther, till its start is beyond sight)
       var ex = LVC.x + vx * Tc, ez = LVC.z + vz * Tc, gy = lvGround(ex, ez) + h; if (gy <= LVC.y) continue;   // (where the eye will be, and the skein's height there)
       var s = (gy - LVC.y) / dy0, px = ex + dx0 * s, pz = ez + dz0 * s, tr = Math.atan2(dx0, dz0) + side * Math.PI / 2, tx = Math.sin(tr), tz = Math.cos(tr);   // (the place it crosses, and its way over the ground: across the line of sight)
-      HOST.wind(PASSA, h); var wl = PASSA[0] * tx + PASSA[2] * tz, wp = PASSA[0] * tz - PASSA[2] * tx, va = V * clamp(1 - 0.2 * wl / V, 0.85, 1.35), gs = wl + Math.sqrt(Math.max(0, va * va - wp * wp));   // (its ground speed as goalVel flies it in the wind at its height)
+      HOST.wind(PASSA, h); var gs = gsOf(V, PASSA[0], PASSA[2], tx, tz);   // (its ground speed as goalVel flies it in the wind at its height)
       var sx = px - tx * gs * Tc, sz = pz - tz * gs * Tc;
       if (gs < 0.5 * V || (!near && Math.hypot(sx - LVC.x, sz - LVC.z) < sightD('goose', gy) * 1.05) || lvGround(sx, sz) + 30 > gy) continue;
       PASSW[0] = sx; PASSW[1] = gy; PASSW[2] = sz; PASSW[3] = tr; return true;
@@ -356,7 +368,7 @@
     if (!passWay(C, h, Tc, side, near, u, v)) return;
     var k0 = POP.k; POP.k = 50000 + POP.passN++;   // (its own flock keys: the sky's other flocks keep theirs)
     var F = newFlock(PASSW[0], PASSW[1], PASSW[2], PASSW[3], cls, ['skein', 'goose', n]); POP.k = k0;
-    F.goal = null; var g = newGoal(F, 'commute', F.r, cls); g.psi = PASSW[3]; g.y = PASSW[1]; g.T = 900; g.home = true;
+    sendOn(F, cls, PASSW[3], 900, PASSW[1]);
     F.passage = 1;
     return F;
   }
@@ -379,7 +391,7 @@
       if (!FORCED) disperse(cls);
       if (t >= POP.nightT && !FORCED) { POP.nightT = Infinity; passage(C, cls, passR, false); }   // (it takes a flock's place: the count's own pace evens it)
       crossStep(C, cls);
-      if (liveCount() < (LIVE_N[cls] || 6) && skyFlocks() < 3 * (LIVE_N[cls] || 6)) addFar(C, cls, POP.r);   // (and never over three times its count in all, the crossings apart (their own cap): those left behind go as they pass out of sight; counted in, the crossings crowded out the flocks the words and the pointer draw on, B2)
+      var nl = LIVE_N[cls] || 6; if (liveCount() < nl && skyFlocks() < 3 * nl) addFar(C, cls, POP.r);   // (and never over three times its count in all, the crossings apart (their own cap): those left behind go as they pass out of sight; counted in, the crossings crowded out the flocks the words and the pointer draw on, B2)
       if (anyInView(C) || len2(LVC.vx, LVC.vz) < 3) POP.seenT = t; else if (t - POP.seenT > GAP_GO && !comeSoon()) recruit(0, 1);   // (a still eye: as before)   // (the sky gone quiet and nothing on its way: one sent across the eye's way now, whatever the sky's pace)
       if (t >= (POP.comeT || PFIRST)) { recruit(); POP.comeT = t + pick(POP.r, COME_GAP) * (cls === 'glow' || cls === 'blue' || cls === 'moon' ? 3 : 1); }
     }
@@ -400,8 +412,6 @@
   /* (the owner, 2026-11-13: "the birds furthest away start flying further away") a sky holding more flocks than its
      count (clicks let any number go) thins from its far edge: every 1.5 s a twentieth of the excess (one at least),
      the farthest first, turns out, away from the eye, and flies on (homeStep never turns it back) */
-  var DSI = new Int32Array(64), DSD = new Float64Array(64), DSO = new Int32Array(64);
-
   function disperse(cls) {
     var n = 0, stay = 0, i, j, r2 = LIVE_R * LIVE_R;
     for (i = 0; i < FLOCKS.length; i++) {
@@ -412,18 +422,15 @@
       if (F.passage || (F.goal && (F.goal.k === 'sink' || F.goal.come || F.goal.k === 'pass'))) continue;   // (never the night's passage on its way)
       var fly = true; for (j = 0; j < F.m.length && fly; j++) fly = F.m[j].st === 'fly';
       if (!fly) continue;
-      if (n === DSI.length) { var I2 = new Int32Array(2 * n), D2 = new Float64Array(2 * n); I2.set(DSI); D2.set(DSD); DSI = I2; DSD = D2; DSO = new Int32Array(2 * n); }
-      DSI[n] = i; DSD[n] = dd; n++;
+      n = sortPut(n, i, dd);
     }
     var ex = stay - (LIVE_N[cls] || 6); if (ex <= 0 || !n) return;
-    for (i = 0; i < n; i++) DSO[i] = i;
-    var O = DSO; heapSort(O, DSD, n);   // (nearest first: the farthest at the end)
+    var O = sortAll(n);   // (nearest first: the farthest at the end)
     var k = Math.min(n, Math.max(1, Math.ceil(0.05 * ex)));
     for (i = 0; i < k; i++) {
-      var G = FLOCKS[DSI[O[n - 1 - i]]]; if (G.goal && G.goal.call) continue;   // (a flock on the flood's call keeps it: no other is sent out in its place, so none the call did not reach changes)
+      var G = FLOCKS[SI[O[n - 1 - i]]]; if (G.goal && G.goal.call) continue;   // (a flock on the flood's call keeps it: no other is sent out in its place, so none the call did not reach changes)
       var Lg = G.lead, g = newGoal(G, 'out', G.r, cls);
-      var ev = len2(LVC.vx, LVC.vz), pe = Math.atan2(LVC.vx, LVC.vz), la = (Lg.p[0] - LVC.x) * Math.cos(pe) - (Lg.p[2] - LVC.z) * Math.sin(pe);
-      g.psi = ev > 3 ? pe + (la >= 0 ? 1 : -1) * (Math.PI / 2 + G.r() * (Math.PI / 6)) : Math.atan2(Lg.p[0] - LVC.x, Lg.p[2] - LVC.z) + (G.r() - 0.5) * 0.6; g.leave = true;   // (a moving eye: out across its way, on the side it is, as a done crossing leaves, so it goes out of the window at the size it is; straight away from the eye it shrank in view for minutes, a speck on the horizon: the hub's by-eye review (1))
+      g.psi = len2(LVC.vx, LVC.vz) > 3 ? outWay(Lg.p, G.r) : Math.atan2(Lg.p[0] - LVC.x, Lg.p[2] - LVC.z) + (G.r() - 0.5) * 0.6; g.leave = true;   // (a moving eye: out across its way, on the side it is, as a done crossing leaves, so it goes out of the window at the size it is; straight away from the eye it shrank in view for minutes, a speck on the horizon: the hub's by-eye review (1))
     }
   }
   /* a flock gone where no one can see it is kept, asleep: out of the lists, its wing and draw stores let go (its
@@ -517,19 +524,17 @@
       var off = !F.far && !FORCED && offView(F, C);
       if (F.off && !off) { F.acc = 0; for (j = 0; j < F.m.length; j++) if (F.m[j].wOff) wingOn(F.m[j]); }
       F.off = off;
-      if (off) {
+      if (off || F.far) {
         F.acc = (F.acc || 0) + dt; if (F.acc < COARSE) continue;
-        var odt = F.acc; F.acc = 0;
-        for (j = 0; j < F.m.length; j++) { b = F.m[j]; b.age += odt; wingOff(b); b.flap = 1; }
-        var ow = goalVel(F, L, odt); flyTo(L, odt, ow[0], ow[1], ow[2]);
-        for (j = 0; j < F.m.length; j++) { if (F.m[j] !== L) holdPlace(F, F.m[j]); F.m[j].stT = t; F.m[j].cs = true; }
-        continue;
-      }
-      if (F.far) {
-        F.acc = (F.acc || 0) + dt; if (F.acc < COARSE) continue;
-        var cdt = F.acc; F.acc = 0;
-        if (L.st === 'fly') { wingOff(L); L.flap = 1; var w = goalVel(F, L, cdt); flyTo(L, cdt, w[0], w[1], w[2]); L.age += cdt; }
-        for (j = 0; j < F.m.length; j++) { b = F.m[j]; if (b === L || b.st !== 'fly') continue; holdPlace(F, b); b.age += cdt; wingOff(b); }   // (a speck that far holds its glide: its wing paused, going on from there when it is near)
+        var cdt = F.acc, w; F.acc = 0;
+        if (off) {
+          for (j = 0; j < F.m.length; j++) { b = F.m[j]; b.age += cdt; wingOff(b); b.flap = 1; }
+          w = goalVel(F, L, cdt); flyTo(L, cdt, w[0], w[1], w[2]);
+          for (j = 0; j < F.m.length; j++) if (F.m[j] !== L) holdPlace(F, F.m[j]);
+        } else {
+          if (L.st === 'fly') { wingOff(L); L.flap = 1; w = goalVel(F, L, cdt); flyTo(L, cdt, w[0], w[1], w[2]); L.age += cdt; }
+          for (j = 0; j < F.m.length; j++) { b = F.m[j]; if (b === L || b.st !== 'fly') continue; holdPlace(F, b); b.age += cdt; wingOff(b); }   // (a speck that far holds its glide: its wing paused, going on from there when it is near)
+        }
         for (j = 0; j < F.m.length; j++) { F.m[j].stT = t; F.m[j].cs = true; }
         continue;
       }
@@ -601,7 +606,7 @@
   }
   function callTurn(F) {
     var L = F.lead; if (F.cross) F.cross = 0;   // (a crossing on its way: let go of its meeting, the call's way now)
-    var g = newGoal(F, 'commute', F.r, POP.cls); g.psi = CALL.B; g.y = L.p[1]; g.T = CALL_T; g.home = true; g.call = true;   // (home: homeStep leaves it its way; disperse passes it by)
+    sendOn(F, POP.cls, CALL.B, CALL_T, L.p[1]).call = true;   // (home: homeStep leaves it its way; disperse passes it by)
   }
   function birdsClear() { CALL.on = false; while (FLOCKS.length) dropFlock(FLOCKS[0]); BIRDS.length = 0; SLEEP.length = 0; SWK = 0; POP.seeded = false; POP.k = 0; POP.crN = 0; POP.crossF = 0; POP.cr = null; RO.r = null; POP.passT = 60; SEAC.clear(); perchReset(); POP.r = vstream(8800); POP.cls = ''; }
   function lvG(r) { return (r() + r() + r() + r() - 2) * 1.7320508; }

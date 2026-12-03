@@ -1,12 +1,11 @@
   /* ---------------- the camera: the world's, or forced colours' own still view ---------------- */
 
   /* the forced colours' camera: the birds' own still view (the world is not drawn, the camera held): looking out level,
-     the horizon low under the open sky */
+     the horizon low under the open sky; f[0], r and u[0] never change (no one writes a camera's vectors) */
   var FCAM = { pos: [0, 0, 0], f: [0, 0, 1], r: [-1, 0, 0], u: [0, 1, 0], pitch: 0, roll: 0, inCloud: 0, cover: 0 };
   function forcedCam() {
     var f = (W / 2) / Math.max(VW.tanX || 1, 1e-3), p = clamp(Math.atan((0.3 * H) / f), 0, 0.6), cp = Math.cos(p), sp = Math.sin(p);
-    FCAM.f[0] = 0; FCAM.f[1] = sp; FCAM.f[2] = cp; FCAM.r[0] = -1; FCAM.r[1] = 0; FCAM.r[2] = 0;
-    FCAM.u[0] = 0; FCAM.u[1] = cp; FCAM.u[2] = -sp; FCAM.pitch = p;
+    FCAM.f[1] = sp; FCAM.f[2] = cp; FCAM.u[1] = cp; FCAM.u[2] = -sp; FCAM.pitch = p;
     return FCAM;
   }
   function camStep() { return FORCED ? FCAM : HOST.cameraStep(); }

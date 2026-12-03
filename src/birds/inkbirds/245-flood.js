@@ -95,12 +95,12 @@
   function floodSettled(rnd, L, W, ny) {
     var out = [], r, c;
     for (r = 0; r < L.flUp + L.flDn; r++) {
-      var above = r < L.flUp, i = above ? r : r - L.flUp, B = above ? L.flBandA : L.flBand;
-      var yl = above ? ny - i * L.step + B[0] : ny + i * L.step + B[1];
+      var above = r < L.flUp, i = above ? r : r - L.flUp;
+      var yl = above ? ny - i * L.step + L.flBandA[0] : ny + i * L.step + L.flBand[1];
       var x0 = W / 2 - (L.flCols - 1) / 2 * L.flPer + (rnd() - 0.5) * L.flPer;
       for (c = 0; c < L.flCols; c++) {
         var jr = FL_JIT * Math.sqrt(rnd()), ja = rnd() * 2 * Math.PI;
-        out.push({ x: x0 + c * L.flPer + jr * Math.cos(ja), y: yl + jr * Math.sin(ja), s: L.s, row: r, flAbove: above, flRing: i });
+        out.push({ x: x0 + c * L.flPer + jr * Math.cos(ja), y: yl + jr * Math.sin(ja), s: L.s, flAbove: above });
       }
     }
     return out;
@@ -118,13 +118,14 @@
      its span is over 8 % of the window's short side (WCAG 2.3.1: a beating wing sweeps the same pixels), and turns to its lattice heading over the last 400 ms.
      Instances of FL_NF floats: the start and its place (device px, y down); sMin, sLat (device px), t0 (ms, born beyond
      the edge), the glide from (ms); the heading in flight and home (rad, 0 head up); the beat (Hz) and its phase */
-  var FL_NF = 16, FL_AREA = 0.045, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JY = 0.6, FL_SLANT = 28 * Math.PI / 180, FL_EASE = 0.3, FL_PEAK = 1 / (1 - FL_EASE / 2), FL_ARRIVE = [950, 1200];
+  var FL_NF = 16, FL_AREA = 0.045, FL_TAU = 200, FL_TURN_MS = 400, FL_HOME_MS = 250, FL_JY = 0.6, FL_SLANT = 28 * Math.PI / 180, FL_EASE = 0.3, FL_PEAK = 1 / (1 - FL_EASE / 2), FL_ARRIVE0 = 950, FL_ARRIVE1 = 1200;
+  function flSpan(sMin, s, T) { return Math.max(sMin, s * Math.pow(2, -(FL_COVER - T) / FL_TAU)); }   // (a bird's span at T ms: never under sMin)
   function floodPlan(seed, W, H, dpr, nm, lk) {
     var rnd = floodRnd(seed), cw = W / dpr, ph = Math.max(0, Math.min(1, (cw - 390) / (1440 - 390)));
     var L = floodLattice(W, H, nm.y, Math.round(380 - 80 * ph));   // (more, smaller birds on a narrow window: its cells as even as a wide one's)
     if (!L) return null;
     var vcap = (0.9 - 0.3 * ph) * W / 1000, sMin = Math.max(18 * dpr, 40), sG = 0.08 * Math.min(W, H);   // (vcap: device px a ms; sG: the span past which a bird glides, its wings no longer sweeping the same pixels)
-    var S = floodSettled(rnd, L, W, nm.y), birds = [], i, fast = 0;
+    var S = floodSettled(rnd, L, W, nm.y), birds = [], i;
     for (i = 0; i < S.length; i++) {
       var b = S[i], up = b.flAbove;
       /* its way in: over the top (above the name's line) or the bottom (below it), slanted at most FL_SLANT from the
@@ -132,35 +133,35 @@
          blade, never a bird), its head along its way: its span never more than FL_SLANT from level */
       var sl = (rnd() * 2 - 1) * FL_SLANT, x0, y0, t0 = 0, k, D = 0, tA = 0, r0 = 0;
       for (k = 0; k < 3; k++) {   // (its start beyond the edge by its own span then: placed, timed, placed again; only ever further out)
-        r0 = Math.max(r0, 0.6 * Math.max(sMin, b.s * Math.pow(2, -(FL_COVER - t0) / FL_TAU)) + 2); var dy = up ? b.y + r0 : H - b.y + r0;
+        r0 = Math.max(r0, 0.6 * flSpan(sMin, b.s, t0) + 2); var dy = up ? b.y + r0 : H - b.y + r0;
         x0 = b.x + Math.tan(sl) * dy; y0 = up ? -r0 : H + r0;
         /* its flight: D ms, its first speed FL_PEAK of its mean, under the cap; home by FL_ARRIVE (a share of the window
            filling evenly needs every bird near its place by then), held there after, nearing the eye */
-        var d = Math.hypot(b.x - x0, b.y - y0), D = FL_PEAK * d / (0.9 * vcap), arr = FL_ARRIVE[0] + (FL_ARRIVE[1] - FL_ARRIVE[0]) * (k === 0 ? (tA = rnd()) : tA);
+        var d = Math.hypot(b.x - x0, b.y - y0), D = FL_PEAK * d / (0.9 * vcap), arr = FL_ARRIVE0 + (FL_ARRIVE1 - FL_ARRIVE0) * (k === 0 ? (tA = rnd()) : tA);
         t0 = arr - D;
-        if (t0 < 0) { t0 = 0; if (D > FL_COVER) { D = FL_COVER; if (k === 2) fast++; } }
+        if (t0 < 0) { t0 = 0; if (D > FL_COVER) D = FL_COVER; }
       }
-      var hT = Math.atan2(-(b.x - x0), -(b.y - y0)), hF = up ? Math.PI : 0;
+      var ex = b.x - x0, ey = b.y - y0, hT = Math.atan2(-ex, -ey), hF = up ? Math.PI : 0;
       hF = hT + Math.atan2(Math.sin(hF - hT), Math.cos(hF - hT));   // (home's heading, the nearer way round)
       var tG = b.s > sG ? FL_COVER - FL_TAU * Math.log(b.s / sG) / Math.LN2 : FL_COVER - 160;
       tG = Math.min(tG, FL_COVER - 160);
       /* behind its place, along its own way, until the last FL_HOME_MS (the lattice the last of it: rows never line up
          early; it catches up head first, never crabbing) */
-      var jm = rnd() * Math.min(FL_JY * L.step / Math.max(d, 1), 0.5), jx = -(b.x - x0) * jm, jy = -(b.y - y0) * jm;   // (never more than half its way: it never flies tail first)
-      birds.push({ t0: t0, q: [x0, y0, b.x, b.y, sMin, b.s, t0, tG, hT, hF, (2.2 + 0.4 * rnd()) * (1 + 0.03 * (2 * rnd() - 1)), rnd(), jx, jy, D, 0] });
+      var jm = rnd() * Math.min(FL_JY * L.step / Math.max(d, 1), 0.5), jx = -ex * jm, jy = -ey * jm;   // (never more than half its way: it never flies tail first)
+      birds.push([x0, y0, b.x, b.y, sMin, b.s, t0, tG, hT, hF, (2.2 + 0.4 * rnd()) * (1 + 0.03 * (2 * rnd() - 1)), rnd(), jx, jy, D, 0]);   // (its FL_NF floats)
     }
-    birds.sort(function (p, q) { return p.t0 - q.t0; });   // (the earlier drawn under the later)
+    birds.sort(function (p, q) { return p[6] - q[6]; });   // (the earlier drawn under the later)
     var inst = new Float32Array(birds.length * FL_NF);
-    for (i = 0; i < birds.length; i++) for (var f = 0; f < FL_NF; f++) inst[i * FL_NF + f] = birds[i].q[f];
+    for (i = 0; i < birds.length; i++) inst.set(birds[i], i * FL_NF);
     /* the hold (the world held from 35 % paper, 346): the time the birds' outlines (about FL_AREA spans^2 each, laid at
        random) cover 35 % of the window */
     var hold = FL_COVER;
     for (var T = 0; T <= FL_COVER; T += 10) {
       var A = 0;
-      for (i = 0; i < birds.length; i++) if (T >= birds[i].t0) { var sp = Math.max(sMin, birds[i].q[5] * Math.pow(2, -(FL_COVER - T) / FL_TAU)); A += FL_AREA * sp * sp; }
+      for (i = 0; i < birds.length; i++) if (T >= birds[i][6]) { var sp = flSpan(sMin, birds[i][5], T); A += FL_AREA * sp * sp; }
       if (1 - Math.exp(-A / (W * H)) >= 0.35) { hold = T; break; }
     }
-    return { n: birds.length, inst: inst, L: L, settled: S.length, vcap: vcap, sMin: sMin, fast: fast, hold: hold };
+    return { n: birds.length, inst: inst, L: L, settled: S.length, vcap: vcap, sMin: sMin, hold: hold };
   }
   /* where a bird of the plan is at T ms (the shader's own sums, for the tests): its centre (device px, y down), its span,
      its heading, its glide share */
@@ -180,28 +181,31 @@
   /* the pose table: the gull's flexing form at 64 beat phases, the glide and the flare (46 points x 66 rows, RGBA32F,
      ~48 KB), baked once as the module is made; the form's 58 triangles and which of each one's edges are its outline
      written into the vertex shader */
-  var FL_TOPO = (function () {
-    var F = LB.flexKind('gull'), T = F.tri, nT = T.length / 3, E = {}, i, j, tri = [], bnd = [];
-    function key(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+  var FL_T = LB.flexKind('gull').tri, FL_TOPO_N = FL_T.length / 3, FL_TOPO = (function () {
+    var T = FL_T, nT = FL_TOPO_N, E = {}, i, j, bnd = [];
+    function key(a, b) { return a < b ? a * 64 + b : b * 64 + a; }   // (an edge's two ends, each under 64)
     for (i = 0; i < nT; i++) for (j = 0; j < 3; j++) { var k = key(T[3 * i + j], T[3 * i + (j + 1) % 3]); E[k] = (E[k] || 0) + 1; }
     for (i = 0; i < nT; i++) {
       var o = 0;
       for (j = 0; j < 3; j++) if (E[key(T[3 * i + j], T[3 * i + (j + 1) % 3])] === 1) o |= 1 << j;
-      tri.push(T[3 * i], T[3 * i + 1], T[3 * i + 2]); bnd.push(o);
+      bnd.push(o);
     }
-    return 'const int FL_TRI[' + tri.length + '] = int[' + tri.length + '](' + tri.join(', ') + ');\nconst int FL_BND[' + nT + '] = int[' + nT + '](' + bnd.join(', ') + ');\n';
+    return 'const int FL_TRI[' + T.length + '] = int[' + T.length + '](' + T.join(', ') + ');\nconst int FL_BND[' + nT + '] = int[' + nT + '](' + bnd.join(', ') + ');\n';
   })();
   function floodPoses() {
     var pose = LB.P.pose(), body = new Float64Array(3), v = new Float64Array(46 * 3), out = new Float32Array(46 * 66 * 4), r, i;
     for (r = 0; r < 66; r++) {
       LB.cycle('gull', r < 64 ? r / 64 : FL_FLARE_PH, { k: 1, D: 0 }, pose, body);
       LB.flexOf('gull', pose, v);
-      for (i = 0; i < 46; i++) { out[(r * 46 + i) * 4] = v[3 * i]; out[(r * 46 + i) * 4 + 1] = v[3 * i + 1]; out[(r * 46 + i) * 4 + 2] = v[3 * i + 2]; }
+      for (i = 0; i < 46; i++) { var o = (r * 46 + i) * 4; out[o] = v[3 * i]; out[o + 1] = v[3 * i + 1]; out[o + 2] = v[3 * i + 2]; }
     }
     return out;
   }
   var VS_FLOOD = HOST.glsl.HEAD + FL_TOPO + `@glsl vs-flood`, FS_FLOOD = HOST.glsl.HEAD + `@glsl fs-flood`;
-  var FLD = { prog: null, broken: false, vao: null, vbo: null, tex: null, n: 0, on: false, unit: 7, samp: false, posed: false };
+  var FLD = {}, FL_UNIT = 7;   // (the pose table's texture unit)
+  function floodReset() { Object.assign(FLD, { prog: null, broken: false, vao: null, vbo: null, tex: null, n: 0, on: false, samp: false, posed: false }); }
+  floodReset();
+  function flTex(x) { gl.activeTexture(GL_TEXTURE0 + FL_UNIT); gl.bindTexture(GL_TEXTURE_2D, x); }
   function floodProgram() { if (!FLD.prog && !FLD.broken) FLD.prog = HOST.program(VS_FLOOD, FS_FLOOD, 'flood'); }
   function floodBoot() {
     if (FLD.vao) return;
@@ -211,14 +215,13 @@
     gl.bufferData(GL_ARRAY_BUFFER, one, GL_DYNAMIC_DRAW);
     for (var i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, GL_FLOAT, false, FL_NF * 4, i * 16); gl.vertexAttribDivisor(i, 1); }
     gl.bindVertexArray(null); gl.bindBuffer(GL_ARRAY_BUFFER, null);
-    FLD.tex = gl.createTexture(); gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, FLD.tex);
+    FLD.tex = gl.createTexture(); flTex(FLD.tex);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 46, 66);   // (filled once the program is linked, after the show: floodReady)
     gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
     if (HOST.warm && FLD.prog) HOST.warm({ n: 'birds.flood', p: FLD.prog, vao: FLD.vao, mode: 4, cnt: 3 * FL_TOPO_N, inst: 1, bl: [GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE] });
   }
-  var FL_TOPO_N = LB.flexKind('gull').tri.length / 3;
   /* ready: linked and warmed (never compiled in the click's frame: the host's lateReady) */
   function floodReady() {
     if (FLD.broken || FORCED || HOST.reduced()) return false;
@@ -227,7 +230,7 @@
     if (r !== true) { if (r === false && FLD.prog.u && !FLD.prog.ok) FLD.broken = true; return false; }
     if (!FLD.vao) floodBoot();
     if (!FLD.posed) {   // (the pose table baked once, never before the show)
-      gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, FLD.tex);
+      flTex(FLD.tex);
       gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 46, 66, GL_RGBA, GL_FLOAT, floodPoses(), 0);
       gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0); FLD.posed = true;
     }
@@ -237,7 +240,7 @@
   function floodStart(seed, nm, lk) {
     if (!floodReady()) return false;
     HOST.view(VW);
-    var k = VW.outW / Math.max(1, W), P = floodPlan(seed, VW.outW, VW.outH, k, { x: nm.x * k, y: nm.y * k }, lk ? { x: lk.x * k, y: lk.y * k } : null);
+    var k = VW.outW / Math.max(1, W), P = floodPlan(seed, VW.outW, VW.outH, k, { x: nm.x * k, y: nm.y * k });   // (the plan reads no link)
     if (!P) return false;
     gl.bindBuffer(GL_ARRAY_BUFFER, FLD.vbo); gl.bufferSubData(GL_ARRAY_BUFFER, 0, P.inst, 0, P.n * FL_NF); gl.bindBuffer(GL_ARRAY_BUFFER, null);
     FLD.n = P.n; FLD.on = true;
@@ -251,21 +254,21 @@
   }
   /* a frame of it: 3 uniforms, 1 draw, no upload */
   function floodDraw(T) {
-    if (!FLD.on || !FLD.n) return;
+    if (!FLD.n) return;   // (called only while FLD.on)
     var P = FLD.prog, u = P.u;
     HOST.target();
     gl.useProgram(P.p);
-    if (!FLD.samp) { gl.uniform1i(u.uPose, FLD.unit); FLD.samp = true; }
+    if (!FLD.samp) { gl.uniform1i(u.uPose, FL_UNIT); FLD.samp = true; }
     var eb = HOST.floodEbb ? HOST.floodEbb() : null, k = VW.outW / Math.max(1, W);   // (the ebb: the name's centre and the hole's radius, CSS px)
     gl.uniform2f(u.uOut, VW.outW, VW.outH); gl.uniform1f(u.uT, T);
     gl.uniform3f(u.uEbb, eb ? eb[0] * k : 0, eb ? eb[1] * k : 0, eb ? eb[2] * k : 0);
-    gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, FLD.tex); gl.activeTexture(GL_TEXTURE0);
+    flTex(FLD.tex); gl.activeTexture(GL_TEXTURE0);
     gl.bindVertexArray(FLD.vao);
     gl.disable(GL_DEPTH_TEST); gl.disable(GL_CULL_FACE); gl.depthMask(false);
     gl.enable(GL_BLEND); gl.blendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
     gl.drawArraysInstanced(4, 0, 3 * FL_TOPO_N, FLD.n);
     gl.disable(GL_BLEND); gl.depthMask(true);
     gl.bindVertexArray(null);
-    gl.activeTexture(GL_TEXTURE0 + FLD.unit); gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
+    flTex(null); gl.activeTexture(GL_TEXTURE0);
   }
-  function floodLost() { FLD.prog = null; FLD.vao = null; FLD.vbo = null; FLD.tex = null; FLD.on = false; FLD.n = 0; FLD.broken = false; FLD.samp = false; FLD.posed = false; floodProgram(); }
+  function floodLost() { floodReset(); floodProgram(); }
