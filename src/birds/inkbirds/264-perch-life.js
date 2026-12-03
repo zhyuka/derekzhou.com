@@ -2,7 +2,7 @@
   /* its wanted facing (deg about the camera's up, 0 away from the eye), a bias and never a rule: into the wind (from where
      it blows), else as it stands */
   function wantYaw(b) {
-    var wr = WINDV[0] * LVC_R[0] + WINDV[2] * LVC_R[2], wf = WINDV[0] * LVC_F[0] + WINDV[2] * LVC_F[2];
+    var wr = windOn(LVC_R), wf = windOn(LVC_F);
     return wr * wr + wf * wf > 1 ? Math.atan2(-wr, -wf) / DEG : b.P.yaw;
   }
   /* its head's turn (deg, about its neck) at time T */
@@ -31,25 +31,25 @@
     return n > 0 ? { dir: dir, n: n, step: step, t0: t0, x0: P.x } : null;
   }
   function perchedStep(b, dt, C) {
-    var P = b.P, r = b.r, cl = skyCls(), roost = b.kind === 'crow' && P.kind !== 'pointer' && (cl === 'moon' || cl === 'glow' || cl === 'blue');   // (a crow on the name from dusk to dawn roosts: it stays, tucked, still but for a rare rouse; the end birds face out, wantYaw)
+    var P = b.P, r = b.r, cl = skyCls(), roost = b.kind === 'crow' && P.li >= 0 && (cl === 'moon' || cl === 'glow' || cl === 'blue');   // (a crow on the name from dusk to dawn roosts: it stays, tucked, still but for a rare rouse; the end birds face out, wantYaw)
     if (P.wake && t >= P.wake) { P.wake = 0; if (P.wakeNew) RO.F = null; leave(b, 'roost'); return; }   // (a new group: its first up leads it)
-    if (P.kind === 'pointer') {   /* on the tip: the feet the tip's, the body a pendulum to its motion; off when it moves fast, steers, goes or nears the edge */
+    if (P.li < 0) {   /* on the tip: the feet the tip's, the body a pendulum to its motion; off when it moves fast, steers, goes or nears the edge */
       /* it leans to the tip's pull as a bird on a moving perch does, atan(a / g) of it (a at the perch's depth, m/s2; up
          to 60 deg), beats its wings to keep its balance past 1 g and lets go past 2 g (the hub's audit, 2026-11-30: a
          200 px/s sweep pulled 4 g and it leaned 0.5 deg: https://pmc.ncbi.nlm.nih.gov/articles/PMC4831827) */
       P.swingP = P.swing; var aw = PW.psx * P.D * VW.tanX / (W / 2), ag = Math.abs(aw) / G, w0 = TAU * 2.5;
       P.swingV += (w0 * w0 * (-Math.atan(aw / G) / 0.8 - P.swing) - 1.4 * w0 * P.swingV) * dt; P.swing += P.swingV * dt; P.swing = clamp(P.swing, -1.3, 1.3);
       if (ag > 1 && !P.act) P.act = { k: 'wings', t0: t, T: 0.6 };
-      var sp = Math.sqrt(PW.pvx * PW.pvx + PW.pvy * PW.pvy);
-      if (PTR.gone || PTR.steer || sp > PJ.jerk || ag > 2 || PTR.x < 20 || PTR.y < 20 || PTR.x > W - 20 || PTR.y > H - 20) { leave(b, 'tip'); return; }
+      var sp = len3(PW.pvx, PW.pvy, 0);
+      if (PTR.gone || PTR.steer || sp > PJ_JERK || ag > 2 || ptrEdge(20)) { leave(b, 'tip'); return; }
     }
     if (P.walk && t >= P.walk.t0) {   /* a side-step (or a walk along the stroke): a hop of a step, pausing between */
       walkAt(P, t, WKA); P.x = WKA[0]; P.hop = WKA[1]; if (WKA[2]) P.walk = null;
-      var Lg = ledges()[P.li]; if (Lg && (P.x < Lg.pts[0][0] || P.x > Lg.pts[Lg.pts.length - 1][0])) { var L2 = nearLedge(P.x, P.fy, P.li); if (L2 >= 0) P.li = L2; else { P.x = clamp(P.x, Lg.pts[0][0], Lg.pts[Lg.pts.length - 1][0]); P.walk = null; } }
+      var Lg = ledges()[P.li]; if (Lg) { var Q = Lg.pts, e0 = Q[0][0], e1 = Q[Q.length - 1][0]; if (P.x < e0 || P.x > e1) { var L2 = nearLedge(P.x, P.fy, P.li); if (L2 >= 0) P.li = L2; else { P.x = clamp(P.x, e0, e1); P.walk = null; } } }
     } else P.hop = 0;
     /* its body over its feet where they are this step (after any step it takes) */
     if (!perchWorld(b, C, dt)) { leave(b, 'lost'); return; }
-    b.p[0] = P.at[0]; b.p[1] = P.at[1]; b.p[2] = P.at[2]; b.v[0] = P.v[0]; b.v[1] = P.v[1]; b.v[2] = P.v[2];
+    cp3(b.p, P.at); cp3(b.v, P.v);
     /* its turns: by steps, never a rotation in place; now and then a hop round */
     if (P.yawTo !== P.yaw && t - P.yawT >= P.yawD) P.yaw = P.yawTo;
     /* (comfort moves, the hub's pick: idle motion for a perched guest) a rouse once soon after it lands, and once it has
@@ -66,16 +66,16 @@
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
       else if (u < 0.7) { to = P.yaw + (u < 0.4 && Math.abs(off) > 30 ? (off > 0 ? 1 : -1) : r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
       if (to !== null) { P.yaw0 = P.yaw; P.yawTo = apartYaw(b, restYaw(to, to - P.yaw)); P.yawT = t; }
-      else if (u < 0.82 && P.kind === 'name' && !roost) { P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * perchSpan(b, P.k), t, 0.7 * perchSpan(b, P.k)); }
+      else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k); P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * ps, t, 0.7 * ps); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
     if (P.act && t - P.act.t0 > P.act.T) P.act = null;
     /* it leaves: by its own wish, or to a flock of its kind passing */
     if (roost || P.wake) return;   // (a roosting crow, or one waiting its turn in the morning's departure)
     if (t >= P.stay) { leave(b, 'wish'); return; }
-    if (P.kind !== 'pointer' && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD)) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
+    if (P.li >= 0 && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD)) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
   }
-  function nearLedge(x, y, not) { var L = ledges(), best = -1, bd = 12; for (var i = 0; i < L.length; i++) { if (i === not) continue; var Lg = L[i]; if (x < Lg.pts[0][0] || x > Lg.pts[Lg.pts.length - 1][0]) continue; var d = Math.abs(surfY(Lg.pts, x) - y); if (d < bd) { bd = d; best = i; } } return best; }
+  function nearLedge(x, y, not) { var L = ledges(), best = -1, bd = 12; for (var i = 0; i < L.length; i++) { if (i === not) continue; var d = Math.abs(surfY(L[i].pts, x) - y); if (d < bd) { bd = d; best = i; } } return best; }   // (surfY NaN off a ledge: never under bd)
   function passingFlock(b, C) {
     for (var i = 0; i < FLOCKS.length; i++) {
       var F = FLOCKS[i]; if (F.far || F.kind !== b.kind || !F.lead || F.lead.st !== 'fly' || F === b.F || F === RO.F || F.m.length < 2 || F.crossA) continue;   // (a bold one stays: it never follows the morning's flock; nor does any bird join a crossing, which passes straight on)
@@ -104,13 +104,13 @@
   function leavingStep(b, dt, C) {
     var P = b.P, L = P.leaving, u = t - L.t0;
     if (!perchWorld(b, C, dt)) { toAir(b, L.J); return; }
-    if (u < L.tc) { b.p[0] = P.at[0]; b.p[1] = P.at[1]; b.p[2] = P.at[2]; b.v[0] = P.v[0]; b.v[1] = P.v[1]; b.v[2] = P.v[2]; P.crouch = Math.sin(0.5 * Math.PI * u / L.tc); return; }
+    if (u < L.tc) { cp3(b.p, P.at); cp3(b.v, P.v); P.crouch = Math.sin(0.5 * Math.PI * u / L.tc); return; }
     /* the leap: off the perch at its own push, the way it faces and up (toward the eye, half as much: never at it) */
     var hs = Math.sin(P.yaw * DEG) * 0.65, hc = Math.cos(P.yaw * DEG) * 0.65, up = 0.75; if (hc < 0) hc *= 0.5;
     if (L.why === 'press') { hs *= 0.4; hc *= 0.4; up = 1; }   // (the Work click's bird: a spring straight up off the word, clear of the fingertip in 100 ms: the hub, 2026-12-02)
-    var ax = C.r[0] * hs + C.f[0] * hc + C.u[0] * up, ay = C.r[1] * hs + C.f[1] * hc + C.u[1] * up, az = C.r[2] * hs + C.f[2] * hc + C.u[2] * up, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1, push = L.why === 'press' ? pick(b.r, [8, 9.5]) : pick(b.r, [3, 4.2]);
+    var ax = C.r[0] * hs + C.f[0] * hc + C.u[0] * up, ay = C.r[1] * hs + C.f[1] * hc + C.u[1] * up, az = C.r[2] * hs + C.f[2] * hc + C.u[2] * up, al = len3(ax, ay, az) || 1, push = L.why === 'press' ? pick(b.r, [8, 9.5]) : pick(b.r, [3, 4.2]);
     b.v[0] = P.v[0] + ax / al * push; b.v[1] = P.v[1] + ay / al * push; b.v[2] = P.v[2] + az / al * push;
-    b.p[0] = P.at[0]; b.p[1] = P.at[1]; b.p[2] = P.at[2];
+    cp3(b.p, P.at);
     toAir(b, L.J, true);
   }
   /* back in the air: its flight state from its motion now; a few strong beats; a goal */
@@ -118,9 +118,8 @@
     var P = b.P, ro = P && P.leaving && P.leaving.why === 'roost';
     if (ro && RO.F && RO.F.lead && FLOCKS.indexOf(RO.F) >= 0) J = RO.F;   // (the morning's departure: one loose flock, each joining the first up)
     if (ro) b.offT = t + 120;   // (off to feed: not down on the words again for two minutes; PC GPU's dusk-to-dawn frames: one came back 2.8 s after the roost left)
-    if (PW.appr === b) PW.appr = null;
-    var i = PERCHED.indexOf(b); if (i >= 0) PERCHED.splice(i, 1);
-    var st = b.st; b.P = null; b.st = 'fly'; b.vLo = b.vHi = 0;
+    perchFree(b);
+    var st = b.st; b.st = 'fly'; b.vLo = b.vHi = 0;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2], hz = Math.sqrt(ax * ax + az * az);
     b.psi = Math.atan2(ax, az);
     if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; }   // (its attitude eased out of the perched one: 230 poseFly) b.V = Math.max(0.75 * b.K.v, Math.sqrt(ax * ax + b.v[1] * b.v[1] + az * az)); b.gam = clamp(Math.atan2(b.v[1], Math.max(hz, 0.5)), -b.K.dive * DEG, b.K.climb * DEG); b.phi = 0;
@@ -142,13 +141,14 @@
      (jackdaws' mass departures last seconds; a startled rook flock is up in 0.7 s: delight-life 1), one bold bird now
      and then staying; some mornings in pairs over 10-30 s instead. On the sky's state, never a timer */
   var RO = { cls: '', F: null, row: [], r: null };   // (r: the morning's own stream, the roost's draws apart from the sky's other ones: PR C's crossings moved them)
+  function onLetters(o) { return o.st === 'perch' && o.P && o.P.li >= 0; }   // (perched on the words, not the pointer)
   function byX(a, c) { return a.P.x - c.P.x; }
   function roostWake() {
     var c = skyCls(), was = RO.cls, row = RO.row, i; RO.cls = c;
     if (c !== 'first' || was !== 'moon') return;
     var r = RO.r || (RO.r = vstream(8803));
     row.length = 0;
-    for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o.st === 'perch' && o.kind === 'crow' && o.P.kind !== 'pointer' && !o.P.leaving) row.push(o); }
+    for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onLetters(o) && o.kind === 'crow' && !o.P.leaving) row.push(o); }
     var n = row.length; if (!n) return;
     row.sort(byX); RO.F = null;
     var pairs = n > 3 && r() < 0.25, T = pick(r, pairs ? [10, 30] : [0.25, 0.7]), bold = n > 2 && r() < 0.3 ? Math.floor(r() * n) : -1, k = 0, m = pairs ? Math.ceil(n / 2) : n;
@@ -162,14 +162,14 @@
     var was = !PTR.gone, ox = PTR.x, oy = PTR.y;
     PW.qx = PTR.x; PW.qy = PTR.y;   // (the pointer as the last step read it: a bird riding it is posed at the frame's time, between the two)
     if (HOST.pointer) HOST.pointer(PTR); else PTR.gone = true;
-    if (PTR.gone || !was) { PW.pvx = PW.pvy = PW.pax = PW.pay = PW.psx = 0; PW.ptrStill = 0; }
+    if (PTR.gone || !was) { PW.pvx = PW.pvy = PW.pax = PW.pay = PW.psx = PW.ptrStill = 0; }
     else {
       var vx = (PTR.x - ox) / dt, vy = (PTR.y - oy) / dt, k = Math.min(1, dt / 0.05);
       var nvx = PW.pvx + (vx - PW.pvx) * k, nvy = PW.pvy + (vy - PW.pvy) * k;
       PW.pax = (nvx - PW.pvx) / dt; PW.pay = (nvy - PW.pvy) / dt; PW.pvx = nvx; PW.pvy = nvy; PW.psx += (PW.pax - PW.psx) * Math.min(1, dt / 0.1);   // (psx: its pull as the bird on it feels it, over 0.1 s)
-      var sp = Math.sqrt(nvx * nvx + nvy * nvy);
-      PW.ptrStill = sp < PJ.slow ? PW.ptrStill + dt : 0;
-      if (sp > PJ.jab) jab(PTR.x, PTR.y, sp);
+      var sp = len3(nvx, nvy, 0);
+      PW.ptrStill = sp < PJ_SLOW ? PW.ptrStill + dt : 0;
+      if (sp > PJ_JAB) jab(PTR.x, PTR.y, sp);
     }
     if (HOST.clicks) { HOST.clicks(CLKQ); for (var i = 0; i + 1 < CLKQ.length; i += 2) clickBird(CLKQ[i], CLKQ[i + 1], C); }
   }
@@ -181,7 +181,7 @@
     for (i = 0; i < PERCHED.length; i++) { var b = PERCHED[i]; if (b.st !== 'perch' || !b.P) continue; var w = perchSpan(b, b.P.k); if (Math.abs(b.P.foot[0] - x) < 1.2 * w && Math.abs(b.P.foot[1] - 0.4 * w - y) < 1.2 * w) { hit = b; break; } }
     if (!hit) return;
     PW.jabT = t;
-    var row = PERCHED.filter(function (o) { return o.st === 'perch' && o.P && o.P.kind !== 'pointer'; }).sort(function (a, c) { return Math.abs(a.P.x - hit.P.x) - Math.abs(c.P.x - hit.P.x); });
+    var row = PERCHED.filter(onLetters).sort(function (a, c) { return Math.abs(a.P.x - hit.P.x) - Math.abs(c.P.x - hit.P.x); });
     var at = 0;
     for (i = 0; i < row.length; i++) { var o = row[i]; if (o !== hit && o.r() < 0.15) continue; o.P.startleT = t + at; at += pick(o.r, [0.12, 0.25]); }
   }
@@ -195,7 +195,7 @@
     rayAt(C, x, y, D, CQ);
     var F = newFlock(CQ[0], CQ[1], CQ[2], Math.atan2(C.f[0], C.f[2]) + (x < W / 2 ? -0.9 : 0.9), skyCls(), ['single', kind, 1]), b = F.lead;
     b.v[0] = LVC.vx + C.u[0] * 3; b.v[1] = LVC.vy + C.u[1] * 3; b.v[2] = LVC.vz + C.u[2] * 3;
-    var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, Math.sqrt(ax * ax + az * az)); b.gam = 10 * DEG;
+    var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = 10 * DEG;
     b.burst = { t0: t, n: 4 + Math.floor(r() * 2) };
     return b;
   }
@@ -205,7 +205,7 @@
   function perchesStep(C, dt) {
     LVC_F[0] = C.f[0]; LVC_F[2] = C.f[2]; LVC_R[0] = C.r[0]; LVC_R[2] = C.r[2];
     if (FORCED || HOST.reduced()) return;
-    notice(C); noticePointer(C);
+    camV(VPN); notice(C); noticePointer(C);
     for (var i = PERCHED.length - 1; i >= 0; i--) { var b = PERCHED[i]; if (b.P && b.P.startleT !== undefined && t >= b.P.startleT && b.st === 'perch') { var why = b.P.callW || 'startle'; b.P.startleT = undefined; b.P.callW = undefined; leave(b, why); } }
     for (i = 0; i < PERCHED.length; i++) { var Pp = PERCHED[i].P; if (!Pp || Pp.pressT === undefined || Pp.leaving) continue; var u = t - Pp.pressT; Pp.crouch = u < 0.4 ? 0.45 * smoothK(0, 0.09, u) : 0.45 * (1 - smoothK(0.4, 0.6, u)); if (u >= 0.6) { Pp.pressT = undefined; Pp.crouch = 0; } }   // (the press's crouch, let go by its own idle when no click comes)
   }
@@ -236,4 +236,4 @@
     else if (b.st === 'perch') { if (b.P.leaving) leavingStep(b, dt, C); else perchedStep(b, dt, C); }
   }
   function perchFree(b) { var i = PERCHED.indexOf(b); if (i >= 0) PERCHED.splice(i, 1); if (PW.appr === b) PW.appr = null; b.P = null; }
-  function perchReset() { PERCHED.length = 0; PW.appr = null; PW.nextT = t + PFIRST; PW.ptrNext = t + PJ.first; PW.ledges = null; PW.jabT = -1e9; PW.seekEnd = 0; }
+  function perchReset() { PERCHED.length = 0; PW.appr = null; PW.nextT = t + PFIRST; PW.ptrNext = t + PJ_FIRST; PW.ledges = null; PW.jabT = -1e9; PW.seekEnd = 0; }

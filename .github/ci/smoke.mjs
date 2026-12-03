@@ -98,8 +98,11 @@ else {
 const refs = new Set([...(homeChallenged ? [] : refsOf(home.body.toString())), ...refsOf((await get('/404.html')).body.toString()), ...(challenged(work, workCsp) ? [] : refsOf(work.body.toString()))]);
 for (const r of refs) {
   const x = await get(r);
+  // a page (an .html file, or a route with no extension: the Work link's /work, 2026-12-03) is held to 200 only: a page
+  // must not be cached for a year. Every other referenced file is content-named and immutable.
+  const page = r.endsWith('.html') || !/\.\w+$/.test(r.slice(r.lastIndexOf('/') + 1));
   const imm = /immutable/.test(x.headers.get('cache-control') || '');
-  check(x.status === 200 && (r.endsWith('.html') || imm), `${r}: ${x.status}${imm ? ', immutable' : ', NOT immutable'}`);
+  check(x.status === 200 && (page || imm), `${r}: ${x.status}${page ? ', a page' : imm ? ', immutable' : ', NOT immutable'}`);
 }
 // The stored Brotli is what is served: every file whose _headers block says Content-Encoding: br (tools/build.mjs
 // precompress: the content-named scripts and stylesheet, Brotli 11) comes over the wire with Content-Encoding: br and

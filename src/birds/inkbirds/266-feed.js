@@ -13,7 +13,7 @@
     D[j] = d; I[j] = k; return n < cap ? n + 1 : cap;
   }
   function feedAt(o, i, p, v) {   // (range, bearing, elevation and radial speed of a point and its motion from the eye)
-    var dx = p[0] - LVC.x, dy = p[1] - LVC.y, dz = p[2] - LVC.z, h = Math.sqrt(dx * dx + dz * dz), r = Math.sqrt(h * h + dy * dy) || 1;
+    var dx = p[0] - LVC.x, dy = p[1] - LVC.y, dz = p[2] - LVC.z, h = len3(dx, 0, dz), r = len3(h, dy, 0) || 1;
     o[i] = r; o[i + 1] = Math.atan2(dx * LVC_R[0] + dz * LVC_R[2], dx * LVC_F[0] + dz * LVC_F[2]); o[i + 2] = Math.atan2(dy, h);
     o[i + 3] = ((v[0] - LVC.vx) * dx + (v[1] - LVC.vy) * dy + (v[2] - LVC.vz) * dz) / r;
   }
@@ -25,7 +25,7 @@
     var i, n = 0, m = 0, q, b, f = o.f, w = o.w;
     for (i = 0; i < FLOCKS.length; i++) { b = FLOCKS[i].lead; if (b) n = nearIns(FD, FI, n, 8, eyeD2(b), i); }
     for (i = 0; i < BIRDS.length; i++) m = nearIns(WD, WI, m, 4, eyeD2(BIRDS[i]), i);
-    if (f) for (i = 0; i < n; i++) { var F = FLOCKS[FI[i]]; q = 6 * i; feedAt(FA, 0, F.lead.p, F.lead.v); f[q] = FKIND.indexOf(F.kind); f[q + 1] = FA[0]; f[q + 2] = FA[1]; f[q + 3] = FA[2]; f[q + 4] = FA[3]; f[q + 5] = F.m.length; }
+    if (f) for (i = 0; i < n; i++) { var F = FLOCKS[FI[i]]; q = 6 * i; f[q] = FKIND.indexOf(F.kind); feedAt(f, q + 1, F.lead.p, F.lead.v); f[q + 5] = F.m.length; }
     if (w) for (i = 0; i < m; i++) {
       b = BIRDS[WI[i]]; q = 6 * i; var on = !b.wOff && b.flap && b.w && b.w.wing;
       w[q] = b.st === 'perch' && b.P && b.P.leaving ? 4 : FST[b.st] || 0; w[q + 1] = on ? b.w.wing.f : 0; w[q + 2] = on ? b.WS.ph - Math.floor(b.WS.ph) : 0;
