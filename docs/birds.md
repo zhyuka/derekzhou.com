@@ -443,7 +443,7 @@ THE FLOOD (work-flood; the owner, 2026-11-30: "clicking/navigating to work page 
 full page is white"; and on the first build, 2026-12-01: "Wow that flood looks terrible and so corny/uniform/not
 delightful at all... r u sure u explored all possible ways..? U need to think bigger."; src/birds/inkbirds/245-flood.js,
 src/birds/flood/ (flood.js, its own late script: the ink birds hand it one handle, 245-flood.js), src/world/346-work-flood.js;
-rebuilt 2026-12-02 as "over the shoulder"). A plain
+rebuilt 2026-12-02/03 as "over the shoulder", judged frame by frame at 1:1 by the hub). A plain
 primary click or Enter on the Work link, while the world runs, the context is alive and the program birds:flood is
 linked, warmed and its pose table baked (8 rows a frame after the show), is held by the world's one click listener;
 anything else (a modified or middle click, reduced motion, forced colours, no WebGL2, a lost context, a third
@@ -460,21 +460,30 @@ concurrent flood) goes to /work at once, a cut.
     after), the eye flying on at its own velocity with its heading held, so what is drawn is what the proofs raster.
     The cast is the sky's own (LIFE's kinds: no crows or ibis at night):
       the flock, one body of one kind (crows or gulls), a broad blue-noise sheet along the click's side of the view
-        from 14-19 m out to 55-75 m, 16-26 deg above the eye, its rim densest, crossing at 75-95 deg to the heading,
-        its rim over the click's side at 200-400 ms; a wave from the rim bird nearest the released bird's way at
-        650-750 ms, quickening from 8 to 28-40 hops a second (doi:10.1038/309344a0), each bird it reaches rolling once
-        55-80 deg to show the eye its underside into a 30-40 deg turn away: the band is area, not light;
+        from 14-19 m out to 42-50 m (face on, a farther bird's chord, 7.3 % of its span, is under 2 px), 16-26 deg
+        above the eye, its rim densest, crossing at 60-75 deg to the heading (square across, a far bird's span lies
+        along the view and draws as a scratch), its rim over the click's side at 200-400 ms; a wave from the rim
+        bird nearest the released bird's way at 650-750 ms, quickening from 8 to 28-40 hops a second
+        (doi:10.1038/309344a0), each bird it reaches turning 30-40 deg away and rolling to the bank that shows the
+        eye its underside most, never past edge-on (the steady bank's place taken by the roll); a bird under 45 px
+        of span by the cover glides, its wings spread;
       the other flock: a skein of 7-11 geese (the beat's wave down each arm), a line of ibis, or one heron, crossing
         the other way from the far side;
-      heralds (2-3) and overtakers (6-10), geese or gulls in a descending glide, from behind the eye over the top and
-        upper side edges, converging on the vanishing point at the name's height;
-      closers (2-3, different kinds): over the shoulder 0.3-0.45 m above and beside the eye, then turning in across
-        the view ahead in a coordinated turn (banked 27-39 deg, the inner wing down and the underside to the eye),
-        one near wing each crossing the upper window as broad planes;
-      the hero: from behind and above the eye, over the top and ahead, then back onto the window at constant
-        deceleration (its path's last two points the hold), its flare a flat spread wing square to the centre ray
-        (no bank in it), held at d_c through 150 ms past the cover.
-  - The hold: the M has no body (its chord pinches to nothing at the root), so the window is held by the broadest part
+      the heralds (2): gliders crossing the upper view from opposite sides, one after the other, each at its own
+        height and size (span 14-32 % of the width), 0.4-0.6 widths a second, a shallow glide nose some 25 deg down
+        and banked 12-18 deg toward the side it enters from (seen from below, never edge-on);
+      overtakers (6-10), geese or gulls in a descending glide, in over the side edges at about the focus's height
+        (never along the top: at most 3 birds in the top 15 % at once), converging on the vanishing point at the
+        name's height, their sizes log-spread, each pitched and banked to show the eye its planform;
+      closers (2-3, different kinds): in from beside the eye at the depth where each settles (its image 40-52 % of
+        the width, never wider before), out from beyond the side edge at about the name's height, settling 25-31 %
+        in from that side; feathered, pitched and banked to the eye;
+      the hero: over the shoulder from above, behind and beside the eye (away from its hold's side), gliding in nose
+        down with its belly to the eye, seen whole near the centre (at least 120 ms at half the width or more), its
+        body in the left or right third, yawed 20-35 deg and banked 10-20 deg with its tail twisted (never an
+        emblem); then a 250 ms flip into the flare, braking onto the window (its path's last two points the hold),
+        held at d_c through 150 ms past the cover.
+  - The hold: the body is narrow and the M's chord pinches to nothing at the root, so the window is held by the broadest part
     of one wing, the arm by the wrist, the hero's body off to the side (left of centre on 70 % of seeds). FL_CORE: for
     24 window shapes per kind the largest rectangle of that shape inside the flare seen square on; d_c is 0.94 of the
     distance at which it holds the window (a gull: 0.166 m on a phone, 0.248 m on a laptop).
@@ -482,8 +491,19 @@ concurrent flood) goes to /work at once, a cut.
     every glide with trims (two slow sines: bank SD over 3.2 deg, the arm by the beat's rows); a bird glides once it
     is nearer than 3 m or wider than a fifth of the window's short side (WCAG 2.3.1), closers and the hero always. The
     body lies along its way through the air; its bank is the coordinated turn's, read off the way over +-0.15 s (so it
-    never pops where a cubic meets a line), with the wave's roll the one exception; no head, no tail. One flood in four
-    one goose of the skein whiffles (FL_WHIFF).
+    never pops where a cubic meets a line), plus its own steady bank and pitch (flFace: the least that turn its up
+    0.62 or more along the ray to it, in flAttitude's own frame), with the wave's roll the one exception. Every bird
+    has a body, head and fanned tail (36 quads: two triangles each on a far or passing bird, two vanes each on a
+    feathered one): a bare M wing at a distance draws as a glyph at any attitude. One flood in four one goose of the
+    skein whiffles (FL_WHIFF).
+  - The look's bars, each a proof in test/unit/flood.mjs (Node raster, phone and laptop, 12 seeds; the hub's of
+    2026-12-02/03): no one tone over 1/6 of the window before 1,300 ms; the hero seen whole 120 ms at half the width
+    or more; no closer over 40 % of the top edge; never an emblem (the hero's silhouette at most 0.75 like its mirror,
+    its body 15 % or more off centre), never a comb (the secondaries' tips spaced with a CV of 0.25 or more, no two
+    neighbours the same length within 5 %), never a border (at most 3 in the top 15 %, sizes 2x apart); the heralds
+    at 35 % of their planform or more, at most 35 % of the width, 0.3 widths a second, at most 2 at once; no bird a
+    sliver (under 1.5 px wide and over 6 px long for over 100 ms); never edge-on (no bird of 12 px span or more under
+    40 % of its planform for more than 100 ms: a passing beat, never a held one).
   - Its light: the ink birds' path line for line (the air, the grade, the night's floor, each facet's +-6 % step: one
     function, birdTone in grade-glsl.glsl, both passes), then the page's light, a light at the eye: (0.6 m / d)^2 on
     the side facing it, d each triangle's nearest corner, added in linear light and clamped at the paper, each facet held
@@ -492,10 +512,12 @@ concurrent flood) goes to /work at once, a cut.
     triangles on the window over the hold, 2 % out), stepping to none over 15 mm, so a near wing keeps its folds and
     the hold is the paper. Position
     alone, never time; nothing at 14 m (under 0.5/255). No halos in the flood.
-  - The pass: a bird table (12 texels a bird, RGBA32F) and the pose table (46 points x 66 rows x 5 kinds); two draws a
+  - The pass: a bird table (17 texels a bird, RGBA32F) and the pose table (46 points x 67 rows x 5 kinds: the brake's the last); two draws a
     plan slot (the far birds back to front, the near ones sorted each frame); no depth buffer. A corner nearer than
     6 cm is seen as if 6 cm off along its own offset (no cut at a near plane, so nothing pops), a triangle all nearer
-    is none. A close bird and the hero draw alone, in their place in that order, with their feathers.
+    is none. A close bird and the hero draw alone, in their place in that order, with their feathers; every other
+    bird with its body (130 triangles). The bird record is 17 texels: three cubics, the brake's let-go, the yaw, bank
+    and tail twist of the brake, and a steady bank (the hero's: its nose-down pitch till the flare).
   - The feathers (the hub, 2026-12-02): every near wing (the closers' and the hero's) is a fan of separate feathers
     over its 58 triangles, never one broad plane: four arm rows shingled (secondaries 22, greater coverts 26, median
     18, lesser 22 a wing), 10 primaries from the hand's ring to past its outline (the slots closing as the flare
