@@ -343,3 +343,31 @@ test('flood: only the hero fans its tail and drops its feet, in its flare (the h
   console.log(`# the tail: closed ${span(false, 0).toFixed(2)} root chords across, fanned ${fan.toFixed(2)} (${(100 * span(false, 0) / fan).toFixed(0)} %)`);
   F.FLR.he = false;
 });
+
+/* the hub's bar of 2026-12-03 04:50Z, phone and laptop, 12 seeds: the cover wing's feathers never square-cut. Every
+   feather's tip (a row feather's or a primary's last piece, each primary covert) on a closer or the hero, from 1,200
+   to 1,300 ms where the near birds are biggest: its tip edge (its far corners) no straight cut over 8 px */
+test('flood: no feather tip a straight cut over 8 px (the hub of 04:50Z; phone and laptop, 12 seeds)', () => {
+  const tipQ = []; let q = 0;
+  for (const R of F.FL_ARM) for (let i = 0; i < R[0]; i++) for (let p = 0; p < R[8]; p++, q++) if (p === R[8] - 1) tipQ.push(q);
+  for (let i = 0; i < F.FL_NPRI; i++) for (let p = 0; p < F.FL_PSEG; p++, q++) if (p === F.FL_PSEG - 1) tipQ.push(q);
+  for (let i = 0; i < F.FL_NPC; i++, q++) tipQ.push(q);
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1));
+    for (const i of P.near) {
+      if (P.B[i * NF + 31] < F.FG.close) continue;
+      for (let T = 1200; T <= 1300; T += 25) {
+        const t = T / 1000; if (!F.floodAt(P.B, i, t, t, PT, XW)) continue;
+        F.floodFeatherAt(XW, F.FLR.fl, YW);
+        const pj = (k) => { F.flProj(V, [YW[k] - V.vc[0] * t, YW[k + 1] - V.vc[1] * t, YW[k + 2] - V.vc[2] * t], PW); return [PW[0], V.H - PW[1], PW[2]]; };
+        const inV = (p) => p[0] >= 0 && p[0] <= V.W && p[1] >= 0 && p[1] <= V.H;
+        for (const sd of [0, 1]) for (const q0 of tipQ) {
+          const k = 18 * (q0 + sd * F.FL_QW), a = pj(k + 6), b = pj(k + 9);
+          if (a[2] <= F.FL_ZN || b[2] <= F.FL_ZN || (!inV(a) && !inV(b))) continue;
+          const L = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          assert.ok(L <= 8, `${w}x${h} seed ${seed}: bird ${i}'s feather ${q0} (side ${sd}) at ${T} ms ends in a ${L.toFixed(1)} px straight cut`);
+        }
+      }
+    }
+  }
+});

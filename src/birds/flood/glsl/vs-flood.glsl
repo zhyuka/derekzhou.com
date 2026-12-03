@@ -19,4 +19,5 @@ uniform vec3 uLift, uGain;
 uniform vec2 uFold;                 // the folds: exact paper from x in, each facet its own step from y in (m)
 uniform vec4 uLt;                   // the paper's light (linear); the night's floor (as encoded)
 flat out vec3 vE0, vE1, vE2, vCol;
-flat out int vB;
+flat out int vB, vSm;
+out vec3 vColS;   // (a smooth part's tone at this corner: the near bodies, shaded smooth)

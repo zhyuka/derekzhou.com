@@ -272,8 +272,8 @@
      posed points (its rings: the root, the elbow, the hand; the hand's outline to the tip), so the feathers follow the
      measured wing in every pose; a primary's tip widens with the flare (fl), the slots between the fingers closing as
      the hand spreads. vs-flood-2 has the same sums (featherCorner) */
-  var FL_ARM = [[22, 0.6, 1.3, 0.75, 0.15, 0.25, 0.03, 0, 4], [26, 0.35, 0.95, 0.7, 0.5, 0.1, 0.02, 0.5, 1], [18, 0.12, 0.58, 0.7, 0.62, 0.08, 0.01, 0, 1], [22, -0.06, 0.3, 0.7, 0.72, 0.05, 0, 0.5, 1]];   // rows: n, chord from, to, half width (of the spacing), lift, its rise to the tip, the tip's sweep out, the row's offset, its pieces (a secondary in 4, bent toward the tip)
-  var FL_NPRI = 10, FL_PSEG = 3, FL_NPC = 6, FL_QW = 22 * 4 + 26 + 18 + 22 + FL_NPRI * FL_PSEG + FL_NPC, FL_NB = 36, FL_NQ = 2 * FL_QW + FL_NB;   // quads a wing; the body's (FL_NB); a near bird's
+  var FL_ARM = [[22, 0.6, 1.3, 0.75, 0.15, 0.25, 0.03, 0, 4], [26, 0.35, 0.95, 0.7, 0.5, 0.1, 0.02, 0.5, 2], [18, 0.12, 0.58, 0.7, 0.62, 0.08, 0.01, 0, 2], [22, -0.06, 0.3, 0.7, 0.72, 0.05, 0, 0.5, 2]];   // rows: n, chord from, to, half width (of the spacing), lift, its rise to the tip, the tip's sweep out, the row's offset, its pieces (a secondary in 4, bent toward the tip)
+  var FL_NPRI = 10, FL_PSEG = 3, FL_NPC = 6, FL_QW = FL_ARM.reduce(function (a, r) { return a + r[0] * r[8]; }, 0) + FL_NPRI * FL_PSEG + FL_NPC, FL_NB = 36, FL_NQ = 2 * FL_QW + FL_NB;   // quads a wing; the body's (FL_NB); a near bird's
   var FL_RING = [[[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]], [[0, 1, 2, 3], [17, 18, 19, 20], [21, 22, 23, 24]]], FL_OL = [[16, 14, 15, 13, 10], [29, 27, 28, 26, 23]];   // per side: the rings (leading, up, trailing, down), the hand's outline from the tip
   /* the four corners of feather quad q (0 .. FL_NQ - 1) from the placed points X (3 a point), into o (12) */
   /* the body (the hub, 2026-12-02 19:18Z: a near bird whole: head, body, the fanned tail, feet down): its part b
@@ -327,15 +327,15 @@
          jittered 0.6 of a pitch by a golden sequence), each a length of its own (long and short in turn, 0.2 chord apart, and a golden 0.1 across: neighbours at least
          5 % apart), their tips rounded (wide until near the end) */
       var s0 = (i + 0.5 + Rw[7] + (row ? 0 : 0.6 * (gj1 - 0.5))) / (n + Rw[7]), hw = Rw[3] / (n + Rw[7]);
-      var tpr = row ? 0.8 : 0.3, ce = Rw[2] + (row ? 0 : 0.1 * (gj2 - 0.5) + 0.1 * ((i & 1) * 2 - 1));
+      var tpr = 0.02, ce = Rw[2] + (row ? 0 : 0.1 * (gj2 - 0.5) + 0.1 * ((i & 1) * 2 - 1));
       var cl = Rw[1] - (row === 3 ? 0.16 * Math.sin(Math.PI * Math.min(1, s0)) + 0.05 * (i & 1) : 0);   // (the lesser coverts bowed forward, every other a little more: the arm's leading edge a scalloped curve)
       /* piece pg of np along the feather (a 0 base .. 1 tip): its chord, its half width (tapering to tp), its sweep toward the tip and, in pieces, a bend */
-      var A0 = pg / np, A1 = (pg + 1) / np, bn = np > 1 ? 0.4 * hw : 0;
-      if (!row) { A0 = 1 - (1 - A0) * (1 - A0); A1 = 1 - (1 - A1) * (1 - A1); }   // (a secondary's pieces short toward its tip: the end rounded over three of them)
+      var A0 = pg / np, A1 = (pg + 1) / np, bn = !row && np > 1 ? 0.4 * hw : 0;
+      A0 = 1 - (1 - A0) * (1 - A0); A1 = 1 - (1 - A1) * (1 - A1);   // (its pieces short toward its tip: the end rounded off to a point, never a square cut (the hub, 2026-12-03 04:50Z))
       function ch(a) { return cl + (ce - cl) * a; }
       function sw(a) { return Rw[6] * a + bn * a * a; }
       function hh(a) { return Rw[4] + Rw[5] * a; }
-      function wd(a) { return hw * (row ? 1 - (1 - tpr) * a : tpr + (1 - tpr) * Math.sqrt(1 - a * a * a * a)); }   // (a secondary full width until near its end, then rounded off: never a spike)
+      function wd(a) { return hw * (tpr + (1 - tpr) * Math.sqrt(1 - a * a * a * a)); }   // (full width until near its end, then rounded off to a point: no straight tip edge over 8 px even on the cover's wing)
       S(s0 - wd(A0) + sw(A0), ch(A0), hh(A0), 0); S(s0 + wd(A0) + sw(A0), ch(A0), hh(A0), 3); S(s0 + wd(A1) + sw(A1), ch(A1), hh(A1), 6); S(s0 - wd(A1) + sw(A1), ch(A1), hh(A1), 9);
       return o;
     }
@@ -350,14 +350,14 @@
         /* its shaft at a (0 base .. 1 tip), curled toward the trailing side by 0.25 of the chord at its tip; its half width
            from the base's 0.05 chord to the tip's tw, emarginated (0.6 of it) two thirds out */
         var c0 = bs + (ex - bs) * A0 + 0.25 * (T2 - L2) * A0 * A0 + (hp + 0.2 * A0) * lf, c1 = bs + (ex - bs) * A1 + 0.25 * (T2 - L2) * A1 * A1 + (hp + 0.2 * A1) * lf;
-        var e0 = pg === 2 ? 0.6 : 1, e1 = pg === 1 ? 0.6 : 1, w0 = (0.05 * (T2 - L2) * (1 - A0) + tw * tg * A0) * e0, w1 = (0.05 * (T2 - L2) * (1 - A1) + tw * tg * A1) * e1;
+        var e0 = pg === 2 ? 0.6 : 1, e1 = pg === 1 ? 0.6 : pg === FL_PSEG - 1 ? 0.03 : 1, w0 = (0.05 * (T2 - L2) * (1 - A0) + tw * tg * A0) * e0, w1 = (0.05 * (T2 - L2) * (1 - A1) + tw * tg * A1) * e1;
         o[k] = c0 - w0; o[3 + k] = c0 + w0; o[6 + k] = c1 + w1; o[9 + k] = c1 - w1;
       }
       return o;
     }
     f -= FL_NPRI * FL_PSEG;   // a primary covert: from the hand's ring out along its leading edge toward the tip
     var a0 = f / FL_NPC, a1 = (f + 1.2) / FL_NPC, hc = 0.9 - 0.05 * f, sc = 0.04 * (f & 1);   // (bowed forward over the hand's own straight leading edge, every other a little more: a scalloped curve)
-    var AC = [[a0, -0.05 - 0.14 * Math.sin(Math.PI * Math.min(1, a0)) - sc, hc], [a1, -0.05 - 0.14 * Math.sin(Math.PI * Math.min(1, a1)) - sc, hc], [a1, 0.45, hc + 0.1], [a0, 0.45, hc + 0.1]];
+    var AC = [[a0, -0.05 - 0.14 * Math.sin(Math.PI * Math.min(1, a0)) - sc, hc], [a1, -0.05 - 0.14 * Math.sin(Math.PI * Math.min(1, a1)) - sc, hc], [(a0 + a1) / 2 + 0.004, 0.45, hc + 0.1], [(a0 + a1) / 2 - 0.004, 0.45, hc + 0.1]];   // (its tip a point)
     for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) {
       var Lk = P(R2[0], k), Tk = P(R2[2], k), tipK = P(OL[0], k), olK = P(OL[2], k), c2 = AC[j][1], a = AC[j][0];
       o[3 * j + k] = (Lk + (Tk - Lk) * c2) + ((tipK + (olK - tipK) * c2) - (Lk + (Tk - Lk) * c2)) * a + AC[j][2] * (P(R2[1], k) - P(R2[3], k));

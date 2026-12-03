@@ -3,6 +3,7 @@ const vec3 PAPER = vec3(253.0, 252.0, 247.0) / 255.0;
 const float ZN = 0.06, FAR = 1.0e8, BH = 0.15, G = 9.81, TAU = 6.2831853, DEG = 0.017453293;
 vec4 B[17];
 int gR0, gR1, gKr, gRt; float gW, gG, gAt, gFl, gBk, gTw; bool gHe;   // (the pose's rows and weights, set once a corner)
+vec3 gN[4]; bool gSm;   // (a body quad's corner normals, in the model's frame; gSm: shaded smooth, the spindle and the head)
 
 void path(float t, out vec3 p, out vec3 v) {   // (flPath's: a line, P, a line, Q, a line, R, a line)
   float T[6] = float[6](B[0].w, B[1].w, B[2].w, B[3].w, B[12].w, B[13].w); int last = -1;
@@ -61,10 +62,13 @@ void bodyPart(int b, float fl, out vec3 P[4]) {
   } else { float sgn = b == 34 ? 1.0 : -1.0, zt = -0.3 * R, zb = zt - 1.7 * fl; P[0] = vec3(-2.0, sgn * 0.5 - 0.17, zt); P[1] = vec3(-2.0, sgn * 0.5 + 0.17, zt); P[2] = vec3(-2.0, sgn * 0.5 + 0.17, zb); P[3] = vec3(-2.0, sgn * 0.5 - 0.17, zb); }
 }
 void feather(int q, out vec3 c[4]) {
+  gSm = false;
   if (q >= 2 * FL_QW) {   // (the body: its frame from the root ring's points)
     vec3 P0 = posed(0), fw = P0 - posed(2), up = posed(1) - posed(3); float cr = max(length(fw), 1e-9); fw /= cr; up /= max(length(up), 1e-9);
-    vec3 lf = cross(up, fw), BP[4]; bodyPart(q - 2 * FL_QW, gHe ? gFl : 0.0, BP);   // (the tail's fan and the feet: the hero's flare alone)
+    vec3 lf = cross(up, fw), BP[4]; int bq = q - 2 * FL_QW; bodyPart(bq, gHe ? gFl : 0.0, BP);   // (the tail's fan and the feet: the hero's flare alone)
     for (int j = 0; j < 4; j++) c[j] = P0 + cr * (BP[j].x * fw + BP[j].y * lf + BP[j].z * up);
+    gSm = bq < 24;   // (the spindle and the head: each corner's normal its own radial, so the body is shaded smooth, never a column of facets)
+    if (gSm) for (int j = 0; j < 4; j++) { float rr = length(BP[j].yz); vec3 nb = rr > 1e-6 ? vec3(0.0, BP[j].yz / rr) : vec3(1.0, 0.0, 0.0); gN[j] = nb.y * lf + nb.z * up; }
     return;
   }
   int sd = q >= FL_QW ? 1 : 0, f = q - sd * FL_QW, row = 0, base = 0;
@@ -72,12 +76,12 @@ void feather(int q, out vec3 c[4]) {
   if (row < 4) {
     int o = 9 * row, np = int(FL_ARM[o + 8]), ip = f - base, pg = ip % np, i = ip / np; float n = FL_ARM[o], off = FL_ARM[o + 7], gj1 = fract(float(i) * 0.6180339), gj2 = fract(float(i) * 0.7548777 + 0.3);
     float s0 = (float(i) + 0.5 + off + (row > 0 ? 0.0 : 0.6 * (gj1 - 0.5))) / (n + off), hw = FL_ARM[o + 3] / (n + off);   // (the secondaries spaced irregularly, each its own length, the tips rounded)
-    float tp = row > 0 ? 0.8 : 0.3, ce = FL_ARM[o + 2] + (row > 0 ? 0.0 : 0.1 * (gj2 - 0.5) + 0.1 * float((i & 1) * 2 - 1));
+    float tp = 0.02, ce = FL_ARM[o + 2] + (row > 0 ? 0.0 : 0.1 * (gj2 - 0.5) + 0.1 * float((i & 1) * 2 - 1));
     float cl = FL_ARM[o + 1] - (row == 3 ? 0.16 * sin(3.14159265 * min(1.0, s0)) + 0.05 * float(i & 1) : 0.0);   // (the lesser coverts bowed forward, scalloped)
-    float A0 = float(pg) / float(np), A1 = float(pg + 1) / float(np), bn = np > 1 ? 0.4 * hw : 0.0;
-    if (row == 0) { A0 = 1.0 - (1.0 - A0) * (1.0 - A0); A1 = 1.0 - (1.0 - A1) * (1.0 - A1); }   // (short pieces toward the tip: the end rounded)
+    float A0 = float(pg) / float(np), A1 = float(pg + 1) / float(np), bn = row == 0 && np > 1 ? 0.4 * hw : 0.0;
+    A0 = 1.0 - (1.0 - A0) * (1.0 - A0); A1 = 1.0 - (1.0 - A1) * (1.0 - A1);   // (short pieces toward the tip: the end rounded off to a point)
     float ch0 = cl + (ce - cl) * A0, ch1 = cl + (ce - cl) * A1, sw0 = FL_ARM[o + 6] * A0 + bn * A0 * A0, sw1 = FL_ARM[o + 6] * A1 + bn * A1 * A1;
-    float h0 = FL_ARM[o + 4] + FL_ARM[o + 5] * A0, h1 = FL_ARM[o + 4] + FL_ARM[o + 5] * A1, wd0 = hw * (row > 0 ? 1.0 - (1.0 - tp) * A0 : tp + (1.0 - tp) * sqrt(1.0 - A0 * A0 * A0 * A0)), wd1 = hw * (row > 0 ? 1.0 - (1.0 - tp) * A1 : tp + (1.0 - tp) * sqrt(1.0 - A1 * A1 * A1 * A1));
+    float h0 = FL_ARM[o + 4] + FL_ARM[o + 5] * A0, h1 = FL_ARM[o + 4] + FL_ARM[o + 5] * A1, wd0 = hw * (tp + (1.0 - tp) * sqrt(1.0 - A0 * A0 * A0 * A0)), wd1 = hw * (tp + (1.0 - tp) * sqrt(1.0 - A1 * A1 * A1 * A1));
     c[0] = armAt(sd, s0 - wd0 + sw0, ch0, h0); c[1] = armAt(sd, s0 + wd0 + sw0, ch0, h0); c[2] = armAt(sd, s0 + wd1 + sw1, ch1, h1); c[3] = armAt(sd, s0 - wd1 + sw1, ch1, h1);
     return;
   }
@@ -90,7 +94,7 @@ void feather(int q, out vec3 c[4]) {
     int jj = min(3, int(floor(qo))); float u2 = qo - float(jj);
     vec3 o0 = posed(FL_OL[ol + jj]), o1 = posed(FL_OL[ol + jj + 1]), tp = mix(o0, o1, u2), tg = o1 - o0, bs = L2 + (T2 - L2) * cb, ex = tp + (0.08 + 0.07 * (fract(ff * 0.7548777) - 0.5)) * (tp - bs);   // (graded)
     vec3 c0 = bs + (ex - bs) * A0 + 0.25 * (T2 - L2) * A0 * A0 + (hp + 0.2 * A0) * lf, c1 = bs + (ex - bs) * A1 + 0.25 * (T2 - L2) * A1 * A1 + (hp + 0.2 * A1) * lf;
-    vec3 w0 = (0.05 * (T2 - L2) * (1.0 - A0) + tw * tg * A0) * (pg == 2 ? 0.6 : 1.0), w1 = (0.05 * (T2 - L2) * (1.0 - A1) + tw * tg * A1) * (pg == 1 ? 0.6 : 1.0);   // (emarginated)
+    vec3 w0 = (0.05 * (T2 - L2) * (1.0 - A0) + tw * tg * A0) * (pg == 2 ? 0.6 : 1.0), w1 = (0.05 * (T2 - L2) * (1.0 - A1) + tw * tg * A1) * (pg == 1 ? 0.6 : pg == FL_PSEG - 1 ? 0.03 : 1.0);   // (emarginated; the tip a point)
     c[0] = c0 - w0; c[1] = c0 + w0; c[2] = c1 + w1; c[3] = c1 - w1;
     return;
   }
@@ -98,7 +102,7 @@ void feather(int q, out vec3 c[4]) {
   float a0 = float(f) / float(FL_NPC), a1 = (float(f) + 1.2) / float(FL_NPC), hc = 0.9 - 0.05 * float(f);
   vec3 tip = posed(FL_OL[ol]), o2 = posed(FL_OL[ol + 2]);
   for (int j = 0; j < 4; j++) {
-    float aa = j == 0 || j == 3 ? a0 : a1, cc = j < 2 ? -0.05 - 0.14 * sin(3.14159265 * min(1.0, aa)) - 0.04 * float(f & 1) : 0.45, hh = j < 2 ? hc : hc + 0.1;   // (bowed forward, scalloped)
+    float aa = j == 0 ? a0 : j == 1 ? a1 : 0.5 * (a0 + a1) + (j == 2 ? 0.004 : -0.004), cc = j < 2 ? -0.05 - 0.14 * sin(3.14159265 * min(1.0, aa)) - 0.04 * float(f & 1) : 0.45, hh = j < 2 ? hc : hc + 0.1;   // (bowed forward, scalloped)
     vec3 Lc = L2 + (T2 - L2) * cc;
     c[j] = Lc + ((tip + (o2 - tip) * cc) - Lc) * aa + hh * lf;
   }
@@ -110,7 +114,7 @@ vec3 edge(vec2 a, vec2 b, float sg) {
   n = l > 1e-6 ? n / l : vec2(0.0);
   return vec3(n, -dot(n, a));
 }
-void none() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vE0 = vE1 = vE2 = vCol = vec3(0.0); vB = 0; }
+void none() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vE0 = vE1 = vE2 = vCol = vColS = vec3(0.0); vB = 0; vSm = 0; }
 void main() {
   int id = int(aId);
   for (int k = 0; k < 17; k++) B[k] = texelFetch(uBird, ivec2(k, id), 0);
@@ -152,14 +156,17 @@ void main() {
   float fr = ph * 64.0, r0f = floor(fr); gW = fr - r0f; gKr = kind * 67; gR0 = gKr + int(r0f); gR1 = gKr + int(mod(r0f + 1.0, 64.0)); gRt = gKr + (tr >= 0.0 ? 0 : 32); gAt = abs(tr); gG = g; gFl = fl; gBk = bkw; gHe = hero;
   /* the three corners (topology by kind; past its 58, a near bird's feathers: 4 a feather, its two vanes; any other's
      body, 2 a quad), seen */
-  vec3 oc[3]; int facet, bnd;
+  vec3 oc[3], on[3]; int facet, bnd; gSm = false;
   if (tri < FL_NT) {
     for (int k = 0; k < 3; k++) oc[k] = posed(slot ? FL_TRI1[3 * tri + k] : FL_TRI0[3 * tri + k]);
     facet = slot ? FL_TF1[tri] : FL_TF0[tri]; bnd = slot ? FL_BND1[tri] : FL_BND0[tri];
-  } else if (B[7].w < 3.5) {   // (a far or a passing bird: its body, 2 triangles a quad; a bare wing at a distance draws as a glyph)
-    int ft = tri - FL_NT, fq = 2 * FL_QW + ft / 2, h2 = ft - 2 * (ft / 2); vec3 c4[4]; feather(fq, c4);
+  } else if (B[7].w < 3.5 || tri - FL_NT >= 8 * FL_QW) {   // (the body, 2 triangles a quad (a feathered bird's: 4 slots a quad, the last 2 none); a bare wing at a distance draws as a glyph)
+    int ft = tri - FL_NT, fq, h2;
+    if (B[7].w < 3.5) { fq = 2 * FL_QW + ft / 2; h2 = ft - 2 * (ft / 2); } else { fq = ft / 4; h2 = ft - 4 * fq; if (h2 > 1) { none(); return; } }
+    vec3 c4[4]; feather(fq, c4);
     oc[0] = c4[0]; oc[1] = h2 == 0 ? c4[1] : c4[2]; oc[2] = h2 == 0 ? c4[2] : c4[3];
-    facet = 30 + 2 * fq + h2; bnd = h2 == 0 ? 3 : 6;
+    if (gSm) { on[0] = gN[0]; on[1] = h2 == 0 ? gN[1] : gN[2]; on[2] = h2 == 0 ? gN[2] : gN[3]; }
+    facet = gSm ? 30 + 4 * FL_QW : 30 + 2 * fq + h2; bnd = h2 == 0 ? 3 : 6;   // (smooth: one facet, one tone step, the body's)
   } else {
     int ft = tri - FL_NT, fq = ft / 4, fv = ft - 4 * fq; vec3 c4[4]; feather(fq, c4);
     vec3 nf = cross(c4[2] - c4[0], c4[3] - c4[1]); nf /= max(length(nf), 1e-9);
@@ -185,7 +192,12 @@ void main() {
   vec3 col = birdTone(gradeOut(A0 * uLt.rgb + B0), uLt.w, facet);
   float Gp = (0.36 / (d * d)) * fc;
   vCol = min(enc(lin(col) + Gp * lin(PAPER)), PAPER * (1.0 - 0.1 * (0.2 + 0.5 * fract(float(facet) * 0.618034) + 0.3 * (1.0 - fc)) * sm(uFold.x, uFold.y, min(q[0].z, min(q[1].z, q[2].z))) * (1.0 - sm(1.5, 3.0, d))));   // (a near wing keeps its folds, darker only, from 3 m in; none in the hold: by its least depth)
-  vB = bnd;
+  vB = bnd; vSm = gSm ? 1 : 0; vColS = vCol;
+  if (gSm) {   // (this corner's own facing and distance, its normal turned as the bird is: the light at the eye shades the body smooth)
+    vec3 nW = on[kc].x * f2 + on[kc].y * L2 + on[kc].z * U2, nq = vec3(dot(nW, uCr), dot(nW, uCu), dot(nW, uCf));
+    float dk = max(length(q[kc]), 1e-6), fk = abs(dot(nq, q[kc])) / (max(length(nq), 1e-9) * dk), Gk = (0.36 / (dk * dk)) * fk;
+    vColS = min(enc(lin(col) + Gk * lin(PAPER)), PAPER * (1.0 - 0.1 * (0.2 + 0.5 * fract(float(facet) * 0.618034) + 0.3 * (1.0 - fk)) * sm(uFold.x, uFold.y, min(q[0].z, min(q[1].z, q[2].z))) * (1.0 - sm(1.5, 3.0, dk))));
+  }
   float A = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[1].y - s[0].y) * (s[2].x - s[0].x), sg = A < 0.0 ? -1.0 : 1.0;
   vE0 = edge(s[0], s[1], sg); vE1 = edge(s[1], s[2], sg); vE2 = edge(s[2], s[0], sg);
   if (abs(A) < 1e-4) { none(); return; }
