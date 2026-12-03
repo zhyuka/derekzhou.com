@@ -34,8 +34,9 @@
   var PDWELL = 8;              // s down before a passing flock may take it (just landed, it settles first)
   var PSTAY = [25, 90];        // s on a perch, by its own wish
   var PFIRST = 6;              // s: the first noticing
+  var PTR_W = 30;   // (1/s: how fast the perch on the pointer follows its tip, critically damped: 2/PTR_W s behind a moving one)
   var PJ_SLOW = 40, PJ_SETOUT = 1.0, PJ_FIRST = 3, PJ_GAP = [12, 22], PJ_JERK = 900, PJ_JAB = 300;   // the pointer: px/s it rests under, s resting before a bird may come, s to the first, s between birds, px/s it shakes one off, px/s a jab
-  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ_FIRST, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, psx: 0, qx: 0, qy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
+  var PERCHED = [], PW = { k: 0, nextT: PFIRST, appr: null, ptrNext: PJ_FIRST, ptrStill: 0, pvx: 0, pvy: 0, pax: 0, pay: 0, psx: 0, qx: 0, qy: 0, fx: 0, fy: 0, fvx: 0, fvy: 0, ledges: null, jabT: -1e9, seekEnd: 0, call: 0 };
   var PTR = { x: 0, y: 0, n: 0, gone: true, down: false, steer: false, touch: false };
 
   /* ---------------- the ledges (the words' ink, on this window) ---------------- */
@@ -118,7 +119,7 @@
   }
   /* where a perch is now (its foot point on the window, CSS px): a letter's ledge where the bird stands on it, or the tip */
   function perchFoot(P, o) {
-    if (P.li < 0) { o[0] = PTR.x; o[1] = PTR.y; return o; }
+    if (P.li < 0) { o[0] = PW.fx; o[1] = PW.fy; return o; }   // (the pointer's perch: its tip as followed, pointerStep)
     var L = ledges(), Lg = L[P.li]; if (!Lg || Lg.kind !== P.lk) { o[0] = NaN; return o; }
     var y = surfY(Lg.pts, P.x); o[0] = P.x; o[1] = y === y ? y : Lg.y;
     return o;

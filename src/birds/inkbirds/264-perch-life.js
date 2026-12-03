@@ -161,10 +161,12 @@
   var CLKQ = [];
   function pointerStep(dt, C) {
     var was = !PTR.gone, ox = PTR.x, oy = PTR.y;
-    PW.qx = PTR.x; PW.qy = PTR.y;   // (the pointer as the last step read it: a bird riding it is posed at the frame's time, between the two)
+    PW.qx = PW.fx; PW.qy = PW.fy;   // (the perch on the pointer as the last step had it: a bird riding it is posed at the frame's time, between the two)
     if (HOST.pointer) HOST.pointer(PTR); else PTR.gone = true;
-    if (PTR.gone || !was) { PW.pvx = PW.pvy = PW.pax = PW.pay = PW.psx = PW.ptrStill = 0; }
+    if (PTR.gone || !was) { PW.pvx = PW.pvy = PW.pax = PW.pay = PW.psx = PW.ptrStill = PW.fvx = PW.fvy = 0; PW.fx = PW.qx = PTR.x; PW.fy = PW.qy = PTR.y; }
     else {
+      var fe = Math.exp(-PTR_W * dt), fqx = PW.fx - PTR.x, fqy = PW.fy - PTR.y, fcx = PW.fvx + PTR_W * fqx, fcy = PW.fvy + PTR_W * fqy;   // (exact over the step, at any step's length)
+      PW.fx = PTR.x + (fqx + fcx * dt) * fe; PW.fy = PTR.y + (fqy + fcy * dt) * fe; PW.fvx = (PW.fvx - PTR_W * fcx * dt) * fe; PW.fvy = (PW.fvy - PTR_W * fcy * dt) * fe;   // (the perch on the pointer follows its tip critically damped: a pointer that stops dead (a hand, a window's edge) is never a perch that does, which a bird coming down onto it followed in a step, 1.84x the form bound at 240 Hz)
       var vx = (PTR.x - ox) / dt, vy = (PTR.y - oy) / dt, k = Math.min(1, dt / 0.05);
       var nvx = PW.pvx + (vx - PW.pvx) * k, nvy = PW.pvy + (vy - PW.pvy) * k;
       PW.pax = (nvx - PW.pvx) / dt; PW.pay = (nvy - PW.pvy) / dt; PW.pvx = nvx; PW.pvy = nvy; PW.psx += (PW.pax - PW.psx) * Math.min(1, dt / 0.1);   // (psx: its pull as the bird on it feels it, over 0.1 s)
