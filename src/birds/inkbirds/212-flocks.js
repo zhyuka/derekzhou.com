@@ -98,8 +98,38 @@
     }
   }
   /* a bird leaves its flock (to land, or a straggler on its own way): a flock of its own, on its own goal */
+  /* a flock off view or far (off: off view), a coarse step of cdt s: its leader flown, the rest held in their places */
+  function coarseFly(F, cdt, off) {
+    var L = F.lead, j, b, w;
+    if (off) {
+      for (j = 0; j < F.m.length; j++) { b = F.m[j]; b.age += cdt; wingOff(b); b.flap = 1; }
+      w = goalVel(F, L, cdt); flyTo(L, cdt, w[0], w[1], w[2]);
+      for (j = 0; j < F.m.length; j++) if (F.m[j] !== L) holdPlace(F, F.m[j]);
+    } else {
+      if (L.st === 'fly') { wingOff(L); L.flap = 1; w = goalVel(F, L, cdt); flyTo(L, cdt, w[0], w[1], w[2]); L.age += cdt; }
+      for (j = 0; j < F.m.length; j++) { b = F.m[j]; if (b === L || b.st !== 'fly') continue; holdPlace(F, b); b.age += cdt; wingOff(b); }   // (a speck that far holds its glide: its wing paused, going on from there when it is near)
+    }
+    for (j = 0; j < F.m.length; j++) { F.m[j].stT = t; F.m[j].cs = true; }
+  }
+  /* a flock of specks, a step of sdt s */
+  function speckFly(F, sdt) {
+    var L = F.lead, j, b;
+    for (j = 0; j < F.m.length; j++) {
+      b = F.m[j]; b.age += sdt; wingOff(b); b.flap = 1;
+      var sv = b === L ? goalVel(F, b, sdt) : placeVel(F, b);
+      flyTo(b, sdt, sv[0], sv[1], sv[2]); b.stT = t; b.cs = true;
+    }
+  }
+  /* (the audit's lost steps, the hub's live-sim run of 2026-12-03) a flock leaving a coarse step (off view, far, specks)
+     carries its birds on along their way for the time it has not yet flown: a bird taking off to join one, or the flock coming
+     into view, threw it away, and its birds stood still that step (perch, drop and click seeds 7-16: 11 lost steps) */
+  function catchUp(F) {
+    var a = F.acc; if (!(a > 0) || !F.lead) return; F.acc = 0;
+    for (var j = 0; j < F.m.length; j++) { var b = F.m[j]; if (b.st !== 'fly') continue; coast(b, a); b.age += a; b.stT = t; }   // (carried on along its way: no turn made in a step, which a coarse step's held places would be)
+  }
   function splitOff(b) {
     var F0 = b.F; if (!F0 || F0.m.length < 2) return F0;
+    if ((F0.off || F0.far || F0.spk) && F0.acc > 0) { coast(b, F0.acc); b.age += F0.acc; b.stT = t; }   // (a bird off a flock in a coarse step: the time it has not flown flown on its way, as it leaves)
     leaveFlock(b); b.slot = [0, 0, 0];
     var F = soloFlock(b); F.callN = F0.callN; return F;   // (a bird off a flock the flood's call reached is the call's too)
   }
@@ -526,20 +556,11 @@
       var L = F.lead, dx = L.p[0] - LVC.x, dz = L.p[2] - LVC.z, dd = dx * dx + dz * dz;
       F.far = !F.passage && (F.far ? dd > (0.92 * NEAR_R) * (0.92 * NEAR_R) : dd > NEAR_R * NEAR_R);   // (a passage is seen far off: it steps as specks do, never a far flock's coarse step, whose held places snap)
       var off = !F.far && !FORCED && offView(F, C);
-      if (F.off && !off) { F.acc = 0; for (j = 0; j < F.m.length; j++) if (F.m[j].wOff) wingOn(F.m[j]); }
+      if (F.off && !off) { catchUp(F); for (j = 0; j < F.m.length; j++) if (F.m[j].wOff) wingOn(F.m[j]); }   // (its time off view flown before it is stepped in view: none lost)
       F.off = off;
       if (off || F.far) {
         F.acc = (F.acc || 0) + dt; if (F.acc < COARSE) continue;
-        var cdt = F.acc, w; F.acc = 0;
-        if (off) {
-          for (j = 0; j < F.m.length; j++) { b = F.m[j]; b.age += cdt; wingOff(b); b.flap = 1; }
-          w = goalVel(F, L, cdt); flyTo(L, cdt, w[0], w[1], w[2]);
-          for (j = 0; j < F.m.length; j++) if (F.m[j] !== L) holdPlace(F, F.m[j]);
-        } else {
-          if (L.st === 'fly') { wingOff(L); L.flap = 1; w = goalVel(F, L, cdt); flyTo(L, cdt, w[0], w[1], w[2]); L.age += cdt; }
-          for (j = 0; j < F.m.length; j++) { b = F.m[j]; if (b === L || b.st !== 'fly') continue; holdPlace(F, b); b.age += cdt; wingOff(b); }   // (a speck that far holds its glide: its wing paused, going on from there when it is near)
-        }
-        for (j = 0; j < F.m.length; j++) { F.m[j].stT = t; F.m[j].cs = true; }
+        var cdt = F.acc; F.acc = 0; coarseFly(F, cdt, off);
         continue;
       }
       /* a flock of specks (every bird of it flying and drawn last frame under SPECK_W device px, past the eye's reach)
@@ -547,16 +568,11 @@
          (stT: the time of its last step), so it moves every frame, its way corrected by far under a pixel */
       var spk = !FORCED && dd > OFF_D * OFF_D;
       for (j = 0; j < F.m.length && spk; j++) { b = F.m[j]; spk = b.st === 'fly' && !b.burst && !!b.s && b.s.seenF >= DF - 1 && b.s.spanPx > 0 && b.s.spanPx < (F.spk ? HOLD_W : SPECK_W); }
-      if (F.spk && !spk) F.acc = 0;
+      if (F.spk && !spk) catchUp(F);   // (its specks' time flown before it is stepped whole)
       F.spk = spk;
       if (spk) {
         F.acc += dt; if (F.acc < SPK_DT - 1e-9) continue;
-        var sdt = F.acc; F.acc = 0;
-        for (j = 0; j < F.m.length; j++) {
-          b = F.m[j]; b.age += sdt; wingOff(b); b.flap = 1;
-          var sv = b === L ? goalVel(F, b, sdt) : placeVel(F, b);
-          flyTo(b, sdt, sv[0], sv[1], sv[2]); b.stT = t; b.cs = true;
-        }
+        var sdt = F.acc; F.acc = 0; speckFly(F, sdt);
         continue;
       }
       var held = true;   // (a speck holds its glide only with its whole flock: a wing locked to a paused one, woken, ran it over the whole pause, 666 knots never trimmed, PR C)

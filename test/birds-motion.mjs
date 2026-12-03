@@ -266,7 +266,8 @@ test('144 Hz: a hop-turn on a narrow glyph does not kink (every perched bird tur
    step: a reversal of 1-4 px on the window) */
 test('no bird in the air loses a step (a state switch flies the step it switches in)', () => {
   let lost = 0, at = '';
-  for (const cs of ['perch', 'drop', 'click']) for (let seed = 1; seed <= SEEDS; seed++) {
+  const LOST = { perch: [9, 15, 16], drop: [7, 14], click: [9] };   // (and the seeds the live sim found losing one beyond SEEDS: a bird taking off to join a flock off view, or one split off it to land, threw away the time the flock had not yet flown, the hub's live-sim run of 2026-12-03)
+  for (const cs of ['perch', 'drop', 'click']) for (const seed of [...Array(SEEDS).keys()].map((i) => i + 1).concat(LOST[cs].filter((x) => x > SEEDS))) {
     const sc = SCENES[cs](seed, '960x600'); sc.opt.dt = 1 / 60; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 24 * 60; k++) {
       const q = new Map(sim.B.BIRDS.map((b) => [b, [b.p[0], b.p[1], b.p[2], b.st]])); sim.step();
