@@ -27,8 +27,8 @@
       if (P.st !== 3 && (STILLMODE || FRUN)) { if (STILLMODE) progStep(true, 0); else fprog(P); }   // (round 2: forced colours, the one program at once)
       return P.st === 3 ? P.ok && (FRUN && !STILLMODE || lateReady(P)) : false;   // (fast500 step 9: a late one's not yet; never 'broken' while P.ok; forced colours draw with it once linked)
     },
-    /* (E1) an entry for the warm table (design-v5 8.2): the module's own draw, its real VAO and state */
     floodT: function (i) { var s = FLOOD.slots[i]; return s && s.on ? [s.T / 1000, s.Tw / 1000] : null; },   // (the Work link's flood: a slot's story and wall time, s, 346)
+    /* (E1) an entry for the warm table (design-v5 8.2): the module's own draw, its real VAO and state */
     warm: function (e) { if (LATEB.on) LATEB.W.push(e); else WARMX.push(e); },   // (fast500 4a: a module made late warms its own, birdsLate)
     frameUniforms: function (P) { if (SIM.V) setFrameUniforms(P, SIM.V); },
     /* the window: the canvas in device px (out), its size in CSS px, and the scene's and the cloud's uv scales (the
