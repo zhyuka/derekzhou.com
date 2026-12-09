@@ -24,6 +24,13 @@
 // (the limit 0.3-0.9 s); main the same as world. So a 200 ms stall before the first paint fails on words (hour.js:
 // +192 ms against 50), while one in the world's boot moves world and main by +240-300 ms but stays inside their
 // software renderer's noise: that limit catches a boot made slower by about half a second or more.
+//   - phone: the world's first shown frame on a phone's route (SPEED, 2026-12-09, the owner: "site still takes like
+//     almost 15-20 secs to start moving (on mobile)"): a phone GPU's name (no first-paint hold), the CPU 4x slower,
+//     Fast 4G (150 ms, 9 Mbps down), and inkbirds.js held back PHONE_INK ms, so the ink birds' module is made late
+//     (in stage C or after), its programs on its own list (birdsLate), as on every phone. The other loads make it
+//     early, where the boot's held programs are held anyway: the flood's compile inside the boot (#609) took this
+//     route from 8.6 to 28.4 s while the world metric above moved 9540 -> 9634 ms. Judged as the others, and it
+//     also fails over PHONE_CAP ms, the head alone (8.6-9.1 s measured on SwiftShader, 4 cores, #609's head).
 // Exit 1 on a regression (or a load that never showed the world), 0 otherwise.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,15 +43,17 @@ const [BASE, HEAD] = JUDGE ? [] : pos;
 if (JUDGE ? !argv.slice(argv.indexOf('--judge') + 1).some((a) => !a.startsWith('--')) : !BASE || !HEAD) { console.error('usage: node tools/paint-trend.mjs BASE_DIR HEAD_DIR [--runs N] [--json OUT] [--samples OUT] | --judge S1 S2 ... [--json OUT]'); process.exit(2); }
 const RUNS = +val('--runs', 9), FLOOR = 50, K = 3, SHOW_MS = 60000;
 const VP = { width: 393, height: 852 }, SEED = 44;
+const PHONE = { renderer: 'ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)', cpu: 4, net: { offline: false, latency: 150, downloadThroughput: 9e6 / 8, uploadThroughput: 1.5e6 / 8 } };
+const PHONE_INK = 2000, PHONE_CAP = 20000;
 
 // the gates' stubs (harness.mjs INIT), the clock left alone, and the show timed by the page's own clock
-const INIT = `(() => {
+const INIT = (renderer) => `(() => {
   const S = ${SEED} >>> 0;
   crypto.getRandomValues = function (a) { const u = new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2);
     for (let i = 0; i < u.length; i++) u[i] = (S + i * 0x9e3779b9) >>> 0;
     const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = u.length * 4; i < b.length; i++) b[i] = (S >>> (8 * (i & 3))) & 255; return a; };
   const G = WebGL2RenderingContext.prototype, gp = G.getParameter, gpp = G.getProgramParameter, gsp = G.getShaderParameter, gsy = G.getSyncParameter;
-  G.getParameter = function (p) { if (p === 0x9246) return ${JSON.stringify(PERSONAS.generic.renderer)}; if (p === 0x9245) return 'Google Inc.'; return gp.call(this, p); };
+  G.getParameter = function (p) { if (p === 0x9246) return ${JSON.stringify(renderer)}; if (p === 0x9245) return 'Google Inc.'; return gp.call(this, p); };
   G.clientWaitSync = function () { return 0x911A; };
   G.getSyncParameter = function (s, p) { return p === 0x9114 ? 0x9119 : gsy.call(this, s, p); };
   G.getProgramParameter = function (pr, p) { return p === 0x91B1 ? true : gpp.call(this, pr, p); };
@@ -58,13 +67,18 @@ const INIT = `(() => {
     .observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
 })();`;
 
-async function load(browser, url) {
+async function load(browser, url, phone) {
   const ctx = await browser.newContext({ viewport: VP, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'en-US' });
   try {
     const page = await ctx.newPage();
-    await page.addInitScript(INIT);
+    await page.addInitScript(INIT(phone ? PHONE.renderer : PERSONAS.generic.renderer));
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Performance.enable', { timeMetric: 'threadTicks' });
+    if (phone) {
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: PHONE.cpu });
+      await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', PHONE.net);
+      await page.route(/\/inkbirds[^/]*\.js(\?.*)?$/, async (rt) => { await new Promise((ok) => setTimeout(ok, PHONE_INK)); await rt.continue(); });
+    }
     await page.goto(url, { waitUntil: 'load', timeout: SHOW_MS });
     // polled from here: the page's CSP has no unsafe-eval, so Playwright's waitForFunction cannot run in it
     const read = () => page.evaluate(() => {
@@ -77,7 +91,7 @@ async function load(browser, url) {
     // adds to it in full, while the wall clock also carries the runner's scheduling and SwiftShader's threads
     const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
     r.main = r.world === null ? null : m.TaskDuration * 1000;
-    return r;
+    return phone ? { phone: r.world } : r;
   } finally { await ctx.close(); }
 }
 
@@ -87,7 +101,7 @@ const noise = (arms) => 1.4826 * med(arms.flatMap((a) => { const m = med(a); ret
 // the runners' samples, each { runs: { base: [..], head: [..] }, bad: [..] }: centred on their own median (both arms), pooled
 export function judge(sets) {
   const out = { runs: sets.reduce((n, x) => n + x.runs.base.length, 0), runners: sets.length, viewport: VP, floor_ms: FLOOR, k: K, metrics: {}, fail: [] };
-  for (const m of ['words', 'world', 'main']) {
+  for (const m of ['words', 'world', 'main', 'phone']) {
     const B = [], H = [], rawB = [], rawH = [];
     for (const x of sets) {
       const b = x.runs.base.map((r) => r[m]).filter((v) => v != null), h = x.runs.head.map((r) => r[m]).filter((v) => v != null);
@@ -97,6 +111,7 @@ export function judge(sets) {
     if (!B.length) continue;
     const n = noise([B, H]), limit = Math.max(FLOOR, K * n), d = med(H) - med(B);
     out.metrics[m] = { base_ms: Math.round(med(rawB)), head_ms: Math.round(med(rawH)), delta_ms: Math.round(d), noise_ms: Math.round(n), limit_ms: Math.round(limit), base: rawB.map(Math.round), head: rawH.map(Math.round) };
+    if (m === 'phone' && med(rawH) > PHONE_CAP) out.fail.push(`phone: the head's world shown at ${Math.round(med(rawH))} ms on a phone's route (median), over the cap ${PHONE_CAP} ms`);
     if (d > limit) out.fail.push(`${m}: the head is ${Math.round(d)} ms slower than the base (medians ${Math.round(med(rawH))} and ${Math.round(med(rawB))} ms), over the limit ${Math.round(limit)} ms (max(${FLOOR} ms, ${K} x the noise ${Math.round(n)} ms))`);
   }
   for (const x of sets) out.fail.push(...(x.bad || []));
@@ -112,9 +127,10 @@ const runs = { base: [], head: [] }, bad = [];
 try {
   await load(browser, sb.url); await load(browser, sh.url);   // (a warm-up of each: the browser's own first-load costs)
   for (let i = 0; i < RUNS; i++) for (const [arm, s] of i % 2 ? [['head', sh], ['base', sb]] : [['base', sb], ['head', sh]]) {
-    const r = await load(browser, s.url);
+    const r = await load(browser, s.url), p = await load(browser, s.url, true);
     if (r.words == null || r.world == null) bad.push(`${arm} load ${i + 1}: ${r.words == null ? 'no first contentful paint' : 'the world never shown'} within ${SHOW_MS} ms`);
-    runs[arm].push(r);
+    if (p.phone == null) bad.push(`${arm} load ${i + 1}: the world never shown on a phone's route within ${SHOW_MS} ms`);
+    r.phone = p.phone; runs[arm].push(r);
   }
 } finally { await browser.close(); await sb.close(); await sh.close(); }
 if (A('samples')) {   // (one runner's share: its loads written for the judge, nothing judged here)
