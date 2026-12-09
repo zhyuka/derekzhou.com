@@ -70,11 +70,15 @@ test('a long stay keeps birds on every sky, laptop: 6 visits of 15 minutes each,
 test('a long stay keeps birds on every sky, phone: 6 visits of 15 minutes each, six skies', () => { for (const sky of SKIES) { const r = visits(sky, 1, 6, 900, '390x844'); bars(sky, r, 6, 900); dust(sky, r); } });
 /* (the hub's ruling of 2026-12-02) a done crossing is put to sleep behind the view, never where it could be drawn: at the
    moment each sleeps, every bird of it projected through the largest window's frustum (2560x1440, the page's own) at the
-   view's yaw and after a drag's turn of a second (70 deg) either way, a span's margin about the frame */
+   view's yaw and after a drag's turn of a second (70 deg) either way, a span's margin about the frame. The eye turns, 3 deg/s
+   one way or the other by seed, as the natural scenes' own eye does (the hub, 2026-12-09: since the crossings fly square
+   across, dd39bc0, a straight eye leaves one far behind before it is beyond sight, so the sleep's bound off the view never
+   bound, and its plant (CROSS_VIEW alone) went uncaught; turning, the eye brings a far crossing round to its side: with the
+   plant, 461 birds a window could draw; without it, none of 295) */
 test('a crossing is put to sleep only where no window draws it, nor after a drag of a second', () => {
   const FR = frustumFor(2560 / 1440), DRAG = 70 * Math.PI / 180; let n = 0, bad = 0, at = '';
   for (const sky of ['fair', 'moonlit']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
-    const sc = SCENES.natural(seed, size); sc.opt.dt = DT; sc.opt.draw = null; sc.opt.sky = sky; sc.opt.yaw = 0; sc.opt.speed = 12;
+    const sc = SCENES.natural(seed, size); sc.opt.dt = DT; sc.opt.draw = null; sc.opt.sky = sky; sc.opt.yaw = seed % 2 ? 3 : -3; sc.opt.speed = 12;
     const sim = makeSim(sc.opt); sc.setup(sim); const slept = new Set();
     for (let k = 0; k * DT < 900; k++) {
       sim.step(); const B = sim.B, C = sim.C;
