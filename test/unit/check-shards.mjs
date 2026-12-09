@@ -80,11 +80,12 @@ test('check-shards: a check marked `# apart:` shares no shard with the checks it
   }
   assert.ok(apart['24-unit'] && apart['24-unit'].includes('35-birds'), '24-unit keeps apart from 35-birds');
   assert.ok(apart['13-rules-data'] && apart['13-rules-data'].includes('35-birds'), '13-rules-data (it times a hook) keeps apart from 35-birds');
-  // (the gate's own n, and 5: the fewest that leave 24-unit's two parts the shards the three birds parts do not take, where
-  // the order of placing decides; the gate ran 5 until 2026-12-09)
+  // (the gate's own n, and the birds' parts + 2: the fewest that leave 24-unit's two parts the shards the birds parts do
+  // not take, where the order of placing decides; five while 35-birds was three parts, eight at six)
   const gate = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8').match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1];
+  const tight = String(Number(fs.readFileSync(path.join(dir, '35-birds.sh'), 'utf8').match(/^# parts: (\d+)$/m)[1]) + 2);
   const base = (s) => s.replace(/#\d+$/, '');
-  for (const n of [...new Set(['5', gate])]) {
+  for (const n of [...new Set([tight, gate])]) {
   const r = spawnSync(process.execPath, [CHECK, '--shards', n], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   for (const line of r.stdout.split('\n').filter(Boolean)) {
