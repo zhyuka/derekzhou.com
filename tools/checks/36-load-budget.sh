@@ -75,7 +75,7 @@ const BUDGET = {
   '/model.js': 6.5 * K,            // 5,502
   '/labbird.js': 13 * K,           // 11,938
   '/birdwing.js': 10.5 * K,        // 9,257
-  '/inkbirds.js': 35.77 * K,       // 36,515 B: the flood's birds drawn by the ink birds' own pass (246, FLH.extra: the stoop and the governor's cap with it; the hub, 2026-12-09, route B), +901 B over main's 35,614, the line raised by that growth alone (the hub's rule; flood.js's comes down at least as much in the flood's switch); before, 34.88 K and 35,195 B: main's room trim (#593: 37,032 B, -830 B Brotli) merged with the flood's move out to flood.js (claude/flood-over-the-shoulder); measured + 512 B, the hub's ruling of 2026-12-02 23:03Z
+  '/inkbirds.js': 35.91 * K,       // 36,667 B: the flood's birds drawn by the ink birds' own pass (246, FLH.extra: the stoop, and the governor's cap held a flood; the hub, 2026-12-09, route B), +1,053 B over main's 35,614, the line raised by that growth alone (the hub's rule; flood.js's comes down at least as much in the flood's switch); before, 34.88 K and 35,195 B: main's room trim (#593: 37,032 B, -830 B Brotli) merged with the flood's move out to flood.js (claude/flood-over-the-shoulder); measured + 512 B, the hub's ruling of 2026-12-02 23:03Z
   '/flood.js': 9.7 * K,            // 9,420 B: the world's own birds at the world's scale (the hub, 2026-12-09: no hero, closers, feathers or bodies; -8,468 B), measured + 512 (the hub's rule); before, 17,888 B
   '/assets/favicon.png': 1 * K,    // 390
   '/assets/favicon.svg': 1 * K,    // 156

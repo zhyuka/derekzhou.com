@@ -8,17 +8,26 @@
      p and v (world m and m/s, at the frame's own time), bank and pitch (rad, optional: pitch nose up on its climb), beat
      (its phase, 0-1), flap (0 gliding to 1 beating), fold (0-1, optional: a stoop's wings swept back, flap then 0). A
      drawn-only bird is a bird's own shape (birdOf) kept by its id, let go EXT_LIVE s after its id stops coming */
-  var EXT = { df: -1, n: 0, q: [], pool: {}, r: null, k: 0, live: 0 }, EXT_LIVE = 1, EXT_EASE = 0.22;   // (s: a fold or flap eased over EXT_EASE from where it is, at rest at both ends, as 230's wing hand-overs (XF_T), so a step in the plan's never snaps)
+  var EXT = { df: -1, n: 0, q: [], pool: {}, r: null, k: 0, live: 0, last: -1, share: 1, tot: 0, kept: 0, nw: [] }, EXT_LIVE = 1, EXT_EASE = 0.22;   // (s: a fold or flap eased over EXT_EASE from where it is, at rest at both ends, as 230's wing hand-overs (XF_T), so a step in the plan's never snaps)
   function extra(list, n) {
     EXT.df = DF + 1; EXT.n = 0;   // (for the frame about to be drawn)
     if (FORCED || HOST.reduced() || !list) return;
     if (!EXT.r) EXT.r = vstream(9100);
     var ft = t - (1 - HOST.alpha()) * STEP_DT, i, j, id;
     n = Math.min(n >>> 0, list.length);
+    /* (the hub, 2026-12-09 20:15Z and 20:35Z) under the governor's top rung, the rung's share of the flood's birds (its
+       scale squared, its share of the pixels: 0.85 72 %, 0.72 52 %, 0.6 36 %, 0.5 25 %), read once at the flood's first fed
+       frame and held through it and its ebb (a later rung step changes nothing until the next flood); each bird drawn or
+       let go once, at its first fed frame (born out of view, the flood's own rule), the nearest of each frame's newcomers
+       first, so none ever pops in or out mid-flood. On a phone at 4x CPU the pass takes about 4-5 ms a frame for the
+       flood's 130-140 (1.0-1.2 ms in the sim) */
+    var sc = VW.sUx > 0 ? Math.min(1, VW.sUx) : 1;
+    if (EXT.last < 0 || ft - EXT.last > EXT_LIVE) { EXT.share = sc * sc; EXT.tot = EXT.kept = 0; }
+    EXT.last = ft; EXT.nw.length = 0;
     for (i = 0; i < n; i++) {
       var x = list[i]; if (!x || !x.p || !x.v) continue;
       var kind = KINDS[x.kind] && SORTS[x.kind] ? x.kind : 'gull', b = EXT.pool[x.id];
-      if (!b || b.kind !== kind) { b = EXT.pool[x.id] = birdOf(kind, EXT.r, 0, 0, 0, 0, 0, null, -(++EXT.k)); EXT.live++; b.ext = { fold: 0, flap: 0, beat: 0, pitch: 0, t: -1, fo: [0, 0, 0, -1], fl: [0, 0, 0, -1] }; }
+      if (!b || b.kind !== kind) { b = EXT.pool[x.id] = birdOf(kind, EXT.r, 0, 0, 0, 0, 0, null, -(++EXT.k)); EXT.live++; b.ext = { dec: -1, fold: 0, flap: 0, beat: 0, pitch: 0, t: -1, fo: [0, 0, 0, -1], fl: [0, 0, 0, -1] }; }
       var e = b.ext, v = x.v, hz = Math.sqrt(v[0] * v[0] + v[2] * v[2]), dt = e.t < 0 ? 0 : clamp(ft - e.t, 0, 0.25), a = e.t < 0 ? 1 : 1 - Math.exp(-dt / EXT_EASE);   // (a: a turn's bank eased)
       for (j = 0; j < 3; j++) { b.p[j] = +x.p[j]; b.v0[j] = b.v[j]; b.v[j] = +v[j]; }
       b.sz = B_SPAN * b.S.size * MODEL_K * clamp(+x.k || 1, 0.05, 1);
@@ -30,13 +39,13 @@
       e.fold = toward(e.fo, fo, ft, e.t < 0); e.flap = toward(e.fl, fo > 0 ? 0 : clamp(+x.flap || 0, 0, 1), ft, e.t < 0);
       e.beat = +x.beat || 0; e.pitch = +x.pitch || 0; e.t = ft;
       b.dq = (b.p[0] - LVC.x) * (b.p[0] - LVC.x) + (b.p[1] - LVC.y) * (b.p[1] - LVC.y) + (b.p[2] - LVC.z) * (b.p[2] - LVC.z);   // (its distance from the eye, squared: the cap's order)
-      EXT.q[EXT.n++] = b;
+      if (e.dec < 0) EXT.nw.push(b); else if (e.dec) EXT.q[EXT.n++] = b;
     }
-    /* (the hub, 2026-12-09 20:15Z) under the governor's top rung, as many as the rung's share of the pixels (its scale
-       squared: 0.85 72 %, 0.72 52 %, 0.6 36 %, 0.5 25 %), the farthest let go first: on a phone at 4x CPU the pass
-       took 5-7 ms a frame for the flood's 130-140 (1.2-1.7 ms in the sim) */
-    var sc = VW.sUx > 0 ? Math.min(1, VW.sUx) : 1, cap = Math.ceil(EXT.n * sc * sc);
-    if (cap < EXT.n) { EXT.q.length = EXT.n; EXT.q.sort(byNear); EXT.n = cap; }
+    if (EXT.nw.length) {   // (the newcomers decided, nearest first)
+      EXT.nw.sort(byNear);
+      var ok = Math.ceil(EXT.share * (EXT.tot + EXT.nw.length)) - EXT.kept;
+      for (i = 0; i < EXT.nw.length; i++) { b = EXT.nw[i]; b.ext.dec = ok-- > 0 ? 1 : 0; EXT.tot++; if (b.ext.dec) { EXT.kept++; EXT.q[EXT.n++] = b; } }
+    }
     extFree(ft);
   }
   function byNear(a, c) { return a.dq - c.dq; }

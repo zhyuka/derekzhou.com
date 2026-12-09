@@ -1211,7 +1211,7 @@ test('no scratch across the words, phone: no slash of 6 px or more held in their
    let go a second after they stop coming */
 const FED_KINDS = ['gull', 'crow', 'goose', 'ibis', 'heron'];
 function fedFlock(n) { const L = []; for (let i = 0; i < n; i++) L.push({ id: 100 + i, kind: FED_KINDS[i % 5], k: 0.92 + 0.08 * ((i * 7) % 10) / 10, p: [0, 0, 0], v: [0, 0, 0], beat: 0, flap: 1, fold: 0, bank: 0 }); return L; }
-function feedAt(sim, L, T, path) {   // (path: each bird's way through the world, fixed at its first call from the camera then; T the frame's own clock)
+function feedAt(sim, L, T, path, m = L.length) {   // (path: each bird's way through the world, fixed at its first call from the camera then; T the frame's own clock)
   for (let i = 0; i < L.length; i++) {
     const x = L[i], w = path[i], u = (T - 1 - 0.3 * i) * w.sp - 120, dive = i >= L.length - 2;
     for (let j = 0; j < 3; j++) x.p[j] = w.o[j] + w.dir[j] * u;
@@ -1220,7 +1220,7 @@ function feedAt(sim, L, T, path) {   // (path: each bird's way through the world
     x.v[1] = dive && u + 40 > 0 ? -0.2 * w.sp : 0;
     x.beat = (T * 3 + i * 0.37) % 1; x.flap = dive ? 0 : (T + i) % 3 < 2 ? 1 : 0; x.fold = dive ? 0.5 : 0; x.bank = 0.1 * Math.sin(T + i); x.pitch = dive ? -0.3 : 0;
   }
-  sim.B.extra(L, L.length);
+  sim.B.extra(L, m);
 }
 function pathsOf(sim, L, near) {
   const C = sim.C;
@@ -1280,4 +1280,25 @@ test('under the governor\'s top rung the flood\'s birds drawn are the rung\'s sh
   assert.equal(top.most, 20, `the top rung drew at most ${top.most} of 20`);
   assert.ok(low.most <= 8, `rung 0.6 drew ${low.most} of 20 (8 wanted)`);
   assert.ok(low.far < top.far - 30, `rung 0.6 kept a far bird (${low.far.toFixed(0)} m against ${top.far.toFixed(0)})`);
+});
+/* (the hub, 2026-12-09 20:35Z) the share is read once, at the flood's first fed frame, and held through the flood: the
+   governor stepping down a rung mid-flood (here at 2 s, to 0.6, the flood's 20 born one every 0.25 s, so 12 come after
+   it) lets no drawn bird go while it is still fed, and every bird fed is drawn, the newcomers too */
+test('a rung step mid-flood lets no drawn bird go', () => {
+  for (const size of ['960x600', '390x844']) {
+    const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.speed = 0; sc.opt.yaw = 0;
+    const sim = makeSim(sc.opt); sc.setup(sim); const L = fedFlock(20); let tm = sim.t, t0 = -1, path = null, prev = new Set(), lost = 0, short = 0, at = '';
+    for (let k = 0; k < 10 * 60; k++) {
+      tm += 1 / 60; let m = 0;
+      if (sim.B) { if (t0 < 0) t0 = tm; if (tm > t0 + 2 && !sc.opt.rung) sc.opt.rung = 0.6; if (!path) path = pathsOf(sim, L, false); m = Math.min(20, Math.floor((tm - t0) / 0.25) + 1); feedAt(sim, L, tm, path, m); }
+      sim.frame(1 / 60); const B = sim.B; if (!B || B.EXT.df !== B.DF()) continue;
+      const now = new Set(); for (let i = 0; i < B.EXT.n; i++) now.add(B.EXT.q[i]);
+      for (const b of prev) if (!now.has(b)) { lost++; at = `${size} t ${sim.t.toFixed(2)} ${b.kind}`; }
+      if (now.size < m) { short++; at = at || `${size} t ${sim.t.toFixed(2)}: ${now.size} of ${m} drawn`; }
+      prev = now;
+    }
+    console.log(`# ${size}: the rung stepped to 0.6 at 2 s mid-flood, 20 born one every 0.25 s: frames drawing fewer than fed ${short}, drawn birds let go while fed ${lost}`);
+    assert.equal(lost, 0, `${lost} drawn birds let go mid-flood (${at})`);
+    assert.equal(short, 0, `${short} frames drew fewer than were fed after the rung step (${at})`);
+  }
 });
