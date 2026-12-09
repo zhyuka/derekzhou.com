@@ -428,7 +428,10 @@ jobs:
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: node .github/ci/handoff.mjs get served "$RUNNER_TEMP/served" --pinned
       - name: The flood whitens (test/unit/flood.mjs; .github/ci/flood.mjs)
-        run: node .github/ci/flood.mjs "$RUNNER_TEMP/served/head" --vp 390x844x1 --part ${{ matrix.part }}   # (one phone window, this leg's pass)
+        # (CI lane, 2026-12-09, the hub's gate wall time) on Mesa's llvmpipe, headed on a virtual display, as the stills bake
+        # (flood.mjs --gl llvmpipe: both browsers, the flood page's and its twins', on the one renderer, each read before
+        # any page); SwiftShader took the window's pass 16 min
+        run: xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node .github/ci/flood.mjs "$RUNNER_TEMP/served/head" --vp 390x844x1 --part ${{ matrix.part }} --gl llvmpipe   # (one phone window, this leg's pass)
 
   verdict:
     needs: [static, plan, t1, looks, paint, flood]

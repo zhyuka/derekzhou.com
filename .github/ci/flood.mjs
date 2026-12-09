@@ -1,6 +1,11 @@
 // flood.mjs: the Work link's flood (work-flood), measured in the gates' browser (harness.mjs: SwiftShader, the page's
 // clock paused and stepped a frame at a time; no hook of the page). On the build:
-//   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...] [--part window|back|fall]
+//   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...] [--part window|back|fall] [--gl llvmpipe]
+// --gl llvmpipe (the CI lane, 2026-12-09, the hub's gate wall time): every page on Mesa's llvmpipe in place of
+// SwiftShader, as the stills bake (tools/gpu/bake-stills.js --mesa): headed full Chromium on the virtual display (run it
+// under xvfb-run; headless always falls back to SwiftShader), ANGLE on GL, the gates' other flags; both browsers, the
+// flood page's and its twins', so every comparison is one renderer's against itself, and each browser's renderer read
+// before any page: anything but llvmpipe stops the run. Unset: SwiftShader, as before.
 // --part (the CI lane, 2026-12-09, the hub's gate wall time): one of its three passes alone, so the gate runs them on three
 // runners side by side (one job of 29-37 min: the window's pass about 16, Back about 7, the fall-throughs about 6): window,
 // the flood beside its twin and the twin's proof; back, the flood page alone to /work, then Back's ebb; fall, the
@@ -34,10 +39,12 @@ import { frustum } from '../../tools/birds/flood-lib.mjs';
 // (a context closed while the harness's stylesheet route is still answering: its rejection is no failure of the flood)
 process.on('unhandledRejection', (e) => { if (!/disposed|closed/i.test(String(e && e.message))) { console.log('::error::flood: ' + e); process.exit(1); } });
 
-const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--') && !['--vp', '--part'].includes(args[i - 1])) || 'build/site';
+const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--') && !['--vp', '--part', '--gl'].includes(args[i - 1])) || 'build/site';
 const PI = args.indexOf('--part'), PART = PI >= 0 ? args[PI + 1] : 'all';
 if (!['all', 'window', 'back', 'fall'].includes(PART)) { console.log('::error::flood: --part ' + PART + ': window, back or fall'); process.exit(2); }
 const RUN = (p) => PART === 'all' || PART === p;
+const GI = args.indexOf('--gl'), GL = GI >= 0 ? args[GI + 1] : 'swiftshader';
+if (!['swiftshader', 'llvmpipe'].includes(GL)) { console.log('::error::flood: --gl ' + GL + ': swiftshader or llvmpipe'); process.exit(2); }
 const VPS = args.reduce((l, a, i) => (a === '--vp' ? l.concat([args[i + 1].split('x').map(Number)]) : l), []);
 if (!VPS.length) VPS.push([390, 844, 1], [1024, 640, 1]);
 const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345], PAPER = [253, 252, 247];
@@ -46,10 +53,22 @@ const fails = [];
 const fail = (m) => { fails.push(m); console.log('::error::flood: ' + m); };
 
 const srv = await serve(SITE);
-const browser = await launch();
+async function mesa(extra) {   // (--gl llvmpipe: a headed full Chromium, ANGLE on Mesa's llvmpipe, its renderer read on a blank page)
+  if (!process.env.DISPLAY) throw new Error('flood: --gl llvmpipe needs a display (run it under xvfb-run)');
+  const env = Object.assign({}, process.env, { LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe' });
+  const b = await loadPlaywright().chromium.launch(Object.assign({ headless: false, env, args: ['--use-gl=angle', '--use-angle=gl'].concat(SWIFTSHADER.filter((a) => !/^--use-(gl|angle)=|swiftshader/.test(a))) },
+    extra, process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}));
+  const p = await b.newPage(), r = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g && g.getExtension('WEBGL_debug_renderer_info'); return g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'no WebGL2'; });
+  await p.close();
+  if (!/llvmpipe/.test(r)) { await b.close(); throw new Error('flood: --gl llvmpipe: the renderer is ' + r); }
+  return [b, r];
+}
+const MESA = GL === 'llvmpipe' ? [await mesa({}), await mesa({ ignoreDefaultArgs: ['--disable-back-forward-cache'] })] : null;
+if (MESA) console.log(`flood: every page on ${MESA[0][1]} (the twins' browser) and ${MESA[1][1]} (the flood page's)`);
+const browser = MESA ? MESA[0][0] : await launch();
 // (Back needs the back-forward cache, which Playwright turns off by default: its own browser, that default dropped)
 // (and the full Chromium in its new headless mode where the gate installs it, PW_CORE: the headless shell keeps no such cache)
-const bfBrowser = await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] },
+const bfBrowser = MESA ? MESA[1][0] : await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] },
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.PW_CORE ? { channel: 'chromium' } : {}));
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 /* The silhouette's bound (the hub, 2026-12-02 17:31Z, the owner's OK: a bird crossing the moon is a silhouette in front

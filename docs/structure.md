@@ -195,7 +195,7 @@ package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; n
 .github/workflows/validate.yml  CI checks: tools/check.mjs on five runners (--shard i/5), every check a file of tools/checks/
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
-.github/ci/flood.mjs         The Work link's flood in the gates' browser (gate.yml's flood job, its three passes on three runners by --part): no pixel darker than the twin, the
+.github/ci/flood.mjs         The Work link's flood in the gates' browser (gate.yml's flood job, its three passes on three runners by --part, on Mesa's llvmpipe by --gl): no pixel darker than the twin, the
                              cover all paper, no flash, the fall-throughs, a lost context, Back's ebb
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
 tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel):
