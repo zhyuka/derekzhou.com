@@ -189,6 +189,31 @@ function galeJumps(hz) {   // (each a test of its own below: tools/checks/35-bir
 }
 test('60 Hz: no landing in a gale flips its attitude (drawn form and body within their bounds)', () => galeJumps(60));
 test('144 Hz: no landing in a gale flips its attitude (drawn form and body within their bounds)', () => galeJumps(144));
+/* (the hub, 2026-12-09: the gale-flips plant went uncaught) a landing slowed below a tail wind drifts back through the air
+   (up to 11 m/s in these scenes); drawn along that air velocity it faces back down its way. Since the wind eases in at a
+   landing (210) the swing is smooth, inside the jump bounds above, so it is measured as what is seen: before the flare
+   turns it toward its perched yaw (its first quarter, the blend under 0.16), the drawn body's way within 90 deg of its
+   heading on every frame (main, CI's seeds: 0 of 9,760 frames, the worst 77 deg; drawn along the drift, 365, to 180 deg) */
+test('a landing drifting back through a tail wind is drawn facing its heading, not its drift', () => {
+  const PFLARE = 0.6; let n = 0, back = 0, worst = 0, at = '';
+  for (const cs of ['gale', 'galeCursor']) for (const size of ['960x600', '390x844']) for (const seed of seedsOf(cs)) {
+    run(cs, seed, 60, 30, (sim, tags) => {
+      const B = sim.B; if (!B) return;
+      for (const b of tags) {
+        const s = b.s, P = b.P; if (!s || s.seenF !== B.DF() || !(b.st === 'appr' || b.st === 'land')) continue;
+        const T = P && P.T, tf = Math.min(PFLARE, T || 0), fu = b.st === 'land' && T > 0 ? Math.min(1, Math.max(0, (Math.max(0, B.TD() - P.tl) - (T - tf)) / tf)) : 0;
+        if (fu > 0.25) continue;
+        const fl = Math.hypot(s.B[0], s.B[2]); if (fl < 0.3) continue; n++;
+        const a = Math.acos(Math.max(-1, Math.min(1, (s.B[0] * Math.sin(b.psi) + s.B[2] * Math.cos(b.psi)) / fl))) * 180 / Math.PI;
+        if (a > 90) back++;
+        if (a > worst) { worst = a; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.st}`; }
+      }
+    }, size);
+  }
+  console.log(`# gale landings before the flare's turn: ${n} drawn frames, ${back} more than 90 deg off the heading; the worst ${worst.toFixed(0)} deg (${at})`);
+  assert.ok(n > 1000, `only ${n} frames`);
+  assert.equal(back, 0, `${back} frames drawn facing back along the drift (worst ${worst.toFixed(0)} deg, ${at})`);
+});
 
 /* (BACKLOG: bird-walk-across-strokes) a perched bird walking from one ledge of a stroke onto the next stands on the ink
    under its foot all the way: its support hands on with no snap. Once its body dropped 2.5 px in one frame there (drop 3,
