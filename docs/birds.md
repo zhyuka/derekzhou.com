@@ -485,12 +485,13 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         first. Each bird is at its
         own depth beyond the cap's distance and two spans more (its sphere seen from its nearest point), held past it
         off the axis where the window stretches a bird by 1 / cos^2, its sphere wholly outside the edge as it comes in.
-        It flies for a point on its way to the link (up to 0.3 of the way out from it, never on its edge's side of it,
+        It flies for a point on its way to the link (up to 0.45 of the way out from it, never on its edge's side of it,
         100 CSS px or more in from the sides and 60 up from the foot) to be there at 0.85-1.25 s: by the eye straight
         there (its velocity the eye's own plus that way, so it neither drifts back over its edge nor comes nearer as the
         eye flies on), at the speed that asks, from its kind's cruise to 21 m/s on the level, or, where its way falls 30
-        deg or more, a stoop (no beat; its wings folded back in the ink birds' drawing: fold 1, the swept arrow) at up to FL_STOOP, 32
-        m/s, never steeper than 45 deg (a steeper dart reads as rain). The stoop is the flood's divers' alone (the hub, 19:51Z): a fall from rest
+        deg or more, a steep glide (no beat, its wings spread as the M: the hub, 22:18Z, a stoop's folded dart read as rain
+        and piled into a tangle) at up to FL_STOOP, 32 m/s, never steeper than 32 deg. The speed is the flood's divers'
+        alone (the hub, 19:51Z): a fall from rest
         reaches 32 m/s in 52 m, drag aside (v = sqrt(2 g h)); plunge-diving seabirds enter the water at some 24 m/s
         (doi:10.1073/pnas.1608628113); no measured gull or crow stoop speed was found to cite. Each bird is pitched (nose up 20 to
         down 30 deg) and banked at most 35 deg (the hub, 20:27Z: banked further, underside to the eye, a bird draws
@@ -498,13 +499,15 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         the most it can over four points of its way to the cut, and one that cannot face it 0.5 or more is not flown;
         nor, alongside the cap, one whose span would lie within 30 deg of upright on the window, or whose wings would
         face the eye under FL_FACE (0.45), or, 30 CSS px or more, whose chord (7.3 % of its span) would draw under
-        1.5 px, for over 100 ms before the cut. Past the cover each turns onto the eye's own heading,
+        1.5 px, for over 100 ms before the cut; nor (no tangle: the hub, 22:18Z) one that would make any 70 CSS px cell of the
+        window hold over 8 birds at any 100 ms to the cut (FL_CELL, FL_PER), the flock and skein counted first. Past the cover each turns onto the eye's own heading,
         faster than the eye, so it draws away and is never nearer, as Back's ebb flies on; the flock does the same
         (without it the cap ate the flock as the eye flew through it). The flock comes in over the side away from the
         link, flying toward it, and the skein with it. No bird in the view at the click. The proof (test/unit/flood.mjs,
         the flow): no 100 CSS px of an edge, 48 deep, holds over 25 % of the birds in view (30 or more); from 500 ms
-        65 % or more of the moving birds move within 60 deg of the line to the link; from 1,200 ms the link's quarter
-        holds the most of the flood, and a third or more; and (the M level) in no frame to the cut are over 15 % of
+        60 % or more of the moving birds move within 60 deg of the line to the link; by the cut (1,300 ms on) the link's
+        quarter holds the most of the flood, and a third or more; no 100 CSS px square holds over 24 birds (the tangle
+        at 9f71629: 41; now 22); and (the M level) in no frame to the cut are over 15 % of
         the drawn birds' spans within 30 deg of upright (the curtain at 04390a7: 57 %; 80 deg banks: 36 %).
   - Wings and attitude: the ink birds' kinds' beat rates (+-3 %) at wall time, flap-glide bouts (gulls, crows, ibis),
     every glide with trims (two slow sines: bank SD over 3.2 deg, the arm by the beat's rows). The body lies along its
@@ -517,8 +520,7 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
     frame it is on, the ink birds' draw calls FM.birds() just before their pass, and the flood hands them its live
     birds through FLH.extra (246): each where the plan's eye sees it laid on the live camera (so the window shows
     what the proofs measure, whatever the camera does: the held world, Back's ebb), its velocity turned the same way,
-    the plan's bank and pitch, its beat and glide, a stooping bird's wings folded (fold 1, the swept arrow the hub
-    accepted at 20:27Z). The ink birds' pass draws them as the world's own birds (the pen along the M, the outline's
+    the plan's bank and pitch, its beat and glide (a steep glide's wings spread as the M). The ink birds' pass draws them as the world's own birds (the pen along the M, the outline's
     filter, lodK's tone, the night halo, the wing model's poses), each born and retired out of view; under the
     governor's top rung it draws the rung's share, nearest first, decided once a bird (246, the hub's 20:35Z).
   - The bars, each a proof in test/unit/flood.mjs (Node raster): the world's scale (12 windows x 8 seeds x 7 pitches:

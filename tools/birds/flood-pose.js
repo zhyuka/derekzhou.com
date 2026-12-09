@@ -43,3 +43,7 @@
     }
     return true;
   }
+  /* a facet's tone (as encoded, 0-1): the ink birds' (their graded light under the night's floor, the facet's +-6 %
+     step; the shader's birdTone path, for the tools: tone0 the graded light). No light of the page's: a flood bird is
+     lit as the world's are */
+  function floodTone(tone0, floor, facet) { return Math.max(tone0, floor) * (1 + 0.06 * (2 * ((facet * 0.618034) % 1) - 1)); }

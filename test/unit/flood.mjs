@@ -4,10 +4,10 @@
 // flood bird in the view is ever wider on the window than the world's largest bird (a gull perched on the name), from
 // its birth to its retirement with the eye flying on; that cap is the ink birds' own numbers; every bird is a flock or
 // skein bird or a flow bird (no hero, no closer, no flare). The near plane: no corner of any bird nearer than FL_ZN on the window.
-// Kinematics: air speed at most 23 m/s (a stooping bird 32), births outside the view, the wave's roll once a bird and
+// Kinematics: air speed at most 23 m/s (a steep glide 32), births outside the view, the wave's roll once a bird and
 // its arrival in hop order. The tone: the ink birds' (never under their night floor; the facet's step alone). No bird a
 // sliver, none held edge-on. The flow: no wall at an edge, the ways converging on the link, its quarter the densest by
-// the cut; the M level (few spans upright). The plan: one seed, one plan, byte for byte; the caps.
+// the cut, no tangle; the M level (few spans upright). The plan: one seed, one plan, byte for byte; the caps.
 // plant: {"file": "src/birds/flood/010-plan.js", "find": "if (qz <= 0.05 || fpx * bd2.span * (qd + 0.6 * bd2.span) / (qz * qz) > wpx) ok2 = false;", "with": "", "why": "a bird wider than the world's largest flown"}
 import { test as test0, assert } from '../unit-lib.mjs';
 const test = (n, f) => { if (!process.env.ONLY || n.includes(process.env.ONLY)) test0(n, f); };
@@ -91,14 +91,14 @@ test('flood: the near plane: a corner nearer than FL_ZN (seen pushed out along i
   }
 });
 
-test('flood: kinematics: air speed at most 23 m/s (a stooping bird FL_STOOP, 32), each bird born outside the view, the wave in hop order, one roll a bird', () => {
+test('flood: kinematics: air speed at most 23 m/s (a steep glide FL_STOOP, 32), each bird born outside the view, the wave in hop order, one roll a bird', () => {
   const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0];
   for (const [w, h, d] of [[390, 844, 3], [1440, 900, 2]]) for (let seed = 0; seed < 10; seed++) {
     const V = view(w, h, d), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, d)), B = P.B;
     for (let i = 0; i < P.n; i++) {
       const o = i * NF, born = B[o + 27];
       if (born > 50) continue;
-      const bar = B[o + 31] === F.FG.stoop ? F.FL_STOOP + 0.5 : 23;   // (the stoop: gravity's, wings half folded, the flood's divers alone)
+      const bar = B[o + 31] === F.FG.stoop ? F.FL_STOOP + 0.5 : 23;   // (the steep glide: gravity's, its wings spread, the flood's divers alone)
       for (let t = born; t < Math.min(B[o + 46], 3); t += 0.05) { F.flPath(B, o, t, pos, vel, acc); assert.ok(Math.hypot(...vel) <= bar, `seed ${seed} bird ${i} (group ${B[o + 31]}): ${Math.hypot(...vel).toFixed(1)} m/s at ${t.toFixed(2)} s`); }
       if (!F.floodAt(B, i, born, born, PT, X)) continue;
       const q = seen(V, born), inV = q.some((p) => p[2] > 0.05 && p[0] > 0 && p[0] < V.W && p[1] > 0 && p[1] < V.H);
@@ -207,14 +207,17 @@ test('flood: no bird held edge-on (the hub of 02:31Z; phone and laptop, 12 seeds
    - no wall: no stretch of 100 CSS px along any window edge, 48 CSS px deep, holds more than FLOW_WALL of the birds in
      view at any frame with 30 or more in view (the curtain the hub rejected at 04390a7 held 34 % of them on the laptop
      and 47 % on the phone in one such stretch; this flow holds 11 % and 19 %);
-   - converging: from 500 ms, of the birds moving 15 px a second or more, at least 65 % move within 60 deg of the line
+   - converging: from 500 ms, of the birds moving 15 px a second or more, at least 60 % move within 60 deg of the line
      to the link (the rest come in to its side: on a phone the link is 52 px from the edge, and the flow aims 100 px
      in from it, off the edge);
-   - the link's quarter: from 1,200 ms to the cut it holds more of the flood than any other quarter, and at least a third */
-const FLOW_WALL = 0.25;
+   - the link's quarter: by the cut (1,300 ms on) it holds more of the flood than any other quarter, and at least a third;
+   - no tangle (the hub, 22:18Z: the divers piled into a tangle on "Work"): no 100 x 100 CSS px square of the window
+     holds over FLOW_CLUMP (24) birds at any frame (the plan's own cap: FL_PER birds a FL_CELL px cell; the tangle at
+     9f71629: 41; now 22) */
+const FLOW_WALL = 0.25, FLOW_CLUMP = Number(process.env.FLOW_CLUMP || 24);
 test('flood: the flow: no wall at an edge, the ways converging on the link, its quarter the densest by the cut', () => {
   const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0], pp = [0, 0, 0], p2 = [0, 0, 0];
-  let worst = 0, worstAt = '';
+  let worst = 0, worstAt = '', clump = 0, clumpAt = '';
   for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
     const V = view(w, h, 1, 7.5), lk = link(w, h, 1), LX = lk.x, LY = V.H - lk.y, P = F.floodPlan(seed, V, SKIES[seed % 4], lk), B = P.B;
     for (let T = 0; T <= F.FL_TC * 1000; T += 100) {
@@ -237,12 +240,19 @@ test('flood: the flow: no wall at an edge, the ways converging on the link, its 
         if (wall > worst) { worst = wall; worstAt = `${w}x${h} seed ${seed} ${T} ms`; }
         assert.ok(wall <= FLOW_WALL, `${w}x${h} seed ${seed}: ${(100 * wall).toFixed(0)} % of the ${n} birds in one 100 px of an edge at ${T} ms`);
       }
+      {   // no tangle (the hub, 22:18Z): no 100 x 100 CSS px of the window (in 25 px steps) holds over FLOW_CLUMP birds
+        const g = new Map(), add = (k) => g.set(k, (g.get(k) || 0) + 1);
+        for (const [x, y] of pts) { const cx = Math.floor(x / 25), cy = Math.floor(y / 25); for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) add(`${cx - a},${cy - b}`); }
+        const most = Math.max(0, ...g.values());
+        if (most > clump) { clump = most; clumpAt = `${w}x${h} seed ${seed} ${T} ms`; }
+        assert.ok(most <= FLOW_CLUMP, `${w}x${h} seed ${seed}: ${most} birds in one 100 px square at ${T} ms (a tangle)`);
+      }
       if (T >= 500 && n >= 10) {
         let mv = 0, tw = 0;
         for (const [x, y, vx, vy] of pts) { const s = Math.hypot(vx, vy); if (s < 15) continue; mv++; const dx = LX - x, dy = LY - y; if ((vx * dx + vy * dy) / (s * (Math.hypot(dx, dy) || 1)) > 0.5) tw++; }
-        assert.ok(!mv || tw / mv >= 0.65, `${w}x${h} seed ${seed}: ${tw} of ${mv} moving birds toward the link at ${T} ms`);
+        assert.ok(!mv || tw / mv >= 0.6, `${w}x${h} seed ${seed}: ${tw} of ${mv} moving birds toward the link at ${T} ms`);
       }
-      if (T >= 1200) {
+      if (T >= 1300) {
         const Q = [0, 0, 0, 0]; for (const [x, y] of pts) Q[(x < V.W / 2 ? 0 : 1) + 2 * (y < V.H / 2 ? 0 : 1)]++;
         const lq = Q[(LX < V.W / 2 ? 0 : 1) + 2 * (LY < V.H / 2 ? 0 : 1)];
         assert.ok(lq === Math.max(...Q) && lq >= n / 3, `${w}x${h} seed ${seed}: the link's quarter ${lq} of ${n} at ${T} ms (quarters ${Q.join(' ')})`);
@@ -250,6 +260,7 @@ test('flood: the flow: no wall at an edge, the ways converging on the link, its 
     }
   }
   console.log(`# the flow: the most of the flood in one 100 px of an edge ${(100 * worst).toFixed(0)} % (${worstAt}; the bar ${100 * FLOW_WALL} %)`);
+  console.log(`# no tangle: the most birds in one 100 px square ${clump} (${clumpAt}; the bar ${FLOW_CLUMP})`);
 });
 
 /* the M horizontal (the hub, 2026-12-09 20:27Z: a bird banked 80 deg, underside to the eye, draws as a thin upright

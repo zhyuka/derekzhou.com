@@ -4,8 +4,8 @@
      the ink birds) the flood draws nothing itself. Each frame it is on, the ink birds' draw calls FM.birds() just before
      its pass, and the flood hands it its live birds (FLH.extra): each where the plan's eye sees it, laid on the live
      camera (so the window shows what the proofs measure, whatever the camera does: the held world, Back's ebb), its
-     velocity turned the same way, the plan's bank and pitch, its beat and glide, a stooping bird's wings folded (fold 1:
-     the swept arrow, the hub's 20:27Z). Two plan slots (an ebbing flood's tail and a new one): each its plan, its view,
+     velocity turned the same way, the plan's bank and pitch, its beat and glide (a steep glide's wings spread as the M:
+     the hub, 22:18Z). Two plan slots (an ebbing flood's tail and a new one): each its plan, its view,
      its frame */
   var FLD = { slots: [null, null], on: false };
   function floodReady() { return !H.forced() && !HOST.reduced(); }
@@ -74,7 +74,7 @@
         var it = FLI[n] || (FLI[n] = { id: 0, kind: '', k: 1, p: [0, 0, 0], v: [0, 0, 0], bank: 0, pitch: 0, beat: 0, flap: 0, fold: 0 });
         it.id = i * 4096 + j + 1; it.kind = kind; it.k = Math.min(1, sp / (B_SPAN * SORTS[kind].size * MODEL_K));   // (at most its kind's own: the agreed k <= 1, the cap the plan judged on its own span)
         for (k = 0; k < 3; k++) { it.p[k] = C.pos[k] + C.r[k] * cx + C.u[k] * cy + C.f[k] * cz; it.v[k] = C.r[k] * vx + C.u[k] * vy + C.f[k] * vz; }   // (laid on the live camera)
-        it.bank = A.phi; it.pitch = A.pk; it.beat = A.ph; it.fold = B[o + 31] === FG.stoop ? 1 : 0; it.flap = it.fold ? 0 : 1 - A.g;
+        it.bank = A.phi; it.pitch = A.pk; it.beat = A.ph; it.fold = 0; it.flap = 1 - A.g;   // (a steep glide's wings spread as the M, no fold: the hub, 22:18Z)
         n++;
       }
     }
