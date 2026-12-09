@@ -220,7 +220,7 @@
     var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
     if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
     for (var i = 0; i < M.length; i++) {
-      var b = M[i], P = pickLedge(b, r); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }
+      var b = M[i], P = pickLedge(b, r, 'name'); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }   // (on the name: a letter, never the credit or a link)
       if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : P.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
       var D0 = perchDepth(b, P.k), D = D0 + FA_DZ + 3 * i;
       rayAt(C, sd < 0 ? -FA_OUT * W : (1 + FA_OUT) * W, ft[1] - FA_UP * H - 0.04 * H * i, D, Q);

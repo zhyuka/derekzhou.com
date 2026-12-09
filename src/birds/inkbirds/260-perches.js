@@ -156,11 +156,12 @@
     return y;
   }
   function perchTaken(x, y, w) { for (var i = 0; i < PERCHED.length; i++) { var q = PERCHED[i].P; if (q && Math.abs(q.x - x) < w && Math.abs(q.fy - y) < 2 * w) return true; } return false; }
-  function pickLedge(b, r) {
-    var L = ledges(), n = L.length, i, k;
+  function pickLedge(b, r, kind) {   // (kind: only that kind of ledge, the first arrival's name (264); else any, draw for draw as ever)
+    var L = ledges(), n = L.length, i, k, I = null;
+    if (kind) { I = []; for (i = 0; i < n; i++) if (L[i].kind === kind) I.push(i); n = I.length; }
     if (!n) return null;
     for (k = 0; k < 24; k++) {
-      i = Math.floor(r() * n); var Lg = L[i], w = 0.5 * perchSpan(b, Lg.k);
+      i = Math.floor(r() * n); if (I) i = I[i]; var Lg = L[i], w = 0.5 * perchSpan(b, Lg.k);
       if (Math.abs(Lg.slope) > 0.7) continue;   // (too steep to stand on)
       if (!PTR.gone && Math.abs(PTR.x - Lg.x) < 1.5 * w && Math.abs(PTR.y - Lg.y) < 2 * w) continue;   // (not under the pointer)
       if (perchTaken(Lg.x, Lg.y, 1.4 * w)) continue;   // (0.7 of a perched span from any other, the settled M's own width: a bird keeps an individual distance, about 0.75 of a body length: https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf)

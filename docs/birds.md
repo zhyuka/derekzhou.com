@@ -220,8 +220,9 @@ sky's other draws as they were), and none comes under reduced motion or
 forced colours. Measured (test/birds.mjs, 7 skies x 6 visits a window): a
 bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
 and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
-42 (median 3.55 s on the phone, 3.25 s on the laptop), perched at 52-70
-px on the phone and 69-92 px on the laptop. It first matches the perch's motion, then closes on it, down a
+42 (median 3.55 s on the phone, 3.25 s on the laptop), on a letter of the
+name (never the credit or a link: pickLedge's kind), perched at the
+name's size, 70 px on the phone and 92 px on the laptop. It first matches the perch's motion, then closes on it, down a
 little (its low point 61 % of the way in, 3.2 % of the way below) and
 up into it, its closing at a constant tau-dot (0.72), its wings braking
 in the flare, its feet out at the end; from the touch its feet are the

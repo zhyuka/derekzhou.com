@@ -560,7 +560,7 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
       while (sim.t < 5 && tDown === Infinity) {
         sim.step(); const B = sim.B, f = (sim.W / 2) / B.VW.tanX;
         for (const b of B.BIRDS) {
-          if (b.st === 'perch' && b.P && b.P.li >= 0 && tDown === Infinity) { tDown = sim.t; const w = B.perchSpan(b, b.P.k); lo = Math.min(lo, w); hi = Math.max(hi, w); }
+          if (b.st === 'perch' && b.P && b.P.kind === 'name' && tDown === Infinity) { tDown = sim.t; const w = B.perchSpan(b, b.P.k); lo = Math.min(lo, w); hi = Math.max(hi, w); }
           if (b.st === 'perch') continue;
           const q = B.projReal(b.p[0], b.p[1], b.p[2], sim.C, o); if (!(q.z > 0.5 && q.x > 0 && q.x < sim.W && q.y > 0 && q.y < sim.H)) continue;
           const px = b.sz / B.MODEL_K * f / q.z;
