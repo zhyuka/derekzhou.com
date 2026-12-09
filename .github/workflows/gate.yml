@@ -47,6 +47,7 @@ jobs:
       base: ${{ steps.base.outputs.base }}
       areas: ${{ steps.areas.outputs.areas }}
       site_changed: ${{ steps.areas.outputs.site_changed }}
+      flood_changed: ${{ steps.floodsrc.outputs.flood_changed }}
       run_t1: ${{ steps.areas.outputs.run_t1 }}
       dom_changed: ${{ steps.areas.outputs.dom_changed }}   # (the page outside the canvas changed)
       served_sha: ${{ steps.handoff.outputs.sha }}   # (the hand-off's manifest, sha256: T1 and the Stills job read the builds pinned to it)
@@ -133,6 +134,13 @@ jobs:
       - name: What the change touches
         id: areas
         run: node .github/ci/areas.mjs ${{ steps.base.outputs.base }} "$GITHUB_SHA" --served "$RUNNER_TEMP/served"
+      # (CI lane, 2026-12-09) the flood check's own code changed: its legs run on this gate too, the site changed or not, so a
+      # change to the check is proved by running it in CI (#603 and #606 changed it with the served site unchanged, unrun)
+      - name: Whether the flood check's own files changed
+        id: floodsrc
+        run: |
+          if git diff --quiet ${{ steps.base.outputs.base }} "$GITHUB_SHA" -- .github/ci/flood.mjs .github/ci/harness.mjs .github/ci/serve.mjs tools/birds/flood-lib.mjs; then c=false; else c=true; fi
+          echo "flood_changed=$c"; echo "flood_changed=$c" >> "$GITHUB_OUTPUT"
       # (2026-11-23) the two builds go to the later jobs as this run's artifact gate-served, kept a day. The repository
       # is public, so Actions storage is not metered (the 2026-11-15 quota, which moved the hand-off onto the PC's disk,
       # was the private repository's). An artifact is scoped to its run: another run's code cannot rewrite it, as it
@@ -400,7 +408,7 @@ jobs:
     # the no-flood twin before the hold, every pixel the paper from the cover frame to /work, no flash, the
     # fall-throughs not held, a lost context cut to /work (.github/ci/flood.mjs)
     needs: plan
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.result == 'success' && (needs.plan.outputs.site_changed == 'true' || needs.plan.outputs.flood_changed == 'true') && needs.plan.outputs.has_pr != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 55   # (37 min on c82ac57; the near birds' bodies and feathers took the window's pass from 25 to 31 min on SwiftShader, 2026-12-02)
     # (CI lane, 2026-12-09, the hub's gate wall time) its three passes on three runners side by side (flood.mjs --part): in
