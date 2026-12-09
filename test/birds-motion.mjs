@@ -1226,16 +1226,17 @@ function pathsOf(sim, L, near) {
   const C = sim.C;
   return L.map((x, i) => { const d = (near ? 40 : 60) + 8 * i, side = i % 2 ? 1 : -1; return { sp: 12 + i, o: [C.pos[0] + C.f[0] * d, C.pos[1] + 6 + (i % 4) * 3, C.pos[2] + C.f[2] * d], dir: [C.r[0] * side, 0, C.r[2] * side] }; });
 }
-function fedRun(size, seed, hz, feed, near) {
-  const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.speed = 0; sc.opt.yaw = 0;   // (a still eye: the fed paths are fixed in the world)
+function fedRun(size, seed, hz, feed, near, rung) {
+  const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.rung = rung;   // (a still eye: the fed paths are fixed in the world)
   const sim = makeSim(sc.opt); sc.setup(sim); const L = fedFlock(20), H = new Map(), world = createHash('sha1');
-  let drawn = 0, big = 0, cap = 0, wf = { f: 0 }, wb = { b: 0 }, tm = sim.t, path = null; const k60 = (60 / hz) ** 2;
+  let drawn = 0, big = 0, cap = 0, wf = { f: 0 }, wb = { b: 0 }, tm = sim.t, path = null, most = 0, far = 0; const k60 = (60 / hz) ** 2;
   for (let k = 0; k < Math.round(14 * hz); k++) {
     tm += 1 / hz;
     if (feed && sim.B && tm < 12) { if (!path) path = pathsOf(sim, L, near); feedAt(sim, L, tm, path); }
     sim.frame(1 / hz); const B = sim.B; if (!B) continue; const DF = B.DF(), kk = B.VW.outW / sim.W;
     for (const b of B.BIRDS) if (b.s && b.s.seenF === DF) world.update(Buffer.from(b.s.D46.buffer));
     cap = 22 * 4.2 * 1.05 * Math.min(1.12, Math.max(0.72, Math.pow(Math.min(sim.W, 1.6 * sim.H) / 1100, 0.4)));   // (040's view)
+    if (B.EXT.df === DF) { most = Math.max(most, B.EXT.n); for (let i = 0; i < B.EXT.n; i++) far = Math.max(far, Math.hypot(B.EXT.q[i].p[0] - sim.C.pos[0], B.EXT.q[i].p[2] - sim.C.pos[2])); }
     for (let i = 0; i < B.EXT.n; i++) {
       const b = B.EXT.q[i], s = b.s; if (B.EXT.df !== DF || !s || s.seenF !== DF) continue; drawn++; big = Math.max(big, s.spanPx / kk);
       let h = H.get(b); if (!h) H.set(b, h = []); h.push({ k, D: Float64Array.from(s.D46), hb: [s.HB[0], s.HB[1]], span: s.spanPx }); if (h.length > 3) h.shift();
@@ -1245,7 +1246,7 @@ function fedRun(size, seed, hz, feed, near) {
       if (bb > wb.b) wb = { b: bb, at: `${size} ${seed} frame ${k} ${b.kind}` };
     }
   }
-  return { drawn, big, cap, wf, wb, world: world.digest('hex'), pool: Object.keys(sim.B.EXT.pool).length };
+  return { drawn, big, cap, wf, wb, world: world.digest('hex'), pool: Object.keys(sim.B.EXT.pool).length, most, far };
 }
 function fedTest(hz) {   // (each a test of its own below: tools/checks/35-birds.sh finds a test by its plain name)
   let n = 0, wf = { f: 0 }, wb = { b: 0 }, over = 0, at = '';
@@ -1269,4 +1270,14 @@ test('the world\'s own birds are drawn the same with the flood\'s birds fed, and
     assert.equal(b.world, a.world, `${size}: the world's own birds drawn otherwise with the flood's fed`);
     assert.equal(b.pool, 0, `${size}: ${b.pool} fed birds kept 2 s after the last call`);
   }
+});
+/* (the hub, 2026-12-09 20:15Z) under the governor's top rung the pass draws the rung's share of the flood's birds (its
+   scale squared), the nearest: at rung 0.6, 8 of 20 (ceil 20 x 0.36), every one of them nearer than any let go (the feed:
+   20 birds 60-212 m out); at the top rung, all 20 */
+test('under the governor\'s top rung the flood\'s birds drawn are the rung\'s share, the nearest', () => {
+  const top = fedRun('390x844', 1, 60, true, false), low = fedRun('390x844', 1, 60, true, false, 0.6);
+  console.log(`# fed at the top rung: at most ${top.most} drawn a frame; at rung 0.6: at most ${low.most}, the farthest ${low.far.toFixed(0)} m (all 20 reach ${top.far.toFixed(0)} m)`);
+  assert.equal(top.most, 20, `the top rung drew at most ${top.most} of 20`);
+  assert.ok(low.most <= 8, `rung 0.6 drew ${low.most} of 20 (8 wanted)`);
+  assert.ok(low.far < top.far - 30, `rung 0.6 kept a far bird (${low.far.toFixed(0)} m against ${top.far.toFixed(0)})`);
 });

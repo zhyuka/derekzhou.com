@@ -29,10 +29,17 @@
       var fo = clamp(+x.fold || 0, 0, 1);
       e.fold = toward(e.fo, fo, ft, e.t < 0); e.flap = toward(e.fl, fo > 0 ? 0 : clamp(+x.flap || 0, 0, 1), ft, e.t < 0);
       e.beat = +x.beat || 0; e.pitch = +x.pitch || 0; e.t = ft;
+      b.dq = (b.p[0] - LVC.x) * (b.p[0] - LVC.x) + (b.p[1] - LVC.y) * (b.p[1] - LVC.y) + (b.p[2] - LVC.z) * (b.p[2] - LVC.z);   // (its distance from the eye, squared: the cap's order)
       EXT.q[EXT.n++] = b;
     }
+    /* (the hub, 2026-12-09 20:15Z) under the governor's top rung, as many as the rung's share of the pixels (its scale
+       squared: 0.85 72 %, 0.72 52 %, 0.6 36 %, 0.5 25 %), the farthest let go first: on a phone at 4x CPU the pass
+       took 5-7 ms a frame for the flood's 130-140 (1.2-1.7 ms in the sim) */
+    var sc = VW.sUx > 0 ? Math.min(1, VW.sUx) : 1, cap = Math.ceil(EXT.n * sc * sc);
+    if (cap < EXT.n) { EXT.q.length = EXT.n; EXT.q.sort(byNear); EXT.n = cap; }
     extFree(ft);
   }
+  function byNear(a, c) { return a.dq - c.dq; }
   /* a value eased toward its target (E: from, to, now, since): a new target starts a new ease from where it is */
   function toward(E, to, ft, first) {
     if (first) { E[0] = E[1] = E[2] = to; E[3] = -1; return to; }

@@ -60,6 +60,7 @@
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "if (++P.go > 3) { goRound(b, 0, dt); return; }", "with": "if (++P.go > 1e9) { goRound(b, 0, dt); return; }", "why": "a gull on a phone in a tail wind never gives up the tip: pass after pass for two minutes (the gale cursor's narrow view, seed 4)"}
 # plant: {"file": "src/birds/inkbirds/246-extra.js", "find": "E[2] = E[3] < 0 ? to : E[0] + (to - E[0]) * ease(clamp((ft - E[3]) / EXT_EASE, 0, 1));", "with": "E[2] = to;", "why": "a flood bird's flap or fold switched at once: its wings snap (the flood's birds within the world's bounds)"}
 # plant: {"file": "src/birds/inkbirds/240-pass-one-instanced-draw-every.js", "find": "    if (EXT.df !== DF) extFree(ft);", "with": "    if (EXT.df !== DF) {}", "why": "the flood's birds kept after the flood stops calling (the fed let go once they stop)"}
+# plant: {"file": "src/birds/inkbirds/246-extra.js", "find": "    if (cap < EXT.n) { EXT.q.length = EXT.n;", "with": "    if (false) { EXT.q.length = EXT.n;", "why": "every flood bird drawn under the governor's lower rungs (the rung's share, the nearest)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each

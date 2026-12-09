@@ -92,7 +92,7 @@ export function makeSim(o = {}) {
   const glStub = new Proxy({}, { get: (_, k) => { let v = GLF[k]; if (v === undefined) v = GLF[k] = typeof k === 'string' && /^[A-Z0-9_]+$/.test(k) ? 1 : NOOP; return v; } });
   const PROG = { p: {}, u: {}, ok: true }, LIGHT = { fog: [1e-4, 1 / 260, 0, 1.1e-4] }, WORDS = { boxes: Z.boxes, nvb: Z.nvb, kind: 'light' }, FORCED = { on: false };
   const HOST = { gl: glStub, glsl: { HEAD: '', FRAME_U: '', LIB: '', AIR: '' }, program: () => PROG, linked: () => !!o.draw, warm() {}, frameUniforms() {},
-    view: (v) => { v.cssW = W; v.cssH = H; v.outW = W; v.outH = H; v.dpr = 1; v.bdpr = 1; v.ddpr = 1; v.tanX = FR.tanX; v.tanY = FR.tanY; v.sUx = v.sUy = v.hUx = v.hUy = 1; return v; },
+    view: (v) => { v.cssW = W; v.cssH = H; v.outW = W; v.outH = H; v.dpr = 1; v.bdpr = 1; v.ddpr = 1; v.tanX = FR.tanX; v.tanY = FR.tanY; v.sUx = v.sUy = v.hUx = v.hUy = o.rung || 1; return v; },   // (o.rung: the governor's render scale, 1 at its top rung)
     camera: () => (o.frames ? CD : C), cameraStep: () => C, wind: (v, y) => { const k = y === undefined ? 1 : Math.log(Math.max(y, 0.003) / 0.003) / Math.log(40 / 0.003); v[0] = o.wind ? o.wind[0] * k : 0; v[1] = 0; v[2] = o.wind ? o.wind[1] * k : 0; return v; },   // (the world's log law about AIR_H.birds, 40 m: z0 as 215's)
     gust: o.gust === false ? undefined : (x, z, y) => {   // (215's one gust field, in kind: frozen, carried downwind at U, sigma 0.26 U falling over the 1.5 km layer; three octaves, unit variance)
       const w = o.wind; if (!w) return 0; const U = Math.sqrt(w[0] * w[0] + w[1] * w[1]); if (!(U > 0)) return 0; const fx = w[0] / U, fz = w[1] / U, L = GUST_L * U, xi = (x * fx + z * fz - U * t) / L, eta = (z * fx - x * fz) / L;
