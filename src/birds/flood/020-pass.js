@@ -74,7 +74,8 @@
         var it = FLI[n] || (FLI[n] = { id: 0, kind: '', k: 1, p: [0, 0, 0], v: [0, 0, 0], bank: 0, pitch: 0, beat: 0, flap: 0, fold: 0 });
         it.id = i * 4096 + j + 1; it.kind = kind; it.k = Math.min(1, sp / (B_SPAN * SORTS[kind].size * MODEL_K));   // (at most its kind's own: the agreed k <= 1, the cap the plan judged on its own span)
         for (k = 0; k < 3; k++) { it.p[k] = C.pos[k] + C.r[k] * cx + C.u[k] * cy + C.f[k] * cz; it.v[k] = C.r[k] * vx + C.u[k] * vy + C.f[k] * vz; }   // (laid on the live camera)
-        it.bank = A.phi; it.pitch = A.pk; it.beat = A.ph; it.fold = 0; it.flap = 1 - A.g;   // (a steep glide's wings spread as the M, no fold: the hub, 22:18Z)
+        it.bank = -A.phi; it.pitch = A.pk;   // (the bank by the world's own hand: its frame's handedness is the mirror of the plan's, so a bank given as planned rolls the bird edge-on, an upright stroke)
+        it.beat = A.ph; it.fold = 0; it.flap = 1 - A.g;   // (a steep glide's wings spread as the M, no fold: the hub, 22:18Z)
         n++;
       }
     }
