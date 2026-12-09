@@ -110,8 +110,10 @@
         if (gd < P.gb - 1) { P.gb = gd; P.gbT = t; }   // (the nearest it has come to the gate, and when)
         /* (the hub, 2026-12-09) or to its perch, from the farthest it has drawn off since it last gained: a clicked bird flying
            off behind the eye turned and chased a perch running from it through the wind, nearing it 3-4 m/s, never nearer than
-           where it began, while its gate, far beyond, hardly neared; judged so it went round still gaining (click 960x600 15) */
-        if (d > P.pb) P.pb = d; else if (d < P.pb - 1) { P.pb = d; P.gbT = t; }
+           where it began, while its gate, far beyond, hardly neared; judged so it went round still gaining (click 960x600 15); a
+           still perch's gate stands still, and its own progress judges it (so judged, side-wind birds near a still perch went
+           in with the wind behind them, from a gate far to the side: 54 of 60 into it on main, 53 of 62) */
+        if (d > P.pb || len3(P.v[0], 0, P.v[2]) < 1) P.pb = d; else if (d < P.pb - 1) { P.pb = d; P.gbT = t; }
         if (t - P.t0 > P.gT && (t - P.gbT > 4 || t - P.t0 > 3 * P.gT)) { goRound(b, 0, dt); return; }   // (past its time, round only once it has stopped gaining on the gate: on a quick eye, through the wind, a bird with little air speed to spare over the perch's closes slowly, never not at all)
         var gk = Math.min(14, 0.5 * gd, 0.35 * d + 2) / gd;   // (never so quick near the perch that the last leg cannot stop it)
         AV[0] = P.v[0] + gx * gk; AV[1] = P.v[1] + gy * gk; AV[2] = P.v[2] + gz * gk;
