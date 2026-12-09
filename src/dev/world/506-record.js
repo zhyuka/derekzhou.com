@@ -450,7 +450,20 @@
     if (k === 'birds' && !nv && BIRDS && BIRDS.visit) BIRDS.visit(-1);   // (the module's sky cleared: it begins again when they return)
     return true;
   }
+  /* (dev: the stills job's sidecar for the birds over the still, SPEED 2026-12-09) the first shown frame's camera and its
+     land at half resolution (the linear depth, TG.lind, read as floats): bake-stills.js --side reads window.__stillSide
+     and writes it beside each still. The shipped world has none of this (506's stub) */
+  function stillSide() {
+    try {
+      if (!TG || !TG.lind || !FLOAT_RT || !DFR.w2) return;
+      var w = DFR.w2, h = DFR.h2, px = new Float32Array(w * h * 4), i, d = [];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, TG.lind.f); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      for (i = 0; i < w * h; i++) d.push(px[i * 4]);
+      window.__stillSide = { cam: { pos: CAM.pos.slice(), f: CAM.f.slice(), r: CAM.r.slice(), u: CAM.u.slice(), roll: CAM.roll, pitch: CAM.pitch }, w: w, h: h, out: [OUT.w, OUT.h], depth: d };
+    } catch (e) { window.__stillSide = { err: String(e) }; }
+  }
   function recShown() {
+    stillSide();
     if (!REC) return;
     REC.shownAt = clockNow(); REC.dissolveEnd = REC.shownAt + 2000; REC.dissolveUntil = -2; recMark('shown (dissolve begins)');
     if (!REC.course && SW.course) REC.course = { t0: REC.shownAt, last: -1, down: false, n: 0, e1: SW.ab === 'e1', name: SW.ab === 'fence' ? 'fence' : SW.ab === 'order' ? 'order' : null, ab: SW.ab === 'fence' ? [1, 2] : SW.ab === 'order' ? [0, 1] : null };

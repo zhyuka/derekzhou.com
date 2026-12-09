@@ -17,6 +17,12 @@
 // each still's key and its bytes' sha256 (the build copies a still only when its bytes are these), and a still whose
 // key is unchanged and whose file is there is not baked again (--force bakes all). N, the openings per sky, is hour.js's.
 // Prints the time per still (the browser's launch apart) and the bytes in all.
+// --side (SPEED, 2026-12-09: the ink birds over the still while the world boots): --url serves a twin of the DEV build
+// (its 506 part hands out window.__stillSide at the show); for each still, in place of the picture, <name>.side.json:
+// { v, cam: { pos, f, r, u, roll, pitch }, w, h, rle } - the first shown frame's camera and its land at half resolution,
+// rows from the top, each row's runs alternating from sky (the linear depth under its far value: land). The world reads
+// it beside the still (birds over the still: drawn only where the still is sky). Small differences from the shipped
+// build's first frame do not matter here: a camera and a mask, never a picture.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
 // (load-perf, 2026-11-26) --soft: on a hosted Linux runner (stills.yml), no GPU: SwiftShader as T1 renders, the gates'
 // own flags (.github/ci/harness.mjs SWIFTSHADER) and Playwright found as the gates find it; the 4090's pw.js otherwise
@@ -42,6 +48,7 @@ const TIERS = A.tiers ? String(A.tiers).split(',') : ['hi', 'lo'];
 const ALL = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524', '1080x1080', '1350x1080', '1728x1080', '1920x1080', '2268x1080'];
 const SHAPES = A.shapes ? String(A.shapes).split(',') : ALL;
 const KS = A.ks ? String(A.ks).split(',').map(Number) : Array.from({ length: N }, (_, i) => i);
+const SIDE_FAR = 59000;   // (--side: the linear depth's far value is 60000 (the sky); land is under it)
 const ENC = { quality: 88, subsampling: '4:4:4', range: 'full', speed: 4 };
 const GL = MESA ? 'llvmpipe' : SOFT ? 'swiftshader' : 'gpu';   // (in each still's key: a still is its renderer's)
 // (2026-11-30) the ink birds are never in a first frame (their flights begin from beyond an edge once the world shows:
@@ -170,7 +177,21 @@ function encode(batch) {
     while (f < 0 && tot < 6000) { f = await p.evaluate(([m, dt]) => window.__B.until(m, dt), [200, DT]); tot += 200; }
     if (f < 0) throw new Error(j.name + ': never shown in 6000 frames ' + logs.join(' | '));
     const s = await p.evaluate(() => window.__B.shot());
+    const side = A.side ? await p.evaluate(() => window.__stillSide || null) : null;
     await p.close();
+    if (A.side) {
+      if (!side || side.err || !side.depth) throw new Error(j.name + ': no side (a dev twin?) ' + (side && side.err || ''));
+      const rle = [];
+      for (let y = side.h - 1; y >= 0; y--) {   // (GL rows are bottom-up: written from the top)
+        const r = []; let cur = false, n = 0;
+        for (let x = 0; x < side.w; x++) { const land = side.depth[y * side.w + x] < SIDE_FAR; if (land === cur) n++; else { r.push(n); n = 1; cur = land; } }
+        r.push(n); rle.push(r);
+      }
+      const c = side.cam, q = (v) => v.map((x) => +x.toFixed(6));
+      fs.writeFileSync(path.join(OUT, j.name.replace(/\.avif$/, '.side.json')), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle }));
+      j.ms = Date.now() - ts; times.push(j.ms); drawn++;
+      return;
+    }
     if (s.sky !== j.sky || asked.indexOf('/assets/still/' + j.name) < 0) throw new Error(j.name + ': the page asked for ' + asked + ' (sky ' + s.sky + ')');
     fs.writeFileSync(pngOf(j), Buffer.from(s.png.split(',')[1], 'base64'));
     j.ms = Date.now() - ts; times.push(j.ms);
