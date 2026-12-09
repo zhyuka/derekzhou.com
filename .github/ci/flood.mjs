@@ -21,8 +21,7 @@
 //     bird-less luminance is over the darkest bird facet's (a bird crossing the moon: a silhouette) not counted, but
 //     printed, and each such pixel within the moon's footprint, else a failure;
 //   - the cut: at the cover frame the page's paint is the paper (#fdfcf7: data-white, the canvas, the words and the
-//     footer hidden) to /work's first paint; the canvas read back that frame every pixel the paper, within one step per
-//     channel (flood-paper.mjs: a GPU's blend rounds a step either way; the hub's ruling, 2026-12-09);
+//     footer hidden) to /work's first paint;
 //   - the world's scale (the owner, 2026-12-09, through the hub: the flood is made of the world's own birds; none nearer,
 //     or larger in the window, than the world's own birds get): the plan as the page uploads it and the eye at every
 //     flood draw, read from the gates' own WebGL context (its texSubImage2D and the draw's uniforms: nothing of the
