@@ -14,7 +14,7 @@
      (c(t) = vc t, its heading held). The pass (vs-flood) poses each bird from the kinds' pose table (64 beat phases, the
      glide; the flare's and the brake's rows unused) along its way through the air, banked as it turns, and projects it through the camera; floodAt
      below is its CPU mirror, line for line, for the tests and tools/birds/flood-frames.mjs. */
-  var FL_TC = 2.4, FL_NF = 68, FL_NMAX = 600;   // s the cover (a first flood); floats a bird; birds at most
+  var FL_TC = 1.4, FL_NF = 68, FL_NMAX = 600;   // s the cover (a first flood); floats a bird; birds at most
   var FL_KINDS = ['gull', 'goose', 'crow', 'ibis', 'heron'];
   var FL_V = { gull: 12, goose: 16.7, crow: 12, ibis: 14, heron: 10 };   // m/s through the air (goose and gull: doi:10.1371/journal.pbio.0050197)
   /* flap-glide bouts: beats [min, max], then a glide of [min, max] s; null: continuous */
@@ -443,33 +443,38 @@
       birds.push(d);
     }
 
-    /* 3. the streams (step 2's proposal, the hub's 2026-12-09 18:03Z: many birds at many depths, mixed kinds as the
-       world flies them, streaming toward the link and filling the sky's width; never uniform; nothing larger than the
-       perched gull): 5-7 streams of the sky's kinds, each at its own depth (log-spread from beyond the cap's distance to
-       some 3.5 times it), coming in over the top edge across its whole width and over the far side, each a loose
-       ribbon whose birds reach the view's edge one after another (so it thickens), all flying toward the link's own line
-       of sight at its depth (each stream its own aim, a span or more apart), at 1.15-1.5 times its kind's speed, never
-       diving steeper than 30 deg; each pitched and banked to show the eye its planform */
-    var NS = Math.round(5 + 2 * ph), sRl = flRay(V, lx, ly), sRln = Math.hypot(sRl[0], sRl[1], sRl[2]) || 1, sAim = [0, 0, 0];
+    /* 3. the streams (step 2, the hub's 2026-12-09 18:03Z and 18:44Z: many birds at many depths, mixed kinds as the
+       world flies them, in low over the sides at the name's height and below, pouring visibly toward "Work" through
+       the lower sky, inside the 1.4 s; nothing larger than the perched gull): 6-8 streams of the sky's kinds, each at
+       its own depth, near (from beyond the cap's distance to some 2.2 times it: a nearer stream crosses the view
+       faster), two in three over the side away from the link and the rest over the link's side, higher, coming in at
+       heights from the name's down to just over the link; each a loose ribbon whose birds reach the view's edge one
+       after another from the click on (so it thickens), all flying toward the link's own line of sight at its depth
+       (each its own aim), at 1.15-1.5 times its kind's speed (at most 21 m/s), never steeper than 45 deg; each pitched
+       and banked (up to 70 deg, as a bird turning in) to show the eye its planform */
+    var NS = Math.round(6 + 2 * ph), sRl = flRay(V, lx, ly), sRln = Math.hypot(sRl[0], sRl[1], sRl[2]) || 1, far = lx < V.W / 2 ? 1 : -1;
     for (var si = 0; si < NS; si++) {
-      var sk = flPick(r, C.stream), ss = B_SPAN * SORTS[sk].size * MODEL_K, d0 = 1.15 * dMin(ss) + eyeW, sD = d0 * Math.pow(3.5, (si + r() * 0.8) / NS), vS = Math.min(21, FL_V[sk] * flU(r, 1.15, 1.5));
-      var ex = si === NS - 1 ? [lx < V.W / 2 ? 1.08 : -0.08, flU(r, 0.1, 0.4)] : [(si + flU(r, 0.15, 0.85)) / (NS - 1), -0.08];   // (its way in: across the top's width, the last over the far side; fractions of the window, y down)
-      var ns = Math.round(flU(r, 36, 56) * (1 + 0.4 * ph));
-      var aim = [0, 0, 0], ao = flU(r, -1, 1) * 4 * ss; for (k = 0; k < 3; k++) aim[k] = sRl[k] / sRln * sD * flU(r, 0.95, 1.1) + V.r[k] * ao;
+      var sk = flPick(r, C.stream), ss = B_SPAN * SORTS[sk].size * MODEL_K, d0 = 1.15 * dMin(ss) + eyeW, sD = d0 * Math.pow(2.2, (si + r() * 0.9) / NS), vS = Math.min(21, FL_V[sk] * flU(r, 1.15, 1.5));
+      var fs2 = si % 3 !== 2, ex = fs2 ? [far > 0 ? 1.02 : -0.02, flU(r, 0.3, 0.8)] : [far > 0 ? -0.02 : 1.02, flU(r, 0.2, 0.45)];   // (its way in: over a side, y down as a fraction of the window: the far side from the name's height to just over the link, the link's side higher)
+      var e0 = flRay(V, ex[0] * V.W, V.H - ex[1] * V.H), c0 = e0[0] * V.f[0] + e0[1] * V.f[1] + e0[2] * V.f[2];
+      sD = Math.max(sD, d0 / Math.max(0.3, c0 * c0));   // (off the axis the window stretches a bird by 1 / cos^2: its depth held past the cap there too)
+      var ns = Math.round(flU(r, 22, 36) * (1 + 0.4 * ph));
+      var aim = [0, 0, 0], ao = flU(r, -1, 1) * 3 * ss; for (k = 0; k < 3; k++) aim[k] = sRl[k] / sRln * sD * flU(r, 0.95, 1.1) + V.u[k] * ao;
       for (i = 0; i < ns; i++) {
-        var te = flU(r, 0, 0.15) + 0.04 * si + 1.8 * Math.pow((i + r()) / ns, 1.15), dd = sD * flU(r, 0.92, 1.1);
-        var er = flRay(V, ex[0] * V.W, V.H - ex[1] * V.H), erl = Math.hypot(er[0], er[1], er[2]) || 1, lat = (r() - 0.5) * 5 * ss + Math.sin(0.8 * i + 2.1 * si) * 2.5 * ss, up = (r() - 0.5) * 3 * ss;
-        var pe = [0, 0, 0]; for (k = 0; k < 3; k++) pe[k] = er[k] / erl * dd + V.vc[k] * te + (ex[1] < 0 ? V.r[k] * lat : V.u[k] * lat) + (k === 1 ? up : 0);   // (at the view's edge at te, the eye on by then)
+        var te = flU(r, 0.08, 0.16) + 0.03 * si + 0.85 * Math.pow((i + r()) / ns, 1.1), dd = sD * flU(r, 0.92, 1.1);
+        var er = flRay(V, ex[0] * V.W, V.H - ex[1] * V.H), erl = Math.hypot(er[0], er[1], er[2]) || 1, lat = (r() - 0.5) * 5 * ss + Math.sin(0.8 * i + 2.1 * si) * 2.5 * ss, fw = (r() - 0.5) * 4 * ss;
+        var pe = [0, 0, 0]; for (k = 0; k < 3; k++) pe[k] = er[k] / erl * dd + V.vc[k] * te + V.u[k] * lat + V.f[k] * fw;   // (at the view's edge at te, the eye on by then; spread up and down the side and in depth)
         var dw = [aim[0] + V.vc[0] * (te + 1) - pe[0], aim[1] + V.vc[1] * (te + 1) - pe[1], aim[2] + V.vc[2] * (te + 1) - pe[2]], dh = Math.hypot(dw[0], dw[2]) || 1;
         if (dw[1] < -dh) dw[1] = -dh;   // (never a dive steeper than 45 deg)
         var dl2 = Math.hypot(dw[0], dw[1], dw[2]) || 1, vv = vS * flU(r, 0.95, 1.05), w = [dw[0] / dl2 * vv, dw[1] / dl2 * vv, dw[2] / dl2 * vv];
         var ds = base(sk, FG.stream, flSpan(sk, r), r);
-        flLine(ds, pe, w, te);
-        var q1 = [pe[0] + (w[0] - V.vc[0]) * 0.3 - V.vc[0] * te, pe[1] + (w[1] - V.vc[1]) * 0.3 - V.vc[1] * te, pe[2] + (w[2] - V.vc[2]) * 0.3 - V.vc[2] * te];
-        var fS = flFace(q1, w, 35); ds.pitch = fS.pk; ds.pf = -2; ds.pF = -1; ds.sbank = fS.phi;
+        var t1 = Math.max(te, FL_TC) + flU(r, 0.1, 0.3), p1 = [pe[0] + w[0] * (t1 - te), pe[1] + w[1] * (t1 - te), pe[2] + w[2] * (t1 - te)], vA = vcl + 6;
+        var v1 = [hd[0] * vA + w[0] * 0.3, Math.max(w[1], 0.5), hd[2] * vA + w[2] * 0.3], v1l = Math.hypot(v1[0], v1[1], v1[2]) || 1; for (k = 0; k < 3; k++) v1[k] *= Math.min(21, vA) / v1l;
+        flCubic(ds, p1, w, [p1[0] + (w[0] + v1[0]) * 0.4, p1[1] + (w[1] + v1[1]) * 0.4, p1[2] + (w[2] + v1[2]) * 0.4], v1, t1, t1 + 0.8);   // (past the cover it turns onto the eye's own heading, faster than the eye: it draws away, never nearer, as Back's ebb flies on)
+        var tq = 0.5 * Math.max(0.3, FL_TC - te), q1 = [pe[0] + (w[0] - V.vc[0]) * tq - V.vc[0] * te, pe[1] + (w[1] - V.vc[1]) * tq - V.vc[1] * te, pe[2] + (w[2] - V.vc[2]) * tq - V.vc[2] * te];   // (faced to the eye halfway through its time in the flood)
+        var fS = flFace(q1, w, 70); ds.pitch = fS.pk; ds.pf = -2; ds.pF = -1; ds.sbank = fS.phi;
         birds.push(ds);
       }
-      for (k = 0; k < 3; k++) sAim[k] += aim[k] / NS;
     }
 
     /* births and retirements: born 50 ms before its sphere first touches the view (never in it), retired 250 ms after it
