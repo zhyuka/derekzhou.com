@@ -78,7 +78,7 @@
   function nearLedge(x, y, not) { var L = ledges(), best = -1, bd = 12; for (var i = 0; i < L.length; i++) { if (i === not) continue; var d = Math.abs(surfY(L[i].pts, x) - y); if (d < bd) { bd = d; best = i; } } return best; }   // (surfY NaN off a ledge: never under bd)
   function passingFlock(b, C) {
     for (var i = 0; i < FLOCKS.length; i++) {
-      var F = FLOCKS[i]; if (F.far || F.kind !== b.kind || !F.lead || F.lead.st !== 'fly' || F === b.F || F === RO.F || F.m.length < 2 || F.crossA) continue;   // (a bold one stays: it never follows the morning's flock; nor does any bird join a crossing, which passes straight on)
+      var F = FLOCKS[i]; if (F.far || F.kind !== b.kind || !F.lead || F.lead.st !== 'fly' || F === b.F || F === RO.F || F.m.length < 2 || F.crossA || (F.goal && F.goal.k === 'sink')) continue;   // (a bold one stays: it never follows the morning's flock; nor does any bird join a crossing, which passes straight on)   // (nor a flock going down into the sea of cloud: not passing, and in it unseen; the clicked gull of click 12 left its letter for one 197 m off and 30 m inside it, and kept it from being taken out, the hub's 2026-12-09)
       var dx = F.lead.p[0] - b.p[0], dy = F.lead.p[1] - b.p[1], dz = F.lead.p[2] - b.p[2];
       if (dx * dx + dy * dy + dz * dz < 200 * 200) return F;
     }

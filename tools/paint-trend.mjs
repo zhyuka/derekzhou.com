@@ -33,6 +33,8 @@
 //     also fails, the head alone, when its phone load takes over PHONE_RATIO x the same run's world load (median of
 //     the ratios): the runner's own pace cancels (#610's gate: 1.4 on two runners, 1.5 on one 1.75x slower; the flood
 //     in the boot 3.7-4.7).
+//   - links, reads: on the phone loads, the programs linked and the pixels read back before the show. Exact on any
+//     renderer, so no noise: the head's most may not pass the base's most.
 // Exit 1 on a regression (or a load that never showed the world), 0 otherwise.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,7 +65,10 @@ const INIT = (renderer) => `(() => {
   const PAR = { COMPLETION_STATUS_KHR: 0x91B1, maxShaderCompilerThreadsKHR() {} }, ge = G.getExtension, gse = G.getSupportedExtensions;
   G.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? PAR : ge.call(this, n); };
   G.getSupportedExtensions = function () { const l = gse.call(this); return l && l.concat(['KHR_parallel_shader_compile']); };
-  const T = window.__paint = { world: null };
+  const T = window.__paint = { world: null, links: 0, reads: 0 };
+  const lp = G.linkProgram, rp = G.readPixels;   // (the work the show waits on, counted before it: exact on any renderer)
+  G.linkProgram = function () { if (T.world === null) T.links++; return lp.apply(this, arguments); };
+  G.readPixels = function () { if (T.world === null) T.reads++; return rp.apply(this, arguments); };
   new MutationObserver(() => { const c = document.querySelector('canvas.sky');
     if (T.world === null && c && c.classList.contains('on')) T.world = performance.now(); })
     .observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
@@ -85,7 +90,7 @@ async function load(browser, url, phone) {
     // polled from here: the page's CSP has no unsafe-eval, so Playwright's waitForFunction cannot run in it
     const read = () => page.evaluate(() => {
       const f = performance.getEntriesByName('first-contentful-paint')[0];
-      return { words: f ? f.startTime : null, world: window.__paint.world };
+      return { words: f ? f.startTime : null, world: window.__paint.world, links: window.__paint.links, reads: window.__paint.reads };
     });
     const t0 = Date.now(); let r = await read();
     while ((r.world === null || r.words === null) && Date.now() - t0 < SHOW_MS) { await new Promise((ok) => setTimeout(ok, 25)); r = await read(); }
@@ -93,7 +98,7 @@ async function load(browser, url, phone) {
     // adds to it in full, while the wall clock also carries the runner's scheduling and SwiftShader's threads
     const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value]));
     r.main = r.world === null ? null : m.TaskDuration * 1000;
-    return phone ? { phone: r.world } : r;
+    return phone ? { phone: r.world, links: r.links, reads: r.reads } : r;
   } finally { await ctx.close(); }
 }
 
@@ -120,6 +125,15 @@ export function judge(sets) {
     }
     if (d > limit) out.fail.push(`${m}: the head is ${Math.round(d)} ms slower than the base (medians ${Math.round(med(rawH))} and ${Math.round(med(rawB))} ms), over the limit ${Math.round(limit)} ms (max(${FLOOR} ms, ${K} x the noise ${Math.round(n)} ms))`);
   }
+  // the phone load's counts before the show (programs linked, pixels read back): exact, so the head's most may not pass
+  // the base's most (the hub, 2026-12-09: "cut the work the show waits on ... in counts the software renderer gives
+  // exactly")
+  for (const c of ['links', 'reads']) {
+    const b = sets.flatMap((x) => x.runs.base.map((r) => r[c])).filter((v) => v != null), h = sets.flatMap((x) => x.runs.head.map((r) => r[c])).filter((v) => v != null);
+    if (!b.length || !h.length) continue;
+    out.counts = out.counts || {}; out.counts[c] = { base: Math.max(...b), head: Math.max(...h) };
+    if (Math.max(...h) > Math.max(...b)) out.fail.push(`${c}: the show waits on ${Math.max(...h)} ${c === 'links' ? 'program links' : 'read-backs'} on a phone's route, the base on ${Math.max(...b)}`);
+  }
   for (const x of sets) out.fail.push(...(x.bad || []));
   return out;
 }
@@ -136,7 +150,7 @@ try {
     const r = await load(browser, s.url), p = await load(browser, s.url, true);
     if (r.words == null || r.world == null) bad.push(`${arm} load ${i + 1}: ${r.words == null ? 'no first contentful paint' : 'the world never shown'} within ${SHOW_MS} ms`);
     if (p.phone == null) bad.push(`${arm} load ${i + 1}: the world never shown on a phone's route within ${SHOW_MS} ms`);
-    r.phone = p.phone; runs[arm].push(r);
+    r.phone = p.phone; r.links = p.links; r.reads = p.reads; runs[arm].push(r);
   }
 } finally { await browser.close(); await sb.close(); await sh.close(); }
 if (A('samples')) {   // (one runner's share: its loads written for the judge, nothing judged here)
@@ -151,6 +165,7 @@ if (A('json')) fs.writeFileSync(A('json'), JSON.stringify(out, null, 1));
 function A(k) { return val('--' + k, null); }
 
 const lines = Object.entries(out.metrics).map(([m, x]) => `${m.padEnd(5)}  base ${x.base_ms} ms  head ${x.head_ms} ms  delta ${x.delta_ms >= 0 ? '+' : ''}${x.delta_ms} ms  noise ${x.noise_ms} ms  limit ${x.limit_ms} ms   (base ${x.base.join(' ')} | head ${x.head.join(' ')})`);
+if (out.counts) lines.push(`before the show (phone): ` + Object.entries(out.counts).map(([k, v]) => `${k} base ${v.base} head ${v.head}`).join(', '));
 console.log(`paint trend: ${out.runs} cold loads an arm over ${out.runners} runner(s), ${VP.width}x${VP.height}, base and head in turn\n` + lines.join('\n'));
 for (const f of out.fail) console.log('FAIL ' + f);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## First paint, base against head: ${out.fail.length ? '**slower**' : 'no regression'}\n\n` + lines.map((l) => '- `' + l + '`\n').join('') + out.fail.map((f) => `- **${f}**\n`).join(''));
