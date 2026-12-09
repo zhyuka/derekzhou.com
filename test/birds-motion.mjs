@@ -1226,3 +1226,28 @@ function heldSlashes(size, secs) {
 }
 test('no scratch across the words, laptop: no slash of 6 px or more held in their boxes, few head on, six skies', () => heldSlashes('960x600', 300));
 test('no scratch across the words, phone: no slash of 6 px or more held in their boxes, few head on, six skies', () => heldSlashes('390x844', 300));
+
+/* (the hub, 2026-12-09) no bird is drawn while it is hidden inside a cloud body, nor in the frame after one it was hidden
+   in, unless it left through the cloud's own surface: the cloud's top under it moving smoothly (a side or the top it rises
+   through), never vanishing from about it in a frame (click 12: the top under two hidden gulls fell from -14.7 to -84.6 m
+   at a patch's edge, and they were drawn at once at 34-39 px) */
+test('no bird is drawn inside a cloud, nor out of one but through its surface', () => {
+  let n = 0, inside = 0, out = 0, at = '';
+  for (const size of ['960x600', '390x844']) for (const [cs, seed] of [['sink', 1], ['sink', 2], ['sink', 3], ['sink', 4], ['life', 5]]) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
+    const sim = makeSim(sc.opt), tags = sc.setup(sim) || [], was = new Map();
+    for (let k = 0; k < 60 * 60; k++) {
+      if (sc.each) sc.each(sim, tags);
+      sim.frame(1 / 60); const B = sim.B; if (!B) continue; const DF = B.DF();
+      for (const b of B.BIRDS) {
+        const h = B.hidden(b), top = B.hideTop(b.p[0], b.p[2]), w = was.get(b), drawn = b.s && b.s.seenF === DF;
+        if (drawn) { n++; if (h) { inside++; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}`; } else if (w && w.h && Math.abs(top - w.top) > 2) { out++; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}: the top under it ${w.top.toFixed(1)} -> ${top.toFixed(1)} m`; } }
+        was.set(b, { h, top });
+      }
+    }
+  }
+  console.log(`# drawn bird-frames ${n}: drawn hidden inside a cloud ${inside}; drawn out of one but through its surface ${out}${at ? ' (' + at + ')' : ''}`);
+  assert.ok(n > 10000, `only ${n} drawn bird-frames`);
+  assert.equal(inside, 0, `a bird drawn inside a cloud (${at})`);
+  assert.equal(out, 0, `a bird drawn out of a cloud but through its surface (${at})`);
+});
