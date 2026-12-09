@@ -18,7 +18,7 @@ const F = loadFlood(), V = view(cw, ch, dpr, pitch), PT = F.floodPoses();
 const lk = { x: (cw < 700 ? 52 : 120) * dpr, y: (ch - (cw < 700 ? 34 : 40)) * dpr };
 const P = F.floodPlan(seed, V, sky, lk);
 const SKY = { glow: [[0.98, 0.72, 0.55], [0.55, 0.45, 0.62]], blue: [[0.32, 0.42, 0.66], [0.12, 0.18, 0.36]], first: [[0.86, 0.78, 0.74], [0.42, 0.5, 0.66]], moon: [[0.1, 0.13, 0.22], [0.02, 0.03, 0.07]] }[sky];
-console.error(`flood-frames: ${cw}x${ch}@${dpr} ${sky} seed ${seed}: ${P.n} birds (${P.nFlock} flock ${P.cast.flock}, other ${P.cast.other}, hero ${P.cast.hero}), side ${P.side}, d_c ${P.dc.toFixed(3)} m`);
+console.error(`flood-frames: ${cw}x${ch}@${dpr} ${sky} seed ${seed}: ${P.n} birds (${P.nFlock} flock ${P.cast.flock}, other ${P.cast.other}), side ${P.side}, the world's largest bird ${(P.wpx / dpr).toFixed(0)} CSS px`);
 
 function frame(T) { return floodFrame(F, V, P, PT, T, SKY, { dbg: !!A.flatdbg, log: (m) => console.error(m) }); }
 function down(img, s) {   // a box filter by s

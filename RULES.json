@@ -205,7 +205,7 @@
     {
       "id": "work-flood",
       "area": "motion",
-      "rule": "The Work link's way to /work. The world's own click listener holds a plain primary click or Enter on it, while the world runs, and ink birds flood the window; then it follows the link's own href by its click() (never location. or history.). A modified or middle click, no WebGL2, a lost context, a program not yet compiled, reduced motion and forced colours all go straight to /work. The flood is gulls in the world's canvas, in one instanced pass, flat paper (#fdfcf7) from their first pixel, born behind the eye or beyond the view's edge and never inside it. Cover comes by geometry only: no layer, veil, opacity ramp or keyframe. Wherever no bird covers it, the world is the world without the flood, and no pixel's luminance falls below that twin. At 1,400 ms every device pixel is #fdfcf7; then, in that frame, the page sets data-white (the words, the canvas hidden; the ground #fdfcf7) and follows the link. Back restores the page with the flock ebbing from the name, by geometry. This is the one time birds come within 14 m, fill the window or cross its edge, and the one time the world goes above the light ceiling.",
+      "rule": "The Work link's way to /work. The world's own click listener holds a plain primary click or Enter on it, while the world runs, and the world's own birds flood the window; then it follows the link's own href by its click() (never location. or history.). A modified or middle click, no WebGL2, a lost context, a program not yet compiled, reduced motion and forced colours all go straight to /work. The flood is made of the same birds as the world: the ink birds' M (no body, head, tail, feet or feathers; no hero, no closer), in their tone, in the world's canvas, in one instanced pass, born behind the eye or beyond the view's edge and never inside it. No bird ever comes at the screen: none is ever wider on the window than the world's largest bird (a gull perched on the name), checked on the plan the page uploads and the eye of every flood draw. Wherever no bird covers it, the world is the world without the flood, and no pixel's luminance falls below that twin. At 1,400 ms the page cuts to its paper: in that frame it sets data-white (the words, the canvas hidden; the ground #fdfcf7) and follows the link. Back restores the page with the flock flying on.",
       "source": [
         {
           "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
@@ -214,6 +214,10 @@
         {
           "quote": "as smooth and beautiful with max performance optimization as possible",
           "date": "2026-11-30"
+        },
+        {
+          "quote": "So wtf is this bird smacking into the screen when clicking work? R u still making fixes/updates..? And none of the birds look like that...? Should the same birds... wtf is going on?",
+          "date": "2026-12-09"
         }
       ],
       "enforced_by": [
