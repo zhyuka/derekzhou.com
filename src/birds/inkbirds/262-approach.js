@@ -106,8 +106,12 @@
       var wr = windOn(C.r), dw = P.li < 0 || Math.abs(wr) <= 1 || (rx * C.r[0] + rz * C.r[2]) * Math.sign(wr) > 4;   // (in a side wind, straight in only from 4 m or more to its downwind side: the last leg into the wind (from in line, the wind's drift alone takes it over the ground with the wind); to the pointer's moving tip, however it can)
       if ((gd < 8 || (dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1) { P.gated = true; P.d0 = 0; }
       else {
-        if (!P.gT) { P.gT = Math.max(14, 6 + d / 8); P.gb = gd; P.gbT = t; }   // (its time to the gate, by how far it began)
+        if (!P.gT) { P.gT = Math.max(14, 6 + d / 8); P.gb = gd; P.pb = d; P.gbT = t; }   // (its time to the gate, by how far it began)
         if (gd < P.gb - 1) { P.gb = gd; P.gbT = t; }   // (the nearest it has come to the gate, and when)
+        /* (the hub, 2026-12-09) or to its perch, from the farthest it has drawn off since it last gained: a clicked bird flying
+           off behind the eye turned and chased a perch running from it through the wind, nearing it 3-4 m/s, never nearer than
+           where it began, while its gate, far beyond, hardly neared; judged so it went round still gaining (click 960x600 15) */
+        if (d > P.pb) P.pb = d; else if (d < P.pb - 1) { P.pb = d; P.gbT = t; }
         if (t - P.t0 > P.gT && (t - P.gbT > 4 || t - P.t0 > 3 * P.gT)) { goRound(b, 0, dt); return; }   // (past its time, round only once it has stopped gaining on the gate: on a quick eye, through the wind, a bird with little air speed to spare over the perch's closes slowly, never not at all)
         var gk = Math.min(14, 0.5 * gd, 0.35 * d + 2) / gd;   // (never so quick near the perch that the last leg cannot stop it)
         AV[0] = P.v[0] + gx * gk; AV[1] = P.v[1] + gy * gk; AV[2] = P.v[2] + gz * gk;
