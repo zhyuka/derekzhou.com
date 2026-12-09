@@ -17,12 +17,12 @@
 // each still's key and its bytes' sha256 (the build copies a still only when its bytes are these), and a still whose
 // key is unchanged and whose file is there is not baked again (--force bakes all). N, the openings per sky, is hour.js's.
 // Prints the time per still (the browser's launch apart) and the bytes in all.
-// --side (SPEED, 2026-12-09: the ink birds over the still while the world boots): --url serves a twin of the DEV build
-// (its 506 part hands out window.__stillSide at the show); for each still, in place of the picture, <name>.side.json:
+// --side (SPEED, 2026-12-09: the ink birds over the still while the world boots): --url serves a --side twin
+// (twin.js --side: its show hands out window.__stillSide); for each still, in place of the picture, <name>.side.json:
 // { v, cam: { pos, f, r, u, roll, pitch }, w, h, rle } - the first shown frame's camera and its land at half resolution,
 // rows from the top, each row's runs alternating from sky (the linear depth under its far value: land). The world reads
-// it beside the still (birds over the still: drawn only where the still is sky). Small differences from the shipped
-// build's first frame do not matter here: a camera and a mask, never a picture.
+// it beside the still (birds over the still: drawn only where the still is sky). The --side twin is the shipped
+// build's own, with one edit at its show, so the camera and the land are the still's own first frame's.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
 // (load-perf, 2026-11-26) --soft: on a hosted Linux runner (stills.yml), no GPU: SwiftShader as T1 renders, the gates'
 // own flags (.github/ci/harness.mjs SWIFTSHADER) and Playwright found as the gates find it; the 4090's pw.js otherwise
@@ -180,7 +180,7 @@ function encode(batch) {
     const side = A.side ? await p.evaluate(() => window.__stillSide || null) : null;
     await p.close();
     if (A.side) {
-      if (!side || side.err || !side.depth) throw new Error(j.name + ': no side (a dev twin?) ' + (side && side.err || ''));
+      if (!side || side.err || !side.depth) throw new Error(j.name + ': no side (a --side twin?) ' + (side && side.err || ''));
       const rle = [];
       for (let y = side.h - 1; y >= 0; y--) {   // (GL rows are bottom-up: written from the top)
         const r = []; let cur = false, n = 0;
