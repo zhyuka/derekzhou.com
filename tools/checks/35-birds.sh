@@ -57,6 +57,7 @@
 # plant: {"file": "src/birds/inkbirds/210-one-bird.js", "find": "    if (Math.abs(LVC.w) > 0.02) {", "with": "    if (false) {", "why": "the eye's way taken as the line it is on while a drag turns it: seed 5's gull dodges into the turn and passes 10 m over the eye (B17)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "AV[1] = floorUp(b, AV[1], b.K.v, b.P.at[1]);", "with": "AV[1] = AV[1];", "why": "a gull coming to a page perch low over the land is not held over its floor: on a phone it flies 1.1 m into the land (natural 390x844 seed 6)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "if (++P.go > 3) { goRound(b, 0, dt); return; }", "with": "if (++P.go > 1e9) { goRound(b, 0, dt); return; }", "why": "a gull on a phone in a tail wind never gives up the tip: pass after pass for two minutes (the gale cursor's narrow view, seed 4)"}
+# plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "(len3(P.v[0], 0, P.v[2]) < 1 || len3(ux, uy, uz) * len3(ux, uy, uz) - cn * cn < 64)", "with": "true", "why": "a clicked bird handed to its last leg drifting 9.5 m/s across its line: swung past, carried off and planned again (click 390x844 8)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each

@@ -112,29 +112,62 @@ const fmt = (x) => (x === Infinity ? 'never' : x.toFixed(1) + ' s');
 /* a scene's landings: each watched bird down by `by` s from its setup (the research's number: its share reported),
    in view, feet fixed; and the invariants. CI's guard, steady on a few scenes: every invariant, the median down by
    1.25 `by`, and 5 in 6 down by twice it */
-function landCase(name, by, kind, n) {
-  const downs = [];
-  const rows = cases(name, (p) => {
+function landCase(name, by, kind, n, o = {}) {
+  const downs = [], slack = [];
+  const check = (p) => {
     const w = invariants(p), hard = [];
+    let more = 0;   // (a slack perch's run to its end: its invariants)
     p.tracks.forEach((tr, i) => {
+      if (o.slack && perchAir(tr, p.sim) < SLACK_AIR) {   // (a slack perch: down or given up, no bar of time (below))
+        const q = play(o.slack, p.size, p.seed), t = q.tracks[i], L = landing(t, q.sim, kind), down = L.down - q.t0;
+        const ki = t.findIndex((r) => r.kind), gi = ki < 0 ? -1 : t.findIndex((r, j) => j > ki && !r.kind), gave = gi >= 0 && !(down < Infinity) ? t[gi].t - q.t0 : Infinity;
+        slack.push(`${p.size} seed ${p.seed} (the perch ${perchAir(tr, p.sim).toFixed(2)} m/s through the air): ${down < Infinity ? 'down ' + fmt(down) : gave < Infinity ? 'gave up ' + fmt(gave) : 'still on its way at ' + (q.sim.t - q.t0 | 0) + ' s'}`);
+        const iq = invariants(q); w.push(...iq); more += iq.length;
+        if (!(down < Infinity) && !(gave < Infinity)) hard.push(`bird ${i}, its perch slack, still on its way at ${q.sim.t - q.t0 | 0} s`);
+        if (down < Infinity && L.seenFrom < 25) hard.push(`bird ${i} came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
+        if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
+        return;
+      }
       const L = landing(tr, p.sim, kind), down = L.down - p.t0; downs.push(down);
       if (!(down <= by)) w.push(`bird ${i} down ${fmt(down)} (by ${by} s)`);
       if (L.seenFrom < 25) hard.push(`bird ${i} came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
       if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
+      const go = o.once ? Math.max(0, ...tr.map((r) => r.go || 0)) : 0;
+      if (go) hard.push(`bird ${i} carried off its last leg and planned again ${go} times`);
     });
-    return { ok: !w.length && !hard.length, hard: invariants(p).length + hard.length, why: w.concat(hard).join('; ') };
-  }, n);
+    return { ok: !w.length && !hard.length, hard: invariants(p).length + more + hard.length, why: w.concat(hard).join('; ') };
+  };
+  const rows = cases(name, check, n);
+  for (const size of SIZES) for (const seed of (o.extra && o.extra[size]) || []) if (seed > (n ?? N)) { const p = play(name, size, seed); rows.push({ p, ...check(p) }); }
   downs.sort((a, b) => a - b);
   const med = downs[downs.length >> 1], late = downs.filter((d) => !(d <= 2 * by)).length / downs.length;
-  return { rows, med, late, hard: rows.filter((r) => r.hard).length, by };
+  return { rows, med, late, hard: rows.filter((r) => r.hard).length, by, slack };
 }
-function landTest(title, name, by, kind, lateBar = 1 / 6, n) {
-  const R = landCase(name, by, kind, n);
+function landTest(title, name, by, kind, lateBar = 1 / 6, n, o) {
+  const R = landCase(name, by, kind, n, o);
   report(title, R.rows, 1);
-  console.log(`#   median ${fmt(R.med)}, not down by ${2 * by} s: ${(100 * R.late).toFixed(0)} %, scenes breaking a rule: ${R.hard}`);
+  console.log(`#   median ${fmt(R.med)}, not down by ${2 * by} s: ${(100 * R.late).toFixed(0)} %, scenes breaking a rule: ${R.hard}` + (o && o.slack ? `; a slack perch, down or given up: ${R.slack.length} (${R.slack.join('; ') || '-'})` : ''));
   assert.ok(R.med <= 1.25 * by, `median ${fmt(R.med)} over ${1.25 * by} s`);
   assert.ok(R.late <= lateBar + 1e-9, `${(100 * R.late).toFixed(0)} % not down by ${2 * by} s`);
-  assert.equal(R.hard, 0, 'a scene broke a rule (in view, feet, turns, unseen births)');
+  assert.equal(R.hard, 0, 'a scene broke a rule (in view, feet, turns, unseen births; planned again off its last leg; a slack perch: still on its way at its end)');
+}
+/* (the hub, 2026-12-09) a slack perch: one whose own way through the air (the perch's motion over the ground less the
+   wind, its median before the touch) is within SLACK_AIR m/s of the gull's slowest (0.45 of its pace, 4.95). Clicked at
+   960x600 and 390x844 seed 12 the perch runs 4.96-5.00 m/s through the air (every other seed 1-16: 9.6 m/s or more):
+   to rest on it the gull must fly at its floor, matched to it, and a bird carried past it can close again only by
+   its slack, so its way in is planned again and again (down at 46 s). Like the narrow view in a tail wind (above): down
+   or given up, every invariant held (run to 120 s), with no bar of time and out of the median and the late share */
+/* and every other clicked bird flies its last leg once: never carried off it and planned again (390x844 seed 8: handed
+   over drifting 9.5 m/s across its line to a perch running from it, carried 42 m off and planned again, down at 23.8 s) */
+const SLACK_AIR = 0.45 * 11 + 1, CLICK_EXTRA = { '960x600': [12], '390x844': [8, 12] };   // (the gull's pace 11 m/s)
+function perchAir(tr, sim) {
+  const W = sim.B.WINDV, A = [];
+  for (let i = 1; i < tr.length; i++) {
+    const a = tr[i - 1], b = tr[i]; if (!a.pf || !b.pf || b.st === 'perch' || a.st === 'perch') continue;
+    const dt = b.t - a.t; if (!(dt > 0)) continue;
+    A.push(Math.hypot((b.p[0] - b.pf[0] - a.p[0] + a.pf[0]) / dt - W[0], (b.p[2] - b.pf[2] - a.p[2] + a.pf[2]) / dt - W[2]));
+  }
+  A.sort((x, y) => x - y); return A.length ? A[A.length >> 1] : Infinity;
 }
 
 test('a gull sent to a letter is down by 15 s', () => landTest('perch: down by 15 s', 'perch', 15));
@@ -216,7 +249,7 @@ test('a flock sent down into the sea of cloud is hidden in it, then taken out', 
 test('a bird sent into the cloud keeps over it: never under the land, never out again in sight', () => {
   for (const seed of [7, 12]) { const p = play('sinkLong', '960x600', seed), w = invariants(p); assert.equal(w.join('; '), '', `sink seed ${seed}`); }
 });
-test('a clicked bird lands on a letter', () => landTest('click: down by 23 s from the click (sent at 3 s)', 'click', 23));
+test('a clicked bird lands on a letter (a slack perch: down or given up)', () => landTest('click: down by 23 s from the click (sent at 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }));
 test('B17: a bird banks away from a dragged camera\'s way', () => {
   const rows = cases('drag', (p) => {   // (seeds 1-5 at least: seed 5's drag swung the eye's way 39 deg onto the side its gull had dodged to, and it passed 10 m over the eye, 46 % of a phone's window; the eye's way now an arc while it turns, the hub's live-sim run, 2026-12-03)
     const w = invariants(p); let near = Infinity, big = 0;
