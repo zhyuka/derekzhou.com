@@ -190,8 +190,11 @@ for (const vp of VPS) {
   const flash = [];   // per frame: the page's luminance, on a grid of 4 px
   let darker = 0, worst = 0, frame = 0, vDark = 0, vWorst = 0, vAt = null, exA = 0, exV = 0, outA = 0, outV = 0;
   const FR = frustum(vp[0], vp[1]);
+  const scl = { plan: null, fr: [] };   // (the world's scale: the plan and the flood draws, taken out of the page each frame, before the navigation takes it)
+  const drain = async () => { if (!WIN) return; const g = await A.page.evaluate(() => { const C = window.__ci.fl; if (!C) return null; const o = { plan: C.plan, fr: C.fr }; C.fr = []; return o; }).catch(() => null); if (g) { if (g.plan && !scl.plan) scl.plan = g.plan; scl.fr.push(...g.fr); } };
   for (; frame < 140 && nav < 0; frame++) {
     await step(A);
+    if (nav < 0) await drain();
     const t = frame * DT;
     if (WIN && t < 900) {   // up to the hold (the plan's, past 1 s on every window): per pixel against the twin
       await step(B); await step(V);
@@ -219,7 +222,7 @@ for (const vp of VPS) {
   else if (cover.canvas !== 'hidden' || cover.main !== 'hidden' || cover.footer !== 'hidden' || cover.bg !== P || cover.root !== P)
     fail(`${tag}: the cover frame is not all paper: ${JSON.stringify(cover)}`);
   {   // the world's scale: every flood bird posed as the page drew it, against the world's largest bird
-    const cap = await A.page.evaluate(() => window.__ci.fl).catch(() => null), dpr = vp[2] || 1, W = vp[0] * dpr, H = vp[1] * dpr, FRV = frustum(vp[0], vp[1]);
+    const cap = scl, dpr = vp[2] || 1, W = vp[0] * dpr, H = vp[1] * dpr, FRV = frustum(vp[0], vp[1]);
     const wpx = FL.flWorldPx({ W, H, dpr }), X = new Float64Array(138);
     let big = null, draws = 0, wrong = 0;
     if (!cap || !cap.plan || !cap.fr.length) fail(`${tag}: the world's scale not measured (no plan upload or no flood draw seen)`);
