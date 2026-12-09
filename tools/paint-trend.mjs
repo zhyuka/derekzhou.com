@@ -30,7 +30,9 @@
 //     (in stage C or after), its programs on its own list (birdsLate), as on every phone. The other loads make it
 //     early, where the boot's held programs are held anyway: the flood's compile inside the boot (#609) took this
 //     route from 8.6 to 28.4 s while the world metric above moved 9540 -> 9634 ms. Judged as the others, and it
-//     also fails over PHONE_CAP ms, the head alone (8.6-9.1 s measured on SwiftShader, 4 cores, #609's head).
+//     also fails, the head alone, when its phone load takes over PHONE_RATIO x the same run's world load (median of
+//     the ratios): the runner's own pace cancels (#610's gate: 1.4 on two runners, 1.5 on one 1.75x slower; the flood
+//     in the boot 3.7-4.7).
 // Exit 1 on a regression (or a load that never showed the world), 0 otherwise.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -44,7 +46,7 @@ if (JUDGE ? !argv.slice(argv.indexOf('--judge') + 1).some((a) => !a.startsWith('
 const RUNS = +val('--runs', 9), FLOOR = 50, K = 3, SHOW_MS = 60000;
 const VP = { width: 393, height: 852 }, SEED = 44;
 const PHONE = { renderer: 'ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)', cpu: 4, net: { offline: false, latency: 150, downloadThroughput: 9e6 / 8, uploadThroughput: 1.5e6 / 8 } };
-const PHONE_INK = 2000, PHONE_CAP = 20000;
+const PHONE_INK = 2000, PHONE_RATIO = 2.5;
 
 // the gates' stubs (harness.mjs INIT), the clock left alone, and the show timed by the page's own clock
 const INIT = (renderer) => `(() => {
@@ -111,7 +113,11 @@ export function judge(sets) {
     if (!B.length) continue;
     const n = noise([B, H]), limit = Math.max(FLOOR, K * n), d = med(H) - med(B);
     out.metrics[m] = { base_ms: Math.round(med(rawB)), head_ms: Math.round(med(rawH)), delta_ms: Math.round(d), noise_ms: Math.round(n), limit_ms: Math.round(limit), base: rawB.map(Math.round), head: rawH.map(Math.round) };
-    if (m === 'phone' && med(rawH) > PHONE_CAP) out.fail.push(`phone: the head's world shown at ${Math.round(med(rawH))} ms on a phone's route (median), over the cap ${PHONE_CAP} ms`);
+    if (m === 'phone') {
+      const q = sets.flatMap((x) => x.runs.head.filter((r) => r.phone != null && r.world).map((r) => r.phone / r.world));
+      const qm = q.length ? med(q) : 0; out.metrics.phone.ratio = +qm.toFixed(2);
+      if (qm > PHONE_RATIO) out.fail.push(`phone: the head's world on a phone's route takes ${qm.toFixed(2)} x its desktop load's (median of the runs' ratios), over ${PHONE_RATIO}`);
+    }
     if (d > limit) out.fail.push(`${m}: the head is ${Math.round(d)} ms slower than the base (medians ${Math.round(med(rawH))} and ${Math.round(med(rawB))} ms), over the limit ${Math.round(limit)} ms (max(${FLOOR} ms, ${K} x the noise ${Math.round(n)} ms))`);
   }
   for (const x of sets) out.fail.push(...(x.bad || []));
