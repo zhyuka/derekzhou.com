@@ -7,9 +7,10 @@
 // Kinematics: air speed at most 23 m/s (a stooping bird 32), births outside the view, the wave's roll once a bird and
 // its arrival in hop order. The tone: the ink birds' (never under their night floor; the facet's step alone). No bird a
 // sliver, none held edge-on. The flow: no wall at an edge, the ways converging on the link, its quarter the densest by
-// the cut. The plan: one seed, one plan, byte for byte; the caps.
+// the cut; the M level (few spans upright). The plan: one seed, one plan, byte for byte; the caps.
 // plant: {"file": "src/birds/flood/010-plan.js", "find": "if (qz <= 0.05 || fpx * bd2.span * (qd + 0.6 * bd2.span) / (qz * qz) > wpx) ok2 = false;", "with": "", "why": "a bird wider than the world's largest flown"}
-import { test, assert } from '../unit-lib.mjs';
+import { test as test0, assert } from '../unit-lib.mjs';
+const test = (n, f) => { if (!process.env.ONLY || n.includes(process.env.ONLY)) test0(n, f); };
 import { loadFlood, view } from '../../tools/birds/flood-lib.mjs';
 import fs from 'node:fs';
 
@@ -249,4 +250,31 @@ test('flood: the flow: no wall at an edge, the ways converging on the link, its 
     }
   }
   console.log(`# the flow: the most of the flood in one 100 px of an edge ${(100 * worst).toFixed(0)} % (${worstAt}; the bar ${100 * FLOW_WALL} %)`);
+});
+
+/* the M horizontal (the hub, 2026-12-09 20:27Z: a bird banked 80 deg, underside to the eye, draws as a thin upright
+   crescent, and a stream of them read as hatching; the world's birds are seen from below or behind, their M level): in
+   any frame to the cut, of the flood's birds drawn on the window (12 px long or more), at most FLOW_UPRIGHT (15 %) have
+   their span (the posed bird's two farthest points on the window) within 30 deg of upright (the curtain at 04390a7: 57 %;
+   the 80 deg banks at 3e25174: 36 %). Phone and laptop, 12 seeds */
+const FLOW_UPRIGHT = Number(process.env.FLOW_UPRIGHT || 0.15);
+test('flood: the M level: few birds drawn with their span upright', () => {
+  let worst = 0, worstAt = '';
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1));
+    for (let T = 100; T <= F.FL_TC * 1000; T += 50) {
+      const t = T / 1000; let n = 0, up = 0;
+      for (let i = 0; i < P.n; i++) {
+        const b = birdTris(V, P, i, t); if (!b || !b.tris.length || !inWindow(V, b.tris)) continue;
+        const pts = b.tris.flatMap((tr) => tr.slice(0, 3)); let L = 0, A = null, B2 = null;
+        for (let a = 0; a < pts.length; a++) for (let c = a + 1; c < pts.length; c++) { const d = Math.hypot(pts[a][0] - pts[c][0], pts[a][1] - pts[c][1]); if (d > L) { L = d; A = pts[a]; B2 = pts[c]; } }
+        if (L < 12) continue;
+        n++; if (Math.abs(A[1] - B2[1]) > Math.sqrt(3) * Math.abs(A[0] - B2[0])) up++;
+      }
+      if (n < 10) continue;
+      if (up / n > worst) { worst = up / n; worstAt = `${w}x${h} seed ${seed} ${T} ms, ${up} of ${n}`; }
+      assert.ok(up / n <= FLOW_UPRIGHT, `${w}x${h} seed ${seed}: ${up} of ${n} drawn birds with their span upright at ${T} ms`);
+    }
+  }
+  console.log(`# the M level: at most ${(100 * worst).toFixed(0)} % of the drawn birds upright (${worstAt}; the bar ${100 * FLOW_UPRIGHT} %)`);
 });
