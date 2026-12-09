@@ -550,12 +550,15 @@ test('by day the name holds birds most of the time, arrivals at random, now and 
 /* (the hub, 2026-12-09: "make it instant") the visit's first arrival on the name: a gull (now and then two) in from a
    window edge at the cut, so a bird of 12 px or more is moving in view by 2 s, and down on a letter by 4 s at the perched
    gull's size, on every sky, phone and laptop; entering across the edge, never appearing mid-window */
-test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop', () => {
+test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held', () => {
   const SKY = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'], SEEDS = 6, o = {};
-  for (const size of SIZES) {
+  /* each window twice: the eye flying as the world's, and held still (before the world's show, the birds over the opening's
+     still: the camera fixed, the eye's speed 0) */
+  for (const size of SIZES) for (const held of [false, true]) {
     let moving = 0, down = 0, runs = 0, mid = 0, at = '', lo = Infinity, hi = 0; const tl = [];
     for (const sky of SKY) for (let seed = 1; seed <= SEEDS; seed++) {
-      const sc = SCENES.natural(seed, size); sc.opt.sky = sky; sc.opt.draw = null; const sim = makeSim(sc.opt); sc.setup(sim); runs++;
+      const sc = SCENES.natural(seed, size); sc.opt.sky = sky; sc.opt.draw = null; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
+      const sim = makeSim(sc.opt); sc.setup(sim); runs++;
       let tMove = Infinity, tDown = Infinity; const first = new Set();
       while (sim.t < 5 && tDown === Infinity) {
         sim.step(); const B = sim.B, f = (sim.W / 2) / B.VW.tanX;
@@ -571,10 +574,10 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
       if (tMove <= 2) moving++; if (tDown <= 4) down++; tl.push(tDown);
     }
     tl.sort((a, c) => a - c);
-    console.log(`# ${size}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by 4 s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
-    assert.ok(moving >= 0.95 * runs, `${size}: a moving bird by 2 s in only ${moving}/${runs}`);
-    assert.ok(down >= 0.95 * runs, `${size}: down by 4 s in only ${down}/${runs}`);
-    assert.equal(mid, 0, `${size}: the first arrival first seen mid-window (${at})`);
+    console.log(`# ${size}${held ? ', the eye held' : ''}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by 4 s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
+    assert.ok(moving >= 0.95 * runs, `${size}${held ? ' held' : ''}: a moving bird by 2 s in only ${moving}/${runs}`);
+    assert.ok(down >= 0.95 * runs, `${size}${held ? ' held' : ''}: down by 4 s in only ${down}/${runs}`);
+    assert.equal(mid, 0, `${size}${held ? ' held' : ''}: the first arrival first seen mid-window (${at})`);
   }
 });
 

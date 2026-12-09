@@ -100,7 +100,7 @@
     if (t < P.t0) { var wv = b.F ? goalVel(b.F, b, dt) : b.v; flyTo(b, dt, wv[0], wv[1], wv[2]); return; }
     if (!perchWorld(b, C, dt)) { giveUp(b, dt); return; }
     var rx = b.p[0] - P.at[0], ry = b.p[1] - P.at[1], rz = b.p[2] - P.at[2], d = len3(rx, ry, rz);
-    if (!canHold(b, P.v)) { goRound(b, 1, dt); return; }   // (the perch, through the wind, outruns it or is too slow for it)
+    if (!canHold(b, P.v) && !(P.still && airNeed(P.v) < 0.8 * airLo(b))) { goRound(b, 1, dt); return; }   // (the perch, through the wind, outruns it or is too slow for it; but the visit's first arrival (264) comes down on a perch slower than its slowest flight as onto a post, flaring: before the world's show the eye is held still)
     /* first into the view: to a gate beyond the perch and to its side (on the window, PGATE m deeper), unless it is in
        view already, beyond it and near; from there the last leg is a line between two points in view, so in view all
        its way (the view is convex) */

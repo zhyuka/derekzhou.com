@@ -222,7 +222,14 @@ bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
 and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
 42 (median 3.55 s on the phone, 3.25 s on the laptop), on a letter of the
 name (never the credit or a link: pickLedge's kind), perched at the
-name's size, 70 px on the phone and 92 px on the laptop. It first matches the perch's motion, then closes on it, down a
+name's size, 70 px on the phone and 92 px on the laptop. Before the
+world's show (the birds over the opening's still) the eye is held still,
+and a perch that stands still in light air is slower than a gull's
+slowest flight, so under the landing's rule it could not be held and the
+gull flew on (12 of 30 visits landed): the first arrival alone comes
+down on such a perch as onto a post, flaring (P.still, 262). With the eye
+held, 42 of 42 a window moving by 2 s and down by 4 s (median 3.20 s on
+the phone, 2.85 s on the laptop). It first matches the perch's motion, then closes on it, down a
 little (its low point 61 % of the way in, 3.2 % of the way below) and
 up into it, its closing at a constant tau-dot (0.72), its wings braking
 in the flare, its feet out at the end; from the touch its feet are the
