@@ -450,12 +450,12 @@
        ribbon whose birds reach the view's edge one after another (so it thickens), all flying toward the link's own line
        of sight at its depth (each stream its own aim, a span or more apart), at 1.15-1.5 times its kind's speed, never
        diving steeper than 30 deg; each pitched and banked to show the eye its planform */
-    var NS = Math.round(5 + 2 * ph), rl = flRay(V, lx, ly), rln = Math.hypot(rl[0], rl[1], rl[2]) || 1, sAim = [0, 0, 0];
+    var NS = Math.round(5 + 2 * ph), sRl = flRay(V, lx, ly), sRln = Math.hypot(sRl[0], sRl[1], sRl[2]) || 1, sAim = [0, 0, 0];
     for (var si = 0; si < NS; si++) {
       var sk = flPick(r, C.stream), ss = B_SPAN * SORTS[sk].size * MODEL_K, d0 = 1.15 * dMin(ss) + eyeW, sD = d0 * Math.pow(3.5, (si + r() * 0.8) / NS), vS = Math.min(21, FL_V[sk] * flU(r, 1.15, 1.5));
       var ex = si === NS - 1 ? [lx < V.W / 2 ? 1.08 : -0.08, flU(r, 0.1, 0.4)] : [(si + flU(r, 0.15, 0.85)) / (NS - 1), -0.08];   // (its way in: across the top's width, the last over the far side; fractions of the window, y down)
       var ns = Math.round(flU(r, 36, 56) * (1 + 0.4 * ph));
-      var aim = [0, 0, 0], ao = flU(r, -1, 1) * 4 * ss; for (k = 0; k < 3; k++) aim[k] = rl[k] / rln * sD * flU(r, 0.95, 1.1) + V.r[k] * ao;
+      var aim = [0, 0, 0], ao = flU(r, -1, 1) * 4 * ss; for (k = 0; k < 3; k++) aim[k] = sRl[k] / sRln * sD * flU(r, 0.95, 1.1) + V.r[k] * ao;
       for (i = 0; i < ns; i++) {
         var te = flU(r, 0, 0.15) + 0.04 * si + 1.8 * Math.pow((i + r()) / ns, 1.15), dd = sD * flU(r, 0.92, 1.1);
         var er = flRay(V, ex[0] * V.W, V.H - ex[1] * V.H), erl = Math.hypot(er[0], er[1], er[2]) || 1, lat = (r() - 0.5) * 5 * ss + Math.sin(0.8 * i + 2.1 * si) * 2.5 * ss, up = (r() - 0.5) * 3 * ss;
