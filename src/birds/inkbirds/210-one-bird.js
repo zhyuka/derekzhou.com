@@ -82,9 +82,9 @@
     return b;
   }
   /* a bird's every field, not yet in the world (246's drawn-only birds take the same shape) */
-  function birdOf(kind, r, x, y, z, psi, gam, F) {
+  function birdOf(kind, r, x, y, z, psi, gam, F, id) {
     var S = SORTS[kind] || SORTS.gull, K = KINDS[kind] || KINDS.gull;
-    var b = { id: ++BK, kind: kind, S: S, K: K, r: r, age: pick(r, [0, 40]), sz: B_SPAN * S.size * MODEL_K * (1 + SIZE_VAR * (r() * 2 - 1)),
+    var b = { id: id || ++BK, kind: kind, S: S, K: K, r: r, age: pick(r, [0, 40]), sz: B_SPAN * S.size * MODEL_K * (1 + SIZE_VAR * (r() * 2 - 1)),
       p: [x, y, z], v: [0, 0, 0], psi: psi, gam: gam || 0, V: K.v * (0.95 + 0.1 * r()), phi: 0,
       vJ: 0.92 + 0.16 * r(), vK: Math.floor(r() * NOISE_N), lat: pick(r, [0.08, 0.25]),
       st: 'fly', F: F || null, slot: [0, 0, 0], goal: null, w: null, s: null, dq: 0, P: null,

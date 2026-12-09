@@ -58,6 +58,8 @@
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "if (d > P.pb || len3(P.v[0], 0, P.v[2]) < 1) P.pb = d;", "with": "if (true) P.pb = d;", "why": "a chasing bird's progress judged from where it began: one that flew off first is sent round at 14 s while it nears its perch (click 960x600 15)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "AV[1] = floorUp(b, AV[1], b.K.v, b.P.at[1]);", "with": "AV[1] = AV[1];", "why": "a gull coming to a page perch low over the land is not held over its floor: on a phone it flies 1.1 m into the land (natural 390x844 seed 6)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "if (++P.go > 3) { goRound(b, 0, dt); return; }", "with": "if (++P.go > 1e9) { goRound(b, 0, dt); return; }", "why": "a gull on a phone in a tail wind never gives up the tip: pass after pass for two minutes (the gale cursor's narrow view, seed 4)"}
+# plant: {"file": "src/birds/inkbirds/246-extra.js", "find": "E[2] = E[3] < 0 ? to : E[0] + (to - E[0]) * ease(clamp((ft - E[3]) / EXT_EASE, 0, 1));", "with": "E[2] = to;", "why": "a flood bird's flap or fold switched at once: its wings snap (the flood's birds within the world's bounds)"}
+# plant: {"file": "src/birds/inkbirds/240-pass-one-instanced-draw-every.js", "find": "    if (EXT.df !== DF) extFree(ft);", "with": "    if (EXT.df !== DF) {}", "why": "the flood's birds kept after the flood stops calling (the fed let go once they stop)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each

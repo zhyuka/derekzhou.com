@@ -143,7 +143,8 @@
       if (b.st === 'fly' && (unseen(b) || hidden(b))) continue;
       b.dq = tmp3.z; DRAWQ[nq++] = b;
     }
-    if (EXT.df === DF) for (i = 0; i < EXT.n; i++) {   // (the flood's, 246: where it is given, at the frame's time)
+    if (EXT.df !== DF) extFree(ft);
+    else for (i = 0; i < EXT.n; i++) {   // (the flood's, 246: where it is given, at the frame's time)
       b = EXT.q[i]; projReal(b.p[0], b.p[1], b.p[2], C, tmp3);
       if (!(tmp3.z > 1)) continue;
       rpx = 0.75 * b.sz * fcss / tmp3.z + 8;

@@ -8,7 +8,7 @@
      p and v (world m and m/s, at the frame's own time), bank and pitch (rad, optional: pitch nose up on its climb), beat
      (its phase, 0-1), flap (0 gliding to 1 beating), fold (0-1, optional: a stoop's wings swept back, flap then 0). A
      drawn-only bird is a bird's own shape (birdOf) kept by its id, let go EXT_LIVE s after its id stops coming */
-  var EXT = { df: -1, n: 0, q: [], pool: {}, r: null }, EXT_LIVE = 1, EXT_EASE = 0.15;   // (s: a fold or flap eased over EXT_EASE, so a step in the plan's never snaps)
+  var EXT = { df: -1, n: 0, q: [], pool: {}, r: null, k: 0, live: 0 }, EXT_LIVE = 1, EXT_EASE = 0.22;   // (s: a fold or flap eased over EXT_EASE from where it is, at rest at both ends, as 230's wing hand-overs (XF_T), so a step in the plan's never snaps)
   function extra(list, n) {
     EXT.df = DF + 1; EXT.n = 0;   // (for the frame about to be drawn)
     if (FORCED || HOST.reduced() || !list) return;
@@ -18,8 +18,8 @@
     for (i = 0; i < n; i++) {
       var x = list[i]; if (!x || !x.p || !x.v) continue;
       var kind = KINDS[x.kind] && SORTS[x.kind] ? x.kind : 'gull', b = EXT.pool[x.id];
-      if (!b || b.kind !== kind) { b = EXT.pool[x.id] = birdOf(kind, EXT.r, 0, 0, 0, 0, 0, null); b.ext = { fold: 0, flap: 0, beat: 0, pitch: 0, t: -1 }; }
-      var e = b.ext, v = x.v, hz = Math.sqrt(v[0] * v[0] + v[2] * v[2]), dt = e.t < 0 ? 0 : clamp(ft - e.t, 0, 0.25), a = e.t < 0 ? 1 : 1 - Math.exp(-dt / EXT_EASE);
+      if (!b || b.kind !== kind) { b = EXT.pool[x.id] = birdOf(kind, EXT.r, 0, 0, 0, 0, 0, null, -(++EXT.k)); EXT.live++; b.ext = { fold: 0, flap: 0, beat: 0, pitch: 0, t: -1, fo: [0, 0, 0, -1], fl: [0, 0, 0, -1] }; }
+      var e = b.ext, v = x.v, hz = Math.sqrt(v[0] * v[0] + v[2] * v[2]), dt = e.t < 0 ? 0 : clamp(ft - e.t, 0, 0.25), a = e.t < 0 ? 1 : 1 - Math.exp(-dt / EXT_EASE);   // (a: a turn's bank eased)
       for (j = 0; j < 3; j++) { b.p[j] = +x.p[j]; b.v0[j] = b.v[j]; b.v[j] = +v[j]; }
       b.sz = B_SPAN * b.S.size * MODEL_K * clamp(+x.k || 1, 0.05, 1);
       b.V = Math.sqrt(hz * hz + v[1] * v[1]);
@@ -27,12 +27,21 @@
       b.phi = x.bank === +x.bank ? +x.bank : b.phi + (clamp(Math.atan(b.V * w / G), -b.K.bank * DEG, b.K.bank * DEG) - b.phi) * a;   // (its bank given, or its turn's, eased)
       b.phi0 = b.phi; b.psi = psi; b.gam = Math.atan2(v[1], Math.max(hz, 0.5)); b.stT = -1;   // (never a step's: drawn where it is given)
       var fo = clamp(+x.fold || 0, 0, 1);
-      e.fold += (fo - e.fold) * a; e.flap += ((fo > 0 ? 0 : clamp(+x.flap || 0, 0, 1)) - e.flap) * a;
+      e.fold = toward(e.fo, fo, ft, e.t < 0); e.flap = toward(e.fl, fo > 0 ? 0 : clamp(+x.flap || 0, 0, 1), ft, e.t < 0);
       e.beat = +x.beat || 0; e.pitch = +x.pitch || 0; e.t = ft;
       EXT.q[EXT.n++] = b;
     }
-    for (id in EXT.pool) if (ft - EXT.pool[id].ext.t > EXT_LIVE) delete EXT.pool[id];
+    extFree(ft);
   }
+  /* a value eased toward its target (E: from, to, now, since): a new target starts a new ease from where it is */
+  function toward(E, to, ft, first) {
+    if (first) { E[0] = E[1] = E[2] = to; E[3] = -1; return to; }
+    if (to !== E[1]) { E[0] = E[2]; E[1] = to; E[3] = ft; }
+    E[2] = E[3] < 0 ? to : E[0] + (to - E[0]) * ease(clamp((ft - E[3]) / EXT_EASE, 0, 1));
+    return E[2];
+  }
+  /* the drawn-only birds whose ids have stopped coming, let go (by the call, and by the pass once the calls stop) */
+  function extFree(ft) { if (!EXT.live) return; for (var id in EXT.pool) if (ft - EXT.pool[id].ext.t > EXT_LIVE) { delete EXT.pool[id]; EXT.live--; } }
   /* its wings: the item's beat at its phase, eased into its glide by its flap; a stoop's fold toward the half-folded wing */
   function extWings(b, s) {
     var e = b.ext, kind = s.kind;

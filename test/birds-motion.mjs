@@ -6,6 +6,7 @@
 //   node --test test/birds-motion.mjs        CI (tools/checks/35-birds.sh: a process a test); BIRDS_N=8 for more seeds
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { makeSim, SIZES } from '../tools/birds/sim.mjs';
 import { SCENES } from './birds-scenes.mjs';
 
@@ -1201,3 +1202,69 @@ function heldSlashes(size, secs) {
 }
 test('no scratch across the words, laptop: no slash of 6 px or more held in their boxes, few head on, six skies', () => heldSlashes('960x600', 300));
 test('no scratch across the words, phone: no slash of 6 px or more held in their boxes, few head on, six skies', () => heldSlashes('390x844', 300));
+
+/* (the hub, 2026-12-09: the flood made of the world's own birds; route B, agreed with the flood) the flood's birds are
+   drawn by this pass (246, FLH.extra): a flock fed each frame, of the flood's five kinds, beating, gliding and two
+   stooping (fold 0.5), crossing the view from beyond its sides: each drawn within the world's own form and body bounds
+   at 60 and 144 Hz, none larger than the flood's cap (the perched gull on the name: 22 x 4.2 x 1.05 x 040's view, CSS
+   px; the item's k at most 1), the world's own birds drawn byte for byte as they are with none fed, and the fed birds
+   let go a second after they stop coming */
+const FED_KINDS = ['gull', 'crow', 'goose', 'ibis', 'heron'];
+function fedFlock(n) { const L = []; for (let i = 0; i < n; i++) L.push({ id: 100 + i, kind: FED_KINDS[i % 5], k: 0.92 + 0.08 * ((i * 7) % 10) / 10, p: [0, 0, 0], v: [0, 0, 0], beat: 0, flap: 1, fold: 0, bank: 0 }); return L; }
+function feedAt(sim, L, T, path) {   // (path: each bird's way through the world, fixed at its first call from the camera then; T the frame's own clock)
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i], w = path[i], u = (T - 1 - 0.3 * i) * w.sp - 120, dive = i >= L.length - 2;
+    for (let j = 0; j < 3; j++) x.p[j] = w.o[j] + w.dir[j] * u;
+    if (dive) x.p[1] -= 0.2 * Math.max(0, u + 40);
+    for (let j = 0; j < 3; j++) x.v[j] = w.dir[j] * w.sp;
+    x.v[1] = dive && u + 40 > 0 ? -0.2 * w.sp : 0;
+    x.beat = (T * 3 + i * 0.37) % 1; x.flap = dive ? 0 : (T + i) % 3 < 2 ? 1 : 0; x.fold = dive ? 0.5 : 0; x.bank = 0.1 * Math.sin(T + i); x.pitch = dive ? -0.3 : 0;
+  }
+  sim.B.extra(L, L.length);
+}
+function pathsOf(sim, L, near) {
+  const C = sim.C;
+  return L.map((x, i) => { const d = (near ? 40 : 60) + 8 * i, side = i % 2 ? 1 : -1; return { sp: 12 + i, o: [C.pos[0] + C.f[0] * d, C.pos[1] + 6 + (i % 4) * 3, C.pos[2] + C.f[2] * d], dir: [C.r[0] * side, 0, C.r[2] * side] }; });
+}
+function fedRun(size, seed, hz, feed, near) {
+  const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.speed = 0; sc.opt.yaw = 0;   // (a still eye: the fed paths are fixed in the world)
+  const sim = makeSim(sc.opt); sc.setup(sim); const L = fedFlock(20), H = new Map(), world = createHash('sha1');
+  let drawn = 0, big = 0, cap = 0, wf = { f: 0 }, wb = { b: 0 }, tm = sim.t, path = null; const k60 = (60 / hz) ** 2;
+  for (let k = 0; k < Math.round(14 * hz); k++) {
+    tm += 1 / hz;
+    if (feed && sim.B && tm < 12) { if (!path) path = pathsOf(sim, L, near); feedAt(sim, L, tm, path); }
+    sim.frame(1 / hz); const B = sim.B; if (!B) continue; const DF = B.DF(), kk = B.VW.outW / sim.W;
+    for (const b of B.BIRDS) if (b.s && b.s.seenF === DF) world.update(Buffer.from(b.s.D46.buffer));
+    cap = 22 * 4.2 * 1.05 * Math.min(1.12, Math.max(0.72, Math.pow(Math.min(sim.W, 1.6 * sim.H) / 1100, 0.4)));   // (040's view)
+    for (let i = 0; i < B.EXT.n; i++) {
+      const b = B.EXT.q[i], s = b.s; if (B.EXT.df !== DF || !s || s.seenF !== DF) continue; drawn++; big = Math.max(big, s.spanPx / kk);
+      let h = H.get(b); if (!h) H.set(b, h = []); h.push({ k, D: Float64Array.from(s.D46), hb: [s.HB[0], s.HB[1]], span: s.spanPx }); if (h.length > 3) h.shift();
+      if (h.length < 3 || h[1].k !== h[0].k + 1 || h[2].k !== h[1].k + 1 || h[1].span < 6) continue;
+      const [a, c, d] = h, f = d2(a, c, d) / c.span / (0.25 * k60 * Math.max(1, ((RATE[b.kind] || 2) / 1.95) ** 2) * 1.2), bb = Math.hypot(a.hb[0] - 2 * c.hb[0] + d.hb[0], a.hb[1] - 2 * c.hb[1] + d.hb[1]) / c.span / (0.1 * Math.max(k60, 0.3));
+      if (f > wf.f) wf = { f, at: `${size} ${seed} frame ${k} ${b.kind}` };
+      if (bb > wb.b) wb = { b: bb, at: `${size} ${seed} frame ${k} ${b.kind}` };
+    }
+  }
+  return { drawn, big, cap, wf, wb, world: world.digest('hex'), pool: Object.keys(sim.B.EXT.pool).length };
+}
+for (const hz of [60, 144]) test(`${hz} Hz: the flood's birds, drawn by this pass, move within the world's bounds and none is larger than the perched gull`, () => {
+  let n = 0, wf = { f: 0 }, wb = { b: 0 }, over = 0, at = '';
+  for (const size of ['960x600', '390x844']) for (const seed of [1, 2, 3]) for (const near of [false, true]) {
+    const R = fedRun(size, seed, hz, true, near); n += R.drawn;
+    if (R.wf.f > wf.f) wf = R.wf; if (R.wb.b > wb.b) wb = R.wb;
+    if (R.big > R.cap) { over++; at = `${size} ${seed} ${R.big.toFixed(1)} px over ${R.cap.toFixed(1)}`; }
+  }
+  console.log(`# ${hz} Hz fed: ${n} bird-frames drawn; worst form step ${wf.f.toFixed(2)} of its bound (${wf.at}), body ${wb.b.toFixed(2)} (${wb.at}); over the perched gull's span: ${over}${at ? ' (' + at + ')' : ''}`);
+  assert.ok(n > 5000, `only ${n} fed bird-frames drawn`);
+  assert.ok(wf.f <= 1, `a fed bird's form jumped ${wf.f.toFixed(2)}x its bound at ${wf.at}`);
+  assert.ok(wb.b <= 1, `a fed bird's body jumped ${wb.b.toFixed(2)}x its bound at ${wb.at}`);
+  assert.equal(over, 0, `a fed bird drawn larger than the perched gull (${at})`);
+});
+test('the world\'s own birds are drawn the same with the flood\'s birds fed, and the fed are let go once they stop', () => {
+  for (const size of ['960x600', '390x844']) {
+    const a = fedRun(size, 3, 60, false), b = fedRun(size, 3, 60, true);
+    assert.ok(b.drawn > 1000, `${size}: only ${b.drawn} fed bird-frames drawn`);
+    assert.equal(b.world, a.world, `${size}: the world's own birds drawn otherwise with the flood's fed`);
+    assert.equal(b.pool, 0, `${size}: ${b.pool} fed birds kept 2 s after the last call`);
+  }
+});
