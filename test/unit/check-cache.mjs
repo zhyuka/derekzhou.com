@@ -19,7 +19,7 @@ const touch = (f, fn) => { const p = path.join(ROOT, f), keep = fs.readFileSync(
 
 test('check-cache: 35-birds declares its inputs; its key moves with a bird, the sim, its tests or its script, not with the world', () => {
   const k = keys();
-  assert.deepEqual(Object.keys(k).sort(), ['35-birds#0', '35-birds#1', '35-birds#2', '35-birds#3', '35-birds#4', '35-birds#5'], 'the birds\' six parts');
+  assert.deepEqual(Object.keys(k).sort(), ['35-birds#0', '35-birds#1', '35-birds#2'], 'the birds\' three parts');
   assert.notEqual(k['35-birds#0'], k['35-birds#1'], 'each part its own key');
   for (const f of ['src/birds/model/facetform.js', 'src/birds/inkbirds/212-flocks.js', 'tools/birds/sim.mjs', 'test/birds-flock.mjs', 'tools/checks/35-birds.sh', 'tools/parts.mjs', 'tools/plan.mjs', 'tools/glslmin.mjs', 'test/golden/ground/11.json'])
     assert.notEqual(touch(f, keys)['35-birds#1'], k['35-birds#1'], f + ' moves the key');

@@ -62,9 +62,7 @@
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each
 # the tests whose place in the list (over all five files) falls to it, so three shards take them side by side (177 s on
 # one runner: the gate's long pole). The clock test is part 0's. Unset (plants, --only, a run by hand): every test.
-# (CI lane, 2026-12-09, the hub's gate wall time) `# parts: 6` on eight shards: its 96 tests in three parts took 672-924 s
-# each, about 32 processes on a 4-core runner, the slowest shard's whole time; six leaves two shards free of it.
-# parts: 6
+# parts: 3
 # inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json
 # (the hub's (e), 2026-12-02) a plant's run (tools/check.mjs --prove sets CHECK_PLANT_AT) asks only that some test
 # fails, so the population's openings run at 60 visits a sky there, not 1,000 (4.5 min a sky on 4 cores): with every

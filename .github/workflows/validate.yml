@@ -12,8 +12,8 @@ jobs:
   # (CI lane, 2026-11-24) five runners side by side, each the build and its share of the checks (tools/check.mjs --shard,
   # split by tools/checks/costs.json): on one 4-core runner the 40 checks took 7.6 minutes, each slowed by the others.
   # (CI lane, 2026-12-09, the hub's gate wall time) eight: on five the slowest shard took 10.8-17.5 min, the gate's pole on
-  # every invisible change, a 35-birds part (its 96 tests in three parts, 672-924 s each beside about 32 processes) and
-  # the checks beside it; 35-birds is now six parts, so two shards are free of it (24-unit's and 13-rules-data's).
+  # every invisible change, a 35-birds part (its 96 tests in three parts, 672-924 s each beside about 32 processes) with
+  # the sweeps and one-air beside it; on eight each birds part has a shard of its own, its neighbours on the other five.
   # A shard's failure fails the job (needs.static.result in gate.yml's verdict); the others still finish (fail-fast off).
   validate:
     runs-on: ubuntu-latest
