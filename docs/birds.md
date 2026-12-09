@@ -220,7 +220,7 @@ sky's other draws as they were), and none comes under reduced motion or
 forced colours. Measured (test/birds.mjs, 7 skies x 6 visits a window): a
 bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
 and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
-42 (median 3.55 s on the phone, 3.25 s on the laptop), on a letter of the
+42 (median 3.35 s on the phone, 3.10 s on the laptop), on a letter of the
 name (never the credit or a link: pickLedge's kind), perched at the
 name's size, 70 px on the phone and 92 px on the laptop. Before the
 world's show (the birds over the opening's still) the eye is held still,

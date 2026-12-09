@@ -229,7 +229,6 @@
       b.v[0] = vx + ex / d * vc; b.v[1] = ey / d * vc; b.v[2] = vz + ez / d * vc; b.v0[0] = b.v[0]; b.v0[1] = b.v[1]; b.v0[2] = b.v[2];
       var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = Math.atan2(b.v[1], Math.max(len3(ax, 0, az), 0.5)); b.phi = b.phi0 = 0;
       startApproach(b, P, 0); P.gated = true; P.still = true;   // (its last leg at once: from just over the edge the line to the perch lies in view, 262's own reason for the gate)
-      P.v[0] = vx; P.v[1] = 0; P.v[2] = vz; rayAt(C, ft[0], ft[1], P.D, P.af); P.af[0] -= vx * STEP_DT; P.af[2] -= vz * STEP_DT; P.ok = true; P.tAt = t - STEP_DT;   // (the perch's motion the eye's flight from the start, as if it were placed a step ago: its measured velocity is none at a cut, and a perch standing still in a light wind is one no gull can hold)
     }
     POP.k = k0;   // (its keys its own, a pair's split included: the sky's other flocks keep theirs)
     PW.nextT = Math.max(PW.nextT, t + PFIRST);   // (the memoryless turns begin after it, as they would have)
