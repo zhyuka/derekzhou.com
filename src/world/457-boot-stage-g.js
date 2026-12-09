@@ -18,8 +18,6 @@
      there either): the trial's draws and its blocking reads sit in front of the show (1.2 s of the main thread at 4x,
      SwiftShader, live d4c6dc5f); a phone too slow for the world steps down in flight and, stuck at the bottom, is held
      by the governor (giveUp: hold, a still frame, never a fade) */
-  var PHONE_GPU = /Mali|Adreno|PowerVR|Immortalis|Xclipse|Apple GPU/;
-  function phoneGpu() { return PHONE_GPU.test(EXT.renderer || '') && !/Macintosh/.test(navigator.userAgent || ''); }
   function hTrial() {
     if (GS.hT || !GS.pinned || BOOT.restore || reduced() || DEVMODE || HELD) return true;
     if (phoneGpu()) { GS.hT = true; bootMark('G trial in H: none (a phone GPU: the governor decides in flight)'); return true; }
