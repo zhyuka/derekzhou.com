@@ -46,6 +46,7 @@
     domFlush();
     if (REC) recStart(ts);
     if (BIRDF && !BIRDS && !LATEB.dead) birdsLate();   // (fast500 4a: the ink birds' module made, and if late linked and warmed, here)
+    else if (LATEB.held) birdsHeld();   // (a held program of a late module (the flood's): after the show, 495)
     if (FLOOD.on || floodTail()) floodFrame(ts);   // (the Work link's flood: its clocks, 346)
     frameBody(ts);
     if (FLOOD.on || floodTail()) floodAfter();
