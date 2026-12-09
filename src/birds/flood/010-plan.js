@@ -7,16 +7,15 @@
      flow: birds of the sky's kinds coming in over the top and both sides at many points, every way converging on the
      link, the stoopers among them at up to FL_STOOP, so that by the cut the link's quarter is the densest (the hub,
      2026-12-09 19:51Z). Every
-     one is the ink birds' M in their tone, and none is ever wider on the window than the world's largest bird (a gull
+     one is drawn by the ink birds' own pass as a bird of the world, and none is ever wider on the window than the world's largest bird (a gull
      perched on the name: flWorldPx). At the cover (1.4 s) the page cuts to its paper (346) and /work follows.
 
      The plan is a pure function of the flood's substream, the window, the sky's class, the link's box and the camera
      at the click (no clock, no DOM, no state, no Math.random): every bird a closed-form path in metres in the level
      frame L at the click (origin the eye, x right, y up, z the view's heading on the level), two cubics in time with
      lines before, between and after them (C1), in story seconds from the click; the eye flies on at its own velocity
-     (c(t) = vc t, its heading held). The pass (vs-flood) poses each bird from the kinds' pose table (64 beat phases, the
-     glide; the flare's and the brake's rows unused) along its way through the air, banked as it turns, and projects it through the camera; floodAt
-     below is its CPU mirror, line for line, for the tests and tools/birds/flood-frames.mjs. */
+     (c(t) = vc t, its heading held). The ink birds' own pass draws each bird (020: FLH.extra, 246) along its way
+     through the air, banked as it turns; tools/birds/flood-pose.js poses it for the tests and the frames tools. */
   var FL_TC = 1.4, FL_NF = 68, FL_NMAX = 600;   // s the cover (a first flood); floats a bird; birds at most
   var FL_KINDS = ['gull', 'goose', 'crow', 'ibis', 'heron'];
   var FL_V = { gull: 12, goose: 16.7, crow: 12, ibis: 14, heron: 10 };   // m/s through the air (goose and gull: doi:10.1371/journal.pbio.0050197)
@@ -221,7 +220,7 @@
     var cp = Math.cos(pk), sp = Math.sin(pk), cb = Math.cos(phi), sb = Math.sin(phi), k;
     var f2 = [], u2 = [];
     for (k = 0; k < 3; k++) { f2[k] = f[k] * cp + u[k] * sp; u2[k] = u[k] * cp - f[k] * sp; }
-    A.f = f2; A.l = []; A.u = [];
+    A.f = f2; A.l = []; A.u = []; A.phi = phi; A.pk = pk;
     for (k = 0; k < 3; k++) { A.l[k] = l[k] * cb + u2[k] * sb; A.u[k] = u2[k] * cb - l[k] * sb; }
     /* the wing: the beat's phase (wall time), the glide's share (the bout's, the forced glide's, the roll's), the arm's
        trim */
@@ -233,49 +232,6 @@
     A.g = g; A.trim = b[o + 45] * flTrim(seed, tw, 0.53, 0.19);
     return A;
   }
-  /* the pose table: per kind 66 rows of 46 points (body frame: x forward, y left, z up; spans): 64 beat phases, the
-     glide, the flare. Rows 0-63 the beat (LB.cycle at k 1), 64 the glide (the kind's own), 65 the flare (the glide's arm
-     and hand brought level and a little forward: the wing spread flat, square to the air it brakes on) */
-  var FL_ROWS = 67, FL_BRAKE = [16, 30, 0, 0, -20];   // (row 66, the brake: the glide's arm raised and swept forward, the hand bent down: cupped, seen whole while it brakes; deltas on pose 0, 1, 4 per side: dihedral, sweep, -, -, the wrist's bend)
-  function floodPoseRow(kind, r, out, o) {
-    var pose = LB.P.pose(), body = new Float64Array(3), v = new Float64Array(46 * 3), i;
-    if (r < 64) LB.cycle(kind, r / 64, { k: 1, D: 0 }, pose, body);
-    else {
-      LB.P.glide(kind, 1, pose);
-      if (r === 65) for (var s = 0; s < 2; s++) { var q = s * LB.P.NP; pose[q] -= 30; pose[q + 1] += 4; pose[q + 4] += 50; }
-      if (r === 66) for (var s2 = 0; s2 < 2; s2++) { var q2 = s2 * LB.P.NP; pose[q2] += FL_BRAKE[0]; pose[q2 + 1] += FL_BRAKE[1]; pose[q2 + 4] += FL_BRAKE[4]; }   // (the flare: the arm level, a little forward, the hand level with it: the wing spread flat, braking)
-    }
-    LB.flexOf(kind, pose, v);
-    for (i = 0; i < 46; i++) { out[o + 4 * i] = v[3 * i]; out[o + 4 * i + 1] = v[3 * i + 1]; out[o + 4 * i + 2] = v[3 * i + 2]; out[o + 4 * i + 3] = 0; }
-  }
-  function floodPoses(rows) {   // (rows: the next rows to bake, or all; the table's 330 rows x 46 x 4)
-    var T = rows && rows.T || new Float32Array(FL_KINDS.length * FL_ROWS * 46 * 4), a = rows ? rows.a : 0, z = rows ? Math.min(rows.b, FL_KINDS.length * FL_ROWS) : FL_KINDS.length * FL_ROWS;
-    for (var r = a; r < z; r++) floodPoseRow(FL_KINDS[(r / FL_ROWS) | 0], r % FL_ROWS, T, r * 46 * 4);
-    return T;
-  }
-  var FLA = {}, FLP = [0, 0, 0], FLV = [0, 0, 0], FLC = [0, 0, 0];
-  function floodAt(B, i, t, tw, PT, X) {
-    var o = i * FL_NF;
-    if (t < B[o + 27] || t > B[o + 46]) return false;
-    flPath(B, o, t, FLP, FLV, FLC);
-    var A = flAttitude(B, o, t, tw, FLP, FLV, FLC, FLA), kr = B[o + 19] * FL_ROWS, sp = B[o + 23];
-    if (B[o + 31] <= FG.other) { var sd = B[o + 43]; FLP[0] += 0.3 * sp * Math.sin(TAU * (0.13 * t + sd)); FLP[1] += 0.15 * sp * Math.sin(TAU * (0.17 * t + 2 * sd)); FLP[2] += 0.3 * sp * Math.sin(TAU * (0.11 * t + 3 * sd)); }   // (each flock bird's slow wander, +-0.3 span)
-    var f = A.ph * 64, r0 = Math.floor(f), r1 = (r0 + 1) % 64, w = f - r0, tr = A.trim, rt = tr >= 0 ? 0 : 32, at = Math.abs(tr), j, k;
-    for (j = 0; j < 46; j++) {
-      var p = [0, 0, 0];
-      for (k = 0; k < 3; k++) {
-        var a0 = PT[((kr + r0) * 46 + j) * 4 + k], a1 = PT[((kr + r1) * 46 + j) * 4 + k], gl = PT[((kr + 64) * 46 + j) * 4 + k], tb = PT[((kr + rt) * 46 + j) * 4 + k];
-        var bt = a0 + (a1 - a0) * w, gt = gl + (tb - gl) * at;
-        p[k] = bt + (gt - bt) * A.g;
-      }
-      for (k = 0; k < 3; k++) X[3 * j + k] = FLP[k] + sp * (p[0] * A.f[k] + p[1] * A.l[k] + p[2] * A.u[k]);
-    }
-    return true;
-  }
-  /* a facet's tone (as encoded, 0-1): the ink birds' (their graded light under the night's floor, the facet's +-6 %
-     step; the shader's birdTone path, for the tools: tone0 the graded light). No light of the page's: a flood bird is
-     lit as the world's are */
-  function floodTone(tone0, floor, facet) { return Math.max(tone0, floor) * (1 + 0.06 * (2 * ((facet * 0.618034) % 1) - 1)); }
 
   /* ---- the flock's body: a thin sheet of birds (spans, its own frame: a along its long axis, b across) ---- */
   /* a blue-noise fill of an ellipse of semi-axes A, Bh (its radius by two slow sines, +-15 %), at most n birds, the
@@ -463,8 +419,8 @@
        over that point one after another (more nearer the link). Each at its own depth, beyond the cap's (held past it off the
        axis, where the window stretches a bird by 1 / cos^2), flying for a point on its way to the link (up to 0.3 of the way out from it, never on its edge's side of it, and 100 CSS px or more in from the sides, 60 up from the foot) at that depth, to be there
        at 1.0-1.35 s, at what speed that asks: its kind's cruise to 21 m/s on the level, or, a
-       bird whose way falls 30 deg or more, a stoop (wings half folded, no beat) at up to FL_STOOP, never steeper than
-       60 deg; each pitched and banked (at most 35 deg: the hub, 20:27Z, the M level as the world's birds fly, seen
+       bird whose way falls 30 deg or more, a stoop (wings folded, no beat) at up to FL_STOOP, never steeper than
+       45 deg; each pitched and banked (at most 35 deg: the hub, 20:27Z, the M level as the world's birds fly, seen
        from below or behind) to show the eye its planform all through its time in the flood */
     var NE = Math.round(60 + 30 * ph), y0 = Math.min(0.5 * V.H, ly + 0.06 * V.H), per = V.W + 2 * (V.H - y0), dg = Math.hypot(V.W, V.H), ns = 0;
     function perPt(u) { return u < V.H - y0 ? [-0.01 * V.W, y0 + u, 1, 0] : u < V.H - y0 + V.W ? [u - (V.H - y0), 1.01 * V.H, 0, -1] : [1.01 * V.W, V.H - (u - (V.H - y0) - V.W), -1, 0]; }   // (the left side up from the link's height, the top left to right, the right side down: the point, the inward normal)
@@ -494,7 +450,7 @@
           if (dive || dv <= 30 * DEG) break;
           dive = true;
         }
-        if (dv > 60 * DEG) { var wh = Math.hypot(w[0], w[2]) || 1, wl = Math.hypot(w[0], w[1], w[2]); w[1] = -wh * Math.tan(60 * DEG); var sc = wl / Math.hypot(w[0], w[1], w[2]); for (k = 0; k < 3; k++) w[k] *= sc; }   // (never steeper than 60 deg)
+        if (dv > 45 * DEG) { var wh = Math.hypot(w[0], w[2]) || 1, wl = Math.hypot(w[0], w[1], w[2]); w[1] = -wh; var sc = wl / Math.hypot(w[0], w[1], w[2]); for (k = 0; k < 3; k++) w[k] *= sc; }   // (never steeper than 45 deg: a steeper dart reads as rain)
         var ds = base(sk, dive ? FG.stoop : FG.stream, flSpan(sk, r), r);
         if (dive) { ds.bout = 0; ds.flap = 0; ds.glide = -FL_FAR; }   // (a stoop: no beat)
         var t1 = Math.max(te, FL_TC) + flU(r, 0.1, 0.3), p1 = [pe[0] + w[0] * (t1 - te), pe[1] + w[1] * (t1 - te), pe[2] + w[2] * (t1 - te)], vA = vcl + 6;

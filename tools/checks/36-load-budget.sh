@@ -76,7 +76,7 @@ const BUDGET = {
   '/labbird.js': 13 * K,           // 11,938
   '/birdwing.js': 10.5 * K,        // 9,257
   '/inkbirds.js': 35.91 * K,       // 36,667 B: the flood's birds drawn by the ink birds' own pass (246, FLH.extra: the stoop, and the governor's cap held a flood; the hub, 2026-12-09, route B), +1,053 B over main's 35,614, the line raised by that growth alone (the hub's rule; flood.js's comes down at least as much in the flood's switch); before, 34.88 K and 35,195 B: main's room trim (#593: 37,032 B, -830 B Brotli) merged with the flood's move out to flood.js (claude/flood-over-the-shoulder); measured + 512 B, the hub's ruling of 2026-12-02 23:03Z
-  '/flood.js': 11.79 * K,          // 11,563 B with step 2's flow (the hub, 2026-12-09 19:51Z: every way converging on the link, its quarter the densest by the cut, the stoop, no wall; the planform filter), measured + 512 (the hub's rule); 10,141 B the streams (18:44Z); 9,420 B the world's own birds at the world's scale (#611); before, 17,888 B
+  '/flood.js': 8.46 * K,           // 8,147 B: its birds drawn by the ink birds' own pass (FLH.extra, 246: the hub, 2026-12-09, route B): its own pass, shaders and pose table gone, -1,273 B on main's 9,420 against inkbirds' +1,053 (the served total down 220 B: the hub's rule), with step 2's flow; measured + 512 (the hub's rule); before, 9,420 B the world's own birds at the world's scale (#611), 17,888 B
   '/assets/favicon.png': 1 * K,    // 390
   '/assets/favicon.svg': 1 * K,    // 156
   // the opening's still (one per visit, by the window's shape; any sky, opening and tier: tools/gpu/bake-stills.js's

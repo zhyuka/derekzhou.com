@@ -23,11 +23,11 @@
 //   - the cut: at the cover frame the page's paint is the paper (#fdfcf7: data-white, the canvas, the words and the
 //     footer hidden) to /work's first paint;
 //   - the world's scale (the owner, 2026-12-09, through the hub: the flood is made of the world's own birds; none nearer,
-//     or larger in the window, than the world's own birds get): the plan as the page uploads it and the eye at every
-//     flood draw, read from the gates' own WebGL context (its texSubImage2D and the draw's uniforms: nothing of the
-//     page's), each bird posed here by floodAt (tools/birds/flood-lib.mjs, the shader's mirror) and projected: no bird in
-//     the window ever wider on it (its longest drawn length) than the world's largest bird, flWorldPx (a gull perched on
-//     the name); every flood draw the ink birds' M alone (174 vertices a bird);
+//     or larger in the window, than the world's own birds get): the flood's birds as it hands them to the ink birds'
+//     pass (FLH.extra, 246), read by the gate's own init script (the world's handle, window.WORLD, watched as the page
+//     makes it, and the flood's maker wrapped as the ink birds call it: nothing added to the page), with the live camera
+//     of each hand-off: no bird in the window ever wider on it (its span at its distance) than the world's largest bird,
+//     flWorldPx (a gull perched on the name); every bird one of the world's five kinds at k 1 or less;
 //   - no flash: no 341 x 256 window of the page flashes more than three times within a second, a flash a pair of
 //     opposing changes of 10 % or more (the darker under 0.8) over a quarter of its area at once (WCAG 2.3.1);
 //   - the navigation: the link's own href (/work), by the cover frame's next few frames;
@@ -57,7 +57,36 @@ const VPS = args.reduce((l, a, i) => (a === '--vp' ? l.concat([args[i + 1].split
 if (!VPS.length) VPS.push([390, 844, 1], [1024, 640, 1]);
 const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345];
 const BIRDLESS = /\/(?:inkbirds|flood)(?:\.[0-9a-f]{8})?\.js(?:\?.*)?$/;   // (the twin's: the ink birds' and the flood's scripts, plain or hashed)
-const FL = loadFlood(), FLPT = FL.floodPoses(), FLNT = FL.LB.flexKind('gull').tri.length / 3;   // (the flood's plan code and pose table as they ship: the world's scale's own posing)
+const FL = loadFlood();   // (the flood's plan code as it ships: flWorldPx, the world's largest bird)
+/* the gate's own reading of the flood's hand-off (an init script, before the page's: no hook in the page): window.WORLD
+   watched as the world makes it, the ink birds' floodWith on its birds wrapped as they set it, so the flood's maker is
+   handed a handle whose extra (FLH.extra, 246) notes each call before passing it on: per call, the widest bird in the
+   window (its span, B_SPAN x its kind's size x MODEL_K x k, at its distance along the live camera's axis, in device px)
+   and any bird not of the world's kinds or over k 1 */
+const FL_INIT = `(() => {
+  const C = window.__ciFl = { fr: [], f: 0 }, KINDS = ['gull', 'goose', 'crow', 'ibis', 'heron'];
+  function note(H, list, n) {
+    const cam = H.HOST.camera(), VW = H.VW, fx = (VW.outW / 2) / VW.tanX, fy = (VW.outH / 2) / VW.tanY;
+    let big = null, wrong = 0;
+    for (let i = 0; i < n; i++) {
+      const b = list[i], d = [b.p[0] - cam.pos[0], b.p[1] - cam.pos[1], b.p[2] - cam.pos[2]];
+      if (KINDS.indexOf(b.kind) < 0 || !(b.k <= 1)) wrong++;
+      const z = d[0] * cam.f[0] + d[1] * cam.f[1] + d[2] * cam.f[2]; if (!(z > 0.06)) continue;
+      const sz = H.B_SPAN * H.SORTS[b.kind].size * H.MODEL_K * Math.min(1, b.k), L = fx * sz / z;
+      const x = VW.outW / 2 + fx * (d[0] * cam.r[0] + d[1] * cam.r[1] + d[2] * cam.r[2]) / z, y = VW.outH / 2 + fy * (d[0] * cam.u[0] + d[1] * cam.u[1] + d[2] * cam.u[2]) / z;
+      if (x < -L / 2 || x > VW.outW + L / 2 || y < -L / 2 || y > VW.outH + L / 2) continue;
+      if (!big || L > big.L) big = { L, id: b.id, kind: b.kind, f: C.f };
+    }
+    C.fr.push({ n, big, wrong }); C.f++;
+  }
+  function wrapMk(mk) { return function (H) { const ex = H.extra; if (ex && !ex.__ci) { H.extra = function (list, n) { try { note(H, list, n); } catch (e) {} return ex(list, n); }; H.extra.__ci = 1; } return mk(H); }; }
+  function watchBirds(b) {   // (flood.js after the ink birds: B.floodWith(make); before them: B.floodMake = make, called by them)
+    if (!b || b.__ciW) return; b.__ciW = 1; let fw, fm;
+    Object.defineProperty(b, 'floodWith', { configurable: true, get() { return fw && function (mk) { return fw(wrapMk(mk)); }; }, set(v) { fw = v; } });
+    Object.defineProperty(b, 'floodMake', { configurable: true, get() { return fm; }, set(v) { fm = v && wrapMk(v); } });
+  }
+  let Wd; Object.defineProperty(window, 'WORLD', { configurable: true, get() { return Wd; }, set(v) { Wd = v; if (v) watchBirds(v.birds); } });
+})();`;
 const fails = [];
 const fail = (m) => { fails.push(m); console.log('::error::flood: ' + m); };
 
@@ -173,7 +202,7 @@ for (const vp of VPS) {
   const tag = vp.join('x'), WIN = RUN('window');
   // ---------------------------------------------------------------- the flood beside its twin
   if (WIN || RUN('back')) {   // (back alone: the flood page alone, to /work and back; its twins and frames are window's)
-  const A = await openPage(bfBrowser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });
+  const A = await openPage(bfBrowser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS, init: WIN ? FL_INIT : null });
   const B = WIN ? await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS, block: BIRDLESS }) : null;   // (the twin: the world without birds)
   const V = WIN ? await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS }) : null;   // (the twin's proof: the page with its birds, no click)
   await toShown(A, 90); if (WIN) { await toShown(B, 90); await toShown(V, 90); }
@@ -196,23 +225,13 @@ for (const vp of VPS) {
   await A.ctx.unrouteAll({ behavior: 'ignoreErrors' });   // (request interception keeps a page out of the back-forward cache: off, the page loaded)
   const clickAt = A.frames;
   const lkr = await A.page.evaluate(() => { const r = document.getElementById('work-link')?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; });
-  if (WIN) await A.page.evaluate(() => {   // (the world's scale: the plan's upload and each flood draw's eye, read from the context's own calls)
-    const gl = window.__ci.gl, C = window.__ci.fl = { plan: null, fr: [] }, ts = gl.texSubImage2D.bind(gl), di = gl.drawArraysInstanced.bind(gl);
-    gl.texSubImage2D = function (...a) { if (a[4] === 17 && a[8] instanceof Float32Array) C.plan = Array.from(a[8].subarray(a[9] || 0, (a[9] || 0) + 68 * a[5])); return ts(...a); };
-    gl.drawArraysInstanced = function (mode, first, count, inst) {
-      const p = C.plan && gl.getParameter(gl.CURRENT_PROGRAM), U = (n) => { const l = p && gl.getUniformLocation(p, n); return l ? Array.from(gl.getUniform(p, l)) : null; };
-      const ft = p ? U('uFT') : null;
-      if (ft && U('uEye')) C.fr.push({ count, inst, ft, e: U('uEye'), r: U('uCr'), u: U('uCu'), f: U('uCf') });
-      return di(mode, first, count, inst);
-    };
-  });
   const pre = WIN ? await rawShot(A).catch(() => null) : null, f2 = [];   // (F2: the frame before the click; per frame after it, the top edge's height above the link's centre)
   if (await held(A) !== true) { fail(`${tag}: a plain Work click was not held (the world running)`); continue; }
   const flash = [];   // per frame: the page's luminance, on a grid of 4 px
   let darker = 0, worst = 0, frame = 0, vDark = 0, vWorst = 0, vAt = null, exA = 0, exV = 0, outA = 0, outV = 0;
   const FR = frustum(vp[0], vp[1]);
-  const scl = { plan: null, fr: [] };   // (the world's scale: the plan and the flood draws, taken out of the page each frame, before the navigation takes it)
-  const drain = async () => { if (!WIN) return; const g = await A.page.evaluate(() => { const C = window.__ci.fl; if (!C) return null; const o = { plan: C.plan, fr: C.fr }; C.fr = []; return o; }).catch(() => null); if (g) { if (g.plan && !scl.plan) scl.plan = g.plan; scl.fr.push(...g.fr); } };
+  const scl = { fr: [] };   // (the world's scale: the flood's hand-offs, taken out of the page each frame, before the navigation takes it)
+  const drain = async () => { if (!WIN) return; const g = await A.page.evaluate(() => { const C = window.__ciFl; if (!C) return null; const o = C.fr; C.fr = []; return o; }).catch(() => null); if (g) scl.fr.push(...g); };
   for (; frame < 140 && nav < 0; frame++) {
     await step(A);
     if (nav < 0) await drain();
@@ -242,32 +261,18 @@ for (const vp of VPS) {
   if (!cover) fail(`${tag}: no cover frame (data-white never set)`);
   else if (cover.canvas !== 'hidden' || cover.main !== 'hidden' || cover.footer !== 'hidden' || cover.bg !== P || cover.root !== P)
     fail(`${tag}: the cover frame is not all paper: ${JSON.stringify(cover)}`);
-  {   // the world's scale: every flood bird posed as the page drew it, against the world's largest bird
-    const cap = scl, dpr = vp[2] || 1, W = vp[0] * dpr, H = vp[1] * dpr, FRV = frustum(vp[0], vp[1]);
-    const wpx = FL.flWorldPx({ W, H, dpr }), X = new Float64Array(138);
-    let big = null, draws = 0, wrong = 0;
-    if (!cap || !cap.plan || !cap.fr.length) fail(`${tag}: the world's scale not measured (no plan upload or no flood draw seen)`);
+  {   // the world's scale: every flood bird as the flood handed it to the ink birds' pass, against the world's largest bird
+    const dpr = vp[2] || 1, W = vp[0] * dpr, H = vp[1] * dpr, wpx = FL.flWorldPx({ W, H, dpr });
+    let big = null, calls = 0, items = 0, wrong = 0;
+    if (!scl.fr.length) fail(`${tag}: the world's scale not measured (no hand-off of the flood's birds seen)`);
     else {
-      const Bp = Float32Array.from(cap.plan), n = Bp.length / FL.FL_NF;
-      for (const d of cap.fr) {
-        draws++; if (d.count !== 3 * FLNT) wrong++;
-        for (let i = 0; i < n; i++) {
-          if (!FL.floodAt(Bp, i, d.ft[0], d.ft[1], FLPT, X)) continue;
-          const S = []; let inW = false;
-          for (let j = 0; j < 46; j++) {
-            const q = [X[3 * j] - d.e[0], X[3 * j + 1] - d.e[1], X[3 * j + 2] - d.e[2]], z = q[0] * d.f[0] + q[1] * d.f[1] + q[2] * d.f[2];
-            if (z <= 0.06) continue;
-            const sx = W / 2 * (1 + (q[0] * d.r[0] + q[1] * d.r[1] + q[2] * d.r[2]) / (z * FRV.tanX)), sy = H / 2 * (1 + (q[0] * d.u[0] + q[1] * d.u[1] + q[2] * d.u[2]) / (z * FRV.tanY));
-            S.push([sx, sy]); if (sx >= 0 && sx <= W && sy >= 0 && sy <= H) inW = true;
-          }
-          if (!inW) continue;
-          let L = 0; for (let a = 0; a < S.length; a++) for (let b = a + 1; b < S.length; b++) L = Math.max(L, Math.hypot(S[a][0] - S[b][0], S[a][1] - S[b][1]));
-          if (!big || L > big.L) big = { L, i, T: d.ft[0] };
-        }
+      for (const d of scl.fr) {
+        calls++; items += d.n; wrong += d.wrong;
+        if (d.big && (!big || d.big.L > big.L)) big = d.big;
       }
-      console.log(`flood ${tag}: the world's scale: ${draws} flood draws, the widest flood bird ${big ? (big.L / dpr).toFixed(1) + ' px (bird ' + big.i + ' at ' + (1000 * big.T).toFixed(0) + ' ms)' : 'none in the window'}; the world's largest ${(wpx / dpr).toFixed(1)} px; draws not the M alone: ${wrong}`);
-      if (big && big.L > wpx) fail(`${tag}: a flood bird ${(big.L / dpr).toFixed(1)} px wide (bird ${big.i} at ${(1000 * big.T).toFixed(0)} ms), over the world's largest bird (${(wpx / dpr).toFixed(1)} px)`);
-      if (wrong) fail(`${tag}: ${wrong} of ${draws} flood draws not the ink birds' M alone (${3 * FLNT} vertices a bird)`);
+      console.log(`flood ${tag}: the world's scale: ${calls} hand-offs, ${items} bird-frames, the widest flood bird ${big ? (big.L / dpr).toFixed(1) + ' px (bird ' + big.id + ', ' + big.kind + ', at frame ' + big.f + ')' : 'none in the window'}; the world's largest ${(wpx / dpr).toFixed(1)} px`);
+      if (big && big.L > wpx) fail(`${tag}: a flood bird ${(big.L / dpr).toFixed(1)} px wide (bird ${big.id}, ${big.kind}), over the world's largest bird (${(wpx / dpr).toFixed(1)} px)`);
+      if (wrong) fail(`${tag}: ${wrong} flood bird-frames not one of the world's kinds at k 1 or less`);
     }
   }
   if (nav < 0 || !/\/work$/.test(new URL(A.page.url()).pathname)) fail(`${tag}: no navigation to /work (at ${A.page.url()})`);

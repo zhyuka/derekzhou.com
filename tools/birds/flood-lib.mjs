@@ -17,7 +17,7 @@ export function loadFlood() {
   const LB = ctx.LABBIRD(ctx.FACETFORM, ctx.FACETPOSE, ctx.WINGMODEL, ctx.WINGMODEL_DATA);
   const C010 = rd('src/birds/inkbirds/010-constants.js');
   const grab = (src, name) => { const m = new RegExp('var ' + name + ' = ([^;]*);').exec(src); if (!m) throw new Error('flood-lib: no ' + name); return m[1]; };
-  const PURE = rd('src/birds/flood/010-plan.js');   // (the flood's plan: no GL, no host)
+  const PURE = rd('src/birds/flood/010-plan.js') + '\n' + rd('tools/birds/flood-pose.js');   // (the flood's plan: no GL, no host; and the pose mirror, dev only: flood-pose.js)
   const head = `var DEG = Math.PI / 180, TAU = 2 * Math.PI, G = 9.81, B_SPAN = ${grab(rd('src/birds/inkbirds/020-3d-birds-in-world.js'), 'B_SPAN')}, MODEL_K = ${grab(rd('src/birds/inkbirds/230-paper-every-bird-3d-cut.js'), 'MODEL_K')}, SIZE_VAR = ${grab(C010, 'SIZE_VAR')};\nvar SORTS = ${grab(C010, 'SORTS')};\n`;
   const names = ['floodPlan', 'floodAt', 'floodPoses', 'floodTone', 'floodRnd', 'floodSheet', 'floodWaveT', 'flPath', 'flAttitude', 'flProj', 'flRay', 'flPlanes', 'floodPack', 'flWorldPx',
     'FL_TC', 'FL_STOOP', 'FL_NF', 'FL_KINDS', 'FL_ROWS', 'FL_CAST', 'FG', 'FL_FAR', 'FL_V', 'FL_WHIFF', 'FL_ZN', 'FL_WORLD_SPAN'];

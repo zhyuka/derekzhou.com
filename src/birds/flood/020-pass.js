@@ -1,65 +1,14 @@
-  /* ---------------- the flood: its pass (one instanced draw a range) ---------------- */
+  /* ---------------- the flood: its birds, drawn by the ink birds' own pass (FLH.extra, 246) ---------------- */
 
-  /* the two topologies (one surface: gull; slotted fingers: goose, crow, ibis, heron), each triangle's corners, which
-     of its edges are the outline, its facet: written into the vertex shader */
-  var FL_TOPO = (function () {
-    function topo(kind, n) {
-      var F = LB.flexKind(kind), T = F.tri, nT = T.length / 3, E = {}, i, j, bnd = [];
-      function key(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
-      for (i = 0; i < nT; i++) for (j = 0; j < 3; j++) { var k = key(T[3 * i + j], T[3 * i + (j + 1) % 3]); E[k] = (E[k] || 0) + 1; }
-      for (i = 0; i < nT; i++) { var o = 0; for (j = 0; j < 3; j++) if (E[key(T[3 * i + j], T[3 * i + (j + 1) % 3])] === 1) o |= 1 << j; bnd.push(o); }
-      return 'const int FL_TRI' + n + '[' + T.length + '] = int[' + T.length + '](' + Array.prototype.join.call(T, ', ') + ');\nconst int FL_BND' + n + '[' + nT + '] = int[' + nT + '](' + bnd.join(', ') + ');\nconst int FL_TF' + n + '[' + nT + '] = int[' + nT + '](' + F.tf.join(', ') + ');\n';
-    }
-    return topo('gull', 0) + topo('goose', 1) + 'const int FL_NT = ' + LB.flexKind('gull').tri.length / 3 + ';\n';
-  })();
-  var FL_NT = LB.flexKind('gull').tri.length / 3;   // (a bird's triangles: the ink birds' M, its 58)
-  var VS_FLOOD = HOST.glsl.HEAD + HOST.glsl.FRAME_U + (HOST.glsl.AIR || HOST.glsl.LIB) + `@glsl vs-flood` + FL_TOPO + GRADE_GLSL + `@glsl vs-flood-2`, FS_FLOOD = HOST.glsl.HEAD + `@glsl fs-flood`;
-  var FL_UNIT = [7, 8];   // the pose table's unit, the plan's
-  /* two plan slots (an ebbing flood's tail and a new one); each: its table, its ids (static, back to front), its view */
-  var FLD = { prog: null, broken: false, posed: 0, tex: null, PT: null, samp: false, slots: [null, null], on: false, warm: false };
-  function floodProgram() { if (!FLD.prog && !FLD.broken) FLD.prog = HOST.program(VS_FLOOD, FS_FLOOD, 'flood'); }
-  function flSlot() {
-    var s = { tex: gl.createTexture(), vf: gl.createVertexArray(), bf: gl.createBuffer(), P: null, on: false, nf: 0, V: null };
-    gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex);
-    gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 17, FL_NMAX);
-    gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
-    gl.bindVertexArray(s.vf); gl.bindBuffer(GL_ARRAY_BUFFER, s.bf); gl.bufferData(GL_ARRAY_BUFFER, 2 * FL_NMAX, GL_DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 1, 5123, 2, 0); gl.vertexAttribDivisor(0, 1);   // (5123: UNSIGNED_SHORT)
-    gl.bindVertexArray(null); gl.bindBuffer(GL_ARRAY_BUFFER, null);
-    return s;
-  }
-  function floodBoot() {
-    if (FLD.tex) return;
-    FLD.tex = gl.createTexture(); gl.activeTexture(GL_TEXTURE0 + FL_UNIT[0]); gl.bindTexture(GL_TEXTURE_2D, FLD.tex);
-    gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    gl.texStorage2D(GL_TEXTURE_2D, 1, GL_RGBA32F, 46, FL_KINDS.length * FL_ROWS);   // (baked in chunks after the show: floodReady)
-    gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
-    FLD.slots[0] = flSlot(); FLD.slots[1] = flSlot();
-    if (HOST.warm && FLD.prog) HOST.warm({ n: 'birds.flood', p: FLD.prog, vao: FLD.slots[0].vf, mode: 4, cnt: 3 * FL_NT, inst: 1, bl: [GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE] });   // (a bird of row 0 at a zeroed table: born at 0, retired at 0, drawn as none)
-  }
-  /* ready: linked and warmed (never compiled in the click's frame: the host's lateReady) and its pose table baked, 8
-     rows a frame after the show (335 rows: the five kinds' 67) */
-  function floodReady() {
-    if (FLD.broken || H.forced() || HOST.reduced()) return false;
-    floodProgram();
-    var r = HOST.linked(FLD.prog);
-    if (r !== true) { if (r === false && FLD.prog.u && !FLD.prog.ok) FLD.broken = true; return false; }
-    if (!FLD.tex) floodBoot();
-    var NR = FL_KINDS.length * FL_ROWS;
-    if (FLD.posed < NR) {
-      if (!FLD.PT) FLD.PT = new Float32Array(NR * 46 * 4);
-      var a = FLD.posed, b = Math.min(NR, a + 8);
-      floodPoses({ T: FLD.PT, a: a, b: b });
-      gl.activeTexture(GL_TEXTURE0 + FL_UNIT[0]); gl.bindTexture(GL_TEXTURE_2D, FLD.tex);
-      gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, a, 46, b - a, GL_RGBA, GL_FLOAT, FLD.PT, a * 46 * 4);
-      gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
-      FLD.posed = b;
-      return false;
-    }
-    return true;
-  }
+  /* (the hub, 2026-12-09: the flood made of the world's own birds, drawn by the world's own pass; route B, agreed with
+     the ink birds) the flood draws nothing itself. Each frame it is on, the ink birds' draw calls FM.birds() just before
+     its pass, and the flood hands it its live birds (FLH.extra): each where the plan's eye sees it, laid on the live
+     camera (so the window shows what the proofs measure, whatever the camera does: the held world, Back's ebb), its
+     velocity turned the same way, the plan's bank and pitch, its beat and glide, a stooping bird's wings folded (fold 1:
+     the swept arrow, the hub's 20:27Z). Two plan slots (an ebbing flood's tail and a new one): each its plan, its view,
+     its frame */
+  var FLD = { slots: [null, null], on: false };
+  function floodReady() { return !H.forced() && !HOST.reduced(); }
   /* the flood's level frame L at the click: the eye's place (world), its axes (x right, y up, z the view's heading on
      the level) and the eye's basis and velocity in it */
   function flFrame(C, o) {
@@ -71,23 +20,18 @@
   }
   var FLF = {}, FLFL = { ok: false };
   /* the click: the plan (seed: the flood's substream; lk the link's centre, CSS px; rate its story's rate) built and
-     its table uploaded once; returns the plan (its cover time and its hold), or null (a cut) */
+     kept; returns the plan (its cover time and its hold), or null (a cut) */
   function floodStart(seed, lk, key) {
     if (!floodReady()) return null;
-    var si = !FLD.slots[0].on ? 0 : !FLD.slots[1].on ? 1 : -1;
+    var si = !(FLD.slots[0] && FLD.slots[0].on) ? 0 : !(FLD.slots[1] && FLD.slots[1].on) ? 1 : -1;
     if (si < 0) return null;   // (a third concurrent flood: a cut)
     HOST.view(VW);
     var C = HOST.camera(), F = flFrame(C, {}), fl = HOST.flight(FLFL), k = VW.outW / Math.max(1, H.W());
     var vw = fl.ok ? [Math.sin(fl.psi) * fl.speed, fl.vy || 0, Math.cos(fl.psi) * fl.speed] : [C.f[0] * 12, 0, C.f[2] * 12];
     var V = { W: VW.outW, H: VW.outH, dpr: VW.dpr, tanX: VW.tanX, tanY: VW.tanY, r: F.r, u: F.u, f: F.f, vc: F.toL(vw), ground: fl.ok ? fl.ground - C.pos[1] : -1e3 };
-    var P = floodPlan(seed, V, skyCls(), lk ? { x: lk.x * k, y: lk.y * k } : null, FLD.PT);
+    var P = floodPlan(seed, V, skyCls(), lk ? { x: lk.x * k, y: lk.y * k } : null);
     if (!P || P.n > FL_NMAX) return null;
-    var s = FLD.slots[si];
-    gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex);
-    gl.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 17, P.n, GL_RGBA, GL_FLOAT, P.B, 0);
-    gl.bindTexture(GL_TEXTURE_2D, null); gl.activeTexture(GL_TEXTURE0);
-    gl.bindBuffer(GL_ARRAY_BUFFER, s.bf); gl.bufferSubData(GL_ARRAY_BUFFER, 0, new Uint16Array(P.far)); gl.bindBuffer(GL_ARRAY_BUFFER, null);
-    s.P = P; s.V = V; s.F = F; s.on = true; s.nf = P.far.length; s.T = 0; s.ebb = null;
+    var s = FLD.slots[si] = { P: P, V: V, F: F, on: true, ebb: null };
     FLD.on = true;
     var ax = F.ax, dw = [P.dF[0] * ax[0][0] + P.dF[2] * ax[2][0], 0, P.dF[0] * ax[0][2] + P.dF[2] * ax[2][2]];   // (the flock's bearing in the world: B)
     if (lk) H.call(lk, key, C, Math.atan2(dw[0], dw[2]));   // (the bird on "Work" lets go, and its call: 264)
@@ -109,43 +53,36 @@
     }
     return o;
   }
-  var FLE = { r: [0, 0, 0], u: [0, 0, 0], f: [0, 0, 0], e: [0, 0, 0] }, FLLW = new Float32Array(9);
-  /* a frame of a slot at story T and wall time Tw (s): one instanced draw, its birds back to front */
-  function floodDraw1(s, T, Tw) {
-    var u = FLD.prog.u, E = flEye(s, T, FLE), k;
-    gl.uniform3fv(u.uCr, E.r); gl.uniform3fv(u.uCu, E.u); gl.uniform3fv(u.uCf, E.f); gl.uniform3fv(u.uEye, E.e);
-    for (k = 0; k < 3; k++) { FLLW[k] = s.F.ax[0][k]; FLLW[3 + k] = s.F.ax[1][k]; FLLW[6 + k] = s.F.ax[2][k]; }
-    gl.uniformMatrix3fv(u.uLW, false, FLLW);
-    gl.uniform2f(u.uFT, T, Tw);
-    gl.activeTexture(GL_TEXTURE0 + FL_UNIT[1]); gl.bindTexture(GL_TEXTURE_2D, s.tex); gl.activeTexture(GL_TEXTURE0);
-    gl.bindVertexArray(s.vf); gl.drawArraysInstanced(4, 0, 3 * FL_NT, s.nf);
-    HOST.count(1, s.nf);
-  }
-  /* a frame: each slot on, at its story time (346: HOST.floodT(slot)) */
-  var FLUGR = new Float32Array(4), FLLT = new Float32Array(4);
-  function floodDraw() {
-    if (!FLD.on) return;
-    var P = FLD.prog, u = P.u, E = HOST.grade(), N = HOST.night ? HOST.night() : 0, any = false, i;
-    HOST.target();
-    gl.useProgram(P.p); HOST.frameUniforms(P);
-    if (!FLD.samp) { gl.uniform1i(u.uPose, FL_UNIT[0]); gl.uniform1i(u.uBird, FL_UNIT[1]); FLD.samp = true; }
-    FLUGR[0] = E ? E.exposure : 1; FLUGR[1] = E ? E.sat : 1; FLUGR[2] = 0; FLUGR[3] = 1;
-    var am = LZ.ambD, au = LZ.ambU; FLLT[0] = 0.5 * (am[0] + au[0]); FLLT[1] = 0.5 * (am[1] + au[1]); FLLT[2] = 0.5 * (am[2] + au[2]); FLLT[3] = GLOW_ENC * N;
-    gl.uniform2f(u.uOut, VW.outW, VW.outH); gl.uniform2f(u.uTan, VW.tanX, VW.tanY);
-    gl.uniform4fv(u.uGr, FLUGR); gl.uniform3fv(u.uLift, E ? E.lift : LIFT0); gl.uniform3fv(u.uGain, E ? E.gain : GAIN0); gl.uniform4fv(u.uLt, FLLT);
-    gl.activeTexture(GL_TEXTURE0 + FL_UNIT[0]); gl.bindTexture(GL_TEXTURE_2D, FLD.tex); gl.activeTexture(GL_TEXTURE0);
-    gl.disable(GL_DEPTH_TEST); gl.disable(GL_CULL_FACE); gl.depthMask(false);
-    gl.enable(GL_BLEND); gl.blendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
-    for (i = 0; i < 2; i++) { var s = FLD.slots[i]; if (s && s.on) { var T = HOST.floodT(i); if (T) { floodDraw1(s, T[0], T[1]); any = true; } } }
-    gl.disable(GL_BLEND); gl.depthMask(true);
-    gl.bindVertexArray(null);
-    for (i = 0; i < 2; i++) { gl.activeTexture(GL_TEXTURE0 + FL_UNIT[i]); gl.bindTexture(GL_TEXTURE_2D, null); }
-    gl.activeTexture(GL_TEXTURE0);
-    return any;
+  var FLE = { r: [0, 0, 0], u: [0, 0, 0], f: [0, 0, 0], e: [0, 0, 0] }, FLI = [], FLQ = [0, 0, 0], FLW = [0, 0, 0], FLX = [0, 0, 0], FLT = {};
+  /* a frame's birds (FM.birds, before the ink birds' pass): each slot on, at its story and wall time (346:
+     HOST.floodT(slot)), every bird born and not retired (born and retired out of view: the pass never sees one pop) */
+  function floodBirds() {
+    var C = HOST.camera(), n = 0, i, j, k;
+    for (i = 0; i < 2; i++) {
+      var s = FLD.slots[i], T = s && s.on ? HOST.floodT(i) : null;
+      if (!T) continue;
+      var E = flEye(s, T[0], FLE), B = s.P.B;
+      for (j = 0; j < s.P.n; j++) {
+        var o = j * FL_NF;
+        if (T[0] < B[o + 27] || T[0] > B[o + 46]) continue;
+        flPath(B, o, T[0], FLQ, FLW, FLX);
+        var A = flAttitude(B, o, T[0], T[1], FLQ, FLW, FLX, FLT), kind = FL_KINDS[B[o + 19]], sp = B[o + 23];
+        if (B[o + 31] <= FG.other) { var sd = B[o + 43]; FLQ[0] += 0.3 * sp * Math.sin(TAU * (0.13 * T[0] + sd)); FLQ[1] += 0.15 * sp * Math.sin(TAU * (0.17 * T[0] + 2 * sd)); FLQ[2] += 0.3 * sp * Math.sin(TAU * (0.11 * T[0] + 3 * sd)); }   // (each flock bird's slow wander, +-0.3 span)
+        var d0 = FLQ[0] - E.e[0], d1 = FLQ[1] - E.e[1], d2 = FLQ[2] - E.e[2];
+        var cx = d0 * E.r[0] + d1 * E.r[1] + d2 * E.r[2], cy = d0 * E.u[0] + d1 * E.u[1] + d2 * E.u[2], cz = d0 * E.f[0] + d1 * E.f[1] + d2 * E.f[2];   // (by the plan's eye)
+        var vx = FLW[0] * E.r[0] + FLW[1] * E.r[1] + FLW[2] * E.r[2], vy = FLW[0] * E.u[0] + FLW[1] * E.u[1] + FLW[2] * E.u[2], vz = FLW[0] * E.f[0] + FLW[1] * E.f[1] + FLW[2] * E.f[2];
+        var it = FLI[n] || (FLI[n] = { id: 0, kind: '', k: 1, p: [0, 0, 0], v: [0, 0, 0], bank: 0, pitch: 0, beat: 0, flap: 0, fold: 0 });
+        it.id = i * 4096 + j + 1; it.kind = kind; it.k = Math.min(1, sp / (B_SPAN * SORTS[kind].size * MODEL_K));   // (at most its kind's own: the agreed k <= 1, the cap the plan judged on its own span)
+        for (k = 0; k < 3; k++) { it.p[k] = C.pos[k] + C.r[k] * cx + C.u[k] * cy + C.f[k] * cz; it.v[k] = C.r[k] * vx + C.u[k] * vy + C.f[k] * vz; }   // (laid on the live camera)
+        it.bank = A.phi; it.pitch = A.pk; it.beat = A.ph; it.fold = B[o + 31] === FG.stoop ? 1 : 0; it.flap = it.fold ? 0 : 1 - A.g;
+        n++;
+      }
+    }
+    H.extra(FLI, n);
   }
   /* the ebb's first frame (Back): the live camera noted, the story from T (346) */
   function floodEbb(si, T) { var s = FLD.slots[si], C = HOST.camera(); if (!s || !s.on) return; s.ebb = { pos: C.pos.slice(), r: C.r.slice(), u: C.u.slice(), f: C.f.slice(), T: T }; }
   /* a slot's birds all retired at T (its tail done) */
   function floodDone(si, T) { var s = FLD.slots[si]; if (!s || !s.on) return true; var B = s.P.B; for (var i = 0; i < s.P.n; i++) if (B[i * FL_NF + 46] > T) return false; return true; }
   function floodEnd(si) { var s = FLD.slots[si]; if (s) { s.on = false; s.P = null; } FLD.on = !!(FLD.slots[0] && FLD.slots[0].on) || !!(FLD.slots[1] && FLD.slots[1].on); }
-  function floodLost() { FLD.prog = null; FLD.tex = null; FLD.PT = FLD.PT; FLD.posed = 0; FLD.slots = [null, null]; FLD.on = false; FLD.broken = false; FLD.samp = false; floodProgram(); }
+  function floodLost() { FLD.slots = [null, null]; FLD.on = false; }
