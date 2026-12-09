@@ -19,8 +19,9 @@
 // Prints the time per still (the browser's launch apart) and the bytes in all.
 // --side (SPEED, 2026-12-09: the ink birds over the still while the world boots): --url serves a --side twin
 // (twin.js --side: its show hands out window.__stillSide); for each still, in place of the picture, <name>.side.json:
-// { v, cam: { pos, f, r, u, roll, pitch }, w, h, rle } - the first shown frame's camera and its land at half resolution,
-// rows from the top, each row's runs alternating from sky (the linear depth under its far value: land). The world reads
+// { v, cam: { pos, f, r, u, roll, pitch }, w, h, rle, thumb } - the first shown frame's camera, its land at half resolution,
+// rows from the top, each row's runs alternating from sky (the linear depth under its far value: land), and the frame
+// itself 48 px wide (thumb: { w, h, rgb }: sRGB bytes, base64, rows from the top: the birds' frame under a stroke). The world reads
 // it beside the still (birds over the still: drawn only where the still is sky). The --side twin is the shipped
 // build's own, with one edit at its show, so the camera and the land are the still's own first frame's.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
@@ -177,7 +178,12 @@ function encode(batch) {
     while (f < 0 && tot < 6000) { f = await p.evaluate(([m, dt]) => window.__B.until(m, dt), [200, DT]); tot += 200; }
     if (f < 0) throw new Error(j.name + ': never shown in 6000 frames ' + logs.join(' | '));
     const s = await p.evaluate(() => window.__B.shot());
-    const side = A.side ? await p.evaluate(() => window.__stillSide || null) : null;
+    const side = A.side ? await p.evaluate(() => {   // (and the frame 48 px wide, sRGB: the birds' 'frame under a stroke' before the show)
+      const sd = window.__stillSide || null, c = document.querySelector('canvas.sky'); if (!sd || sd.err) return sd;
+      const tw = 48, th = Math.max(1, Math.round(48 * c.height / c.width)), o = document.createElement('canvas'); o.width = tw; o.height = th;
+      const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, tw, th);
+      const d = x.getImageData(0, 0, tw, th).data, rgb = new Uint8Array(tw * th * 3); for (let i = 0; i < tw * th; i++) { rgb[i * 3] = d[i * 4]; rgb[i * 3 + 1] = d[i * 4 + 1]; rgb[i * 3 + 2] = d[i * 4 + 2]; }
+      let b = ''; for (let i = 0; i < rgb.length; i++) b += String.fromCharCode(rgb[i]); sd.thumb = { w: tw, h: th, rgb: btoa(b) }; return sd; }) : null;
     await p.close();
     if (A.side) {
       if (!side || side.err || !side.depth) throw new Error(j.name + ': no side (a --side twin?) ' + (side && side.err || ''));
@@ -188,7 +194,7 @@ function encode(batch) {
         r.push(n); rle.push(r);
       }
       const c = side.cam, q = (v) => v.map((x) => +x.toFixed(6));
-      fs.writeFileSync(path.join(OUT, j.name.replace(/\.avif$/, '.side.json')), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle }));
+      fs.writeFileSync(path.join(OUT, j.name.replace(/\.avif$/, '.side.json')), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle, thumb: side.thumb }));
       j.ms = Date.now() - ts; times.push(j.ms); drawn++;
       return;
     }
