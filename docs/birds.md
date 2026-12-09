@@ -519,7 +519,9 @@ B, agreed with the flood): the flood plans its own birds, exact in time, and the
 300's draw calls FM.birds() just before the pass, and the flood hands its list in through its handle, FLH.extra(list, n).
 An item: id (stable), kind, k (its size of its kind's, at most 1), p and v (world m, m/s, at the frame's own time), bank
 and pitch (rad, optional; pitch nose up on its climb, so the flood can turn an underside to the eye), beat (0-1), flap (0
-gliding to 1 beating), fold (0-1, optional: a stoop, the glide eased toward 260's half-folded wing; flap 0 then). Each is
+gliding to 1 beating), fold (0-1, optional: a stoop, the glide eased toward 246's stoop: the wrists a little ahead of the
+shoulders and drawn in, the hands swept hard back, the pleats closed, so the planform is a narrow arrowhead and side on a
+short swept dart; the hub, 2026-12-09 20:15Z; flap 0 then). Each is
 a bird of its kind's own shape (210 birdOf, with its own negative id, never the world's count), kept by its id, drawn
 where it is given by the same pass as the world's birds (the pen, the outline's filter, lodK's tone, the night halo, the
 wing model's poses) and never stepped, planned or met by the world; let go 1 s after its id stops coming (by the call,

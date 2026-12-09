@@ -42,11 +42,16 @@
   }
   /* the drawn-only birds whose ids have stopped coming, let go (by the call, and by the pass once the calls stop) */
   function extFree(ft) { if (!EXT.live) return; for (var id in EXT.pool) if (ft - EXT.pool[id].ext.t > EXT_LIVE) { delete EXT.pool[id]; EXT.live--; } }
+  /* a stoop: the wrists a little ahead of the shoulders and drawn in, the hands swept hard back, the pleats closed (from
+     below a narrow chevron, side on a short swept dart); per side: arm dih, swp (+ forward), twi, ext; hand dih, swp, twi;
+     tip dih, swp, twi, spread (facetpose.js) */
+  var EXT_STOOP = null, STOOP_A = [-4, 22, 0, 0.78, 2, -72, 0, -2, -22, 0, -28];
+  function stoop() { var p = FP.pose(); for (var i = 0; i < 11; i++) p[i] = p[11 + i] = STOOP_A[i]; return p; }
   /* its wings: the item's beat at its phase, eased into its glide by its flap; a stoop's fold toward the half-folded wing */
   function extWings(b, s) {
     var e = b.ext, kind = s.kind;
     glide22(kind, s.P22);
     if (e.flap > 0.001) gmix(s.P22, s.P22, gbeat(kind, e.beat, 1, GP22), e.flap);
-    if (e.fold > 0.001) gmix(s.P22, s.P22, PERCH.poses.foldHalf, e.fold);
+    if (e.fold > 0.001) gmix(s.P22, s.P22, EXT_STOOP || (EXT_STOOP = stoop()), e.fold);
     nob(s, e.flap);
   }
