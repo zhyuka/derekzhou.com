@@ -1,18 +1,17 @@
   /* ---------------------------------------------------------------- the Work link's flood (work-flood)
      The world's own click listener (onClick, capture) holds a plain primary click or Enter on #work-link while the world
-     runs, and the world's own birds come over the shoulder (inkbirds 245: the plan built and uploaded once at the click,
-     two instanced draws a frame). Each flood is a slot with its own story clock (ms from the click): it runs off the
+     runs, and the world's own birds come (flood.js: the plan built and uploaded once at the click, one instanced draw a
+     frame). Each flood is a slot with its own story clock (ms from the click): it runs off the
      frames' timestamps at its rate (1 on a page's first flood, FL_RATE_LATER after), a frame gap over FL_GAP_MS counted
      as one frame (the story pauses, never jumps); a second click re-times the rest (rate = max(rate, (cover - T) /
      FL_HURRY_MS): a monotone warp, no restart). The world is held from FL_HOLD_MS before the cover (at once on a device
-     already over its pace). At the cover every device pixel is the paper (#fdfcf7, the hero's wing in the page's light);
-     in that frame's task the page sets data-white (the words and the canvas hidden, the ground the paper), the theme
+     already over its pace). At the cover the page cuts to the paper (#fdfcf7): in that frame's task it sets data-white (the words and the canvas hidden, the ground the paper), the theme
      colour is the paper, the loop stops, and the link's own click() follows its href (FLOOD.pass: onClick lets that one
      through). A modified or middle click, the still, reduced motion, forced colours, a lost context and a program not
      yet ready all fall through to the browser: a cut to /work. A resize or a lost context mid-flood cuts to the paper
      and follows the link; a backstop does at FL_BACKSTOP_MS. Back (the page from the back-forward cache, persisted
      only): the plan's own future from the cover, never run backwards (its first frame all paper, the paper's attributes
-     away in that task; the hero lets go, the flock flies on, each bird retired out of view) */
+     away in that task; the flock flies on, each bird retired out of view) */
   var FL_COVER_MS = 1400, FL_HOLD_MS = 200, FL_GAP_MS = 100, FL_HURRY_MS = 350, FL_RATE_LATER = 1.556, FL_LETGO_MS = 150, FL_BACKSTOP_MS = 2400, FL_ALIVE_MS = 5000, FL_PAPER = '#fdfcf7';
   var FLOOD = { on: false, pass: false, link: null, stop: 0, alive: 0, white: false, n: 0, cur: -1, held: false, acc: 0, slow: false,
     slots: [{ on: false, T: 0, Tw: 0, last: -1, rate: 1, ebb: false }, { on: false, T: 0, Tw: 0, last: -1, rate: 1, ebb: false }] };
@@ -102,7 +101,7 @@
     for (var i = 0; i < 2; i++) if (FLOOD.slots[i].on) { FLOOD.slots[i].on = false; if (BIRDS && BIRDS.flood) BIRDS.flood.end(i); }
   }
   /* the page again, from the back-forward cache (persisted only), or a navigation that never came (FL_ALIVE_MS after the
-     cover): the plan's own future from the cover's end (the hero's hold, FL_LETGO_MS past it); its first frame is all
+     cover): the plan's own future from the cover's end (FL_LETGO_MS past it); its first frame is all
      paper, and in that frame's task the page's paper goes. A context lost in the cache: the world, a cut */
   function floodBack() {
     if (!FLOOD.on) return;
