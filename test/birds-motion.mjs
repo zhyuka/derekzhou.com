@@ -715,9 +715,11 @@ test('perched birds keep their distance: same-row pairs 0.7 of a span apart at t
 /* (the hub's audit, 2026-11-30, 2) a take-off turns out of its perched facing smoothly: over its first 1.5 s the drawn
    heading (the yaw of its wings' line about the eye's up) turns no more than 15 deg in a 1/60 s frame (measured 6.2;
    before, the flying attitude took over at once and spun it 80 deg in a step) */
+/* (2026-12-09) seeds 1-10: on seeds 1-8, six of main's eleven take-offs were perched birds leaving to join a flock going down
+   into the cloud, which they no longer do (passingFlock); seeds 9 and 10 put the sample back over its ten. */
 test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60 s frame)', () => {
   let n = 0, worst = 0, at = '';
-  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 10; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map();
     for (let k = 0; k < 40 * 60; k++) {
       sim.frame(1 / 60); if (!sim.B) continue; const C = sim.C, DF = sim.B.DF();
@@ -1326,4 +1328,29 @@ test('a rung step mid-flood lets no drawn bird go', () => {
     assert.equal(lost, 0, `${lost} drawn birds let go mid-flood (${at})`);
     assert.equal(short, 0, `${short} frames drew fewer than were fed after the rung step (${at})`);
   }
+});
+
+/* (the hub, 2026-12-09) no bird is drawn while it is hidden inside a cloud body, nor in the frame after one it was hidden
+   in, unless it left through the cloud's own surface: the cloud's top under it moving smoothly (a side or the top it rises
+   through), never vanishing from about it in a frame (click 12: the top under two hidden gulls fell from -14.7 to -84.6 m
+   at a patch's edge, and they were drawn at once at 34-39 px) */
+test('no bird is drawn inside a cloud, nor out of one but through its surface', () => {
+  let n = 0, inside = 0, out = 0, at = '';
+  for (const size of ['960x600', '390x844']) for (const [cs, seed] of [['sink', 1], ['sink', 2], ['sink', 3], ['sink', 4], ['life', 5]]) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
+    const sim = makeSim(sc.opt), tags = sc.setup(sim) || [], was = new Map();
+    for (let k = 0; k < 60 * 60; k++) {
+      if (sc.each) sc.each(sim, tags);
+      sim.frame(1 / 60); const B = sim.B; if (!B) continue; const DF = B.DF();
+      for (const b of B.BIRDS) {
+        const h = B.hidden(b), top = B.hideTop(b.p[0], b.p[2]), w = was.get(b), drawn = b.s && b.s.seenF === DF;
+        if (drawn) { n++; if (h) { inside++; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}`; } else if (w && w.h && Math.abs(top - w.top) > 2) { out++; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}: the top under it ${w.top.toFixed(1)} -> ${top.toFixed(1)} m`; } }
+        was.set(b, { h, top });
+      }
+    }
+  }
+  console.log(`# drawn bird-frames ${n}: drawn hidden inside a cloud ${inside}; drawn out of one but through its surface ${out}${at ? ' (' + at + ')' : ''}`);
+  assert.ok(n > 10000, `only ${n} drawn bird-frames`);
+  assert.equal(inside, 0, `a bird drawn inside a cloud (${at})`);
+  assert.equal(out, 0, `a bird drawn out of a cloud but through its surface (${at})`);
 });

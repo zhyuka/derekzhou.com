@@ -413,7 +413,14 @@
     if (!POP.seeded) { seed(C); return; }
     for (var i = FLOCKS.length - 1; i >= 0; i--) {   // (taken out: only where unseen or hidden, every bird of it)
       var F = FLOCKS[i];
-      if (F.lead && F.lead.st === 'fly' && F.goal && F.goal.k === 'sink' && goneUnseen(F)) { dropFlock(F); continue; }
+      if (F.lead && F.lead.st === 'fly' && F.goal && F.goal.k === 'sink') {
+        if (goneUnseen(F)) { dropFlock(F); continue; }
+        /* (the hub, 2026-12-09) and a sink's bird hidden in the cloud taken out on its own, however its flock straggles: two
+           gulls of a sink kept flying inside it (a straggler of the flock still above) passed over the patch's edge and were
+           out in clear air at once, 63 m up, 34-39 px (click 12) */
+        for (var j = F.m.length - 1; j >= 0; j--) if (F.m[j].st === 'fly' && hidden(F.m[j])) dropBird(F.m[j]);
+        if (F.out) continue;
+      }
       if (F.crossA && !F.cross && !FORCED && crossGone(F, C)) { sleepFlock(F, i); continue; }   // (a done crossing behind the view and beyond sight: drawn on no window, nor after a drag's turn of a second)
       if (F.lead && F.lead.st === 'fly' && unseen(F.lead) && goneUnseen(F)) { if (FORCED) dropFlock(F); else sleepFlock(F, i); continue; }
       if (FORCED && F.lead && F.lead.st === 'fly') { var allOut = true; for (var q = 0; q < F.m.length && allOut; q++) allOut = outOfView(F.m[q], C) && dist3(F.m[q].p, C.pos) > 600; if (allOut) dropFlock(F); }
