@@ -1,0 +1,43 @@
+  /* ---------------- the flood's birds, drawn only (FLH.extra) ---------------- */
+
+  /* (the hub, 2026-12-09: the flood made of the world's own birds; route B, agreed with the flood) the flood plans its
+     birds, exact in time, and hands them to the pass each frame it is on: the draw calls FM.birds() just before the pass,
+     and the flood calls FLH.extra(list, n) inside it. Each is drawn as a bird of the world, by the world's own pass (the
+     pen along its M, the outline's filter, lodK's tone, the night halo, the wing model's poses), and is never stepped,
+     planned or met by the world. An item: id (stable from frame to frame), kind, k (its size of its kind's, at most 1),
+     p and v (world m and m/s, at the frame's own time), bank and pitch (rad, optional: pitch nose up on its climb), beat
+     (its phase, 0-1), flap (0 gliding to 1 beating), fold (0-1, optional: a stoop's wings swept back, flap then 0). A
+     drawn-only bird is a bird's own shape (birdOf) kept by its id, let go EXT_LIVE s after its id stops coming */
+  var EXT = { df: -1, n: 0, q: [], pool: {}, r: null }, EXT_LIVE = 1, EXT_EASE = 0.15;   // (s: a fold or flap eased over EXT_EASE, so a step in the plan's never snaps)
+  function extra(list, n) {
+    EXT.df = DF + 1; EXT.n = 0;   // (for the frame about to be drawn)
+    if (FORCED || HOST.reduced() || !list) return;
+    if (!EXT.r) EXT.r = vstream(9100);
+    var ft = t - (1 - HOST.alpha()) * STEP_DT, i, j, id;
+    n = Math.min(n >>> 0, list.length);
+    for (i = 0; i < n; i++) {
+      var x = list[i]; if (!x || !x.p || !x.v) continue;
+      var kind = KINDS[x.kind] && SORTS[x.kind] ? x.kind : 'gull', b = EXT.pool[x.id];
+      if (!b || b.kind !== kind) { b = EXT.pool[x.id] = birdOf(kind, EXT.r, 0, 0, 0, 0, 0, null); b.ext = { fold: 0, flap: 0, beat: 0, pitch: 0, t: -1 }; }
+      var e = b.ext, v = x.v, hz = Math.sqrt(v[0] * v[0] + v[2] * v[2]), dt = e.t < 0 ? 0 : clamp(ft - e.t, 0, 0.25), a = e.t < 0 ? 1 : 1 - Math.exp(-dt / EXT_EASE);
+      for (j = 0; j < 3; j++) { b.p[j] = +x.p[j]; b.v0[j] = b.v[j]; b.v[j] = +v[j]; }
+      b.sz = B_SPAN * b.S.size * MODEL_K * clamp(+x.k || 1, 0.05, 1);
+      b.V = Math.sqrt(hz * hz + v[1] * v[1]);
+      var psi = hz > 0.05 ? Math.atan2(v[0], v[2]) : b.psi, w = dt > 0 ? angDiff(psi, b.psi) / dt : 0;
+      b.phi = x.bank === +x.bank ? +x.bank : b.phi + (clamp(Math.atan(b.V * w / G), -b.K.bank * DEG, b.K.bank * DEG) - b.phi) * a;   // (its bank given, or its turn's, eased)
+      b.phi0 = b.phi; b.psi = psi; b.gam = Math.atan2(v[1], Math.max(hz, 0.5)); b.stT = -1;   // (never a step's: drawn where it is given)
+      var fo = clamp(+x.fold || 0, 0, 1);
+      e.fold += (fo - e.fold) * a; e.flap += ((fo > 0 ? 0 : clamp(+x.flap || 0, 0, 1)) - e.flap) * a;
+      e.beat = +x.beat || 0; e.pitch = +x.pitch || 0; e.t = ft;
+      EXT.q[EXT.n++] = b;
+    }
+    for (id in EXT.pool) if (ft - EXT.pool[id].ext.t > EXT_LIVE) delete EXT.pool[id];
+  }
+  /* its wings: the item's beat at its phase, eased into its glide by its flap; a stoop's fold toward the half-folded wing */
+  function extWings(b, s) {
+    var e = b.ext, kind = s.kind;
+    glide22(kind, s.P22);
+    if (e.flap > 0.001) gmix(s.P22, s.P22, gbeat(kind, e.beat, 1, GP22), e.flap);
+    if (e.fold > 0.001) gmix(s.P22, s.P22, PERCH.poses.foldHalf, e.fold);
+    nob(s, e.flap);
+  }
