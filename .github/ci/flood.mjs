@@ -21,7 +21,8 @@
 //     bird-less luminance is over the darkest bird facet's (a bird crossing the moon: a silhouette) not counted, but
 //     printed, and each such pixel within the moon's footprint, else a failure;
 //   - the cut: at the cover frame the page's paint is the paper (#fdfcf7: data-white, the canvas, the words and the
-//     footer hidden) to /work's first paint;
+//     footer hidden) to /work's first paint; the canvas read back that frame every pixel the paper, within one step per
+//     channel (flood-paper.mjs: a GPU's blend rounds a step either way; the hub's ruling, 2026-12-09);
 //   - the world's scale (the owner, 2026-12-09, through the hub: the flood is made of the world's own birds; none nearer,
 //     or larger in the window, than the world's own birds get): the plan as the page uploads it and the eye at every
 //     flood draw, read from the gates' own WebGL context (its texSubImage2D and the draw's uniforms: nothing of the
@@ -43,6 +44,7 @@ import { serve } from './serve.mjs';
 import zlib from 'node:zlib';
 import fs from 'node:fs';
 import { frustum, loadFlood } from '../../tools/birds/flood-lib.mjs';
+import { PAPER, PAPER_STEP } from './flood-paper.mjs';
 // (a context closed while the harness's stylesheet route is still answering: its rejection is no failure of the flood)
 process.on('unhandledRejection', (e) => { if (!/disposed|closed/i.test(String(e && e.message))) { console.log('::error::flood: ' + e); process.exit(1); } });
 
@@ -54,7 +56,7 @@ const GI = args.indexOf('--gl'), GL = GI >= 0 ? args[GI + 1] : 'swiftshader';
 if (!['swiftshader', 'llvmpipe'].includes(GL)) { console.log('::error::flood: --gl ' + GL + ': swiftshader or llvmpipe'); process.exit(2); }
 const VPS = args.reduce((l, a, i) => (a === '--vp' ? l.concat([args[i + 1].split('x').map(Number)]) : l), []);
 if (!VPS.length) VPS.push([390, 844, 1], [1024, 640, 1]);
-const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345], PAPER = [253, 252, 247];
+const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345];
 const BIRDLESS = /\/(?:inkbirds|flood)(?:\.[0-9a-f]{8})?\.js(?:\?.*)?$/;   // (the twin's: the ink birds' and the flood's scripts, plain or hashed)
 const FL = loadFlood(), FLPT = FL.floodPoses(), FLNT = FL.LB.flexKind('gull').tri.length / 3;   // (the flood's plan code and pose table as they ship: the world's scale's own posing)
 const fails = [];
@@ -180,17 +182,18 @@ for (const vp of VPS) {
   /* the cover frame, read in its own task: when data-white is set (the hand-off, then the link's click()), the canvas
      read back and the page's computed paint, before the navigation can take the page away; told over the console */
   A.page.on('console', (m) => { const t = m.text(); if (t.startsWith('flood-cover ')) cover = JSON.parse(t.slice(12)); });
-  await A.page.evaluate(() => {
+  await A.page.evaluate(([P, S]) => {   // (P, S: flood-paper.mjs's paper and its one step per channel)
     new MutationObserver(() => {
       const r = document.documentElement; if (!r.hasAttribute('data-white')) return;
       const gl = window.__ci.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      let bad = 0; for (let i = 0; i < px.length; i += 4) if (px[i] !== 253 || px[i + 1] !== 252 || px[i + 2] !== 247) bad++;
+      const near = (i) => Math.abs(px[i] - P[0]) <= S && Math.abs(px[i + 1] - P[1]) <= S && Math.abs(px[i + 2] - P[2]) <= S;
+      let bad = 0; for (let i = 0; i < px.length; i += 4) if (!near(i)) bad++;
       const vis = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).visibility : 'none'; };
       console.log('flood-cover ' + JSON.stringify({ bad, px: w * h, canvas: vis('canvas.sky'), main: vis('main'), footer: vis('footer'),
         bg: getComputedStyle(document.body).backgroundColor, root: getComputedStyle(r).backgroundColor, t: performance.now() }));
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-white'] });
-  });
+  }, [PAPER, PAPER_STEP]);
   await A.ctx.unrouteAll({ behavior: 'ignoreErrors' });   // (request interception keeps a page out of the back-forward cache: off, the page loaded)
   const clickAt = A.frames;
   const lkr = await A.page.evaluate(() => { const r = document.getElementById('work-link')?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; });
@@ -324,17 +327,18 @@ for (const vp of VPS) {
     if (r.url !== '/') fail(`${tag}: Back did not come home (${JSON.stringify(r)})`);
     else if (!r.gl) fail(`${tag}: Back did not restore the page from the back-forward cache (${JSON.stringify(r)})`);
     else {
-      // the name clear by 150 ms of the ebb and every flood bird gone by 3,000 ms: the canvas's exact paper, counted
-      const paperIn = async (box) => A.page.evaluate((bx) => {
+      // the name clear by 150 ms of the ebb and every flood bird gone by 3,000 ms: the canvas's paper (flood-paper.mjs's bound), counted
+      const paperIn = async (box) => A.page.evaluate(([bx, P, S]) => {
         const gl = window.__ci.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), k = w / innerWidth;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
         const e = bx ? document.querySelector(bx).getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+        const near = (i) => Math.abs(px[i] - P[0]) <= S && Math.abs(px[i + 1] - P[1]) <= S && Math.abs(px[i + 2] - P[2]) <= S;
         let n = 0, all = 0;
         for (let y = Math.floor(e.top * k); y < Math.min(h, e.bottom * k); y++) for (let x = Math.floor(e.left * k); x < Math.min(w, e.right * k); x++) {
-          const i = ((h - 1 - y) * w + x) * 4; all++; if (px[i] === 253 && px[i + 1] === 252 && px[i + 2] === 247) n++;
+          const i = ((h - 1 - y) * w + x) * 4; all++; if (near(i)) n++;
         }
         return { n, all };
-      }, box);
+      }, [box, PAPER, PAPER_STEP]);
       if (r.white) fail(`${tag}: Back: the page's paper still up after the ebb's first frames`);
       for (let i = 0; i < 10; i++) await step(A);   // (150 ms of the ebb, its first frames counted above at most)
       const nm = await paperIn('h1.name');
