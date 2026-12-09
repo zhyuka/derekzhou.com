@@ -514,6 +514,21 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
   they are planned once, not flown by the one integrator. tools/birds/flood-frames.mjs rasterises the plan in Node to
   contact sheets at any story ms.
 
+THE FLOOD'S BIRDS, DRAWN BY THIS PASS (246-extra.js; the hub, 2026-12-09: the flood made of the world's own birds, route
+B, agreed with the flood): the flood plans its own birds, exact in time, and the ink birds draw them. While a flood is on,
+300's draw calls FM.birds() just before the pass, and the flood hands its list in through its handle, FLH.extra(list, n).
+An item: id (stable), kind, k (its size of its kind's, at most 1), p and v (world m, m/s, at the frame's own time), bank
+and pitch (rad, optional; pitch nose up on its climb, so the flood can turn an underside to the eye), beat (0-1), flap (0
+gliding to 1 beating), fold (0-1, optional: a stoop, the glide eased toward 260's half-folded wing; flap 0 then). Each is
+a bird of its kind's own shape (210 birdOf, with its own negative id, never the world's count), kept by its id, drawn
+where it is given by the same pass as the world's birds (the pen, the outline's filter, lodK's tone, the night halo, the
+wing model's poses) and never stepped, planned or met by the world; let go 1 s after its id stops coming (by the call,
+or by the pass once the calls stop). A change of flap or fold eases over 0.22 s from where it is, at rest at both ends,
+as 230's wing hand-overs. Nothing is drawn under forced colours or reduced motion. The sim has it too (sim.B.extra,
+before sim.frame). Tested (birds-motion): a fed flock of the flood's five kinds within the world's form and body bounds
+at 60 and 144 Hz, none larger than the perched gull, the world's own birds drawn byte for byte as with none fed, the fed
+let go once they stop; plants for the snap and the keeping.
+
 The birds fly for as long as the page is open, as the world moves. That
 is automatic motion over five seconds beside content, which WCAG 2.2.2
 (Level A) answers with a pause control; the owner chose a page without
