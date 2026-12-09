@@ -1247,7 +1247,7 @@ function fedRun(size, seed, hz, feed, near) {
   }
   return { drawn, big, cap, wf, wb, world: world.digest('hex'), pool: Object.keys(sim.B.EXT.pool).length };
 }
-for (const hz of [60, 144]) test(`${hz} Hz: the flood's birds, drawn by this pass, move within the world's bounds and none is larger than the perched gull`, () => {
+function fedTest(hz) {   // (each a test of its own below: tools/checks/35-birds.sh finds a test by its plain name)
   let n = 0, wf = { f: 0 }, wb = { b: 0 }, over = 0, at = '';
   for (const size of ['960x600', '390x844']) for (const seed of [1, 2, 3]) for (const near of [false, true]) {
     const R = fedRun(size, seed, hz, true, near); n += R.drawn;
@@ -1259,7 +1259,9 @@ for (const hz of [60, 144]) test(`${hz} Hz: the flood's birds, drawn by this pas
   assert.ok(wf.f <= 1, `a fed bird's form jumped ${wf.f.toFixed(2)}x its bound at ${wf.at}`);
   assert.ok(wb.b <= 1, `a fed bird's body jumped ${wb.b.toFixed(2)}x its bound at ${wb.at}`);
   assert.equal(over, 0, `a fed bird drawn larger than the perched gull (${at})`);
-});
+}
+test('60 Hz: the flood\'s birds, drawn by this pass, move within the world\'s bounds and none is larger than the perched gull', () => fedTest(60));
+test('144 Hz: the flood\'s birds, drawn by this pass, move within the world\'s bounds and none is larger than the perched gull', () => fedTest(144));
 test('the world\'s own birds are drawn the same with the flood\'s birds fed, and the fed are let go once they stop', () => {
   for (const size of ['960x600', '390x844']) {
     const a = fedRun(size, 3, 60, false), b = fedRun(size, 3, 60, true);
