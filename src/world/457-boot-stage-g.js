@@ -14,8 +14,15 @@
      (GS.sc[0]) drawn GS.m times and read, G's way (two round trips timed, their median subtracted); over the floor,
      once more (a first draw at a size can carry a one-off cost); over it both times the world is held (hold), as at
      stage G's floor. Not under reduced motion, after a restore, in development or when G ran trials */
+  /* (speed, 2026-12-09: the owner's "make it instant") not on a phone's GPU by name (holdMs's list: no first-paint hold
+     there either): the trial's draws and its blocking reads sit in front of the show (1.2 s of the main thread at 4x,
+     SwiftShader, live d4c6dc5f); a phone too slow for the world steps down in flight and, stuck at the bottom, is held
+     by the governor (giveUp: hold, a still frame, never a fade) */
+  var PHONE_GPU = /Mali|Adreno|PowerVR|Immortalis|Xclipse|Apple GPU/;
+  function phoneGpu() { return PHONE_GPU.test(EXT.renderer || '') && !/Macintosh/.test(navigator.userAgent || ''); }
   function hTrial() {
     if (GS.hT || !GS.pinned || BOOT.restore || reduced() || DEVMODE || HELD) return true;
+    if (phoneGpu()) { GS.hT = true; bootMark('G trial in H: none (a phone GPU: the governor decides in flight)'); return true; }
     GS.hT = true;
     var V = SIM.V, t0, ms, k, q;
     gl.bindFramebuffer(gl.FRAMEBUFFER, TG.win.f); gl.viewport(0, 0, 1, 1);
