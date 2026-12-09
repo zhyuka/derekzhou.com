@@ -76,7 +76,7 @@ const BUDGET = {
   '/labbird.js': 13 * K,           // 11,938
   '/birdwing.js': 10.5 * K,        // 9,257
   '/inkbirds.js': 34.88 * K,       // 35,195 B: main's room trim (#593: 37,032 B, -830 B Brotli) merged with the flood's move out to flood.js (claude/flood-over-the-shoulder); measured + 512 B, the hub's ruling of 2026-12-02 23:03Z
-  '/flood.js': 10.41 * K,          // 10,141 B with step 2's streams (the hub, 2026-12-09 18:03Z/18:44Z: many birds at many depths, low over the sides, pouring toward the link), measured + 512 (the hub's rule); 9,420 B the world's own birds at the world's scale (#611); before, 17,888 B
+  '/flood.js': 11.79 * K,          // 11,563 B with step 2's flow (the hub, 2026-12-09 19:51Z: every way converging on the link, its quarter the densest by the cut, the stoop, no wall; the planform filter), measured + 512 (the hub's rule); 10,141 B the streams (18:44Z); 9,420 B the world's own birds at the world's scale (#611); before, 17,888 B
   '/assets/favicon.png': 1 * K,    // 390
   '/assets/favicon.svg': 1 * K,    // 156
   // the opening's still (one per visit, by the window's shape; any sky, opening and tier: tools/gpu/bake-stills.js's

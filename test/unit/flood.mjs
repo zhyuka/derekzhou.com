@@ -3,10 +3,11 @@
 // larger in the window, than the world's own birds get): on 12 windows x FLOOD_SEEDS seeds (8) x 7 camera pitches, no
 // flood bird in the view is ever wider on the window than the world's largest bird (a gull perched on the name), from
 // its birth to its retirement with the eye flying on; that cap is the ink birds' own numbers; every bird is a flock or
-// skein bird (no hero, no closer, no flare). The near plane: no corner of any bird nearer than FL_ZN on the window.
-// Kinematics: air speed at most 23 m/s, births outside the view, the wave's roll once a bird and its arrival in hop
-// order. The tone: the ink birds' (never under their night floor; the facet's step alone). No bird a sliver, none held
-// edge-on. The plan: one seed, one plan, byte for byte; the caps.
+// skein bird or a flow bird (no hero, no closer, no flare). The near plane: no corner of any bird nearer than FL_ZN on the window.
+// Kinematics: air speed at most 23 m/s (a stooping bird 32), births outside the view, the wave's roll once a bird and
+// its arrival in hop order. The tone: the ink birds' (never under their night floor; the facet's step alone). No bird a
+// sliver, none held edge-on. The flow: no wall at an edge, the ways converging on the link, its quarter the densest by
+// the cut. The plan: one seed, one plan, byte for byte; the caps.
 // plant: {"file": "src/birds/flood/010-plan.js", "find": "if (qz <= 0.05 || fpx * bd2.span * (qd + 0.6 * bd2.span) / (qz * qz) > wpx) ok2 = false;", "with": "", "why": "a bird wider than the world's largest flown"}
 import { test, assert } from '../unit-lib.mjs';
 import { loadFlood, view } from '../../tools/birds/flood-lib.mjs';
@@ -63,7 +64,7 @@ test(`flood: no bird wider than the world's largest, ${VIEWS.length} windows x $
     assert.ok(Math.abs(cap - F.flWorldPx(V)) < 1e-9);
     for (let i = 0; i < P.n; i++) {
       const o = i * NF;
-      assert.ok(P.B[o + 31] <= F.FG.stream && P.B[o + 47] === 0, `${w}x${h} seed ${seed}: bird ${i} group ${P.B[o + 31]}, flare ${P.B[o + 47]}`);
+      assert.ok(P.B[o + 31] <= F.FG.stoop && P.B[o + 47] === 0, `${w}x${h} seed ${seed}: bird ${i} group ${P.B[o + 31]}, flare ${P.B[o + 47]}`);
       for (let t = P.B[o + 27]; t <= Math.min(P.B[o + 46], 9); t += 0.025) {
         if (!F.floodAt(P.B, i, t, t, PT, X)) continue;
         const q = seen(V, t); if (!q.some((p) => p[2] > 0 && p[0] >= 0 && p[0] <= V.W && p[1] >= 0 && p[1] <= V.H)) continue;
@@ -89,14 +90,15 @@ test('flood: the near plane: a corner nearer than FL_ZN (seen pushed out along i
   }
 });
 
-test('flood: kinematics: air speed at most 23 m/s, each bird born outside the view, the wave in hop order, one roll a bird', () => {
+test('flood: kinematics: air speed at most 23 m/s (a stooping bird FL_STOOP, 32), each bird born outside the view, the wave in hop order, one roll a bird', () => {
   const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0];
   for (const [w, h, d] of [[390, 844, 3], [1440, 900, 2]]) for (let seed = 0; seed < 10; seed++) {
     const V = view(w, h, d), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, d)), B = P.B;
     for (let i = 0; i < P.n; i++) {
       const o = i * NF, born = B[o + 27];
       if (born > 50) continue;
-      for (let t = born; t < Math.min(B[o + 46], 3); t += 0.05) { F.flPath(B, o, t, pos, vel, acc); assert.ok(Math.hypot(...vel) <= 23, `seed ${seed} bird ${i}: ${Math.hypot(...vel).toFixed(1)} m/s at ${t.toFixed(2)} s`); }
+      const bar = B[o + 31] === F.FG.stoop ? F.FL_STOOP + 0.5 : 23;   // (the stoop: gravity's, wings half folded, the flood's divers alone)
+      for (let t = born; t < Math.min(B[o + 46], 3); t += 0.05) { F.flPath(B, o, t, pos, vel, acc); assert.ok(Math.hypot(...vel) <= bar, `seed ${seed} bird ${i} (group ${B[o + 31]}): ${Math.hypot(...vel).toFixed(1)} m/s at ${t.toFixed(2)} s`); }
       if (!F.floodAt(B, i, born, born, PT, X)) continue;
       const q = seen(V, born), inV = q.some((p) => p[2] > 0.05 && p[0] > 0 && p[0] < V.W && p[1] > 0 && p[1] < V.H);
       assert.ok(!inV, `${w}x${h} seed ${seed}: bird ${i} (group ${B[o + 31]}) born in view at ${born.toFixed(3)} s`);
@@ -196,4 +198,55 @@ test('flood: no bird held edge-on (the hub of 02:31Z; phone and laptop, 12 seeds
     }
   }
   console.log(`# never edge-on: the worst bird drawn at ${(100 * worst.pf).toFixed(0)} % of its planform (${worst.w}x${worst.h} seed ${worst.seed}, bird ${worst.i}, group ${worst.g}, ${worst.T} ms; a passing beat)`);
+});
+
+/* the flow (the hub, 2026-12-09 19:51Z): every bird's way converges on the link, the densest part of the flood by the
+   cut is the link's quarter of the window, and no edge a wall. Phone and laptop, 12 seeds (the four skies), every
+   100 ms to the cut, each bird's centre on the window:
+   - no wall: no stretch of 100 CSS px along any window edge, 48 CSS px deep, holds more than FLOW_WALL of the birds in
+     view at any frame with 30 or more in view (the curtain the hub rejected at 04390a7 held 34 % of them on the laptop
+     and 47 % on the phone in one such stretch; this flow holds 11 % and 19 %);
+   - converging: from 500 ms, of the birds moving 15 px a second or more, at least 65 % move within 60 deg of the line
+     to the link (the rest come in to its side: on a phone the link is 52 px from the edge, and the flow aims 100 px
+     in from it, off the edge);
+   - the link's quarter: from 1,200 ms to the cut it holds more of the flood than any other quarter, and at least a third */
+const FLOW_WALL = 0.25;
+test('flood: the flow: no wall at an edge, the ways converging on the link, its quarter the densest by the cut', () => {
+  const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0], pp = [0, 0, 0], p2 = [0, 0, 0];
+  let worst = 0, worstAt = '';
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), lk = link(w, h, 1), LX = lk.x, LY = V.H - lk.y, P = F.floodPlan(seed, V, SKIES[seed % 4], lk), B = P.B;
+    for (let T = 0; T <= F.FL_TC * 1000; T += 100) {
+      const t = T / 1000, pts = [];
+      for (let i = 0; i < P.n; i++) {
+        const o = i * NF; if (t < B[o + 27] || t > B[o + 46]) continue;
+        F.flPath(B, o, t, pos, vel, acc); F.flProj(V, [pos[0] - V.vc[0] * t, pos[1] - V.vc[1] * t, pos[2] - V.vc[2] * t], pp);
+        if (pp[2] < 1 || pp[0] < 0 || pp[0] > V.W || pp[1] < 0 || pp[1] > V.H) continue;
+        F.flPath(B, o, t + 0.02, pos, vel, acc); F.flProj(V, [pos[0] - V.vc[0] * (t + 0.02), pos[1] - V.vc[1] * (t + 0.02), pos[2] - V.vc[2] * (t + 0.02)], p2);
+        pts.push([pp[0], pp[1], (p2[0] - pp[0]) / 0.02, (p2[1] - pp[1]) / 0.02]);
+      }
+      const n = pts.length;
+      if (n >= 30) {
+        const cell = new Map(), add = (k) => cell.set(k, (cell.get(k) || 0) + 1);
+        for (const [x, y] of pts) for (let s = 0; s < 4; s++) {   // (100 px windows in 25 px steps)
+          if (x < 48) add(`L${Math.floor(y / 25) - s}`); if (x > V.W - 48) add(`R${Math.floor(y / 25) - s}`);
+          if (y < 48) add(`B${Math.floor(x / 25) - s}`); if (y > V.H - 48) add(`T${Math.floor(x / 25) - s}`);
+        }
+        const wall = Math.max(0, ...cell.values()) / n;
+        if (wall > worst) { worst = wall; worstAt = `${w}x${h} seed ${seed} ${T} ms`; }
+        assert.ok(wall <= FLOW_WALL, `${w}x${h} seed ${seed}: ${(100 * wall).toFixed(0)} % of the ${n} birds in one 100 px of an edge at ${T} ms`);
+      }
+      if (T >= 500 && n >= 10) {
+        let mv = 0, tw = 0;
+        for (const [x, y, vx, vy] of pts) { const s = Math.hypot(vx, vy); if (s < 15) continue; mv++; const dx = LX - x, dy = LY - y; if ((vx * dx + vy * dy) / (s * (Math.hypot(dx, dy) || 1)) > 0.5) tw++; }
+        assert.ok(!mv || tw / mv >= 0.65, `${w}x${h} seed ${seed}: ${tw} of ${mv} moving birds toward the link at ${T} ms`);
+      }
+      if (T >= 1200) {
+        const Q = [0, 0, 0, 0]; for (const [x, y] of pts) Q[(x < V.W / 2 ? 0 : 1) + 2 * (y < V.H / 2 ? 0 : 1)]++;
+        const lq = Q[(LX < V.W / 2 ? 0 : 1) + 2 * (LY < V.H / 2 ? 0 : 1)];
+        assert.ok(lq === Math.max(...Q) && lq >= n / 3, `${w}x${h} seed ${seed}: the link's quarter ${lq} of ${n} at ${T} ms (quarters ${Q.join(' ')})`);
+      }
+    }
+  }
+  console.log(`# the flow: the most of the flood in one 100 px of an edge ${(100 * worst).toFixed(0)} % (${worstAt}; the bar ${100 * FLOW_WALL} %)`);
 });

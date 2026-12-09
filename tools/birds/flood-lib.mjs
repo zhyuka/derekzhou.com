@@ -20,7 +20,7 @@ export function loadFlood() {
   const PURE = rd('src/birds/flood/010-plan.js');   // (the flood's plan: no GL, no host)
   const head = `var DEG = Math.PI / 180, TAU = 2 * Math.PI, G = 9.81, B_SPAN = ${grab(rd('src/birds/inkbirds/020-3d-birds-in-world.js'), 'B_SPAN')}, MODEL_K = ${grab(rd('src/birds/inkbirds/230-paper-every-bird-3d-cut.js'), 'MODEL_K')}, SIZE_VAR = ${grab(C010, 'SIZE_VAR')};\nvar SORTS = ${grab(C010, 'SORTS')};\n`;
   const names = ['floodPlan', 'floodAt', 'floodPoses', 'floodTone', 'floodRnd', 'floodSheet', 'floodWaveT', 'flPath', 'flAttitude', 'flProj', 'flRay', 'flPlanes', 'floodPack', 'flWorldPx',
-    'FL_TC', 'FL_NF', 'FL_KINDS', 'FL_ROWS', 'FL_CAST', 'FG', 'FL_FAR', 'FL_V', 'FL_WHIFF', 'FL_ZN', 'FL_WORLD_SPAN'];
+    'FL_TC', 'FL_STOOP', 'FL_NF', 'FL_KINDS', 'FL_ROWS', 'FL_CAST', 'FG', 'FL_FAR', 'FL_V', 'FL_WHIFF', 'FL_ZN', 'FL_WORLD_SPAN'];
   const F = vm.runInThisContext('(function (LB) {\n' + head + PURE + '\n  return { ' + names.map((n) => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ') + ' };\n})')(LB);
   F.LB = LB;
   { const plan = F.floodPlan; let pt = null; F.floodPlan = (seed, V, cls, lk, PT) => plan(seed, V, cls, lk, PT === null ? undefined : PT || (pt = pt || F.floodPoses())); }   // (the pass's own: the table is baked before a flood starts)
