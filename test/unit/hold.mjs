@@ -5,6 +5,7 @@
 // an 8-core Chromium 2 s. It fails when a gate lets the wrong browser hold, or a browser that should hold loses it.
 // plant: {"file": "site/hour.js", "find": " && !(/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) <= 1)", "with": "", "why": "Safari on a Mac loses its hold: the words over the flat still sky again, the world cut in at 1.9 s"}
 // plant: {"file": "src/world/520-start.js", "find": "if (EXT.wkMac) return HOLD_WK;", "with": "", "why": "Safari on a Mac held 2 s, not 1: a never-seen build's first visit blank for 2 s"}
+// plant: {"file": "src/world/520-start.js", "find": " && (!/Macintosh/.test(ua) || (navigator.maxTouchPoints || 0) > 1)", "with": " && !/Macintosh/.test(ua)", "why": "an iPad behind a Mac user agent keeps the stage G trial a phone skips"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8');
@@ -51,4 +52,15 @@ test('hold: holdMs gives Safari on a Mac 1 s, iPad and iPhone none, an 8-core Ma
   assert.equal(holdMs(UA.ipadAsMac, 'Apple GPU'), 0, 'iPad behind a Mac user agent: no hold');
   assert.equal(holdMs(UA.iphone, 'Apple GPU'), 0, 'iPhone: no hold');
   assert.equal(holdMs(UA.macChrome, 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)'), 2000, 'Mac Chrome, 8 cores: 2 s');
+});
+
+test('hold: phoneGpu, the one phone test (no hold, no stage G trial): iPhone, iPad behind a Mac user agent and Android yes; a Mac no', () => {
+  const PG = cut(WORLD, 'var HOLD_WK = 1000;', 'function holdRun()');
+  const is = ([ua, touch], renderer) => { const ctx = { navigator: { userAgent: ua, maxTouchPoints: touch }, EXT: { renderer }, HOLD: {} }; vm.runInNewContext(PG + '; this.r = phoneGpu();', ctx); return ctx.r; };
+  assert.equal(is(UA.iphone, 'Apple GPU'), true, 'iPhone');
+  assert.equal(is(UA.ipadAsMac, 'Apple GPU'), true, 'iPad behind a Mac user agent');
+  assert.equal(is(['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', 5], 'ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)'), true, 'Android');
+  assert.equal(is(UA.macSafari, 'Apple GPU'), false, 'Safari on a Mac');
+  assert.equal(is(UA.winEdge, 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)'), false, 'a desktop');
+  assert.ok(/if \(phoneGpu\(\)\) \{ GS\.hT = true;/.test(WORLD), "hTrial asks the same function");
 });
