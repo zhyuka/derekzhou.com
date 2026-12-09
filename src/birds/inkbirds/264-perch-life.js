@@ -205,6 +205,36 @@
     return b;
   }
 
+  /* (the hub, 2026-12-09: "make it instant") the visit's first arrival on the name, placed at the cut: one gull, now and
+     then two, just beyond the window's edge (in a side wind its downwind one, else the one nearer its letter), a little
+     over the letter and 12 m behind its perch, closing on it with the eye's way; its last leg begun at once (from just
+     over the edge the line to the perch lies in view, 262's reason for the gate): in view within a fraction of a second,
+     down by 3-4 s at the perched gull's size. Its own stream and flock keys, so the sky's other draws are as they were;
+     after it the arrivals are the memoryless turns (PNOTICE) as ever. Never under reduced motion or forced colours, nor
+     for a still view (the step returns before the seed) */
+  var FA_PAIR = 0.25, FA_OUT = 0.03, FA_UP = 0.06, FA_DZ = 12, FA_VC = 1.4;   // (a pair's share; out past the edge, a share of the width; over the letter, of the height; m deeper than the perch (within the last leg, PGATE: in view, straight in); its closing as it enters, against its last leg's opening pace (262: its range in 2.5 s): a bird already on its way in, eased to the leg's pace in its first half second)
+  function firstArrival(C) {
+    if (HOST.reduced() || FORCED || !ledges().length) return;
+    var r = vstream(8900), n = r() < FA_PAIR ? 2 : 1, k0 = POP.k; POP.k = 60000;
+    var F = newFlock(C.pos[0], C.pos[1], C.pos[2], 0, skyCls(), [n > 1 ? 'pair' : 'single', 'gull', n], 1); if (!F) { POP.k = k0; return; }
+    var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
+    if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
+    for (var i = 0; i < M.length; i++) {
+      var b = M[i], P = pickLedge(b, r); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }
+      if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : P.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
+      var D0 = perchDepth(b, P.k), D = D0 + FA_DZ + 3 * i;
+      rayAt(C, sd < 0 ? -FA_OUT * W : (1 + FA_OUT) * W, ft[1] - FA_UP * H - 0.04 * H * i, D, Q);
+      b.p[0] = Q[0]; b.p[1] = Q[1]; b.p[2] = Q[2]; b.pp[0] = Q[0]; b.pp[1] = Q[1]; b.pp[2] = Q[2];
+      rayAt(C, ft[0], ft[1], D0, A); var ex = A[0] - Q[0], ey = A[1] - Q[1], ez = A[2] - Q[2], d = len3(ex, ey, ez) || 1, vc = FA_VC * d / 2.5;
+      b.v[0] = vx + ex / d * vc; b.v[1] = ey / d * vc; b.v[2] = vz + ez / d * vc; b.v0[0] = b.v[0]; b.v0[1] = b.v[1]; b.v0[2] = b.v[2];
+      var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = Math.atan2(b.v[1], Math.max(len3(ax, 0, az), 0.5)); b.phi = b.phi0 = 0;
+      startApproach(b, P, 0); P.gated = true;   // (its last leg at once: from just over the edge the line to the perch lies in view, 262's own reason for the gate)
+      P.v[0] = vx; P.v[1] = 0; P.v[2] = vz; rayAt(C, ft[0], ft[1], P.D, P.af); P.af[0] -= vx * STEP_DT; P.af[2] -= vz * STEP_DT; P.ok = true; P.tAt = t - STEP_DT;   // (the perch's motion the eye's flight from the start, as if it were placed a step ago: its measured velocity is none at a cut, and a perch standing still in a light wind is one no gull can hold)
+    }
+    POP.k = k0;   // (its keys its own, a pair's split included: the sky's other flocks keep theirs)
+    PW.nextT = Math.max(PW.nextT, t + PFIRST);   // (the memoryless turns begin after it, as they would have)
+  }
+
   /* ---------------- each step, and the state machine ---------------- */
   var LVC_F = [0, 0, 1], LVC_R = [1, 0, 0];
   function perchesStep(C, dt) {

@@ -208,7 +208,20 @@ before: 56%), 2.35 arrivals a minute (0.85), the longest empty spell's
 median 61 s (173); first light 27% (53%), 2.34 (0.92); afterglow, blue
 hour and moonlit as before. What still empties it is supply: flocks come
 in only from the edge of sight (km off), so a sky whose near flocks have
-all turned away waits for them. It first matches the perch's motion, then closes on it, down a
+all turned away waits for them. The visit's first arrival is placed (the
+hub, 2026-12-09: "make it instant"; firstArrival, 264, from the seed at
+the cut): a gull, a pair one visit in four, just beyond the window's edge
+(in a side wind its downwind one, else the one nearer its letter), a
+little over the letter and 12 m behind its perch, closing on it, its last
+leg begun at once, so it is in view within a fraction of a second and
+down on a letter by 3-4 s at the perched gull's size; after it the turns
+are the memoryless ones above. It has its own stream and flock keys (the
+sky's other draws as they were), and none comes under reduced motion or
+forced colours. Measured (test/birds.mjs, 7 skies x 6 visits a window): a
+bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
+and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
+42 (median 3.55 s on the phone, 3.25 s on the laptop), perched at 52-70
+px on the phone and 69-92 px on the laptop. It first matches the perch's motion, then closes on it, down a
 little (its low point 61 % of the way in, 3.2 % of the way below) and
 up into it, its closing at a constant tau-dot (0.72), its wings braking
 in the flare, its feet out at the end; from the touch its feet are the

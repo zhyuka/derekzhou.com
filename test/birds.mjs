@@ -547,6 +547,37 @@ test('by day the name holds birds most of the time, arrivals at random, now and 
   }
 });
 
+/* (the hub, 2026-12-09: "make it instant") the visit's first arrival on the name: a gull (now and then two) in from a
+   window edge at the cut, so a bird of 12 px or more is moving in view by 2 s, and down on a letter by 4 s at the perched
+   gull's size, on every sky, phone and laptop; entering across the edge, never appearing mid-window */
+test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop', () => {
+  const SKY = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'], SEEDS = 6, o = {};
+  for (const size of SIZES) {
+    let moving = 0, down = 0, runs = 0, mid = 0, at = '', lo = Infinity, hi = 0; const tl = [];
+    for (const sky of SKY) for (let seed = 1; seed <= SEEDS; seed++) {
+      const sc = SCENES.natural(seed, size); sc.opt.sky = sky; sc.opt.draw = null; const sim = makeSim(sc.opt); sc.setup(sim); runs++;
+      let tMove = Infinity, tDown = Infinity; const first = new Set();
+      while (sim.t < 5 && tDown === Infinity) {
+        sim.step(); const B = sim.B, f = (sim.W / 2) / B.VW.tanX;
+        for (const b of B.BIRDS) {
+          if (b.st === 'perch' && b.P && b.P.li >= 0 && tDown === Infinity) { tDown = sim.t; const w = B.perchSpan(b, b.P.k); lo = Math.min(lo, w); hi = Math.max(hi, w); }
+          if (b.st === 'perch') continue;
+          const q = B.projReal(b.p[0], b.p[1], b.p[2], sim.C, o); if (!(q.z > 0.5 && q.x > 0 && q.x < sim.W && q.y > 0 && q.y < sim.H)) continue;
+          const px = b.sz / B.MODEL_K * f / q.z;
+          if ((b.st === 'appr' || b.st === 'land') && !first.has(b)) { first.add(b); if (q.x > 0.1 * sim.W && q.x < 0.9 * sim.W) { mid++; at = `${sky} ${seed} t ${sim.t.toFixed(2)} x ${q.x.toFixed(0)}`; } }   // (only the first arrival comes to a perch in a visit's first 5 s: PFIRST)
+          if (tMove === Infinity && px >= 12) tMove = sim.t;
+        }
+      }
+      if (tMove <= 2) moving++; if (tDown <= 4) down++; tl.push(tDown);
+    }
+    tl.sort((a, c) => a - c);
+    console.log(`# ${size}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by 4 s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
+    assert.ok(moving >= 0.95 * runs, `${size}: a moving bird by 2 s in only ${moving}/${runs}`);
+    assert.ok(down >= 0.95 * runs, `${size}: down by 4 s in only ${down}/${runs}`);
+    assert.equal(mid, 0, `${size}: the first arrival first seen mid-window (${at})`);
+  }
+});
+
 /* (the round-6 review) a formation holds together in a side wind: a goose skein, an ibis skein and a crow flock flown
    25 s straight across a 6.5 m/s wind (the dunes' own), each member's distance from its place (its slot on its leader's
    way, the drift about it left out) in spans. A member's wanted way over the ground is its leader's track, not its
