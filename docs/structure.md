@@ -77,7 +77,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              test/unit/lenticular.mjs (terrain-held clouds: the lenses over the far ridges),
                              test/unit/kit.mjs (WORLD.kit: exactly the helpers the realms call, pinned),
                              test/unit/glory.mjs (the glory and the fogbow on the moonlit cloud sea),
-                             test/unit/fork-guard.mjs (no PC job a fork's PR can start), test/unit/check-shards.mjs (every check on exactly one of validate's shards), test/unit/check-cache.mjs (a check's declared inputs: its key, main's pass reused, no stray read), test/unit/flight.mjs (the heading and the bank), test/unit/flood.mjs (the flood's lattice: the flare gulls' rows proved per window, no pixel centre under 1 device px inside a bird), test/unit/flight-sim.mjs (the flight flown whole: the slip's plans, its chatter, the hard rules), test/unit/framing.mjs (the camera's framing),
+                             test/unit/fork-guard.mjs (no PC job a fork's PR can start), test/unit/flood-ci.mjs (the flood check's paper: one step per channel, not two, not a hole; the cover and Back count by it), test/unit/check-shards.mjs (every check on exactly one of validate's shards), test/unit/check-cache.mjs (a check's declared inputs: its key, main's pass reused, no stray read), test/unit/flight.mjs (the heading and the bank), test/unit/flood.mjs (the flood's lattice: the flare gulls' rows proved per window, no pixel centre under 1 device px inside a bird), test/unit/flight-sim.mjs (the flight flown whole: the slip's plans, its chatter, the hard rules), test/unit/framing.mjs (the camera's framing),
                              test/unit/glslmin.mjs (the shaders' minifier), test/unit/governor.mjs (the render scale's
                              governor), test/unit/ground.mjs (the recorded ground's measure), test/unit/handoff.mjs (the gate's hand-off, run artifacts pinned by manifest), test/unit/height.mjs (the camera's height over the recorded ground), test/unit/held.mjs (the
                              held world), test/unit/maps.mjs (the maps, the director, the plan's worker),
@@ -195,9 +195,10 @@ package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; n
 .github/workflows/validate.yml  CI checks: tools/check.mjs on eight runners (--shard i/8), every check a file of tools/checks/
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
-.github/ci/flood.mjs         The Work link's flood in the gates' browser (gate.yml's flood job, its three passes on three runners by --part): no pixel darker than the twin, the
+.github/ci/flood.mjs         The Work link's flood in the gates' browser (gate.yml's flood job, its three passes on three runners by --part, on Mesa's llvmpipe by --gl): no pixel darker than the twin, the
                              cover all paper, no flash, the fall-throughs, a lost context, Back's ebb
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
+.github/ci/flood-paper.mjs   The flood's paper (#fdfcf7) and the bound flood.mjs counts a pixel as it by: one step per channel (the hub's ruling, 2026-12-09)
 tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel):
                              tools/checks/00-assemble.sh, tools/checks/01-build.sh (the build every check reads),
                              tools/checks/10-dup-names.sh, tools/checks/11-required-files.sh, tools/checks/12-secrets.sh,
