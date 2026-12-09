@@ -1,12 +1,14 @@
 {
-  "_": "each check’s seconds on its validate shard’s runner (the median over main’s green gates 45614236161, 45618342760, 45623015594, 2026-11-25, with 35-birds in three parts and 24-unit in two): tools/check.mjs --shard splits by these; a check not here counts 10 s. A check's seconds rise with what runs beside it on its shard (the birds parts' test processes most). Refresh from a validate log when the split drifts.",
-  "10-dup-names": 1.9, "11-required-files": 0, "12-secrets": 0.1, "13-rules-data": 20.1, "14-deploy-inputs": 0,
-  "16-asset-refs": 0.1, "17-no-inline-code": 0, "18-lettered-name": 0.5, "19-page-words": 0.6, "20-script-order": 0.5,
-  "21-absences": 35.6, "22-build-check": 14.1, "23-wing-model": 89.5, "24-unit#0": 31.3, "24-unit#1": 53.4,
-  "25-world-rules": 1.6, "26-glsl-guard": 25.6, "27-shaders": 70.6, "28-w7": 15.6, "29-still-skies": 0.4,
-  "30-perch-ink": 16.7, "31-no-fades": 0.3, "32-licences": 0, "33-no-frameworks": 0.4, "34-reduced-motion": 1.9,
-  "35-birds#0": 186.4, "35-birds#1": 180.2, "35-birds#2": 116.5, "36-load-budget": 21.8, "37-ground-fresh": 76.7,
-  "38-sound": 31, "39-boot-frames": 40.1, "40-font-glyphs": 0.2, "41-docs-drift": 0.1, "42-one-air": 51.1,
-  "43-dune-census": 121.5, "44-gust-glsl": 30, "45-citations": 0.2, "46-names-in-messages": 1.5, "47-first-paint": 28.7,
-  "48-tsc": 134.1, "49-sound-cpu": 32, "53-work": 0.3, "70-still-words": 27.2
+  "_": "each check's seconds on its validate shard's runner (the median over main's five green gates 47082570777, 47091942857, 47170169115, 47176084864 and 48157950997, 2026-12-03 to 12-08, on five shards with 35-birds in three parts; its six parts here each a sixth of their sum, 2,155 s): tools/check.mjs --shard splits by these; a check not here counts 10 s. A check's seconds rise with what runs beside it on its shard (the birds parts' test processes most). Refresh from a validate log when the split drifts.",
+  "00-assemble": 0.6, "01-build": 8.1, "10-dup-names": 1.8, "11-required-files": 0.0, "12-secrets": 0.1,
+  "13-rules-data": 18.1, "14-deploy-inputs": 0.0, "16-asset-refs": 0.2, "17-no-inline-code": 0.0, "18-lettered-name": 0.1,
+  "19-page-words": 0.1, "20-script-order": 0.4, "21-absences": 66.4, "22-build-check": 180.4, "23-wing-model": 14.4,
+  "24-unit#0": 182.6, "24-unit#1": 79.9, "25-world-rules": 1.1, "26-glsl-guard": 22.6, "27-shaders": 32.5,
+  "28-w7": 22.9, "29-still-skies": 0.1, "30-perch-ink": 63.3, "31-no-fades": 0.7, "32-licences": 0.0,
+  "33-no-frameworks": 0.7, "34-reduced-motion": 4.7, "35-birds#0": 359.2, "35-birds#1": 359.2, "35-birds#2": 359.2,
+  "35-birds#3": 359.2, "35-birds#4": 359.2, "35-birds#5": 359.2, "36-load-budget": 27.6, "37-ground-fresh": 427.7,
+  "38-sound": 35.4, "39-boot-frames": 42.4, "40-font-glyphs": 0.2, "41-docs-drift": 0.3, "42-one-air": 222.1,
+  "43-dune-census": 346.9, "44-gust-glsl": 36.3, "45-citations": 1.0, "46-names-in-messages": 2.5, "47-first-paint": 36.8,
+  "48-tsc": 40.6, "49-sound-cpu": 33.2, "50-props": 255.8, "51-footer": 23.9, "52-flood": 0.0,
+  "53-work": 0.7, "70-still-words": 9.9
 }

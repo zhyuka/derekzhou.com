@@ -80,7 +80,8 @@ test('check-shards: a check marked `# apart:` shares no shard with the checks it
   }
   assert.ok(apart['24-unit'] && apart['24-unit'].includes('35-birds'), '24-unit keeps apart from 35-birds');
   assert.ok(apart['13-rules-data'] && apart['13-rules-data'].includes('35-birds'), '13-rules-data (it times a hook) keeps apart from 35-birds');
-  const r = spawnSync(process.execPath, [CHECK, '--shards', '5'], { cwd: ROOT, encoding: 'utf8' });
+  const n = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8').match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1];   // (the gate's own n: it was 5 here while the gate ran 5)
+  const r = spawnSync(process.execPath, [CHECK, '--shards', n], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const base = (s) => s.replace(/#\d+$/, '');
   for (const line of r.stdout.split('\n').filter(Boolean)) {
