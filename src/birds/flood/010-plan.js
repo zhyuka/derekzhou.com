@@ -452,10 +452,10 @@
        after another from the click on (so it thickens), all flying toward the link's own line of sight at its depth
        (each its own aim), at 1.15-1.5 times its kind's speed (at most 21 m/s), never steeper than 45 deg; each pitched
        and banked (up to 70 deg, as a bird turning in) to show the eye its planform */
-    var NS = Math.round(6 + 2 * ph), sRl = flRay(V, lx, ly), sRln = Math.hypot(sRl[0], sRl[1], sRl[2]) || 1, far = lx < V.W / 2 ? 1 : -1;
+    var NS = Math.round(6 + 2 * ph), sRl = flRay(V, lx, ly), sRln = Math.hypot(sRl[0], sRl[1], sRl[2]) || 1, farS = lx < V.W / 2 ? 1 : -1;
     for (var si = 0; si < NS; si++) {
       var sk = flPick(r, C.stream), ss = B_SPAN * SORTS[sk].size * MODEL_K, d0 = 1.15 * dMin(ss) + eyeW, sD = d0 * Math.pow(2.2, (si + r() * 0.9) / NS), vS = Math.min(21, FL_V[sk] * flU(r, 1.15, 1.5));
-      var fs2 = si % 3 !== 2, ex = fs2 ? [far > 0 ? 1.02 : -0.02, flU(r, 0.3, 0.8)] : [far > 0 ? -0.02 : 1.02, flU(r, 0.2, 0.45)];   // (its way in: over a side, y down as a fraction of the window: the far side from the name's height to just over the link, the link's side higher)
+      var fs2 = si % 3 !== 2, ex = fs2 ? [farS > 0 ? 1.02 : -0.02, flU(r, 0.3, 0.8)] : [farS > 0 ? -0.02 : 1.02, flU(r, 0.2, 0.45)];   // (its way in: over a side, y down as a fraction of the window: the farS side from the name's height to just over the link, the link's side higher)
       var e0 = flRay(V, ex[0] * V.W, V.H - ex[1] * V.H), c0 = e0[0] * V.f[0] + e0[1] * V.f[1] + e0[2] * V.f[2];
       sD = Math.max(sD, d0 / Math.max(0.3, c0 * c0));   // (off the axis the window stretches a bird by 1 / cos^2: its depth held past the cap there too)
       var ns = Math.round(flU(r, 22, 36) * (1 + 0.4 * ph));
