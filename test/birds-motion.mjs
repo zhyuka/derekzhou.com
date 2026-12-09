@@ -714,9 +714,11 @@ test('perched birds keep their distance: same-row pairs 0.7 of a span apart at t
 /* (the hub's audit, 2026-11-30, 2) a take-off turns out of its perched facing smoothly: over its first 1.5 s the drawn
    heading (the yaw of its wings' line about the eye's up) turns no more than 15 deg in a 1/60 s frame (measured 6.2;
    before, the flying attitude took over at once and spun it 80 deg in a step) */
+/* (2026-12-09) seeds 1-10: on seeds 1-8, six of main's eleven take-offs were perched birds leaving to join a flock going down
+   into the cloud, which they no longer do (passingFlock); seeds 9 and 10 put the sample back over its ten. */
 test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60 s frame)', () => {
   let n = 0, worst = 0, at = '';
-  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 10; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map();
     for (let k = 0; k < 40 * 60; k++) {
       sim.frame(1 / 60); if (!sim.B) continue; const C = sim.C, DF = sim.B.DF();
