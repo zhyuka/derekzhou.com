@@ -210,12 +210,14 @@ test('flood: no bird held edge-on (the hub of 02:31Z; phone and laptop, 12 seeds
    - converging: from 500 ms, of the birds moving 15 px a second or more, at least 60 % move within 60 deg of the line
      to the link (the rest come in to its side: on a phone the link is 52 px from the edge, and the flow aims 100 px
      in from it, off the edge);
-   - the link's quarter: by the cut (1,300 ms on) it holds more of the flood than any other quarter, and at least a third;
+   - the link's side: by the cut (1,300 ms on) the link's half of the window holds more of the flood than the other (the
+     hub, 22:47Z: seen from below, the streams keep 10 deg and more above the eye line, so they converge on the link's
+     line of sight from above it, over the link's side, never down in its quarter under the horizon);
    - no tangle (the hub, 22:18Z: the divers piled into a tangle on "Work"): no 100 x 100 CSS px square of the window
      holds over FLOW_CLUMP (24) birds at any frame (the plan's own cap: FL_PER birds a FL_CELL px cell; the tangle at
      9f71629: 41; now 22) */
 const FLOW_WALL = 0.25, FLOW_CLUMP = Number(process.env.FLOW_CLUMP || 24);
-test('flood: the flow: no wall at an edge, the ways converging on the link, its quarter the densest by the cut', () => {
+test('flood: the flow: no wall at an edge, the ways converging on the link, its side the densest by the cut', () => {
   const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0], pp = [0, 0, 0], p2 = [0, 0, 0];
   let worst = 0, worstAt = '', clump = 0, clumpAt = '';
   for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
@@ -252,10 +254,9 @@ test('flood: the flow: no wall at an edge, the ways converging on the link, its 
         for (const [x, y, vx, vy] of pts) { const s = Math.hypot(vx, vy); if (s < 15) continue; mv++; const dx = LX - x, dy = LY - y; if ((vx * dx + vy * dy) / (s * (Math.hypot(dx, dy) || 1)) > 0.5) tw++; }
         assert.ok(!mv || tw / mv >= 0.6, `${w}x${h} seed ${seed}: ${tw} of ${mv} moving birds toward the link at ${T} ms`);
       }
-      if (T >= 1300) {
-        const Q = [0, 0, 0, 0]; for (const [x, y] of pts) Q[(x < V.W / 2 ? 0 : 1) + 2 * (y < V.H / 2 ? 0 : 1)]++;
-        const lq = Q[(LX < V.W / 2 ? 0 : 1) + 2 * (LY < V.H / 2 ? 0 : 1)];
-        assert.ok(lq === Math.max(...Q) && lq >= n / 3, `${w}x${h} seed ${seed}: the link's quarter ${lq} of ${n} at ${T} ms (quarters ${Q.join(' ')})`);
+      if (T >= 1300) {   // (the link's side of the window: its half, the birds above the eye line over it)
+        let ls = 0; for (const [x] of pts) if ((x < V.W / 2) === (LX < V.W / 2)) ls++;
+        assert.ok(ls > n - ls, `${w}x${h} seed ${seed}: the link's side ${ls} of ${n} at ${T} ms`);
       }
     }
   }
@@ -288,4 +289,41 @@ test('flood: the M level: few birds drawn with their span upright', () => {
     }
   }
   console.log(`# the M level: at most ${(100 * worst).toFixed(0)} % of the drawn birds upright (${worstAt}; the bar ${100 * FLOW_UPRIGHT} %)`);
+});
+
+/* the M drawn (the hub, 2026-12-09 22:47Z: at 4380342 almost every bird was a flat dash, its wings flat in a glide and
+   seen side on from near the eye's height): its causes, on the plan (the drawn shape is the ink birds' pass's, whose
+   glide is flatter than this raster's stand-in pose: its own measure belongs to its drawing, the sim or the gate):
+   - beating: every flock and flow bird beats 65 % of its bout or more (its glides short), none glides on for good
+     before the cut;
+   - seen from below: every flow bird in view to the cut is 4 deg or more above the eye line, and in every frame from
+     500 ms half the flood's birds in view are 8 deg or more above it. Phone and laptop, 12 seeds */
+test('flood: the M drawn: beating, and seen from below', () => {
+  const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0];
+  let lowest = 90, lowAt = '', medLow = 90, medAt = '';
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1)), B = P.B;
+    for (let i = 0; i < P.n; i++) {
+      const o = i * NF, g = B[o + 31];
+      if (g === F.FG.other) continue;   // (the skein's own beat: continuous)
+      const bout = B[o + 34], flap = B[o + 35];
+      assert.ok(bout === 0 ? flap >= 0.99 : flap >= 0.649, `${w}x${h} seed ${seed}: bird ${i} (group ${g}) beats ${(100 * flap).toFixed(0)} % of its bout`);
+      assert.ok(B[o + 36] > F.FL_TC, `${w}x${h} seed ${seed}: bird ${i} (group ${g}) glides on for good from ${B[o + 36].toFixed(2)} s`);
+    }
+    for (let T = 0; T <= F.FL_TC * 1000; T += 100) {
+      const t = T / 1000, el = [];
+      for (let i = 0; i < P.n; i++) {
+        const o = i * NF; if (t < B[o + 27] || t > B[o + 46]) continue;
+        F.flPath(B, o, t, pos, vel, acc); const q = [pos[0] - V.vc[0] * t, pos[1] - V.vc[1] * t, pos[2] - V.vc[2] * t], pp = [0, 0, 0]; F.flProj(V, q, pp);
+        if (pp[2] < 1 || pp[0] < 0 || pp[0] > V.W || pp[1] < 0 || pp[1] > V.H) continue;
+        const e = Math.asin(q[1] / Math.hypot(...q)) * 180 / Math.PI; el.push(e);
+        if (B[o + 31] >= F.FG.stream) { if (e < lowest) { lowest = e; lowAt = `${w}x${h} seed ${seed} bird ${i} ${T} ms`; } assert.ok(e >= 3.9, `${w}x${h} seed ${seed}: flow bird ${i} ${e.toFixed(1)} deg above the eye line at ${T} ms`); }
+      }
+      if (T < 500 || el.length < 10) continue;
+      el.sort((a, b2) => a - b2); const med = el[Math.floor(el.length / 2)];
+      if (med < medLow) { medLow = med; medAt = `${w}x${h} seed ${seed} ${T} ms`; }
+      assert.ok(med >= 8, `${w}x${h} seed ${seed}: half the birds under ${med.toFixed(1)} deg above the eye line at ${T} ms`);
+    }
+  }
+  console.log(`# the M drawn: the lowest flow bird ${lowest.toFixed(1)} deg above the eye line (${lowAt}); the lowest median ${medLow.toFixed(1)} deg (${medAt})`);
 });

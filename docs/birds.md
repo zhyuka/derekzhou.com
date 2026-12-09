@@ -477,8 +477,9 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         eye its underside most, never past edge-on; a bird under 45 px of span by the cover glides, its wings spread;
       the other flock: a skein of 7-11 geese (the beat's wave down each arm), a line of ibis, or one heron, in over
         the flock's side and flying with it toward the link, beyond the cap's depth;
-      the flow (step 2, the hub's 2026-12-09 19:51Z: every bird's way converges on the link, the densest part of the
-        flood by the cut is the link's quarter of the window, never an edge a wall): 40-80 ways in (more on a wider
+      the flow (step 2, the hub's 2026-12-09 19:51Z: every bird's way converges on the link, never an edge a wall; and
+        22:47Z: every bird reads as the M, mostly beating and seen from below, the streams 10 deg and more above the eye
+        line, coming down toward the link's line of sight from above it): 40-80 ways in (more on a wider
         window; 60-90) spread along the top and both sides above the link's height, placed by a weight that rises toward the
         link's quarter (so their birds reach it by the cut) over a floor (so the whole sky moves), each one to six
         birds of the sky's kinds (more nearer the link) coming in over that point one after another, the far ways
@@ -486,11 +487,13 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         own depth beyond the cap's distance and two spans more (its sphere seen from its nearest point), held past it
         off the axis where the window stretches a bird by 1 / cos^2, its sphere wholly outside the edge as it comes in.
         It flies for a point on its way to the link (up to 0.45 of the way out from it, never on its edge's side of it,
-        100 CSS px or more in from the sides and 60 up from the foot) to be there at 0.85-1.25 s: by the eye straight
+        100 CSS px or more in from the sides and 60 up from the foot; since 22:47Z a point on the link's side of the
+        window, 1-16 % of its width in from the link, 6-12 deg above the eye line; side ways in only 10 deg and more
+        above it) to be there at 0.85-1.25 s: by the eye straight
         there (its velocity the eye's own plus that way, so it neither drifts back over its edge nor comes nearer as the
         eye flies on), at the speed that asks, from its kind's cruise to 21 m/s on the level, or, where its way falls 30
-        deg or more, a steep glide (no beat, its wings spread as the M: the hub, 22:18Z, a stoop's folded dart read as rain
-        and piled into a tangle) at up to FL_STOOP, 32 m/s, never steeper than 32 deg. The speed is the flood's divers'
+        deg or more, a steep glide (its wings spread as the M, beating as every flood bird does: 65 % of its bout or more,
+        the hub, 22:47Z; a stoop's folded dart read as rain and piled into a tangle, 22:18Z) at up to FL_STOOP, 32 m/s, never steeper than 32 deg. The speed is the flood's divers'
         alone (the hub, 19:51Z): a fall from rest
         reaches 32 m/s in 52 m, drag aside (v = sqrt(2 g h)); plunge-diving seabirds enter the water at some 24 m/s
         (doi:10.1073/pnas.1608628113); no measured gull or crow stoop speed was found to cite. Each bird is pitched (nose up 20 to
@@ -499,16 +502,20 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         the most it can over four points of its way to the cut, and one that cannot face it 0.5 or more is not flown;
         nor, alongside the cap, one whose span would lie within 30 deg of upright on the window, or whose wings would
         face the eye under FL_FACE (0.45), or, 30 CSS px or more, whose chord (7.3 % of its span) would draw under
-        1.5 px, for over 100 ms before the cut; nor (no tangle: the hub, 22:18Z) one that would make any 70 CSS px cell of the
+        1.5 px, for over 100 ms before the cut; nor one under 4 deg above the eye line before the cut (seen from below, never side on: the hub,
+        22:47Z); nor (no tangle: the hub, 22:18Z) one that would make any 70 CSS px cell of the
         window hold over 8 birds at any 100 ms to the cut (FL_CELL, FL_PER), the flock and skein counted first. Past the cover each turns onto the eye's own heading,
         faster than the eye, so it draws away and is never nearer, as Back's ebb flies on; the flock does the same
         (without it the cap ate the flock as the eye flew through it). The flock comes in over the side away from the
         link, flying toward it, and the skein with it. No bird in the view at the click. The proof (test/unit/flood.mjs,
         the flow): no 100 CSS px of an edge, 48 deep, holds over 25 % of the birds in view (30 or more); from 500 ms
         60 % or more of the moving birds move within 60 deg of the line to the link; by the cut (1,300 ms on) the link's
-        quarter holds the most of the flood, and a third or more; no 100 CSS px square holds over 24 birds (the tangle
+        side of the window holds more of the flood than the other; no 100 CSS px square holds over 24 birds (the tangle
         at 9f71629: 41; now 22); and (the M level) in no frame to the cut are over 15 % of
-        the drawn birds' spans within 30 deg of upright (the curtain at 04390a7: 57 %; 80 deg banks: 36 %).
+        the drawn birds' spans within 30 deg of upright (the curtain at 04390a7: 57 %; 80 deg banks: 36 %). The M drawn (22:47Z): every flock and flow bird beats 65 % of its bout or more, none glides on for good before
+        the cut; every flow bird is 4 deg or more above the eye line, half the birds in view 8 deg or more; the drawn
+        shape itself is the ink birds' pass's, flatter in its glide than this raster's stand-in, so its own measure belongs
+        to its drawing.
   - Wings and attitude: the ink birds' kinds' beat rates (+-3 %) at wall time, flap-glide bouts (gulls, crows, ibis),
     every glide with trims (two slow sines: bank SD over 3.2 deg, the arm by the beat's rows). The body lies along its
     way through the air; its bank is the coordinated turn's, read off the way over +-0.15 s (so it never pops where a
