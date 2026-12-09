@@ -508,7 +508,7 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
     gates' browser, on the plan the page uploads and the eye of every flood draw, with the no-darker twin, the cut, the
     flash counter, F2, Back and the fall-throughs.
   - The clock (346): each flood a slot with its own story time off the frames' timestamps (a gap over 100 ms counted
-    as one frame: the story pauses, never jumps), rate 1 on a page's first flood and 1.556 after (the cover at 900
+    as one frame: the story pauses, never jumps), rate 1 on a page's first flood and 1.556 after (the cover at 1,540
     ms); a second click re-times the rest to land within 350 ms (a monotone warp). The cover is at 2,400 ms (step 2: the
     streams need the time to cross the sky at the world's scale). The world is held 200 ms before the cover (at once
     on a device already over its pace). At the cover, a cut, in that frame's task: data-white (the
