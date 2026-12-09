@@ -138,7 +138,7 @@
   function holdMs() {
     var cores = navigator.hardwareConcurrency || 0;
     if (!EXT.par) { HOLD.why = 'no parallel compiles'; return 0; }
-    if (phoneGpu()) { HOLD.why = 'a phone GPU'; return 0; }
+    if (/Mali|Adreno|PowerVR|Immortalis|Xclipse|Apple GPU/.test(EXT.renderer) && !/Macintosh/.test(navigator.userAgent || '')) { HOLD.why = 'a phone GPU'; return 0; }
     if (cores <= 4) { HOLD.why = cores + ' cores'; return 0; }
     if (!EXT.parAll && !EXT.wkMac) { HOLD.why = 'links one at a time'; return 0; }
     if (EXT.wkMac) return HOLD_WK;
