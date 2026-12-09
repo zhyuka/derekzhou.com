@@ -12,7 +12,7 @@
      and follows the link; a backstop does at FL_BACKSTOP_MS. Back (the page from the back-forward cache, persisted
      only): the plan's own future from the cover, never run backwards (its first frame all paper, the paper's attributes
      away in that task; the flock flies on, each bird retired out of view) */
-  var FL_COVER_MS = 1400, FL_HOLD_MS = 200, FL_GAP_MS = 100, FL_HURRY_MS = 350, FL_RATE_LATER = 1.556, FL_LETGO_MS = 150, FL_BACKSTOP_MS = 2400, FL_ALIVE_MS = 5000, FL_PAPER = '#fdfcf7';
+  var FL_COVER_MS = 2400, FL_HOLD_MS = 200, FL_GAP_MS = 100, FL_HURRY_MS = 350, FL_RATE_LATER = 1.556, FL_LETGO_MS = 150, FL_BACKSTOP_MS = 3400, FL_ALIVE_MS = 5000, FL_PAPER = '#fdfcf7';
   var FLOOD = { on: false, pass: false, link: null, stop: 0, alive: 0, white: false, n: 0, cur: -1, held: false, acc: 0, slow: false,
     slots: [{ on: false, T: 0, Tw: 0, last: -1, rate: 1, ebb: false }, { on: false, T: 0, Tw: 0, last: -1, rate: 1, ebb: false }] };
   function floodCan() {

@@ -477,7 +477,14 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         (doi:10.1038/309344a0), each bird it reaches turning 30-40 deg away and rolling to the bank that shows the
         eye its underside most, never past edge-on; a bird under 45 px of span by the cover glides, its wings spread;
       the other flock: a skein of 7-11 geese (the beat's wave down each arm), a line of ibis, or one heron, crossing
-        the other way from the far side, beyond the cap's depth.
+        the other way from the far side, beyond the cap's depth;
+      the streams (step 2, the hub's 2026-12-09 18:03Z: many birds at many depths, mixed kinds as the world flies them,
+        streaming toward the link and filling the sky's width): 5-7 streams of the sky's kinds (gulls, crows, geese,
+        ibis; gulls and geese at night), each at its own depth, log-spread from beyond the cap's distance to some 3.5
+        times it, coming in over the top edge across its whole width and over the far side, each a loose ribbon whose
+        birds reach the view's edge one after another (so it thickens), all flying toward the link's own line of sight
+        at its depth, each its own aim, at 1.15-1.5 times its kind's speed (at most 21 m/s), never steeper than 45 deg;
+        no bird in the view at the click (each comes in over an edge).
   - Wings and attitude: the ink birds' kinds' beat rates (+-3 %) at wall time, flap-glide bouts (gulls, crows, ibis),
     every glide with trims (two slow sines: bank SD over 3.2 deg, the arm by the beat's rows). The body lies along its
     way through the air; its bank is the coordinated turn's, read off the way over +-0.15 s (so it never pops where a
@@ -502,10 +509,11 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
     flash counter, F2, Back and the fall-throughs.
   - The clock (346): each flood a slot with its own story time off the frames' timestamps (a gap over 100 ms counted
     as one frame: the story pauses, never jumps), rate 1 on a page's first flood and 1.556 after (the cover at 900
-    ms); a second click re-times the rest to land within 350 ms (a monotone warp). The world is held 200 ms before the
-    cover (at once on a device already over its pace). At the cover, a cut, in that frame's task: data-white (the
+    ms); a second click re-times the rest to land within 350 ms (a monotone warp). The cover is at 2,400 ms (step 2: the
+    streams need the time to cross the sky at the world's scale). The world is held 200 ms before the cover (at once
+    on a device already over its pace). At the cover, a cut, in that frame's task: data-white (the
     words and the canvas hidden, the ground the paper), the theme colour the paper, the loop stopped, the link's own
-    click(); a resize, a lost context or the 2,400 ms backstop cut to the paper at once. If the score plays, its
+    click(); a resize, a lost context or the 3,400 ms backstop cut to the paper at once. If the score plays, its
     let-go lasts to 100 ms before the cover.
   - Back (pageshow, persisted): the plan's own future from the cover's end, never run backwards: its first frame the
     paper (the page's paper away in that task), the flock flying on, each bird retired only out of view; drags steer

@@ -63,7 +63,7 @@ test(`flood: no bird wider than the world's largest, ${VIEWS.length} windows x $
     assert.ok(Math.abs(cap - F.flWorldPx(V)) < 1e-9);
     for (let i = 0; i < P.n; i++) {
       const o = i * NF;
-      assert.ok(P.B[o + 31] <= F.FG.other && P.B[o + 47] === 0, `${w}x${h} seed ${seed}: bird ${i} group ${P.B[o + 31]}, flare ${P.B[o + 47]}`);
+      assert.ok(P.B[o + 31] <= F.FG.stream && P.B[o + 47] === 0, `${w}x${h} seed ${seed}: bird ${i} group ${P.B[o + 31]}, flare ${P.B[o + 47]}`);
       for (let t = P.B[o + 27]; t <= Math.min(P.B[o + 46], 9); t += 0.025) {
         if (!F.floodAt(P.B, i, t, t, PT, X)) continue;
         const q = seen(V, t); if (!q.some((p) => p[2] > 0 && p[0] >= 0 && p[0] <= V.W && p[1] >= 0 && p[1] <= V.H)) continue;
