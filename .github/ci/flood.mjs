@@ -1,6 +1,10 @@
 // flood.mjs: the Work link's flood (work-flood), measured in the gates' browser (harness.mjs: SwiftShader, the page's
 // clock paused and stepped a frame at a time; no hook of the page). On the build:
-//   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...]
+//   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...] [--part window|back|fall]
+// --part (the CI lane, 2026-12-09, the hub's gate wall time): one of its three passes alone, so the gate runs them on three
+// runners side by side (one job of 29-37 min: the window's pass about 16, Back about 7, the fall-throughs about 6): window,
+// the flood beside its twin and the twin's proof; back, the flood page alone to /work, then Back's ebb; fall, the
+// fall-throughs and a lost context. Unset: all three, one after another, as before.
 // Each window: a Work click while the world runs, frame by frame to /work, beside a twin page up to the hold (35 %
 // paper, where the flood's page holds its world). The twin is the world with no birds at all (the rule's own text:
 // nothing may ever be darker than the world without birds under it; the hub, 2026-12-02): the same seed and frames,
@@ -30,7 +34,10 @@ import { frustum } from '../../tools/birds/flood-lib.mjs';
 // (a context closed while the harness's stylesheet route is still answering: its rejection is no failure of the flood)
 process.on('unhandledRejection', (e) => { if (!/disposed|closed/i.test(String(e && e.message))) { console.log('::error::flood: ' + e); process.exit(1); } });
 
-const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--vp')) || 'build/site';
+const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--') && !['--vp', '--part'].includes(args[i - 1])) || 'build/site';
+const PI = args.indexOf('--part'), PART = PI >= 0 ? args[PI + 1] : 'all';
+if (!['all', 'window', 'back', 'fall'].includes(PART)) { console.log('::error::flood: --part ' + PART + ': window, back or fall'); process.exit(2); }
+const RUN = (p) => PART === 'all' || PART === p;
 const VPS = args.reduce((l, a, i) => (a === '--vp' ? l.concat([args[i + 1].split('x').map(Number)]) : l), []);
 if (!VPS.length) VPS.push([390, 844, 1], [1024, 640, 1]);
 const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345], PAPER = [253, 252, 247];
@@ -135,12 +142,13 @@ async function held(arm, mods = {}) {   // a synthetic primary click on #work-li
 }
 
 for (const vp of VPS) {
-  const tag = vp.join('x');
+  const tag = vp.join('x'), WIN = RUN('window');
   // ---------------------------------------------------------------- the flood beside its twin
+  if (WIN || RUN('back')) {   // (back alone: the flood page alone, to /work and back; its twins and frames are window's)
   const A = await openPage(bfBrowser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });
-  const B = await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS, block: BIRDLESS });   // (the twin: the world without birds)
-  const V = await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS });   // (the twin's proof: the page with its birds, no click)
-  await toShown(A, 90); await toShown(B, 90); await toShown(V, 90);
+  const B = WIN ? await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS, block: BIRDLESS }) : null;   // (the twin: the world without birds)
+  const V = WIN ? await openPage(browser, srv.url, { vp, epoch: EPOCH, seeds: SEEDS }) : null;   // (the twin's proof: the page with its birds, no click)
+  await toShown(A, 90); if (WIN) { await toShown(B, 90); await toShown(V, 90); }
   let nav = -1, cover = null; A.page.on('framenavigated', (f) => { if (f === A.page.mainFrame() && nav < 0) nav = A.frames; });
   /* the cover frame, read in its own task: when data-white is set (the hand-off, then the link's click()), the canvas
      read back and the page's computed paint, before the navigation can take the page away; told over the console */
@@ -159,7 +167,7 @@ for (const vp of VPS) {
   await A.ctx.unrouteAll({ behavior: 'ignoreErrors' });   // (request interception keeps a page out of the back-forward cache: off, the page loaded)
   const clickAt = A.frames;
   const lkr = await A.page.evaluate(() => { const r = document.getElementById('work-link')?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; });
-  const pre = await rawShot(A).catch(() => null), f2 = [];   // (F2: the frame before the click; per frame after it, the top edge's height above the link's centre)
+  const pre = WIN ? await rawShot(A).catch(() => null) : null, f2 = [];   // (F2: the frame before the click; per frame after it, the top edge's height above the link's centre)
   if (await held(A) !== true) { fail(`${tag}: a plain Work click was not held (the world running)`); continue; }
   const flash = [];   // per frame: the page's luminance, on a grid of 4 px
   let darker = 0, worst = 0, frame = 0, vDark = 0, vWorst = 0, vAt = null, exA = 0, exV = 0, outA = 0, outV = 0;
@@ -167,13 +175,14 @@ for (const vp of VPS) {
   for (; frame < 140 && nav < 0; frame++) {
     await step(A);
     const t = frame * DT;
-    if (t < 900) {   // up to the hold (the plan's, past 1 s on every window): per pixel against the twin
+    if (WIN && t < 900) {   // up to the hold (the plan's, past 1 s on every window): per pixel against the twin
       await step(B); await step(V);
       const a = await canvasPixels(A), b = await canvasPixels(B), c = await canvasPixels(V);
       if (a && b && a.w === b.w) { const r = against(a, b, FR); darker += r[0]; worst = Math.max(worst, r[1]); exA += r[3]; outA += r[4]; }
       if (c && b && c.w === b.w) { const r = against(c, b, FR); vDark += r[0]; vWorst = Math.max(vWorst, r[1]); if (r[2] && !vAt) vAt = [frame, r[2][0], c.h - 1 - r[2][1]]; exV += r[3]; outV += r[4]; }
     }
     if (cover || nav >= 0) break;
+    if (!WIN) continue;
     const sh = await rawShot(A).catch(() => null);
     if (!sh) break;
     if (pre && lkr && (frame + 1) * DT <= 150) f2.push([(frame + 1) * DT, leapTop(pre, sh, lkr, vp[0])]);
@@ -181,6 +190,7 @@ for (const vp of VPS) {
     flash.push({ w: Math.ceil(sh.w / 4), h: Math.ceil(sh.h / 4), g });
   }
   for (let i = 0; i < 60 && nav < 0; i++) { await step(A).catch(() => {}); await new Promise((ok) => setTimeout(ok, 20)); }
+  if (WIN) {
   console.log(`flood ${tag}: the twin's proof (birds, no click, against the bird-less twin): ${vDark} darker pixel-frames` + (vDark ? ` (worst ${vWorst.toFixed(4)}, first at frame ${vAt[0]}, px ${vAt[1]},${vAt[2]})` : '') +
     `; silhouettes not counted (bird-less luminance over ${SIL.toFixed(4)}, the darkest facet's): ${exV} in the proof, ${exA} in the flood; outside the moon's footprint: ${outV + outA}`);
   if (outV + outA) fail(`${tag}: ${outV + outA} pixel-frames excluded as silhouettes lie outside the moon's footprint (${MOON_FOOT} deg about the twin's brightest pixel): some other sky got that bright`);
@@ -227,8 +237,13 @@ for (const vp of VPS) {
   if (flashes) fail(`${tag}: ${flashes} windows of 341 x 256 flashing more than three times a second (a quarter of their area at once)`);
   if (A.logs.length) fail(`${tag}: console errors or CSP: ${A.logs.slice(0, 3).join(' | ')}`);
   console.log(`flood ${tag}: cover after ${frame} frames (${frame * DT} ms), canvas pixels not paper ${cover ? cover.bad + ' of ' + cover.px : '?'}, /work at frame ${nav - clickAt} after the click; darker ${darker}, flashes ${flashes}`);
+  } else {   // (back alone: the flood page alone, its click to /work, which Back comes home from)
+    if (nav < 0 || !/\/work$/.test(new URL(A.page.url()).pathname)) fail(`${tag}: Back: no navigation to /work to come back from (at ${A.page.url()})`);
+    if (A.logs.length) fail(`${tag}: console errors or CSP: ${A.logs.slice(0, 3).join(' | ')}`);
+    console.log(`flood ${tag}: the flood page alone to /work, at frame ${nav - clickAt} after the click`);
+  }
   // ---------------------------------------------------------------- Back: the page from the back-forward cache, the ebb
-  if (nav >= 0) {
+  if (RUN('back') && nav >= 0) {
     for (let i = 0; i < 10; i++) await step(A).catch(() => {});
     const back = A.page.goBack({ waitUntil: 'commit' }).catch(() => null);
     for (let i = 0; i < 20; i++) { await new Promise((ok) => setTimeout(ok, 50)); await step(A).catch(() => {}); }
@@ -262,9 +277,11 @@ for (const vp of VPS) {
       console.log(`flood ${tag}: Back restored from the cache (${JSON.stringify(r.restored)}); the name ${nm.n} px paper at 150 ms; ${all.n} px at 3,000 ms`);
     }
   }
-  await A.ctx.close(); await B.ctx.close(); await V.ctx.close();
+  await A.ctx.close(); if (WIN) { await B.ctx.close(); await V.ctx.close(); }
+  }
 
   // ---------------------------------------------------------------- the fall-throughs and a lost context
+  if (RUN('fall')) {
   for (const [what, o, mods] of [['reduced motion', { reducedMotion: 'reduce' }, {}], ['no WebGL2', { nowebgl: true }, {}], ['a ctrl-click', {}, { ctrlKey: true }], ['a middle click', {}, { button: 1 }]]) {
     const C = await openPage(browser, srv.url, Object.assign({ vp, epoch: EPOCH, seeds: SEEDS }, o));
     await toShown(C, 30);
@@ -283,7 +300,9 @@ for (const vp of VPS) {
     if (lnav < 0 || lnav - at > 3) fail(`${tag}: a lost context mid-flood did not cut to /work within 3 frames (${lnav < 0 ? 'never' : lnav - at})`);
   } else fail(`${tag}: the lost-context run's click was not held`);
   await L.ctx.close();
+  }
 }
 await browser.close(); await bfBrowser.close(); await srv.close();
 if (fails.length) { console.log(`flood: ${fails.length} failure(s)`); process.exit(1); }
-console.log('flood: the flood only whitens, covers, does not flash, falls through and cuts as it should');
+console.log(PART === 'all' ? 'flood: the flood only whitens, covers, does not flash, falls through and cuts as it should'
+  : 'flood: ' + { window: 'the flood only whitens, covers and does not flash, its twin proved', back: 'Back ebbs as it should', fall: 'the flood falls through and cuts as it should' }[PART] + ' (--part ' + PART + ')');

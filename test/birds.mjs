@@ -250,6 +250,23 @@ test('a bird sent into the cloud keeps over it: never under the land, never out 
   for (const seed of [7, 12]) { const p = play('sinkLong', '960x600', seed), w = invariants(p); assert.equal(w.join('; '), '', `sink seed ${seed}`); }
 });
 test('a clicked bird lands on a letter (a slack perch: down or given up)', () => landTest('click: down by 23 s from the click (sent at 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }));
+/* (the hub, 2026-12-09) never sent round for want of progress while it nears its perch: a clicked bird flying off behind the
+   eye turned and chased a perch running from it through the wind, 3-4 m/s nearer it, but never nearer than where it began,
+   and the gate's time-out (a new nearest distance, or none in 4 s) sent it round at 14 s (click 960x600 15, 390x844 4/15) */
+const CHASE = { '960x600': [15], '390x844': [4, 15] };
+test('a bird nearing its perch is not sent round for want of progress (the chase)', () => {
+  const bad = [];
+  for (const size of SIZES) for (const seed of [...new Set([...Array.from({ length: N }, (_, i) => i + 1), ...(CHASE[size] || [])])]) {
+    const p = play('click', size, seed);
+    for (const tr of p.tracks) for (let i = 1; i < tr.length; i++) {
+      if (tr[i].st !== 'round' || tr[i - 1].st !== 'appr') continue;
+      const ago = tr.find((q) => q.t >= tr[i].t - 4 && q.rng !== undefined), gain = ago && tr[i - 1].rng !== undefined ? ago.rng - tr[i - 1].rng : NaN;
+      if (gain > 2) bad.push(`${size} seed ${seed}: round at ${(tr[i].t - p.t0).toFixed(1)} s, ${gain.toFixed(1)} m nearer its perch than 4 s before`);
+    }
+  }
+  console.log(`# chase: sent round while nearing its perch: ${bad.length}` + (bad.length ? '\n#   ' + bad.join('\n#   ') : ''));
+  assert.equal(bad.length, 0, bad.join('; '));
+});
 test('B17: a bird banks away from a dragged camera\'s way', () => {
   const rows = cases('drag', (p) => {   // (seeds 1-5 at least: seed 5's drag swung the eye's way 39 deg onto the side its gull had dodged to, and it passed 10 m over the eye, 46 % of a phone's window; the eye's way now an arc while it turns, the hub's live-sim run, 2026-12-03)
     const w = invariants(p); let near = Infinity, big = 0;
