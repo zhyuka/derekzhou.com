@@ -773,3 +773,37 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
   assert.ok(stretched >= 0.95 * longStays, `only ${stretched} stretches over ${longStays} stays over 21.6 s (roosts aside)`);
   assert.equal(roostW, 0, 'a roosting crow stretched');
 });
+
+/* (the hub, 2026-12-09) a flock going down into the sea of cloud is not a passing flock: no perched bird leaves to join
+   one (click 12's gull left its letter for a sinking pair 197 m off and 30 m inside the cloud; on main, 2 of 7 joins from
+   a perch in the life, click, perch and natural scenes went into a sinking flock, life seed 5 at both sizes) */
+test('a perched bird never leaves to join a flock going down into the cloud', () => {
+  let joins = 0, sink = 0, at = '';
+  for (const size of SIZES) for (const seed of [...new Set([...Array.from({ length: N }, (_, i) => i + 1), 5])]) {
+    const sc = SCENES.life(seed, size), sim = makeSim(sc.opt), tags = sc.setup(sim) || [], st = new Map();
+    sim.run(sc.secs, () => {
+      if (sc.each) sc.each(sim, tags);
+      for (const b of sim.B.BIRDS) { const s0 = st.get(b); st.set(b, b.st);
+        if (s0 === 'perch' && b.st !== 'perch' && b.F && b.F.m.length > 1) { joins++; if (b.F.goal && b.F.goal.k === 'sink') { sink++; at = `${size} seed ${seed} t ${sim.t.toFixed(1)}`; } } }
+    });
+  }
+  console.log(`# joins from a perch: ${joins}; into a flock going down into the cloud: ${sink}${at ? ' (' + at + ')' : ''}`);
+  assert.equal(sink, 0, `a perched bird joined a sinking flock (${at})`);
+});
+/* (the hub, 2026-12-09) and the net: a bird of a sinking flock is taken out once it is hidden in the cloud, however its
+   flock straggles; here each sink scene's second gull is held 30 m over the cloud's top, so the flock is never wholly
+   hidden (as click 12's straggler kept its pair flying inside the cloud to the patch's edge, out in clear air at once) */
+test('a bird of a sinking flock is taken out once hidden in the cloud, however its flock straggles', () => {
+  let hiddenSteps = 0, taken = 0, at = '';
+  for (const size of SIZES) for (let seed = 1; seed <= Math.max(N, 3); seed++) {
+    const sc = SCENES.sink(seed, size), sim = makeSim(sc.opt), [a, s] = sc.setup(sim), B = sim.B; let seen = 0;
+    sim.run(90, () => {
+      if (B.BIRDS.includes(s)) s.p[1] = Math.max(s.p[1], B.hideTop(s.p[0], s.p[2]) + 30);   // (the straggler, held over the cloud)
+      if (B.BIRDS.includes(a) && B.hidden(a)) { if (++seen > 1) { hiddenSteps++; at = `${size} seed ${seed} t ${sim.t.toFixed(1)}`; } }
+    });
+    if (seen && !B.BIRDS.includes(a)) taken++;
+  }
+  console.log(`# sinking pairs, the second held over the cloud: the first taken out once hidden ${taken} times; steps it flew on hidden after its first ${hiddenSteps}`);
+  assert.ok(taken >= 2, `only ${taken} hidden birds taken out`);
+  assert.equal(hiddenSteps, 0, `a sinking bird flew on hidden in the cloud (${at})`);
+});
