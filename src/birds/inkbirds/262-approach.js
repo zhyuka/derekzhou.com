@@ -104,7 +104,11 @@
       var gx = GQ[0] - b.p[0], gy = GQ[1] - b.p[1], gz = GQ[2] - b.p[2], gd = len3(gx, gy, gz);
       var ux = b.v[0] - P.v[0], uy = b.v[1] - P.v[1], uz = b.v[2] - P.v[2], cn = -(rx * ux + ry * uy + rz * uz) / (d || 1);   // (closing now)
       var wr = windOn(C.r), dw = P.li < 0 || Math.abs(wr) <= 1 || (rx * C.r[0] + rz * C.r[2]) * Math.sign(wr) > 4;   // (in a side wind, straight in only from 4 m or more to its downwind side: the last leg into the wind (from in line, the wind's drift alone takes it over the ground with the wind); to the pointer's moving tip, however it can)
-      if ((gd < 8 || (dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1) { P.gated = true; P.d0 = 0; }
+      /* (the hub, 2026-12-09) and to a perch on the move, only drifting under 8 m/s across its line to it: handed over at 9.5
+         a clicked bird swung past, was carried 42 m off and planned again (390x844 seed 8: down at 23.8 s); a still perch's
+         gate lies to the wind's side and the last leg's drift there is the wind's (so bounded, side-wind landings into it fell
+         from 54 of 60 to 47 of 54) */
+      if ((gd < 8 || (dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1 && (len3(P.v[0], 0, P.v[2]) < 1 || len3(ux, uy, uz) * len3(ux, uy, uz) - cn * cn < 64)) { P.gated = true; P.d0 = 0; }
       else {
         if (!P.gT) { P.gT = Math.max(14, 6 + d / 8); P.gb = gd; P.pb = d; P.gbT = t; }   // (its time to the gate, by how far it began)
         if (gd < P.gb - 1) { P.gb = gd; P.gbT = t; }   // (the nearest it has come to the gate, and when)
