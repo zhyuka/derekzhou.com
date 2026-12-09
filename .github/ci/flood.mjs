@@ -1,6 +1,11 @@
 // flood.mjs: the Work link's flood (work-flood), measured in the gates' browser (harness.mjs: SwiftShader, the page's
 // clock paused and stepped a frame at a time; no hook of the page). On the build:
-//   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...] [--part window|back|fall]
+//   node .github/ci/flood.mjs build/site [--vp 390x844x1] [--vp ...] [--part window|back|fall] [--gl llvmpipe]
+// --gl llvmpipe (the CI lane, 2026-12-09, the hub's gate wall time): every page on Mesa's llvmpipe in place of
+// SwiftShader, as the stills bake (tools/gpu/bake-stills.js --mesa): headed full Chromium on the virtual display (run it
+// under xvfb-run; headless always falls back to SwiftShader), ANGLE on GL, the gates' other flags; both browsers, the
+// flood page's and its twins', so every comparison is one renderer's against itself, and each browser's renderer read
+// before any page: anything but llvmpipe stops the run. Unset: SwiftShader, as before.
 // --part (the CI lane, 2026-12-09, the hub's gate wall time): one of its three passes alone, so the gate runs them on three
 // runners side by side (one job of 29-37 min: the window's pass about 16, Back about 7, the fall-throughs about 6): window,
 // the flood beside its twin and the twin's proof; back, the flood page alone to /work, then Back's ebb; fall, the
@@ -38,26 +43,41 @@ import { serve } from './serve.mjs';
 import zlib from 'node:zlib';
 import fs from 'node:fs';
 import { frustum, loadFlood } from '../../tools/birds/flood-lib.mjs';
+import { PAPER, PAPER_STEP } from './flood-paper.mjs';
 // (a context closed while the harness's stylesheet route is still answering: its rejection is no failure of the flood)
 process.on('unhandledRejection', (e) => { if (!/disposed|closed/i.test(String(e && e.message))) { console.log('::error::flood: ' + e); process.exit(1); } });
 
-const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--') && !['--vp', '--part'].includes(args[i - 1])) || 'build/site';
+const args = process.argv.slice(2), SITE = args.find((a, i) => !a.startsWith('--') && !['--vp', '--part', '--gl'].includes(args[i - 1])) || 'build/site';
 const PI = args.indexOf('--part'), PART = PI >= 0 ? args[PI + 1] : 'all';
 if (!['all', 'window', 'back', 'fall'].includes(PART)) { console.log('::error::flood: --part ' + PART + ': window, back or fall'); process.exit(2); }
 const RUN = (p) => PART === 'all' || PART === p;
+const GI = args.indexOf('--gl'), GL = GI >= 0 ? args[GI + 1] : 'swiftshader';
+if (!['swiftshader', 'llvmpipe'].includes(GL)) { console.log('::error::flood: --gl ' + GL + ': swiftshader or llvmpipe'); process.exit(2); }
 const VPS = args.reduce((l, a, i) => (a === '--vp' ? l.concat([args[i + 1].split('x').map(Number)]) : l), []);
 if (!VPS.length) VPS.push([390, 844, 1], [1024, 640, 1]);
-const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345], PAPER = [253, 252, 247];
+const EPOCH = Date.UTC(2026, 10, 30, 18, 0), SEEDS = [12345];
 const BIRDLESS = /\/(?:inkbirds|flood)(?:\.[0-9a-f]{8})?\.js(?:\?.*)?$/;   // (the twin's: the ink birds' and the flood's scripts, plain or hashed)
 const FL = loadFlood(), FLPT = FL.floodPoses(), FLNT = FL.LB.flexKind('gull').tri.length / 3;   // (the flood's plan code and pose table as they ship: the world's scale's own posing)
 const fails = [];
 const fail = (m) => { fails.push(m); console.log('::error::flood: ' + m); };
 
 const srv = await serve(SITE);
-const browser = await launch();
+async function mesa(extra) {   // (--gl llvmpipe: a headed full Chromium, ANGLE on Mesa's llvmpipe, its renderer read on a blank page)
+  if (!process.env.DISPLAY) throw new Error('flood: --gl llvmpipe needs a display (run it under xvfb-run)');
+  const env = Object.assign({}, process.env, { LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe' });
+  const b = await loadPlaywright().chromium.launch(Object.assign({ headless: false, env, args: ['--use-gl=angle', '--use-angle=gl'].concat(SWIFTSHADER.filter((a) => !/^--use-(gl|angle)=|swiftshader/.test(a))) },
+    extra, process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}));
+  const p = await b.newPage(), r = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g && g.getExtension('WEBGL_debug_renderer_info'); return g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'no WebGL2'; });
+  await p.close();
+  if (!/llvmpipe/.test(r)) { await b.close(); throw new Error('flood: --gl llvmpipe: the renderer is ' + r); }
+  return [b, r];
+}
+const MESA = GL === 'llvmpipe' ? [await mesa({}), await mesa({ ignoreDefaultArgs: ['--disable-back-forward-cache'] })] : null;
+if (MESA) console.log(`flood: every page on ${MESA[0][1]} (the twins' browser) and ${MESA[1][1]} (the flood page's)`);
+const browser = MESA ? MESA[0][0] : await launch();
 // (Back needs the back-forward cache, which Playwright turns off by default: its own browser, that default dropped)
 // (and the full Chromium in its new headless mode where the gate installs it, PW_CORE: the headless shell keeps no such cache)
-const bfBrowser = await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] },
+const bfBrowser = MESA ? MESA[1][0] : await loadPlaywright().chromium.launch(Object.assign({ args: SWIFTSHADER, headless: true, ignoreDefaultArgs: ['--disable-back-forward-cache'] },
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : process.env.PW_CORE ? { channel: 'chromium' } : {}));
 const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 /* The silhouette's bound (the hub, 2026-12-02 17:31Z, the owner's OK: a bird crossing the moon is a silhouette in front
@@ -161,17 +181,18 @@ for (const vp of VPS) {
   /* the cover frame, read in its own task: when data-white is set (the hand-off, then the link's click()), the canvas
      read back and the page's computed paint, before the navigation can take the page away; told over the console */
   A.page.on('console', (m) => { const t = m.text(); if (t.startsWith('flood-cover ')) cover = JSON.parse(t.slice(12)); });
-  await A.page.evaluate(() => {
+  await A.page.evaluate(([P, S]) => {   // (P, S: flood-paper.mjs's paper and its one step per channel)
     new MutationObserver(() => {
       const r = document.documentElement; if (!r.hasAttribute('data-white')) return;
       const gl = window.__ci.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      let bad = 0; for (let i = 0; i < px.length; i += 4) if (px[i] !== 253 || px[i + 1] !== 252 || px[i + 2] !== 247) bad++;
+      const near = (i) => Math.abs(px[i] - P[0]) <= S && Math.abs(px[i + 1] - P[1]) <= S && Math.abs(px[i + 2] - P[2]) <= S;
+      let bad = 0; for (let i = 0; i < px.length; i += 4) if (!near(i)) bad++;
       const vis = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).visibility : 'none'; };
       console.log('flood-cover ' + JSON.stringify({ bad, px: w * h, canvas: vis('canvas.sky'), main: vis('main'), footer: vis('footer'),
         bg: getComputedStyle(document.body).backgroundColor, root: getComputedStyle(r).backgroundColor, t: performance.now() }));
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-white'] });
-  });
+  }, [PAPER, PAPER_STEP]);
   await A.ctx.unrouteAll({ behavior: 'ignoreErrors' });   // (request interception keeps a page out of the back-forward cache: off, the page loaded)
   const clickAt = A.frames;
   const lkr = await A.page.evaluate(() => { const r = document.getElementById('work-link')?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; });
@@ -305,17 +326,18 @@ for (const vp of VPS) {
     if (r.url !== '/') fail(`${tag}: Back did not come home (${JSON.stringify(r)})`);
     else if (!r.gl) fail(`${tag}: Back did not restore the page from the back-forward cache (${JSON.stringify(r)})`);
     else {
-      // the name clear by 150 ms of the ebb and every flood bird gone by 3,000 ms: the canvas's exact paper, counted
-      const paperIn = async (box) => A.page.evaluate((bx) => {
+      // the name clear by 150 ms of the ebb and every flood bird gone by 3,000 ms: the canvas's paper (flood-paper.mjs's bound), counted
+      const paperIn = async (box) => A.page.evaluate(([bx, P, S]) => {
         const gl = window.__ci.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), k = w / innerWidth;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
         const e = bx ? document.querySelector(bx).getBoundingClientRect() : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+        const near = (i) => Math.abs(px[i] - P[0]) <= S && Math.abs(px[i + 1] - P[1]) <= S && Math.abs(px[i + 2] - P[2]) <= S;
         let n = 0, all = 0;
         for (let y = Math.floor(e.top * k); y < Math.min(h, e.bottom * k); y++) for (let x = Math.floor(e.left * k); x < Math.min(w, e.right * k); x++) {
-          const i = ((h - 1 - y) * w + x) * 4; all++; if (px[i] === 253 && px[i + 1] === 252 && px[i + 2] === 247) n++;
+          const i = ((h - 1 - y) * w + x) * 4; all++; if (near(i)) n++;
         }
         return { n, all };
-      }, box);
+      }, [box, PAPER, PAPER_STEP]);
       if (r.white) fail(`${tag}: Back: the page's paper still up after the ebb's first frames`);
       for (let i = 0; i < 10; i++) await step(A);   // (150 ms of the ebb, its first frames counted above at most)
       const nm = await paperIn('h1.name');

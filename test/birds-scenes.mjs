@@ -73,6 +73,7 @@ export const SCENES = {
     opt.clicks = [{ t: 0.3, x: mix(r, 0.15, 0.85) * Z[0], y: mix(r, 0.1, 0.4) * Z[1] }];
     return { opt, secs: 26, setup: (sim) => { sim.run(0.5); const b = sim.B.BIRDS[sim.B.BIRDS.length - 1]; sim.run(2.5); sim.land(b, 0); return [b]; } };
   },
+  clickLong: (seed, size) => { const sc = SCENES.click(seed, size); sc.secs = 120; return sc; },   // (a slack perch's: run to its end, test/birds.mjs)
   /* B17: a gull 60-120 m ahead, near the camera's line, flying at it, while a drag swings the view onto it */
   drag: (seed, size) => {
     const r = rand(seed), opt = air(r, size), off = side(r) * mix(r, 0.04, 0.2);
