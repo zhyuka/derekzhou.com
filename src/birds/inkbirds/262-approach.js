@@ -92,7 +92,7 @@
   }
   /* (2026-12-10) to a still perch, the last leg never begun flying away from it: let in at 11 m/s away (no check of its motion
      for a still perch), a gull turned about over 35 m, swung across to the perch's upwind side and came back into its flare
-     with the side wind (6 of 52 landings on links so on main); a moving perch keeps its own bound (drift across the line) */
+     with the side wind (6 of 52 landings on links so on main); a moving perch's last leg takes its own drift (below) */
   var GATE_AWAY = 3;   // m/s
   function projB(b, C) { return projReal(b.p[0], b.p[1], b.p[2], C, GP); }   // (the bird on the window)
   function onWindow(b, C) { var q = projB(b, C); return q.z > 0.5 && q.x > 0 && q.x < W && q.y > 0 && q.y < H; }
@@ -114,11 +114,12 @@
       var gx = GQ[0] - b.p[0], gy = GQ[1] - b.p[1], gz = GQ[2] - b.p[2], gd = len3(gx, gy, gz);
       var ux = b.v[0] - P.v[0], uy = b.v[1] - P.v[1], uz = b.v[2] - P.v[2], cn = -(rx * ux + ry * uy + rz * uz) / (d || 1);   // (closing now)
       var wr = windOn(C.r), dw = P.li < 0 || Math.abs(wr) <= 1 || (rx * C.r[0] + rz * C.r[2]) * Math.sign(wr) > 4;   // (in a side wind, straight in only from 4 m or more to its downwind side: the last leg into the wind (from in line, the wind's drift alone takes it over the ground with the wind); to the pointer's moving tip, however it can)
-      /* (the hub, 2026-12-09) and to a perch on the move, only drifting under 8 m/s across its line to it: handed over at 9.5
-         a clicked bird swung past, was carried 42 m off and planned again (390x844 seed 8: down at 23.8 s); a still perch's
-         gate lies to the wind's side and the last leg's drift there is the wind's (so bounded, side-wind landings into it fell
-         from 54 of 60 to 47 of 54) */
-      if ((gd < 8 || (dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1 && (len3(P.v[0], 0, P.v[2]) < 1 ? cn > -GATE_AWAY : len3(ux, uy, uz) * len3(ux, uy, uz) - cn * cn < 64)) { P.gated = true; P.d0 = 0; }
+      /* (2026-12-10) and to a still perch, never flying away from it faster than GATE_AWAY (above). A perch on the move had a
+         bound too (only drifting under 8 m/s across its line: 390x844 seed 8's clicked gull, handed over at 9.5, was carried
+         42 m off), taken out: since #626's closeMax (no turn about at its slowest ahead of a perch coming at it) the last leg
+         absorbs the cross drift, so the bound only delayed (32 clicked gulls set to drift 9.5 m/s across their line, handed
+         over without it at 8.1-11.1 m/s: none planned again, each down as soon or sooner) and nothing could catch its plant */
+      if ((gd < 8 || (dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1 && (cn > -GATE_AWAY || len3(P.v[0], 0, P.v[2]) >= 1)) { P.gated = true; P.d0 = 0; }
       else {
         if (!P.gT) { P.gT = Math.max(14, 6 + d / 8); P.gb = gd; P.pb = d; P.gbT = t; }   // (its time to the gate, by how far it began)
         if (gd < P.gb - 1) { P.gb = gd; P.gbT = t; }   // (the nearest it has come to the gate, and when)

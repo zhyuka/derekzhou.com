@@ -75,16 +75,21 @@
 
   /* ---------------- a bird ---------------- */
   function newBird(kind, r, x, y, z, psi, gam, F) {
+    var b = birdOf(kind, r, x, y, z, psi, gam, F);
+    b.w = placeWing(kind, r, b.age, inV(F)); if (F) F.lk = true;
+    ownWind(b); airV(b); b.v[1] = b.V * Math.sin(b.gam);   // (over the ground: its way through the air and the wind, as every step makes it; air alone drew a seeded flock up to 33 deg off on its first frame, the hub's review 3)
+    BIRDS.push(b);
+    return b;
+  }
+  /* a bird's every field, not yet in the world (246's drawn-only birds take the same shape) */
+  function birdOf(kind, r, x, y, z, psi, gam, F, id) {
     var S = SORTS[kind] || SORTS.gull, K = KINDS[kind] || KINDS.gull;
-    var b = { id: ++BK, kind: kind, S: S, K: K, r: r, age: pick(r, [0, 40]), sz: B_SPAN * S.size * MODEL_K * (1 + SIZE_VAR * (r() * 2 - 1)),
+    var b = { id: id || ++BK, kind: kind, S: S, K: K, r: r, age: pick(r, [0, 40]), sz: B_SPAN * S.size * MODEL_K * (1 + SIZE_VAR * (r() * 2 - 1)),
       p: [x, y, z], v: [0, 0, 0], psi: psi, gam: gam || 0, V: K.v * (0.95 + 0.1 * r()), phi: 0,
       vJ: 0.92 + 0.16 * r(), vK: Math.floor(r() * NOISE_N), lat: pick(r, [0.08, 0.25]),
       st: 'fly', F: F || null, slot: [0, 0, 0], goal: null, w: null, s: null, dq: 0, P: null,
       flap: -1, flapA: undefined, flareU: 0, burst: null, lift: 0, wx: 0, wz: 0, tum: 0, tum0: 0, tumT: -1, tumS: 1, soarT: -1, soarH: 0, soarX: 0, soarZ: 0, vLo: 0, vHi: 0, lvT: -1e9, lvY: 0, tg: 0, evT: -1, wtT: 0, wsT: -1, offT: 0, wOff: false, wP: 0, stT: t, pp: [x, y, z], v0: [0, 0, 0], phi0: 0, cs: false, dsT: 0, gAt: 0, gOK: 0, hT: -1e9,
-      WS: { flap: 0, ph: 0, k: 1, D: 0, a: 0, e: 0, beat: -1, pause: 0, tuck: 0, psi: 0, lock: 0, bank: 0, trim: 0 } };   // (every field a bird ever has, set here: one shape for every bird, so the step stays fast)
-    b.w = placeWing(kind, r, b.age, inV(F)); if (F) F.lk = true;
-    ownWind(b); airV(b); b.v[1] = b.V * Math.sin(b.gam);   // (over the ground: its way through the air and the wind, as every step makes it; air alone drew a seeded flock up to 33 deg off on its first frame, the hub's review 3)
-    BIRDS.push(b);
+      ext: null, WS: { flap: 0, ph: 0, k: 1, D: 0, a: 0, e: 0, beat: -1, pause: 0, tuck: 0, psi: 0, lock: 0, bank: 0, trim: 0 } };   // (every field a bird ever has, set here: one shape for every bird, so the step stays fast)
     return b;
   }
   function dropBird(b) {

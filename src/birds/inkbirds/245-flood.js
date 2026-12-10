@@ -5,5 +5,5 @@
      is then a plain cut) */
   var FM = null;
   var FLH = { HOST: HOST, gl: gl, LB: LB, SORTS: SORTS, B_SPAN: B_SPAN, MODEL_K: MODEL_K, SIZE_VAR: SIZE_VAR, GRADE: GRADE_GLSL, LZ: LZ, GLOW_ENC: GLOW_ENC, VW: VW,
-    W: function () { return W; }, forced: function () { return FORCED; }, sky: skyCls, call: function (lk, key, C, psiB) { floodCall(lk, key, C, psiB); } };
+    W: function () { return W; }, forced: function () { return FORCED; }, sky: skyCls, call: function (lk, key, C, psiB) { floodCall(lk, key, C, psiB); }, extra: extra };
   function floodWith(mk) { if (!FM) FM = mk(FLH); }
