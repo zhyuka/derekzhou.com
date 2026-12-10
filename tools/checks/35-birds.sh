@@ -159,6 +159,7 @@ fi
 if [ "${#clock[@]}" -eq 2 ]; then node --test --test-reporter=tap --test-name-pattern="${clock[0]}" "${clock[1]}" > "$RUNNER_TEMP/b$i" 2>&1 || rc=1; fi
 cat "$RUNNER_TEMP"/b*
 ran=$(cat "$RUNNER_TEMP"/b* | grep -cE '^(ok|not ok) [0-9]+ - ' || true)
-echo "birds: $total tests in $total processes, $ran ran$([ "$parts" -gt 1 ] && echo " (part $((part + 1)) of $parts)")"
+cost=$(cat "$RUNNER_TEMP"/b* | grep -oE 'cost: [0-9.]+ ms a frame, the lowest of [0-9]+ batches of [0-9]+' | head -1 || true)   # (the runner's quietest batch on the line a passing check shows: the hub, 2026-12-10 16:25Z)
+echo "birds: $total tests in $total processes, $ran ran$([ "$parts" -gt 1 ] && echo " (part $((part + 1)) of $parts)")${cost:+; $cost}"
 [ "$ran" -eq "$total" ] || { echo "::error::birds: $ran of $total tests ran"; rc=1; }
 exit $rc
