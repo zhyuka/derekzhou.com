@@ -1,12 +1,10 @@
 
   /* ---------------- the module, made through the ink birds' handle ---------------- */
 
-  floodProgram();   // (asked for now: linked after the show, never in the click's frame: LATE_ALWAYS)
   return {
     on: function () { return FLD.on; },
-    draw: floodDraw,
-    bake: function () { if (FLD.posed < FL_KINDS.length * FL_ROWS && !FLD.broken) floodReady(); },   // (the pose table, 8 rows a frame once linked)
-    ready: floodReady, start: floodStart, ebb: floodEbb, done: floodDone, end: floodEnd, lost: floodLost, boot: function () { floodProgram(); floodBoot(); }
+    birds: floodBirds, draw: function () {}, bake: function () {},   // (its birds handed to the ink birds' pass before it draws: 300; nothing drawn or baked of its own)
+    ready: floodReady, start: floodStart, ebb: floodEbb, done: floodDone, end: floodEnd, lost: floodLost, boot: function () {}
   };
   }
   var B = window.WORLD.birds;
