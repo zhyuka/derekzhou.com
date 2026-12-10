@@ -2,7 +2,7 @@
 // Every check runs on exactly one shard, and the matrix in validate.yml is the n its command names, so no check is
 // skipped and none runs twice.
 // plant: {"file": "tools/check.mjs", "find": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) === SH[0];", "with": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) !== 1;", "why": "a shard that runs another shard's checks too"}
-// plant: {"file": ".github/workflows/validate.yml", "find": "shard: [0, 1, 2, 3, 4]", "with": "shard: [0, 1, 2, 3]", "why": "a matrix one shard short of its command's n: that shard's checks never run"}
+// plant: {"file": ".github/workflows/validate.yml", "find": "shard: [0, 1, 2, 3, 4, 5, 6, 7]", "with": "shard: [0, 1, 2, 3, 4, 5, 6]", "why": "a matrix one shard short of its command's n: that shard's checks never run"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -80,9 +80,14 @@ test('check-shards: a check marked `# apart:` shares no shard with the checks it
   }
   assert.ok(apart['24-unit'] && apart['24-unit'].includes('35-birds'), '24-unit keeps apart from 35-birds');
   assert.ok(apart['13-rules-data'] && apart['13-rules-data'].includes('35-birds'), '13-rules-data (it times a hook) keeps apart from 35-birds');
-  const r = spawnSync(process.execPath, [CHECK, '--shards', '5'], { cwd: ROOT, encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
+  // (the gate's own n, and the birds' parts + 2: the fewest that leave 24-unit's two parts the shards the birds parts do
+  // not take, where the order of placing decides; five while 35-birds was three parts, eight at six)
+  const gate = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8').match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1];
+  const tight = String(Number(fs.readFileSync(path.join(dir, '35-birds.sh'), 'utf8').match(/^# parts: (\d+)$/m)[1]) + 2);
   const base = (s) => s.replace(/#\d+$/, '');
+  for (const n of [...new Set([tight, gate])]) {
+  const r = spawnSync(process.execPath, [CHECK, '--shards', n], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
   for (const line of r.stdout.split('\n').filter(Boolean)) {
     const raw = line.replace(/^shard \d+\/\d+\s+\d+ s\s+/, '').split(/\s+/), on = raw.map(base);
     for (const p of raw.filter((x) => /#\d+$/.test(x))) assert.equal(on.filter((x) => x === base(p)).length, 1, `two parts of ${base(p)} share a shard: ${line}`);   // (a parted check's parts: one a shard)
@@ -90,6 +95,7 @@ test('check-shards: a check marked `# apart:` shares no shard with the checks it
       if (d === c) assert.ok(on.filter((x) => x === c).length < 2, `two parts of ${c} share a shard: ${line}`);   // (a check naming itself: its parts apart)
       else assert.ok(!on.includes(d), `${c} shares a shard with ${d}: ${line}`);
     }
+  }
   }
 });
 

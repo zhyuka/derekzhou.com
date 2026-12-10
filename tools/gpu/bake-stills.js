@@ -34,6 +34,10 @@
 // camera and the land stay the opening's alone. So each other sky's sidecar of each opening is baked at the first tier
 // and shape (its view must be the first sky's: else the bake stops, as the check did), and every other tier and shape
 // under that sky is the first sky's view with that sky's light (sideJoin).
+// (CI lane, 2026-12-10) and each other sky's sidecar is also drawn at the last tier and shape, which must be the same
+// bytes as its join; a sky whose join is not (night: the moon's direction, uSun, is the window's, 13-26 deg apart over
+// one opening's windows, and the first set, stills-0b2d9b25, gave night one uSun per opening) has every window drawn,
+// none joined (sideRedo): about 27 more drawn a job.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
 // (load-perf, 2026-11-26) --soft: on a hosted Linux runner (stills.yml), no GPU: SwiftShader as T1 renders, the gates'
 // own flags (.github/ci/harness.mjs SWIFTSHADER) and Playwright found as the gates find it; the 4090's pw.js otherwise
@@ -87,18 +91,20 @@ const WK = worldKey(path.resolve(A.twin));
 const manPath = path.join(OUT, 'bake.json'), MAN = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : {};
 const jobs = [];
 const SIDE0 = SKIES[0];   // (--side: the sky whose sidecars are baked for every tier and shape)
+const LATER = {}, REDONE = new Set();   // (--side: each other sky's windows drawn only if its join is not a draw's; the skies so drawn)
 let NIDX = -1;   // (each still's place in the whole list, cached or not: --shard splits by it)
 for (const sky of SKIES) for (const k of KS) for (const tier of TIERS) for (const shape of SHAPES) {
   NIDX++;
   const name = `${sky}-${k}-${tier}-${shape}.avif`, W = win(shape, tier);
-  if (A.side) {   // (the first sky's sidecar for each opening, tier and shape; each other sky's at the first tier and shape: its light, and the check)
-    const check = sky !== SIDE0 && tier === TIERS[0] && shape === SHAPES[0];
-    if (sky !== SIDE0 && !check) continue;
+  if (A.side) {   // (the first sky's sidecar for each opening, tier and shape; each other sky's at the first tier and shape (its light, and the check) and at the last (its join's check); the rest of it only if that join is not the draw)
+    const first = tier === TIERS[0] && shape === SHAPES[0], last = !first && tier === TIERS[TIERS.length - 1] && shape === SHAPES[SHAPES.length - 1];
+    const check = sky !== SIDE0 && first;
     const sname = name.replace(/\.avif$/, '.side.json');
     const skey = crypto.createHash('sha256').update(JSON.stringify(['side', 2, WK, sky, SKYH[sky], k, N, tier, shape, W, SETTLE, GL])).digest('hex');
     const had = MAN[sname];
     if (!A.force && had && had.key === skey && fs.existsSync(path.join(OUT, sname))) continue;   // (unchanged: not drawn again)
-    jobs.push({ sky, k, tier, shape, name: sname, key: skey, W, idx: NIDX, check });
+    const j = { sky, k, tier, shape, name: sname, key: skey, W, idx: NIDX, check, last: sky !== SIDE0 && last };
+    if (sky === SIDE0 || first || last) jobs.push(j); else (LATER[sky + ',' + k] ||= []).push(j);
     continue;
   }
   const key = crypto.createHash('sha256').update(JSON.stringify([WK, sky, k, N, tier, shape, W, ENC, SETTLE, SKYH[sky]].concat(GL === 'llvmpipe' ? [GL, 'no ink birds'] : []))).digest('hex');
@@ -255,6 +261,7 @@ function encode(batch) {
       todoN = probes.length + todo.length;
       await pool(todo);
     } else await pool(jobs);
+    if (A.side) { const redo = sideRedo(); if (redo.length) { todoN += redo.length; jobs.push(...redo); await pool(redo); } }
   } finally { for (const b of browsers) await b.close(); }
   const tB = Date.now();
   if (batch.length) encs.push(encode(batch));
@@ -281,23 +288,39 @@ function sideJoin(V, L) {   // (V's view, L's sky: in a sidecar's own order, so 
   const uni = {}; for (const p of Object.keys(L.uni)) { uni[p] = {}; for (const n of Object.keys(L.uni[p])) uni[p][n] = SIDE_VIEW.includes(n) && V.uni[p] && n in V.uni[p] ? V.uni[p][n] : L.uni[p][n]; }
   return JSON.stringify({ v: 1, cam: V.cam, w: V.w, h: V.h, rle: V.rle, sky: L.sky, light: L.light, grade: L.grade, uni });
 }
+// --side: each other sky's join at its last tier and shape against that window drawn; a sky whose join is not the
+// draw has all its other windows drawn now (the browsers still open), and none joined
+function sideRedo() {
+  const out = [], rd = (n) => fs.readFileSync(path.join(OUT, n), 'utf8');
+  if (TIERS.length * SHAPES.length < 2) return out;
+  const m = A.shard ? /^(\d+)\/(\d+)$/.exec(String(A.shard)) : null, mine = (k) => !m || k % +m[2] === +m[1], lt = TIERS[TIERS.length - 1], ls = SHAPES[SHAPES.length - 1];
+  for (const k of KS) if (mine(k)) for (const sky of SKIES) if (sky !== SIDE0) {
+    const s0 = `${sky}-${k}-${TIERS[0]}-${SHAPES[0]}.side.json`, sl = `${sky}-${k}-${lt}-${ls}.side.json`, cl = SIDE0 + sl.slice(sky.length);
+    if (sideJoin(JSON.parse(rd(cl)), JSON.parse(rd(s0))) === rd(sl)) continue;
+    REDONE.add(sky + ',' + k); out.push(...(LATER[sky + ',' + k] || []));
+  }
+  if (REDONE.size) console.log(`bake-stills: --side: ${[...REDONE].join(', ')}: the join not the draw at the last window: every window drawn (${out.length} more)`);
+  return out;
+}
 function sideFinish() {
   for (const j of jobs) MAN[j.name] = { key: j.key, sha: sha(path.join(OUT, j.name)) };
   const m = A.shard ? /^(\d+)\/(\d+)$/.exec(String(A.shard)) : null, mine = (k) => !m || k % +m[2] === +m[1];
   const rd = (n) => { if (!MAN[n] || !fs.existsSync(path.join(OUT, n))) throw new Error(n + ': its sidecar was not baked'); return JSON.parse(fs.readFileSync(path.join(OUT, n), 'utf8')); };
-  let n = 0, checked = 0;
+  let n = 0, checked = 0, redrawn = 0;
   for (const k of KS) if (mine(k)) for (const sky of SKIES) if (sky !== SIDE0) {
     const s0 = `${sky}-${k}-${TIERS[0]}-${SHAPES[0]}.side.json`, c0 = SIDE0 + s0.slice(sky.length), L = rd(s0);
     if (sideView(L) !== sideView(rd(c0))) throw new Error(s0 + ': its view not the same as ' + c0 + '\'s: a camera or land that depends on the sky (bake every sky\'s)');
     checked++;
+    if (REDONE.has(sky + ',' + k)) { redrawn++; continue; }   // (every window drawn: none joined)
     for (const tier of TIERS) for (const shape of SHAPES) {
       if (tier === TIERS[0] && shape === SHAPES[0]) continue;
+      if (tier === TIERS[TIERS.length - 1] && shape === SHAPES[SHAPES.length - 1]) continue;   // (drawn, and the same bytes as its join: sideRedo)
       const c = `${SIDE0}-${k}-${tier}-${shape}.side.json`, d = sky + c.slice(SIDE0.length);
       fs.writeFileSync(path.join(OUT, d), sideJoin(rd(c), L));
       MAN[d] = { key: crypto.createHash('sha256').update(MAN[c].key + MAN[s0].key).digest('hex'), sha: sha(path.join(OUT, d)), same: c, light: s0 }; n++;
     }
   }
-  console.log(`bake-stills: --side: ${jobs.length} sidecars drawn, ${checked} other skies' views the same as the first sky's, ${n} joined (the first sky's view, that sky's light)`);
+  console.log(`bake-stills: --side: ${jobs.length} sidecars drawn, ${checked} other skies' views the same as the first sky's, ${n} joined (the first sky's view, that sky's light; each such sky's join the same bytes as its last window drawn), ${redrawn} skies drawn at every window (their join not the draw)`);
 }
 
 // --mesa: a headed Chromium on the virtual display, ANGLE on Mesa's llvmpipe (the gates' own flags but the backend's

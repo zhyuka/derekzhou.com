@@ -11,14 +11,18 @@ on:
 jobs:
   # (CI lane, 2026-11-24) five runners side by side, each the build and its share of the checks (tools/check.mjs --shard,
   # split by tools/checks/costs.json): on one 4-core runner the 40 checks took 7.6 minutes, each slowed by the others.
+  # (CI lane, 2026-12-09, the hub's gate wall time) eight: on five the slowest shard took 10.8-17.5 min, the gate's pole on
+  # every invisible change, a 35-birds part (its 96 tests in three parts, 672-924 s each beside about 32 processes); on
+  # eight, alone on its shard, a part took as long (11.3-16.3 min: its own processes fill the runner), so 35-birds is six
+  # parts (331-467 s each, the slowest shard 8.9 min, 05803f0) and two shards stay free of it (24-unit's, 13-rules-data's).
   # A shard's failure fails the job (needs.static.result in gate.yml's verdict); the others still finish (fail-fast off).
   validate:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4]
-    name: validate (${{ matrix.shard }}/5)
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    name: validate (${{ matrix.shard }}/8)
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }   # (main's history too: the plants a change can break are found against its merge base)
@@ -48,7 +52,7 @@ jobs:
       # keys together (check.mjs --cache-key), so a change to any input of one misses and runs the check.
       - name: The key of this shard's checks that declare inputs
         id: ck
-        run: echo "key=$(node tools/check.mjs --cache-key --shard ${{ matrix.shard }}/5)" >> "$GITHUB_OUTPUT"
+        run: echo "key=$(node tools/check.mjs --cache-key --shard ${{ matrix.shard }}/8)" >> "$GITHUB_OUTPUT"
       - name: Main's passes on these very inputs (a branch)
         if: github.ref != 'refs/heads/main' && steps.ck.outputs.key != 'none'
         uses: actions/cache/restore@v4
@@ -59,7 +63,7 @@ jobs:
         env:
           CHECK_CACHE: ${{ github.ref != 'refs/heads/main' && 'build/.check-cache' || '' }}
           CHECK_CACHE_SAVE: ${{ github.ref == 'refs/heads/main' && 'build/.check-cache' || '' }}
-        run: node tools/check.mjs --shard ${{ matrix.shard }}/5
+        run: node tools/check.mjs --shard ${{ matrix.shard }}/8
       - name: Keep main's passes for the branches (main)
         if: github.ref == 'refs/heads/main' && steps.ck.outputs.key != 'none' && hashFiles('build/.check-cache/*.key') != ''
         uses: actions/cache/save@v4
