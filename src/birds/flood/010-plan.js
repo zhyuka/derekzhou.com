@@ -23,13 +23,13 @@
   var FL_BOUT = { gull: [2, 4, 0.3, 0.8], crow: [4, 8, 0.2, 0.4], ibis: [3, 6, 0.3, 0.6], goose: null, heron: null };
   /* the cast by the sky's class (LIFE's kinds; no crows or ibis at night) */
   var FL_CAST = {
-    glow: { flock: [['crow', 60], ['gull', 40]], other: [['skein', 55], ['ibis', 15], ['heron', 30]], stream: [['goose', 35], ['ibis', 25], ['gull', 20], ['crow', 20]] },
-    blue: { flock: [['crow', 75], ['gull', 25]], other: [['skein', 60], ['ibis', 15], ['heron', 25]], stream: [['goose', 35], ['ibis', 25], ['crow', 20], ['gull', 20]] },
-    first: { flock: [['crow', 70], ['gull', 30]], other: [['skein', 80], ['heron', 20]], stream: [['goose', 50], ['gull', 25], ['crow', 25]] },
-    moon: { flock: [['gull', 1]], other: [['skein', 70], ['heron', 30]], stream: [['goose', 60], ['gull', 40]] }
+    glow: { flock: [['crow', 60], ['gull', 40]], other: [['skein', 55], ['ibis', 15], ['heron', 30]], stream: [['goose', 60], ['gull', 20], ['crow', 20]] },
+    blue: { flock: [['crow', 75], ['gull', 25]], other: [['skein', 60], ['ibis', 15], ['heron', 25]], stream: [['goose', 60], ['crow', 20], ['gull', 20]] },
+    first: { flock: [['crow', 70], ['gull', 30]], other: [['skein', 80], ['heron', 20]], stream: [['goose', 60], ['gull', 20], ['crow', 20]] },
+    moon: { flock: [['gull', 1]], other: [['skein', 70], ['heron', 30]], stream: [['goose', 70], ['gull', 30]] }
   };
   var FG = { flock: 0, other: 1, stream: 2, stoop: 3 };
-  var FL_FACE = 0, FL_STOOP = 32, FL_CELL = 70, FL_PER = 8, FL_PERE = 8, FL_EL0 = 10 * DEG, FL_EL1 = 4 * DEG, FL_EL2 = -3 * DEG, FL_PACE = 1.2, FL_CHORD = 0;   // m/s at most, a steep-gliding flood bird (the hub, 2026-12-09 19:51Z and 22:18Z), every other bird 23 at most; no FL_CELL CSS px cell of the window holds over FL_PER birds at any 100 ms to the cut (no tangle: the hub, 22:18Z)
+  var FL_FACE = 0, FL_STOOP = 32, FL_CELL = 70, FL_PER = 7, FL_PERE = 8, FL_EL0 = 10 * DEG, FL_EL1 = 4 * DEG, FL_EL2 = -3 * DEG, FL_PACE = 1.2, FL_CHORD = 0;   // m/s at most, a steep-gliding flood bird (the hub, 2026-12-09 19:51Z and 22:18Z), every other bird 23 at most; no FL_CELL CSS px cell of the window holds over FL_PER birds at any 100 ms to the cut (no tangle: the hub, 22:18Z)
   var FL_WHIFF = 0.25;   // a flood in four: one goose of the skein whiffles (https://en.wikipedia.org/wiki/Whiffling); 0 turns it off
   /* the world's largest bird on the window (the hub, 2026-12-09: the flood is made of the world's own birds at the
      world's scale; none nearer, or larger in the window, than the world's own birds get): a gull perched on the name,
@@ -458,6 +458,7 @@
         te = Math.max(te, 0.06 + mpx / vin);
         for (k = 0; k < 3; k++) pe[k] = er[k] * dd + V.vc[k] * te;
         var ds = base(sk, FG.stream, flSpan(sk, r), r);
+        if (sk === 'gull') { ds.bout = 0; ds.flap = 1; }   // (a flow gull beats on: its glide's long flat wing drew as a dash, 99 % flat: BIRDS' measure of 00:51Z)
         var t1 = Math.max(te, FL_TC) + flU(r, 0.1, 0.3), p1 = [pe[0] + w[0] * (t1 - te), pe[1] + w[1] * (t1 - te), pe[2] + w[2] * (t1 - te)], vA = Math.max(vcl + 1, vmx);
         var v1 = [hd[0] * vA + w[0] * 0.3, Math.max(w[1], 0.5), hd[2] * vA + w[2] * 0.3], v1l = Math.hypot(v1[0], v1[1], v1[2]) || 1; for (k = 0; k < 3; k++) v1[k] *= Math.min(21, vA) / v1l;
         flCubic(ds, p1, w, [p1[0] + (w[0] + v1[0]) * 0.4, p1[1] + (w[1] + v1[1]) * 0.4, p1[2] + (w[2] + v1[2]) * 0.4], v1, t1, t1 + 0.8);   // (past the cover it turns onto the eye's own heading, faster than the eye: it draws away, never nearer, as Back's ebb flies on)

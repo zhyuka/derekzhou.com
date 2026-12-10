@@ -483,7 +483,8 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         part at the cut on the link's side): 90-140 ways in (more on a wider window) along the top and both sides, side
         ways only 10 deg and more above the eye line, weighted toward a band on the link's side 2 deg below to 8 above
         it (the top's ways 0.3 of that, the far side's 0.25-0.4), a few birds a way (more nearer the link) of the sky's
-        kinds (more geese and ibis, the faster at their own pace). Each bird is at its own depth beyond the cap's distance
+        kinds, geese the most (the fastest at their own pace; no ibis, a gull beating on: drawn near and overhead the ibis
+        and a gliding gull's long flat wing read as dashes, BIRDS' measure of 00:51Z). Each bird is at its own depth beyond the cap's distance
         and two spans more, held past it off the axis (the window stretches a bird by 1 / cos^2); it comes in on the
         edge itself, its entry held late enough that its sphere was wholly outside at the click (a slow bird comes in
         later; one that would never cross its edge is not flown). It flies straight, by the eye, for a point on the
@@ -493,7 +494,7 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         of its own: its way is straight to the cover. Every flood bird beats 65 % of its bout or more, its glides short.
         Beside the cap a flow bird is not flown whose span would lie within 30 deg of upright on the window for over 100
         ms before the cut, or that would be under 4 deg above the eye line to 1 s or 3 below it after; nor (no tangle)
-        one that would make any 70 CSS px cell hold over 8 birds at any 100 ms to the cut. Past the cover each turns
+        one that would make any 70 CSS px cell hold over 7 birds at any 100 ms to the cut. Past the cover each turns
         onto the eye's own heading, faster than the eye (at its kind's pace), so it draws away and is never nearer, as
         Back's ebb flies on; the flock does the same. The flock comes in over the side away from the link, flying
         toward it, and the skein with it. No bird in the view at the click. The proofs (test/unit/flood.mjs): the flow
