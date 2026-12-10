@@ -29,7 +29,7 @@
     moon: { flock: [['gull', 1]], other: [['skein', 70], ['heron', 30]], stream: [['gull', 70], ['goose', 30]] }
   };
   var FG = { flock: 0, other: 1, stream: 2, stoop: 3 };
-  var FL_FACE = 0.45, FL_STOOP = 32, FL_CELL = 70, FL_PER = 8, FL_EL0 = 10 * DEG, FL_EL1 = 4 * DEG;   // m/s at most, a steep-gliding flood bird (the hub, 2026-12-09 19:51Z and 22:18Z), every other bird 23 at most; no FL_CELL CSS px cell of the window holds over FL_PER birds at any 100 ms to the cut (no tangle: the hub, 22:18Z)
+  var FL_FACE = 0.45, FL_STOOP = 32, FL_CELL = 70, FL_PER = 8, FL_EL0 = 10 * DEG, FL_EL1 = 4 * DEG, FL_EL2 = -3 * DEG;   // m/s at most, a steep-gliding flood bird (the hub, 2026-12-09 19:51Z and 22:18Z), every other bird 23 at most; no FL_CELL CSS px cell of the window holds over FL_PER birds at any 100 ms to the cut (no tangle: the hub, 22:18Z)
   var FL_WHIFF = 0.25;   // a flood in four: one goose of the skein whiffles (https://en.wikipedia.org/wiki/Whiffling); 0 turns it off
   /* the world's largest bird on the window (the hub, 2026-12-09: the flood is made of the world's own birds at the
      world's scale; none nearer, or larger in the window, than the world's own birds get): a gull perched on the name,
@@ -425,18 +425,18 @@
     function flYEl(X, e) { var lo3 = -V.H, hi3 = 2 * V.H; for (var it3 = 0; it3 < 30; it3++) { var m3 = (lo3 + hi3) / 2; if (flRay(V, X, m3)[1] < Math.sin(e)) lo3 = m3; else hi3 = m3; } return lo3; }   // (the window's Y, up, at elevation e above the eye line on column X)
     var NE = Math.round(70 + 40 * ph), y0 = Math.max(0, Math.min(V.H, flYEl(0, FL_EL0))), per = V.W + 2 * (V.H - y0), dg = Math.hypot(V.W, V.H), ns = 0;
     function perPt(u) { return u < V.H - y0 ? [-0.01 * V.W, y0 + u, 1, 0] : u < V.H - y0 + V.W ? [u - (V.H - y0), 1.01 * V.H, 0, -1] : [1.01 * V.W, V.H - (u - (V.H - y0) - V.W), -1, 0]; }   // (the left side up from the link's height, the top left to right, the right side down: the point, the inward normal)
-    function perW(u) { var e = perPt(u); var qx = lx < V.W / 2 ? [0, V.W / 2] : [V.W / 2, V.W], qy = [flYEl(e[0], 5 * DEG), flYEl(e[0], 16 * DEG)], dq = Math.hypot(Math.max(qx[0] - e[0], 0, e[0] - qx[1]), Math.max(qy[0] - e[1], 0, e[1] - qy[1])); return 0.27 - 0.12 * ph + Math.exp(-dq / ((0.06 + 0.04 * ph) * dg)); }   // (more ways in nearer the link's quarter of the window: their birds reach it by the cut)
+    function perW(u) { var e = perPt(u); var qx = lx < V.W / 2 ? [0, V.W / 2] : [V.W / 2, V.W], qy = [flYEl(e[0], -2 * DEG), flYEl(e[0], 8 * DEG)], dq = Math.hypot(Math.max(qx[0] - e[0], 0, e[0] - qx[1]), Math.max(qy[0] - e[1], 0, e[1] - qy[1])); return (0.27 - 0.12 * ph + Math.exp(-dq / ((0.06 + 0.04 * ph) * dg))) * (e[3] < 0 ? 0.3 : 1); }   // (the top's ways fewer: a glide down from there, at most 32 deg, is still high at the cut: the hub, 00:16Z, the densest at the cut the left-centre)   // (more ways in nearer the link's quarter of the window: their birds reach it by the cut)
     var cum = [0], NQ = 240; for (i = 1; i <= NQ; i++) cum.push(cum[i - 1] + perW((i - 0.5) / NQ * per));
     for (var si = 0; si < NE; si++) {
       var cq = (si + flU(r, 0.15, 0.85)) / NE * cum[NQ], qi = 1; while (qi < NQ && cum[qi] < cq) qi++;
       var u0 = (qi - 1 + (cq - cum[qi - 1]) / (cum[qi] - cum[qi - 1] || 1)) / NQ * per, ep = perPt(u0), ex = ep[0], ey = ep[1], enl = [ep[2], ep[3]], gap = per / NE / perW(u0) * cum[NQ] / NQ / (per / NQ);
-      var sk = flPick(r, C.stream), ss = B_SPAN * SORTS[sk].size * MODEL_K, nb = Math.round(flU(r, 1.6, 4.4) * (0.75 + 0.6 * (perW(u0) - 0.27 + 0.12 * ph))), te0 = flU(r, 0.05, 0.25) + 0.55 * (perW(u0) - 0.2) * r();   // (the far ways in first: their birds have farther to come)
+      var sk = flPick(r, C.stream), ss = B_SPAN * SORTS[sk].size * MODEL_K, nb = Math.round(flU(r, 1.6, 4.4) * (0.6 + 1.0 * Math.max(0, perW(u0) - 0.27 + 0.12 * ph))), te0 = flU(r, 0.05, 0.25) + 0.55 * (perW(u0) - 0.2) * r();   // (the far ways in first: their birds have farther to come)
       var e0 = flRay(V, ex, ey), c0 = e0[0] * V.f[0] + e0[1] * V.f[1] + e0[2] * V.f[2], d0 = (1.08 * dMin(ss) + 2 * ss) / Math.max(0.3, c0 * c0), sD = d0 * flU(r, 1, 1.45);   // (the cap's distance, and two spans for its sphere seen from its nearest point; no eye's way added: flying with the eye's own velocity in its way, it comes no nearer as the eye flies on)
       for (i = 0; i < nb; i++) {
         var te = te0 + i * flU(r, 0.07, 0.16), dd = sD * flU(r, 0.95, 1.08), jg = flU(r, -0.4, 0.4) * gap, mo = 1.2 * fpx * ss / dd / Math.max(0.3, c0);   // (its sphere wholly outside the edge as it comes in: no bird in the view at the click)
         var er = flRay(V, ex + enl[1] * jg - enl[0] * mo, ey - enl[0] * jg - enl[1] * mo);
         var pe = [0, 0, 0]; for (k = 0; k < 3; k++) pe[k] = er[k] * dd + V.vc[k] * te;   // (at the view's edge at te, the eye on by then)
-        var ta = flU(r, 0.85, 1.25), tX = Math.min(V.W - 100 * V.dpr, Math.max(100 * V.dpr, lx + flU(r, 0.01, 0.16) * V.W)), at = flRay(V, tX, flYEl(tX, flU(r, 6, 12) * DEG)), dT = dd * flU(r, 0.9, 1.1), cT = at[0] * V.f[0] + at[1] * V.f[1] + at[2] * V.f[2]; dT = Math.max(dT, (1.08 * dMin(ss) + 2 * ss) / Math.max(0.3, cT * cT));
+        var ta = flU(r, 0.85, 1.25), tX = Math.min(V.W - 100 * V.dpr, Math.max(100 * V.dpr, lx + flU(r, 0.01, 0.16) * V.W)), at = flRay(V, tX, flYEl(tX, flU(r, -2, 6) * DEG)), dT = dd * flU(r, 0.9, 1.1), cT = at[0] * V.f[0] + at[1] * V.f[1] + at[2] * V.f[2]; dT = Math.max(dT, (1.08 * dMin(ss) + 2 * ss) / Math.max(0.3, cT * cT));
         /* its way by the eye: straight from where it comes in (by the eye) to that point by the link, at the speed that
            brings it there at ta, held between its kind's cruise and the bar (21 m/s, or FL_STOOP if its way falls 30 deg
            or more): w = vc + s u, the eye's own velocity added, so it never drifts back out over its edge */
@@ -492,7 +492,7 @@
           for (k = 0; k < 3; k++) { FLT0[k] = q[k] + FLA.l[k] * bd2.span / 2; FLT1[k] = q[k] - FLA.l[k] * bd2.span / 2; }
           flProj(V, FLT0, FLP0); flProj(V, FLT1, FLP1);
           var vt = Math.abs(FLP0[1] - FLP1[1]) > 1.732 * Math.abs(FLP0[0] - FLP1[0]);   // (its span within 30 deg of upright on the window)
-          if (q[1] < Math.sin(FL_EL1) * qd) ok2 = false;   // (never under FL_EL1 above the eye line before the cut: seen from below, never side on: the hub, 22:47Z)
+          if (q[1] < Math.sin(t <= 1 ? FL_EL1 : FL_EL2) * qd) ok2 = false;   // (never under FL_EL1 above the eye line to 1 s, seen from below; in the last 400 ms the front comes down below the name toward the link, to FL_EL2: the hub, 22:47Z and 00:16Z)
           run = vt || Math.abs(FLA.u[0] * q[0] + FLA.u[1] * q[1] + FLA.u[2] * q[2]) < Math.max(FL_FACE, spx >= 30 ? Math.min(0.95, 27 / spx) : 0) * qd ? run + 0.025 : 0; if (run > 0.1) ok2 = false;
         }
       }
