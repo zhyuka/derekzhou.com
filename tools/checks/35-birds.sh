@@ -65,7 +65,7 @@
 # plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "        for (var j = F.m.length - 1; j >= 0; j--) if (F.m[j].st === 'fly' && hidden(F.m[j])) dropBird(F.m[j]);", "with": "        for (var j = F.m.length - 1; j >= 0; j--) if (false) dropBird(F.m[j]);", "why": "a sinking bird kept flying hidden in the cloud while its flock straggles above (click 12: out of a patch's edge in clear air at once)", "test": "a bird of a sinking flock is taken out once hidden in the cloud, however its flock straggles"}
 # plant: {"file": "src/birds/inkbirds/240-pass-one-instanced-draw-every.js", "find": "      if (b.st === 'fly' && (unseen(b) || hidden(b))) continue;", "with": "      if (b.st === 'fly' && unseen(b)) continue;", "why": "a bird drawn while hidden inside a cloud (no bird drawn inside a cloud)", "test": "no bird is drawn inside a cloud, nor out of one but through its surface"}
 # plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "  var BESIDE_C = 18;", "with": "  var BESIDE_C = 0;", "why": "a name ledge kept with a stroke beside it in a side-on gull's reach: ledge 0 stands a turned gull in the ink, as 11 and 12 did (every name ledge holds a perched gull clear of the strokes, and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held))", "test": "every name ledge holds a perched gull clear of the strokes, and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held)"}
-# plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "var ye = surfY(m, e); if (ye === ye && Math.abs(ye - P.fy) > WALK_DY) break;", "with": "var ye = surfY(m, e);", "why": "a walk planned on past where the stroke falls from its height: it ends over 2 px off (ledge 6, a stroke's curl) (every name ledge holds a perched gull clear of the strokes, and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held))", "test": "every walk planned along the name ends on its stroke (ink at its own height under its last step)"}
+# plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "var ye = surfY(m, e); if (ye === ye && Math.abs(ye - P.fy) > WALK_DY) break;", "with": "var ye = surfY(m, e);", "why": "a walk planned on past where the stroke falls from its height: it ends over 2 px off (ledge 6, a stroke's curl) (every name ledge holds a perched gull clear of the strokes, and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held))", "test": "every name ledge holds a perched gull clear of the strokes, and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held)"}
 # plant: {"file": "src/birds/inkbirds/262-approach.js", "find": " && (b.v[0] - WINDV[0]) * ex + b.v[1] * ey + (b.v[2] - WINDV[2]) * ez > 0) v = pe;", "with": " && false) v = pe;", "why": "a gull ahead of a perch coming at it told to close quicker than it comes, a turn about at its slowest: out past the phone's edge and in again 4-5 m from the Email link (a gull sent to a link by the phone's left edge from ahead of the eye is down, in view from 25 m or more (perch 390x844 seed 8))", "test": "a gull sent to a link by the phone's left edge from ahead of the eye is down, in view from 25 m or more (perch 390x844 seed 8)"}
 # plant: {"file": "src/birds/inkbirds/glsl/fs-paper-2.glsl", "find": "const float SEAL = 1.0;", "with": "const float SEAL = 0.0;", "why": "the seal off: sky through the first arrival's crack again (a gull seated at yaw 110-114 through a stretch)", "test": "the seal closes the first arrival's crack: a gull seated at yaw 110-114 through a stretch shows no sky"}
 # plant: {"file": "src/birds/inkbirds/glsl/fs-paper-2.glsl", "find": "else if (dot(n1.xy, h.xy) < -0.5 && n1.z + h.z <= seal) sealed = true;", "with": "else sealed = true;", "why": "the seal on one side alone: a perched bird's outline grows at a fold or a pleat's point (the sweep: pixels sealed that lie between no two parts of the bird)", "test": "over every yaw the seal turns only sky to bird, and only between two parts of the bird under a pixel apart"}
@@ -79,7 +79,7 @@
 # (CI lane, 2026-12-09, the hub's gate wall time) `# parts: 6` on eight shards: its 96 tests in three parts took 672-924 s
 # each, about 32 processes on a 4-core runner, the slowest shard's whole time; six leaves two shards free of it.
 # parts: 6
-# inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json
+# inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json tools/checks/lib/birds-parts.mjs tools/checks/birds-seconds.json
 # (the hub's (e), 2026-12-02) a plant's run (tools/check.mjs --prove sets CHECK_PLANT_AT) asks only that some test
 # fails, so the population's openings run at 60 visits a sky there, not 1,000 (4.5 min a sky on 4 cores): with every
 # plant re-running the whole suite, a change to this file cost hours in prove. Its long stays run as ever.
@@ -122,6 +122,11 @@ if [ -n "${CHECK_PLANT_AT:-}" ] && [ -n "${CHECK_PLANT:-}" ]; then
 fi
 part=0; parts=1
 if [[ "${CHECK_PART:-}" =~ ^([0-9]+)/([0-9]+)$ ]]; then part=${BASH_REMATCH[1]}; parts=${BASH_REMATCH[2]}; fi
+# (CI lane, 2026-12-10; the hub: the gate's p90) a part's tests are no longer those whose place in the list falls to it:
+# tools/checks/lib/birds-parts.mjs deals them longest first by tools/checks/birds-seconds.json, each to the part with
+# the least so far (before, part 2 held the facing test and afterglow's first minute, 632 s locally, 696-706 s on main)
+declare -A MINE=()
+if [ "$parts" -gt 1 ]; then while IFS=$'\t' read -r mf mn; do MINE["$mf"$'\t'"$mn"]=1; done < <(node tools/checks/lib/birds-parts.mjs "$part" "$parts" "${FILES[@]}"); fi
 pids=(); i=0; total=0; clock=(); k=0; tn=()
 for f in "${FILES[@]}"; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind; birds-population.mjs: the sky's birds about a moving eye)
   mapfile -t names < <(node -e "for (const m of require('fs').readFileSync(process.argv[1], 'utf8').matchAll(/^test\('((?:[^'\\\\]|\\\\.)*)'/gm)) console.log(m[1].replace(/\\\\(.)/g, '\$1'))" "$f")
@@ -131,7 +136,7 @@ for f in "${FILES[@]}"; do   # (birds-motion.mjs: the drawn motion, frame by fra
     pat=$(node -e "process.stdout.write('^' + process.argv[1].replace(/[.*+?^\${}()|[\]\\\\]/g, '\\\\$&') + '$')" "$n")
     [ "$pat" != "$skip" ] || continue   # (a plant's own test, run alone above and passed)
     if [[ "$n" == *"slow phone"* ]]; then [ "$part" -eq 0 ] && { clock=("$pat" "$f"); total=$((total + 1)); }; continue; fi   # (the cost test reads the clock: run alone, after the rest)
-    mine=$((k % parts)); k=$((k + 1)); [ "$mine" -eq "$part" ] || continue
+    [ "$parts" -eq 1 ] || [ -n "${MINE["$f"$'\t'"$n"]:-}" ] || continue   # (this part's: birds-parts.mjs)
     total=$((total + 1)); tn[$i]=$n
     node --test --test-reporter=tap --test-name-pattern="$pat" "$f" > "$RUNNER_TEMP/b$i" 2>&1 & pids+=($!); i=$((i + 1))
   done

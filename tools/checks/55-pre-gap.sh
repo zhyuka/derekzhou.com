@@ -6,8 +6,9 @@
 # (SPEED, 2026-12-10; the hub's ask at 09:36Z) PRE (src/world/497-pre-birds.js) on the real clock. A --side twin of this
 # build with one sidecar baked (as 54-pre-veil), then tools/pre-gap.mjs: three loads of the gates' phone on SwiftShader,
 # real fences. With PRE, the longest gap between frames over the 1.5 s from its first bird is no more than the no-PRE
-# boot's longest over the same span + 250 ms (tools/pre-gap.mjs SLACK); under a CPU renderer's name PRE never starts and the world never fetches the sidecar (hour.js's preload may ask once:
-# never twice; cpuGL). The show's time with and without PRE is printed, not barred. playwright-core pinned as W7's.
+# boot's longest over the same span of the boot + 250 ms (tools/pre-gap.mjs SLACK; the span placed as far after its warm table's
+# last draw as PRE's first bird was after the PRE boot's: the two boots are not aligned in time, #648's gate); under a CPU renderer's name PRE never starts and the world never fetches
+# the sidecar (hour.js's preload may ask once: never twice; cpuGL). The show's time with and without PRE is printed, not barred. playwright-core pinned as W7's.
 set -e
 if [ -z "${PW_CORE:-}" ]; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1 > /dev/null

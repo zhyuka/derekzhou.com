@@ -6,7 +6,10 @@
 // pointer that wanders over the words and a click every 23 s: after every step the birds are drawn (the GL stub), and
 // every array the draw uploads (each bird's place, pose, kind and colour, the instance ring) and the score's read of
 // the birds (WORLD.birds.feed: the kinds, the nearest flocks and wings) must be the same, value for value, in both.
-//   node tools/birds/twin.mjs [--secs S] [--seeds N]     (tools/checks/50-props.sh: the defaults)
+// (CI lane, 2026-12-10, the hub's gate p90) --part i/n: only the cases of that part, each seed and sky in it dealt by
+// (seed + sky) mod n, so every part has each sky for an n-th of the seeds; the n parts together are all the cases, each
+// once (50-props.sh's three parts, on three shards: the twin was 292 of its 300 s, the pole of a PR touching no bird).
+//   node tools/birds/twin.mjs [--secs S] [--seeds N] [--part i/n] [--list]     (tools/checks/50-props.sh: the defaults)
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -19,6 +22,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? +process.argv[i + 1] : d; };
 const SECS = arg('secs', 600), SEEDS = arg('seeds', 6);
 const SKIES = ['afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'];
+const PART = (() => { const i = process.argv.indexOf('--part'), m = i > 0 && /^(\d+)\/(\d+)$/.exec(process.argv[i + 1] || ''); if (i > 0 && !(m && +m[1] < +m[2])) { console.error('twin: --part i/n, 0 <= i < n'); process.exit(2); } return m ? [+m[1], +m[2]] : [0, 1]; })();
+const mine = (seed, k) => (seed - 1 + k) % PART[1] === PART[0];
+if (process.argv.includes('--list')) {   // (its part's cases, one "seed sky" a line, before any build: test/unit/check-shards.mjs)
+  for (let seed = 1; seed <= SEEDS; seed++) SKIES.forEach((sky, k) => { if (mine(seed, k)) console.log(seed + ' ' + sky); });
+  process.exit(0);
+}
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'twin-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -44,12 +53,14 @@ function run(seed, sky, script) {
   return steps;
 }
 
-let bad = 0, n = 0;
-for (let seed = 1; seed <= SEEDS; seed++) for (const sky of SKIES) {
+let bad = 0, n = 0, cases = 0;
+for (let seed = 1; seed <= SEEDS; seed++) for (const [j, sky] of SKIES.entries()) {
+  if (!mine(seed, j)) continue;
+  cases++;
   const A = run(seed, sky, null), B = run(seed, sky, MIN);
   const k = A.findIndex((d, i) => d !== B[i]);
   n += A.length;
   if (k >= 0 || A.length !== B.length) { bad++; console.error('::error::twin: seed ' + seed + ', ' + sky + ': the shipped ink birds part from the source at step ' + k + ' (t ' + (k * DT).toFixed(2) + ' s): a property read by a key the minifier renamed'); }
 }
 if (bad) process.exit(1);
-console.log('twin: the shipped and the source ink birds the same in ' + SEEDS + ' seeds x ' + SKIES.length + ' skies x ' + SECS + ' s: ' + n + ' steps, every array drawn and the score\'s feed equal');
+console.log('twin: the shipped and the source ink birds the same in ' + SEEDS + ' seeds x ' + SKIES.length + ' skies' + (PART[1] > 1 ? ' (part ' + PART[0] + '/' + PART[1] + ': ' + cases + ' of the ' + SEEDS * SKIES.length + ')' : '') + ' x ' + SECS + ' s: ' + n + ' steps, every array drawn and the score\'s feed equal');
