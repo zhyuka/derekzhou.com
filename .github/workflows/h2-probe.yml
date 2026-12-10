@@ -1,9 +1,11 @@
 # h2-probe.yml (one-off, never merged; the hub, 2026-12-10, for SPEED): cold loads over Cloudflare's own HTTP/2 on a
 # shaped link, headless Chromium on SwiftShader with real fences (.github/ci/h2-probe.mjs), the browser in a network
-# namespace behind a veth pair with netem on both ends. This run: #639's preview (claude/still-first, the world and the
-# realms at the default fetchpriority) against main's preview (the same base, 1bfc241) and the production deployment
-# (main with its stills), slow 4G (1.6 Mbps down, 750 kbps up, 150 ms RTT), five cold loads each, interleaved, after one
-# unshaped warm-up load of each (the edge's cache). Read GETs of *.derekzhou.pages.dev only.
+# namespace behind a veth pair with netem on both ends. This run: #639 with stills. Branch previews are built without
+# stills (no STILLS_TOKEN), so neither the still nor PRE's first bird exists there (run 48618739085). So the production
+# deployment (main 1bfc241, its stills) is loaded with its document routed: as it came ("kept") and with #639's one change
+# made in flight ("nohigh": the world's and the realms' fetchpriority="high" removed; the page is then #639's preview
+# page byte for byte, plus the still's preload). And as served, unrouted, for the route's own cost. Slow 4G (1.6 Mbps
+# down, 750 kbps up, 150 ms RTT), five cold loads each, interleaved, after one unshaped warm-up. Read GETs only.
 name: H2 probe (one-off)
 on:
   push:
@@ -51,16 +53,16 @@ jobs:
             tc qdisc show dev veth-h; sudo ip netns exec probe tc qdisc show dev veth-p
           }
           rtt() { IN curl -o /dev/null -s -w "connect %{time_connect}s, tls %{time_appconnect}s, first byte %{time_starttransfer}s, total %{time_total}s, %{http_version}, %{speed_download} B/s\n" "$SITE"; }
-          MAIN=https://main.derekzhou.pages.dev/ STILL=https://claude-still-first.derekzhou.pages.dev/ PROD=https://derekzhou.pages.dev/
-          probe() { IN node .github/ci/h2-probe.mjs --url "$1" --label "$2" --n 1 --out "$RUNNER_TEMP/$3"; }
+          SITE=https://derekzhou.pages.dev/
+          probe() { IN node .github/ci/h2-probe.mjs --url "$SITE" --label "$1" --n 1 --out "$RUNNER_TEMP/$2" "${@:3}"; }
           trap unshape EXIT
-          for SITE in $MAIN $STILL $PROD; do echo "== $SITE"; IN curl -s "${SITE}build.txt" | head -2; done
-          unshape; for SITE in $MAIN $STILL $PROD; do probe "$SITE" "warm-up $SITE" warm.json; done
-          shape 1600kbit 750kbit 75ms; echo "== 1.6 Mbps / 150 ms"; SITE=$MAIN; rtt
+          IN curl -s "${SITE}build.txt" | head -2
+          unshape; probe "warm-up" warm.json
+          shape 1600kbit 750kbit 75ms; echo "== 1.6 Mbps / 150 ms"; rtt
           for i in 1 2 3 4 5; do
-            probe "$MAIN" "main preview (1bfc241, no stills), slow 4G" h2.json
-            probe "$STILL" "#639 preview (6fde886, no stills), slow 4G" h2.json
-            probe "$PROD" "production (1bfc241, stills), slow 4G" h2.json
+            probe "production as served, slow 4G" h2.json
+            probe "production, document routed as it came (main), slow 4G" h2.json --doc kept
+            probe "production, document routed with #639's change, slow 4G" h2.json --doc nohigh
           done
           unshape
       - if: always()

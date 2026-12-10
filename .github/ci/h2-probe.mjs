@@ -9,7 +9,12 @@
 // the workflow reads the same deployment at its pages.dev name, served by the same edge; a run that meets a challenge
 // is marked so and left out of the medians.) --quic off: Chromium without QUIC (HTTP/2 alone); by default Chromium
 // moves to HTTP/3 within the load once the first response's alt-svc is read, as a visitor's does.
-//   node .github/ci/h2-probe.mjs --label TEXT [--n 5] [--url URL] [--quic off] --out FILE.json
+// --doc kept|nohigh (SPEED's #639 on a build with stills, 2026-12-10: branch previews are built without stills, so neither
+// the still nor PRE's first bird exists there): the document is fetched through the page's route (route.fetch(), over
+// the same shaped link, its own connection) and served to the page as it came ("kept") or with #639's one change, the
+// world's and the three realms' fetchpriority="high" removed ("nohigh"); every other request goes to the edge
+// untouched. Both arms pay the same route, so only the four attributes differ between them.
+//   node .github/ci/h2-probe.mjs --label TEXT [--n 5] [--url URL] [--quic off] [--doc kept|nohigh] --out FILE.json
 import fs from 'node:fs';
 import { launch, PERSONAS, SWIFTSHADER, loadPlaywright } from './harness.mjs';
 
@@ -47,6 +52,14 @@ for (let i = 0; i < N; i++) {
     const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'en-US' });
     const page = await ctx.newPage();
     await page.addInitScript(INIT);
+    let edits = null;
+    if (A.doc) await page.route(SITE, async (route) => {
+      const res = await route.fetch(); let body = await res.text();
+      const re = /(<script data-cfasync="false" src="\/(?:world|realm-kit|realm-dunes|realm-above)\.[0-9a-f]+\.js") fetchpriority="high"/g;
+      edits = (body.match(re) || []).length;
+      if (A.doc === 'nohigh' && edits === 4) body = body.replace(re, '$1');   // (not four: served as it came, and the row says so)
+      await route.fulfill({ response: res, body });
+    });
     const t0 = Date.now();
     await page.goto(SITE, { waitUntil: 'load', timeout: 180000 });
     await page.waitForFunction(() => window.__probe && window.__probe.show !== null, null, { timeout: 120000, polling: 100 }).catch(() => {});
@@ -58,10 +71,10 @@ for (let i = 0; i < N; i++) {
       fcp: (() => { const e = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint'); return e ? e.startTime : null; })(),
     }));
     const challenged = r.res.some((x) => /\/cdn-cgi\/challenge-platform\//.test(x.name));
-    const row = { i, challenged, wall: Date.now() - t0, fcp: r.fcp, pre: r.probe.pre, show: r.probe.show, errors: r.probe.errors, proto: r.nav && r.nav.proto, document: r.nav && r.nav.responseEnd, dcl: r.nav && r.nav.dcl, load: r.nav && r.nav.load, res: r.res };
+    const row = { i, challenged, doc: A.doc || null, edits, wall: Date.now() - t0, fcp: r.fcp, pre: r.probe.pre, show: r.probe.show, errors: r.probe.errors, proto: r.nav && r.nav.proto, document: r.nav && r.nav.responseEnd, dcl: r.nav && r.nav.dcl, load: r.nav && r.nav.load, res: r.res };
     for (const [k, re] of KEYS) if (re) { const e = r.res.filter((x) => re.test(new URL(x.name).pathname)); row[k] = e.length ? Math.max(...e.map((x) => x.end)) : null; if (e.length) row[k + 'Proto'] = e[0].proto; }
     runs.push(row);
-    console.log(`${LABEL} #${i}${challenged ? ' (CHALLENGED: left out)' : ''}: document ${row.document && row.document.toFixed(0)} ms (${row.proto}), world ${fmt(row.world)}, inkbirds ${fmt(row.inkbirds)}, sidecar ${fmt(row.sidecar)}, still ${fmt(row.still)}, FCP ${fmt(row.fcp)}, PRE ${fmt(row.pre)}, show ${fmt(row.show)}`);
+    console.log(`${LABEL} #${i}${challenged ? ' (CHALLENGED: left out)' : ''}${A.doc ? ` [doc ${A.doc}, ${edits} of 4 high]` : ''}: document ${row.document && row.document.toFixed(0)} ms (${row.proto}), world ${fmt(row.world)}, inkbirds ${fmt(row.inkbirds)}, sidecar ${fmt(row.sidecar)}, still ${fmt(row.still)}, FCP ${fmt(row.fcp)}, PRE ${fmt(row.pre)}, show ${fmt(row.show)}`);
   } finally { await b.close(); }
 }
 function fmt(v) { return v === null || v === undefined ? '-' : Math.round(v) + ' ms'; }
