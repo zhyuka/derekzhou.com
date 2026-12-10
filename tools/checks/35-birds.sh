@@ -70,6 +70,7 @@
 # plant: {"file": "src/birds/inkbirds/glsl/fs-paper-2.glsl", "find": "const float SEAL = 1.0;", "with": "const float SEAL = 0.0;", "why": "the seal off: sky through the first arrival's crack again (a gull perched at yaw 112 in a stretch: 1 px)"}
 # plant: {"file": "src/birds/inkbirds/glsl/fs-paper-2.glsl", "find": "else if (dot(n1.xy, h.xy) < -0.5 && n1.z + h.z <= seal) sealed = true;", "with": "else sealed = true;", "why": "the seal on one side alone: a perched bird's outline grows at a fold or a pleat's point (the sweep: pixels sealed that lie between no two parts of the bird)"}
 # plant: {"file": "src/birds/inkbirds/240-pass-one-instanced-draw-every.js", "find": "INST[o + 25] = s.st === 'perch' ? 1 : 0;", "with": "INST[o + 25] = 1;", "why": "every bird sealed: a flying bird no longer drawn as before (the seal's instances: flying birds with seal 1)"}
+# plant: {"file": "src/birds/inkbirds/262-approach.js", "find": "  var GATE_AWAY = 3;", "with": "  var GATE_AWAY = 1e9;", "why": "a gull let into its last leg flying away from its still perch: it turns about across the perch's upwind side and lands with the side wind (in a side wind a landing comes in against it (at least 90 %, on links and on the name apart) and never turns round within 2 s of the touch)"}
 # (check-speed) each test of test/birds.mjs in its own process, side by side (their names read from the file, so a new
 # test runs too): the slowest alone, not their sum
 # (CI lane, 2026-11-24) `# parts: 3`: tools/check.mjs runs this as three checks on a push, CHECK_PART=0/3 .. 2/3, each

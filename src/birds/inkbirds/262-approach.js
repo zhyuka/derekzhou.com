@@ -90,6 +90,10 @@
     var m = 2 * VW.tanX * q.z / k;   // (m/s: a window's width in 0.6 s, at its depth)
     for (var i = 0; i < 3; i++) o[i] += (C.r[i] * ex * m + C.u[i] * ey * m * H / W);
   }
+  /* (2026-12-10) to a still perch, the last leg never begun flying away from it: let in at 11 m/s away (no check of its motion
+     for a still perch), a gull turned about over 35 m, swung across to the perch's upwind side and came back into its flare
+     with the side wind (6 of 52 landings on links so on main); a moving perch keeps its own bound (drift across the line) */
+  var GATE_AWAY = 3;   // m/s
   function projB(b, C) { return projReal(b.p[0], b.p[1], b.p[2], C, GP); }   // (the bird on the window)
   function onWindow(b, C) { var q = projB(b, C); return q.z > 0.5 && q.x > 0 && q.x < W && q.y > 0 && q.y < H; }
   function bump(s) { var a = PDIP; return s <= 0 ? 0 : s < a ? Math.sin(0.5 * Math.PI * s / a) : s < 1 ? Math.cos(0.5 * Math.PI * (s - a) / (1 - a)) : 0; }
@@ -114,7 +118,7 @@
          a clicked bird swung past, was carried 42 m off and planned again (390x844 seed 8: down at 23.8 s); a still perch's
          gate lies to the wind's side and the last leg's drift there is the wind's (so bounded, side-wind landings into it fell
          from 54 of 60 to 47 of 54) */
-      if ((gd < 8 || (dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1 && (len3(P.v[0], 0, P.v[2]) < 1 || len3(ux, uy, uz) * len3(ux, uy, uz) - cn * cn < 64)) { P.gated = true; P.d0 = 0; }
+      if ((gd < 8 || (dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1 && (len3(P.v[0], 0, P.v[2]) < 1 ? cn > -GATE_AWAY : len3(ux, uy, uz) * len3(ux, uy, uz) - cn * cn < 64)) { P.gated = true; P.d0 = 0; }
       else {
         if (!P.gT) { P.gT = Math.max(14, 6 + d / 8); P.gb = gd; P.pb = d; P.gbT = t; }   // (its time to the gate, by how far it began)
         if (gd < P.gb - 1) { P.gb = gd; P.gbT = t; }   // (the nearest it has come to the gate, and when)
