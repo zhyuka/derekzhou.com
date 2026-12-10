@@ -67,7 +67,7 @@ const QMAX = 1000;   // (ms for the GPU's queue to drain from PRE's first bird (
 const WIN = 1500;   // (ms from PRE's first bird: the span compared, where a freeze of PRE's own falls; a slow runner's boot has long frames of its own elsewhere)
 const longest = (r, from, to) => r.gaps.filter((g) => g[0] + g[1] > from && g[0] < Math.min(to, r.on || 1e9)).reduce((m, g) => Math.max(m, g[1]), 0);   // (every gap that overlaps the span: a freeze begins in the frame PRE's class is set)
 const top = (r) => r.gaps.slice().sort((x, y) => y[1] - x[1]).slice(0, 4).map((g) => Math.round(g[1]) + '@' + Math.round(g[0])).join(' ');
-let fail = 0, sum = '';
+let fail = 0, sum = '', head = '';
 try {
   const a = await load(PHONE, false, 40), z = await load(PHONE, true, 40), z2 = await load(PHONE, true, 40), c = await load(null, false, 6);   // (two loads without PRE: the boot's own longest, the longer of the two)
   if (!a.pre) { console.log('pre-gap: FAIL no PRE with the sidecar (show at ' + Math.round(a.on) + ' ms)'); fail = 1; }
@@ -80,6 +80,7 @@ try {
     const d = a.pre - a.w4, at = (r) => (r.w4 ? r.w4 + d : a.pre), to = a.pre + WIN, gA = longest(a, a.pre, to), gZ = Math.max(longest(z, at(z), at(z) + WIN), z2.on ? longest(z2, at(z2), at(z2) + WIN) : 0);
     console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms, ${Math.round(d)} ms after its warm table's last draw (without PRE, the same point at ${Math.round(at(z))} and ${Math.round(at(z2))} ms); the longest gap between frames over the ${WIN} ms from then ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
       `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred); longest gaps (ms@at): with PRE ${top(a)}; without ${top(z)}`);
+    head = `link ${Math.round(a.link0)}/${Math.round(z.link0)}/${Math.round(z2.link0)}, PRE ${Math.round(a.pre)} (+${Math.round(d)}), show ${Math.round(a.on)} ms; `;   // (the first 100 characters: all a passing check shows on the gate)
     sum = `PRE from ${Math.round(a.pre)} ms, gap ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} without (bar ${Math.round(gZ + SLACK)}), show ${Math.round(a.on)} / ${Math.round(z.on)} ms`;
     console.log(`pre-gap: the first motion: PRE's first bird at ${Math.round(a.pre)} ms (bar ${PRE_MAX}), ${Math.round(d)} ms after the warm table's last draw; the show with PRE at ${Math.round(a.on)} ms (bar ${SHOW_MAX}); the world's first program link at ${Math.round(a.link0)} ms (bar ${LINK_MAX})`);
     sum += `, first bird ${Math.round(a.pre)} ms (${Math.round(d)} after the warm table), first link ${Math.round(a.link0)} ms (without PRE ${Math.round(z.link0)}, ${Math.round(z2.link0)})`;
@@ -95,5 +96,5 @@ try {
   if (c.pre || c.asked.length) { console.log('pre-gap: FAIL on a CPU renderer the world keeps the still sky: no PRE, no sidecar'); fail = 1; }
   for (const [k, r] of [['with PRE', a], ['without', z], ['CPU', c]]) if (r.errs.length) { console.log(`pre-gap: FAIL page errors (${k}): ${r.errs.slice(0, 2).join(' | ')}`); fail = 1; }
 } finally { await b.close(); }
-if (!fail) console.log('pre-gap: ok: ' + sum + '; no PRE, no sidecar on a CPU renderer');   // (the last line: what a passing check shows)
+if (!fail) console.log('pre-gap: ok: ' + head + sum + '; no PRE, no sidecar on a CPU renderer');   // (the last line: what a passing check shows)
 process.exit(fail);
