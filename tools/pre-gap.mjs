@@ -51,7 +51,7 @@ const SLACK = 250;   // (ms over the boot's own longest: PRE's own draw costs Sw
 const WIN = 1500;   // (ms from PRE's first bird: the span compared, where a freeze of PRE's own falls; a slow runner's boot has long frames of its own elsewhere)
 const longest = (r, from, to) => r.gaps.filter((g) => g[0] + g[1] > from && g[0] < Math.min(to, r.on || 1e9)).reduce((m, g) => Math.max(m, g[1]), 0);   // (every gap that overlaps the span: a freeze begins in the frame PRE's class is set)
 const top = (r) => r.gaps.slice().sort((x, y) => y[1] - x[1]).slice(0, 4).map((g) => Math.round(g[1]) + '@' + Math.round(g[0])).join(' ');
-let fail = 0;
+let fail = 0, sum = '';
 try {
   const a = await load(PHONE, false, 40), z = await load(PHONE, true, 40), z2 = await load(PHONE, true, 40), c = await load(null, false, 6);   // (two loads without PRE: the boot's own longest, the longer of the two)
   if (!a.pre) { console.log('pre-gap: FAIL no PRE with the sidecar (show at ' + Math.round(a.on) + ' ms)'); fail = 1; }
@@ -60,11 +60,12 @@ try {
     const to = a.pre + WIN, gA = longest(a, a.pre, to), gZ = Math.max(longest(z, a.pre, to), z2.on ? longest(z2, a.pre, to) : 0);
     console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms; the longest gap between frames over the ${WIN} ms from then ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
       `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred); longest gaps (ms@at): with PRE ${top(a)}; without ${top(z)}`);
+    sum = `PRE from ${Math.round(a.pre)} ms, gap ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} without (bar ${Math.round(gZ + SLACK)}), show ${Math.round(a.on)} / ${Math.round(z.on)} ms`;
     if (gA > gZ + SLACK) { console.log(`pre-gap: FAIL PRE holds the birds: a ${Math.round(gA)} ms gap, the boot's own longest ${Math.round(gZ)} ms`); fail = 1; }
   }
   console.log(`pre-gap: a CPU renderer's name: PRE ${c.pre ? 'started' : 'never started'}, the sidecar ${c.asked.length ? 'asked for' : 'never asked for'}`);
   if (c.pre || c.asked.length) { console.log('pre-gap: FAIL on a CPU renderer the world keeps the still sky: no PRE, no sidecar'); fail = 1; }
   for (const [k, r] of [['with PRE', a], ['without', z], ['CPU', c]]) if (r.errs.length) { console.log(`pre-gap: FAIL page errors (${k}): ${r.errs.slice(0, 2).join(' | ')}`); fail = 1; }
 } finally { await b.close(); }
-if (!fail) console.log('pre-gap: ok');
+if (!fail) console.log('pre-gap: ok: ' + sum + '; no PRE, no sidecar on a CPU renderer');   // (the last line: what a passing check shows)
 process.exit(fail);
