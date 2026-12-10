@@ -430,7 +430,8 @@
     for (var si = 0; si < NE; si++) {
       var cq = (si + flU(r, 0.15, 0.85)) / NE * cum[NQ], qi = 1; while (qi < NQ && cum[qi] < cq) qi++;
       var u0 = (qi - 1 + (cq - cum[qi - 1]) / (cum[qi] - cum[qi - 1] || 1)) / NQ * per, ep = perPt(u0), ex = ep[0], ey = ep[1], enl = [ep[2], ep[3]], gap = per / NE / perW(u0) * cum[NQ] / NQ / (per / NQ);
-      var sk = flPick(r, C.stream), ss = B_SPAN * SORTS[sk].size * MODEL_K, nb = Math.round(flU(r, 1.6, 4.4) * (0.7 + 0.5 * Math.max(0, perW(u0) - 0.27 + 0.12 * ph))), te0 = flU(r, 0.05, 0.4);   // (each way's first bird; its entry held later below if it is slow to cross its edge)
+      var sk = flPick(r, C.stream); if (sk === 'crow' && ph > 0.5) sk = 'goose';   // (a wide window's flow: no crows, geese in their place: crossing a wide view a crow drew flat, 65 % against the world's 36 %, BIRDS' measure of 01:21Z)
+      var ss = B_SPAN * SORTS[sk].size * MODEL_K, nb = Math.round(flU(r, 1.6, 4.4) * (0.7 + 0.5 * Math.max(0, perW(u0) - 0.27 + 0.12 * ph))), te0 = flU(r, 0.05, 0.4);   // (each way's first bird; its entry held later below if it is slow to cross its edge)
       var e0 = flRay(V, ex, ey), c0 = e0[0] * V.f[0] + e0[1] * V.f[1] + e0[2] * V.f[2], d0 = (1.08 * dMin(ss) + 2 * ss) / Math.max(0.3, c0 * c0), sD = d0 * flU(r, 1, 1.45);   // (the cap's distance, and two spans for its sphere seen from its nearest point; no eye's way added: flying with the eye's own velocity in its way, it comes no nearer as the eye flies on)
       for (i = 0; i < nb; i++) {
         var te = te0 + i * flU(r, 0.07, 0.16), dd = sD * flU(r, 0.95, 1.08), jg = flU(r, -0.4, 0.4) * gap, mo = 0;   // (on the edge itself at te: its entry time is held late enough below that its sphere was wholly outside at the click)

@@ -483,7 +483,7 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         part at the cut on the link's side): 90-140 ways in (more on a wider window) along the top and both sides, side
         ways only 10 deg and more above the eye line, weighted toward a band on the link's side 2 deg below to 8 above
         it (the top's ways 0.3 of that, the far side's 0.25-0.4), a few birds a way (more nearer the link) of the sky's
-        kinds, geese the most (the fastest at their own pace; no ibis, a gull beating on: drawn near and overhead the ibis
+        kinds, geese the most (the fastest at their own pace; no ibis, no crows on a wide window, a gull beating on: drawn near and overhead the ibis
         and a gliding gull's long flat wing read as dashes, BIRDS' measure of 00:51Z). Each bird is at its own depth beyond the cap's distance
         and two spans more, held past it off the axis (the window stretches a bird by 1 / cos^2); it comes in on the
         edge itself, its entry held late enough that its sphere was wholly outside at the click (a slow bird comes in
