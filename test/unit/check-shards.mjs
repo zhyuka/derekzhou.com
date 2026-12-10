@@ -168,3 +168,17 @@ test('check-shards: 50-props\' parts run the property list once and every twin c
   }
   fs.rmSync(bin, { recursive: true, force: true });
 });
+
+// plant: {"file": "tools/checks/38-sound.sh", "find": "\n# apart: 24-unit 50-props (", "with": "\n# (", "why": "the score's timed run back beside 50-props' part on a shard free of 35-birds: its 128 s after them on a PR touching no bird, the gate's static pole again"}
+// plant: {"file": "tools/checks/55-pre-gap.sh", "find": "\n# apart: 24-unit 50-props (", "with": "\n# (", "why": "PRE's timed frames back beside 24-unit's part: 107 s after it on a PR touching no bird"}
+test('check-shards: no check run alone shares a shard with 24-unit or 50-props, the two shards free of 35-birds, which carry a PR touching no bird (the hub\'s gate p90, 2026-12-10)', () => {
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
+  const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]), dir = path.join(ROOT, 'tools/checks');
+  const alone = fs.readdirSync(dir).filter((f) => f.endsWith('.sh') && /^# alone: /m.test(fs.readFileSync(path.join(dir, f), 'utf8'))).map((f) => f.replace(/\.sh$/, ''));
+  assert.ok(alone.length >= 4, 'the timed checks: ' + alone.join(', '));
+  for (let i = 0; i < n; i++) {
+    const on = list('--shard', `${i}/${n}`).map((c) => c.slug), base = (s) => s.replace(/#\d+$/, '');
+    const heavy = on.filter((s) => ['24-unit', '50-props'].includes(base(s)));
+    for (const a of alone) if (on.includes(a)) assert.deepEqual(heavy, [], `shard ${i}: ${a}, run alone after the rest, beside ${heavy.join(', ')}`);
+  }
+});

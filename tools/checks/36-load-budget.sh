@@ -2,6 +2,7 @@
 # check: The page loads within its budget
 # enforces: load-budget
 # alone: it times the first paint
+# apart: 24-unit 50-props (CI lane, 2026-12-10, the hub's gate p90: a check run alone adds its seconds to its shard's wall after the rest; kept off the two shards free of 35-birds, which carry a PR touching no bird, onto a birds shard, whose part main's cache skips on such a PR)
 # (load-perf, 2026-11-07) The plain build (build/site) served on 127.0.0.1 as Cloudflare Pages serves it, the text
 # compressed at Brotli 11 as the deploy build stores it, with the 103 Early Hints (tools/loadperf.mjs), loaded cold
 # 3 times in headless Chrome under Lighthouse's mobile profile (150 ms RTT, 1.6 Mbps, CPU 4x). It fails when:

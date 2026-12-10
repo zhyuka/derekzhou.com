@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # check: Over the still before the show, on the real clock: PRE adds no freeze, and never runs on a CPU renderer
 # alone: it times the frames (SwiftShader on the real clock: the checks beside it would lengthen every gap)
+# apart: 24-unit 50-props (CI lane, 2026-12-10, the hub's gate p90: a check run alone adds its seconds to its shard's wall after the rest; kept off the two shards free of 35-birds, which carry a PR touching no bird, onto a birds shard, whose part main's cache skips on such a PR)
 # plant: {"file": "src/world/497-pre-birds.js", "find": "    if (!PRE.wd) {\n", "with": "    if (false) {\n", "why": "PRE begun before the warm table's draws have run: the canvas shown over queued work, the birds held seconds"}
 # plant: {"file": "src/world/520-start.js", "find": "    if (cpuGL()) { DEAD = true; return; }\n    preFetch();", "with": "    preFetch();\n    if (cpuGL()) { DEAD = true; return; }", "why": "the sidecar asked for on a CPU renderer, where the world keeps the still sky"}
 # (SPEED, 2026-12-10; the hub's ask at 09:36Z) PRE (src/world/497-pre-birds.js) on the real clock. A --side twin of this
