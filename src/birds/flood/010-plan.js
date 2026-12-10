@@ -481,7 +481,7 @@
     }
     /* the cap, sure: a bird whose span on the window would be over the world's largest at any time it is in the view
        (the eye on at its own speed past the cover, as Back's ebb flies it) is not flown */
-    var NFR = Math.round(FL_TC * 10) + 1, KP = [], MYK = [];
+    var NFR = Math.round(FL_TC * 10) + 1, KP = /** @type {number[][]} */ ([]), MYK = [];
     for (i = 0; i < NFR; i++) KP.push([]);
     var FLA = {}, FLP0 = [0, 0, 0], kept = [], pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0], q = [0, 0, 0], B1 = new Float32Array(FL_NF), nF0 = nFlock;
     for (i = 0; i < birds.length; i++) {
