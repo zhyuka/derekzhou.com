@@ -29,16 +29,16 @@ if (SIDE) {   // (--side: the show's line in 450 hands out the camera and the la
     'gl.bindFramebuffer(gl.FRAMEBUFFER, TG.lind.f); gl.readPixels(0, 0, sw2, sh2, gl.RGBA, gl.FLOAT, spx); gl.bindFramebuffer(gl.FRAMEBUFFER, null); ' +
     'for (var si = 0; si < sw2 * sh2; si++) sd.push(spx[si * 4]); ' +
     // (and what the ink birds read at the show, for PRE to draw them in the opening's own light: the light (HOST.light),
-    // the grade (HOST.grade), the sky (HOST.sky), and (uniF, called two frames on) every linked bird program's plain
+    // the grade (HOST.grade), the sky (HOST.sky), and (uniF, called two frames on) the paper's (the one program PRE draws) plain
     // uniforms as the world's own setFrameUniforms gives them (HOST.frameUniforms; set here, so a sky with no bird in
     // its first frames has them too))
     'var sA = function (a) { return a && a.length !== undefined ? Array.prototype.slice.call(a) : a; }, sV = SIM.V, sL = sV && (sV.L || sV.light), sU = {}, sT = { 5126: \'f1\', 35664: \'f2\', 35665: \'f3\', 35666: \'f4\', 5124: \'i1\', 35667: \'i2\', 35668: \'i3\', 35669: \'i4\', 35670: \'i1\', 35671: \'i2\', 35672: \'i3\', 35673: \'i4\', 5125: \'u1\', 36294: \'u2\', 36295: \'u3\', 36296: \'u4\', 35674: \'m2\', 35675: \'m3\', 35676: \'m4\' }; ' +
     'var sSk = /^u(Out|Gr|Lift|Gain|Sc|Cl|Land|Bl|Gl|Mode|InkF)$/; ' +   // (the pass's own, set at each draw (inkbirds 240): not the frame's)
-    'var sUF = function () { var cp = gl.getParameter(gl.CURRENT_PROGRAM); BIRDPL.forEach(function (P) { if (!P.p || !P.ok || P.st !== 3 || !SIM.V) return; gl.useProgram(P.p); setFrameUniforms(P, SIM.V); var o = {}, nz = false, nu = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); for (var ui = 0; ui < nu; ui++) { var a = gl.getActiveUniform(P.p, ui), c = sT[a.type]; if (!c || sSk.test(a.name)) continue; ' +
+    'var sUF = function () { var cp = gl.getParameter(gl.CURRENT_PROGRAM); BIRDPL.forEach(function (P) { if (P.name !== \'birds:paper\' || !P.p || !P.ok || P.st !== 3 || !SIM.V) return; gl.useProgram(P.p); setFrameUniforms(P, SIM.V); var o = {}, nz = false, nu = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS); for (var ui = 0; ui < nu; ui++) { var a = gl.getActiveUniform(P.p, ui), c = sT[a.type]; if (!c || sSk.test(a.name)) continue; ' +
     'var base = a.name.replace(/\\[0\\]$/, \'\'); for (var ei = 0; ei < a.size; ei++) { var nm = a.size > 1 ? base + \'[\' + ei + \']\' : a.name, v = gl.getUniform(P.p, gl.getUniformLocation(P.p, nm)); ' +
     'o[nm] = [c].concat(typeof v === \'number\' || typeof v === \'boolean\' ? [+v] : Array.prototype.map.call(v, Number)); if (o[nm].some(function (x, xi) { return xi && x; })) nz = true; } } if (nz) sU[P.name] = o; }); gl.useProgram(cp); return sU; }; ' +
     'window.__stillSide = { cam: { pos: CAM.pos.slice(), f: CAM.f.slice(), r: CAM.r.slice(), u: CAM.u.slice(), roll: CAM.roll, pitch: CAM.pitch }, w: sw2, h: sh2, depth: sd, ' +
-    'sky: SKYI.k >= 0.5 && SKYI.next ? SKYI.next : (SKYI.sky || \'\'), light: sL ? { sunDir: sA(sL.sunDir), sunVis: sL.sunVis === undefined ? 1 : sL.sunVis, sunC: sA(sL.sunC), ambU: sA(sL.ambU), ambD: sA(sL.ambD), clLit: sA(sL.clLit), fog: sA(sL.fog) || null, skyFlat: sA(sL.skyFlat || (sL.sky && sL.sky[0])) || null } : null, ' +
+    'sky: SKYI.k >= 0.5 && SKYI.next ? SKYI.next : (SKYI.sky || \'\'), light: sL ? { sunDir: sA(sL.sunDir), sunVis: sL.sunVis === undefined ? 1 : sL.sunVis, sunC: sA(sL.sunC), ambU: sA(sL.ambU), ambD: sA(sL.ambD), clLit: sA(sL.clLit), fog: sA(sL.fog) || null, skyFlat: (sA(sL.skyFlat || (sL.sky && sL.sky[0])) || []).slice(0, 3) } : null, ' +
     'grade: LASTE ? { exposure: LASTE.exposure, sat: LASTE.sat, lift: sA(LASTE.lift), gain: sA(LASTE.gain) } : null, uniF: sUF }; } } ' +
     'catch (se) { window.__stillSide = { err: String(se) }; }';
   fs.writeFileSync(wf, w.replace(A, X)); console.log('twin --side: the show hands out the camera and the land');
