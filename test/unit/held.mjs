@@ -45,7 +45,11 @@ test('held: the governor\'s floor holds a shown world at the tier\'s top; before
 });
 test('held: the GPU named too slow is held from the start; a CPU renderer keeps the still sky', () => {
   assert.match(WORLD, /if \(!DEVMODE && SLOW_GPU\.test\(EXT\.renderer\)\) hold\(/, 'SLOW_GPU holds');
-  assert.match(WORLD, /if \(!DEVMODE && \/SwiftShader\|llvmpipe\|Software\/i\.test\(EXT\.renderer\)\) \{ DEAD = true; return; \}/, 'a CPU renderer stays dead');
+  assert.match(WORLD, /function cpuGL\(\) \{ return !DEVMODE && \/SwiftShader\|llvmpipe\|Software\/i\.test\(EXT\.renderer\); \}/, 'one test for a CPU renderer');
+  assert.match(WORLD, /if \(cpuGL\(\)\) \{ DEAD = true; return; \}/, 'a CPU renderer stays dead');
+  assert.match(WORLD, /if \(cpuGL\(\)\) \{ DEAD = true; return; \}\n    preFetch\(\);/, 'and no birds over the still: the sidecar asked for only past the same test');
+  assert.equal((WORLD.match(/\bpreFetch\(\);/g) || []).length, 1, 'the sidecar asked for in one place');
+  assert.equal((WORLD.match(/SwiftShader\|llvmpipe\|Software/g) || []).length, 1, 'the CPU renderers named once');
   assert.match(WORLD, /if \(GS\.hT \|\| !GS\.pinned \|\| BOOT\.restore \|\| reduced\(\) \|\| DEVMODE \|\| HELD\) return true;/, 'no trial once held');
 });
 test('held: reduced motion keeps its own still (its branch comes before the held one)', () => {

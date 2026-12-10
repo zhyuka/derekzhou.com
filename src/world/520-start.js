@@ -4,7 +4,8 @@
   function layoutChanged() {   // (only stored; measured, and a still drawn again, in the next frame: domFlush)
     DOMQ.words = true; if (!running) domNext();
   }
-  var SLOW_GPU = /Adreno \(TM\) 619\b/;   // (the GPUs the lab measured too slow for the world, by WebGL's renderer string)
+  var SLOW_GPU = /Adreno \(TM\) 619\b/;
+  function cpuGL() { return !DEVMODE && /SwiftShader|llvmpipe|Software/i.test(EXT.renderer); }   // (a renderer on the CPU: the world keeps the still sky there, and PRE never starts: one test for both)   // (the GPUs the lab measured too slow for the world, by WebGL's renderer string)
   function boot() {
     bootMark('start: run');
     if (!ORDER.length) { fail('no realms'); return; }
@@ -23,7 +24,8 @@
     var V0 = worldAt(0).V;
     SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';   // (the hour's group, never the realm's own still ('dunes'): this stylesheet has a still sky and words for each time of day and none for a realm, so a boot declined before the first frame (a slow device) would leave a night visitor on the daylight still with black words; not written: the hour's still sky stays until the canvas hides, markStill)
     // a renderer on the CPU keeps that still sky (the world would run at a frame or two a second)
-    if (!DEVMODE && /SwiftShader|llvmpipe|Software/i.test(EXT.renderer)) { DEAD = true; return; }
+    if (cpuGL()) { DEAD = true; return; }
+    preFetch();   // (PRE, 497: the still's sidecar, once the renderer is known)
     /* a GPU measured too slow is held from the start (hold: the world drawn once and held, the ink birds flying over it;
        the owner, 2026-11-12), with no trial: stage G's floor is missed on every real run (the
        Android lab, Firebase Test Lab: a OnePlus Nord CE 3 Lite's Adreno 619, Chrome 117 and 159, cold and return,
@@ -188,7 +190,7 @@
   /* (the hold, cold visits) the context made here, as world.js ends and the kits come, when a hold may run: a new
      context starts the GPU process, which the boot's stage A otherwise waits on in resize() (100-130 ms on the 4090,
      cold, world-perf's measure) and reads as a slow CPU. getGL is handed this same context (the boot's attributes) */
-  preFetch();   // (PRE, 497: the still's sidecar asked for at once; alpha below only where PRE may run)
+  preWant();   // (PRE, 497: whether the birds may fly over the still: alpha below only where they may; the sidecar is asked for in the boot)
   if (!DEVMODE && document.readyState === 'loading' && holdLink()) { try { canvas.getContext('webgl2', { antialias: false, alpha: PRE.want, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' }); } catch (e) { /* getGL tries again */ } }
   planWorker();   // (the first plan, in the worker, from here: the seed is final)
   if (REC) recMark('world.js eval end');
