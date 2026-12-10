@@ -8,14 +8,14 @@
      no easing). If the perch gets away from it, it goes round once (far out) and tries again, or flies on. On the perch
      it lives: it turns by steps, hops round, raises its wings, rouses, walks along a stroke, makes room for a newcomer,
      the end bird looks out; it leaves by its own wish, when a flock of its kind passes (to join it), or startled by a
-     jab (the startle running down the row bird to bird). It leaves as a bird does: a crouch and a lean, a leap, a few
+     jab (the startle running down the row bird to bird). It leaves as a bird does: a crouch, a leap, a few
      strong beats, and on in the world on a goal any bird may fly. */
-  var PERCH = (function () {   /* the perched shape: his M, settled (the owner, 2026-12-01: no body, no head bump): the wings drawn in to a shallow M, wrists up, the tip's pleats closed (their slots read as dots of sky), never folded flat to a sliver. Pitched up 70 deg, each pose keeps its wings swept forward (up) or raised, never hanging below the wings' root: the feet it stands on (230 restSolve), so it stands on top of the ink (the hub's re-review 3, option c) */
+  var PERCH = (function () {   /* the perched shape (the hub, 2026-12-10 16:16Z: the gull readable at the name; the owner, 2026-12-01: no body, no head bump): seated, its body near level (pitch, 18 deg: with its sway, 2 deg, never so low that a dot of sky opens under its back), the arms swept back and the wrists folded along its back, the hands crossed low behind as its tail: from the side long and low, higher at the breast; from before or behind a soft M; nothing thin standing up at any yaw, its long axis along its ledge, no dot of sky enclosed, nothing more than 1.5 px under its feet (the wings' root it stands on: 230 restSolve) for any perching kind. Found by search on its silhouette at 24 yaws and both perched sizes. It folds its wings over the flare's last 0.15 s and touches down already seated (230 poseFly; the hub, 2026-12-10 19:58Z): no settle on the perch, whose in-between shapes broke the bars one way or another; it leaves from the seat through the take-off's crossfade (230 wingXF). Its stretch reaches its wings out low, never up: raised, they stand as thin strokes from some side. (Before: his M pitched up 70 deg, a thin upright spike side on, read as an accent on the letter) */
     function side(a) { var p = FP.pose(); for (var i = 0; i < 11; i++) { p[i] = a[i]; p[11 + i] = a[i]; } return p; }
-    var P = { flare: side([55, 26, 26, 1, -16, 6, 10, 14, 0, 0, 12]), touch: side([62, 65, 12, 0.95, -10, 0, 4, 6, 0, 0, 8]),
-      fold: side([25, 45, 30, 0.53, -10, -58, 0, 0, 0, 0, -55]), foldHalf: side([30, 62, 16, 0.55, -10, -50, 1, 10, 0, 0, -30]),
-      foldLoose: side([20, 52, 18, 0.54, -10, -55, 0, 12, 0, 0, -45]), open: side([40, 65, 6, 0.9, -5, 10, 4, 0, -4, 0, 6]) };
-    return { poses: P, scale: 4.2, el: 4, pitch: 70 };
+    var fold = side([64.8, -71.7, 68, 0.47, 50.8, -59.3, 29.5, 20.7, 0, 0, -6.1]);
+    var P = { flare: side([20, 15, 30, 1, -8, 12, 25, 10, 0, 0, 25]), fold: fold,
+      stretch: side([53.2, -6.8, 46.6, 0.35, 9.9, -47.8, -43.6, -24.8, 0, 0, -3.6]) };
+    return { poses: P, scale: 4.2, el: 4, pitch: 18 };
   })();
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
   var PMAX = 8;                // birds on the letters at once, at most (six at dusk and night)
@@ -174,7 +174,7 @@
     return { kind: kind, lk: kind, li: li, x: x, fy: fy, k: k, foot: new Float64Array(2), at: new Float64Array(3), af: new Float64Array(3), v: new Float64Array(3), ok: false,
       t0: 0, tries: 0, d0: 0, tau0: 0, go: 0, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
       tt: 0, yaw: 0, yaw0: 0, yawT: 0, yawTo: undefined, yawD: 0, hopTurn: false, pitch: 0, stay: 0, wake: 0, wakeNew: false, nextAct: 0, act: null, rz: 0, sw: 0, walk: null,
-      swing: 0, swingV: 0, swingP: 0, hop: 0, crouch: 0, leaving: null, startleT: undefined, landYaw: false, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
+      swing: 0, swingV: 0, swingP: 0, hop: 0, leaving: null, startleT: undefined, landYaw: false, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
   }
   function perchCount() { var n = 0; for (var i = 0; i < PERCHED.length; i++) if (PERCHED[i].P && PERCHED[i].P.li >= 0) n++; return n; }
   var VPN = [0, 0, 0];

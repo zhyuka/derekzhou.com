@@ -106,7 +106,7 @@
   function leavingStep(b, dt, C) {
     var P = b.P, L = P.leaving, u = t - L.t0;
     if (!perchWorld(b, C, dt)) { toAir(b, L.J); return; }
-    if (u < L.tc) { cp3(b.p, P.at); cp3(b.v, P.v); P.crouch = Math.sin(0.5 * Math.PI * u / L.tc); return; }
+    if (u < L.tc) { cp3(b.p, P.at); cp3(b.v, P.v); return; }
     /* the leap: off the perch at its own push, the way it faces and up (toward the eye, half as much: never at it) */
     var hs = Math.sin(P.yaw * DEG) * 0.65, hc = Math.cos(P.yaw * DEG) * 0.65, up = 0.75; if (hc < 0) hc *= 0.5;
     if (L.why === 'press') { hs *= 0.4; hc *= 0.4; up = 1; }   // (the Work click's bird: a spring straight up off the word, clear of the fingertip in 100 ms: the hub, 2026-12-02)
@@ -124,7 +124,7 @@
     var st = b.st; b.st = 'fly'; b.vLo = b.vHi = 0;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2], hz = Math.sqrt(ax * ax + az * az);
     b.psi = Math.atan2(ax, az);
-    if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; }   // (its attitude eased out of the perched one: 230 poseFly)
+    if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; b.lvL = ledgeTilt(P, P.x); }   // (its attitude eased out of the perched one: 230 poseFly)
     b.V = Math.max(0.75 * b.K.v, Math.sqrt(ax * ax + b.v[1] * b.v[1] + az * az)); b.gam = clamp(Math.atan2(b.v[1], Math.max(hz, 0.5)), -b.K.dive * DEG, b.K.climb * DEG); b.phi = 0;
     b.burst = leapt ? { t0: t, n: 3 + Math.floor(b.r() * 3) } : null;
     if (J && J.lead) {   /* to the flock: a place at its end, flown into */
