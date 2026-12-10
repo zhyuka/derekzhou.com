@@ -79,7 +79,7 @@
 # (CI lane, 2026-12-09, the hub's gate wall time) `# parts: 6` on eight shards: its 96 tests in three parts took 672-924 s
 # each, about 32 processes on a 4-core runner, the slowest shard's whole time; six leaves two shards free of it.
 # parts: 6
-# inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json
+# inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json tools/checks/lib/birds-parts.mjs tools/checks/birds-seconds.json
 # (the hub's (e), 2026-12-02) a plant's run (tools/check.mjs --prove sets CHECK_PLANT_AT) asks only that some test
 # fails, so the population's openings run at 60 visits a sky there, not 1,000 (4.5 min a sky on 4 cores): with every
 # plant re-running the whole suite, a change to this file cost hours in prove. Its long stays run as ever.
@@ -122,6 +122,11 @@ if [ -n "${CHECK_PLANT_AT:-}" ] && [ -n "${CHECK_PLANT:-}" ]; then
 fi
 part=0; parts=1
 if [[ "${CHECK_PART:-}" =~ ^([0-9]+)/([0-9]+)$ ]]; then part=${BASH_REMATCH[1]}; parts=${BASH_REMATCH[2]}; fi
+# (CI lane, 2026-12-10; the hub: the gate's p90) a part's tests are no longer those whose place in the list falls to it:
+# tools/checks/lib/birds-parts.mjs deals them longest first by tools/checks/birds-seconds.json, each to the part with
+# the least so far (before, part 2 held the facing test and afterglow's first minute, 632 s locally, 696-706 s on main)
+declare -A MINE=()
+if [ "$parts" -gt 1 ]; then while IFS=$'\t' read -r mf mn; do MINE["$mf"$'\t'"$mn"]=1; done < <(node tools/checks/lib/birds-parts.mjs "$part" "$parts" "${FILES[@]}"); fi
 pids=(); i=0; total=0; clock=(); k=0; tn=()
 for f in "${FILES[@]}"; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind; birds-population.mjs: the sky's birds about a moving eye)
   mapfile -t names < <(node -e "for (const m of require('fs').readFileSync(process.argv[1], 'utf8').matchAll(/^test\('((?:[^'\\\\]|\\\\.)*)'/gm)) console.log(m[1].replace(/\\\\(.)/g, '\$1'))" "$f")
@@ -131,7 +136,7 @@ for f in "${FILES[@]}"; do   # (birds-motion.mjs: the drawn motion, frame by fra
     pat=$(node -e "process.stdout.write('^' + process.argv[1].replace(/[.*+?^\${}()|[\]\\\\]/g, '\\\\$&') + '$')" "$n")
     [ "$pat" != "$skip" ] || continue   # (a plant's own test, run alone above and passed)
     if [[ "$n" == *"slow phone"* ]]; then [ "$part" -eq 0 ] && { clock=("$pat" "$f"); total=$((total + 1)); }; continue; fi   # (the cost test reads the clock: run alone, after the rest)
-    mine=$((k % parts)); k=$((k + 1)); [ "$mine" -eq "$part" ] || continue
+    [ "$parts" -eq 1 ] || [ -n "${MINE["$f"$'\t'"$n"]:-}" ] || continue   # (this part's: birds-parts.mjs)
     total=$((total + 1)); tn[$i]=$n
     node --test --test-reporter=tap --test-name-pattern="$pat" "$f" > "$RUNNER_TEMP/b$i" 2>&1 & pids+=($!); i=$((i + 1))
   done

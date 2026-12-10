@@ -3,6 +3,7 @@
 // skipped and none runs twice.
 // plant: {"file": "tools/check.mjs", "find": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) === SH[0];", "with": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) !== 1;", "why": "a shard that runs another shard's checks too"}
 // plant: {"file": ".github/workflows/validate.yml", "find": "shard: [0, 1, 2, 3, 4, 5, 6, 7]", "with": "shard: [0, 1, 2, 3, 4, 5, 6]", "why": "a matrix one shard short of its command's n: that shard's checks never run"}
+// plant: {"file": "tools/checks/lib/birds-parts.mjs", "find": "const k = load.indexOf(Math.min(...load));", "with": "const k = 0;", "why": "every birds test dealt to part 0: five parts run nothing, one runs the whole suite (the gate's pole back at the whole suite's time)"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -119,4 +120,27 @@ test('check-shards: the plants run on their own runners beside the checks, one r
     const r = spawnSync('bash', ['-c', `PLANTS_PER=${per}; PROVE_MAX=${max}; c=${c}; ${sh}; echo $n`], { encoding: 'utf8' });
     assert.equal(+r.stdout.trim(), want, `${c} plant(s): ${want} runner(s), got ${r.stdout.trim()}`);
   }
+});
+
+// (CI lane, 2026-12-10) 35-birds' tests dealt to its parts by their seconds (tools/checks/lib/birds-parts.mjs): every test
+// (but the clock test, part 0's alone) in exactly one part, the longest apart, and no part over the even share by more
+// than its longest test, so the gate's birds pole is about a part's share, not two long tests side by side
+test('35-birds: its tests dealt to its parts longest first, each in exactly one, the longest apart', async () => {
+  const { deal, testsOf } = await import(new URL('../../tools/checks/lib/birds-parts.mjs', import.meta.url));
+  const files = ['test/birds.mjs', 'test/birds-motion.mjs', 'test/birds-flock.mjs', 'test/birds-wind.mjs', 'test/birds-population.mjs'];
+  const sh = fs.readFileSync(path.join(ROOT, 'tools/checks/35-birds.sh'), 'utf8'), parts = +(/^# parts: (\d+)$/m.exec(sh) || [])[1];
+  assert.ok(parts > 1, '35-birds is parted');
+  for (const f of files) assert.ok(sh.includes(f), '35-birds runs ' + f);
+  const seconds = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/checks/birds-seconds.json'), 'utf8')).seconds;
+  const tests = files.flatMap((file) => testsOf(path.join(ROOT, file)).filter((n) => !/slow phone/.test(n)).map((name) => ({ file, name })));
+  const at = deal(tests, seconds, parts), s = (t) => seconds[t.name] ?? 30;
+  assert.equal(at.length, tests.length); assert.ok(at.every((k) => Number.isInteger(k) && k >= 0 && k < parts), 'each test in one part');
+  const sum = Array(parts).fill(0), longest = Array(parts).fill(0);
+  tests.forEach((t, i) => { sum[at[i]] += s(t); longest[at[i]] = Math.max(longest[at[i]], s(t)); });
+  const byS = tests.map((t, i) => i).sort((a, b) => s(tests[b]) - s(tests[a]));
+  assert.notEqual(at[byS[0]], at[byS[1]], 'the two longest tests in different parts');
+  const even = sum.reduce((a, b) => a + b, 0) / parts, top = s(tests[byS[0]]);
+  for (let k = 0; k < parts; k++) assert.ok(sum[k] <= even + top, `part ${k}: ${sum[k]} s against the even share ${even.toFixed(0)} s`);
+  const missing = tests.filter((t) => typeof seconds[t.name] !== 'number').length;
+  assert.ok(missing <= tests.length / 4, `${missing} tests not in birds-seconds.json (each counts 30 s): refresh it`);
 });
