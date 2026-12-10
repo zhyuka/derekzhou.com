@@ -202,6 +202,12 @@ body {
   opacity: 1;
 }
 
+/* (SPEED, 2026-12-09) before the show, the ink birds alone over the still (497's PRE): the canvas transparent but for
+   them, the still under it; the show's cut then hides the still as before */
+.sky.pre {
+  opacity: 1;
+}
+
 /* the opening's still (the world's first frame, baked on the 4090; hour.js chooses it by the opening, the window's
    shape and the memory tier, as --still): the canvas's box, under it, cropped as the canvas is (cover, centred). Gone
    in the frame the world shows (a cut; the world sets --still to none then, so it never comes back); without WebGL2 it

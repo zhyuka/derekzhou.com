@@ -9,8 +9,11 @@
 //   - /work's projects are whole and site/work.html is their render (tools/work.mjs --check: work-projects)
 //   - RULES.json, .claude/settings.json and every parts.json parse; RULES.json's references exist (rules_check.py,
 //     when python3 is there)
+//   - every workflow and action of .github parses, with its shape (tools/checks/lib/workflows_yaml.py, when a python
+//     with PyYAML is there; the hub, 2026-12-10: a colon in a plain step name left gate.yml unread by GitHub, and a
+//     gate that cannot be read never runs the check that would say so)
 //   node tools/check-quick.mjs           run; exit 1 on a failure
-//   node tools/check-quick.mjs --hook    as the Stop hook: only when src/, site/, tools/, test/, RULES.json or .claude/
+//   node tools/check-quick.mjs --hook    as the Stop hook: only when src/, site/, tools/, test/, RULES.json, .claude/ or .github/
 //                                        have uncommitted changes; a failure exits 2 (its report goes back to the agent),
 //                                        and never twice in a row (the hook's stop_hook_active)
 import fs from 'node:fs';
@@ -29,7 +32,7 @@ if (HOOK) {
   let input = {}; try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch {}
   if (input.stop_hook_active) process.exit(0);   // (the agent already answered one report: never loop)
   let changed = '';
-  try { changed = execFileSync('git', ['status', '--porcelain', '--', 'src', 'site', 'tools', 'test', 'RULES.json', '.claude'], { cwd: ROOT, encoding: 'utf8' }); } catch { process.exit(0); }
+  try { changed = execFileSync('git', ['status', '--porcelain', '--', 'src', 'site', 'tools', 'test', 'RULES.json', '.claude', '.github'], { cwd: ROOT, encoding: 'utf8' }); } catch { process.exit(0); }
   if (!changed.trim()) process.exit(0);
 }
 
@@ -91,6 +94,14 @@ try {
   if (py.error) ok('rules_check.py skipped (no python)');
   else if (py.status !== 0) fail('RULES.json: ' + (py.stdout + py.stderr).trim().split('\n').filter((l) => /error|fail/i.test(l)).slice(0, 5).join(' | '));
   else ok((py.stdout.trim().split('\n').pop() || 'RULES.json checked'));
+  // the workflows and actions (tools/checks/55-workflows-yaml.sh runs the same in CI)
+  const pys = (process.platform === 'win32' ? ['python', 'py'] : ['python3', '/usr/bin/python3']).filter((x) => { const r = spawnSync(x, ['-c', 'import yaml'], { encoding: 'utf8' }); return !r.error && r.status === 0; });
+  if (!pys.length) ok('the workflows\' YAML not read (no python with PyYAML here; CI reads it: 55-workflows-yaml)');
+  else {
+    const wy = spawnSync(pys[0], [path.join('tools', 'checks', 'lib', 'workflows_yaml.py')], { cwd: ROOT, encoding: 'utf8' });
+    if (wy.status !== 0) fail('.github: ' + ((wy.stdout + wy.stderr).trim().split('\n').filter(Boolean).slice(0, 5).map((l) => l.replace(/^::error::/, '')).join(' | ') || 'workflows_yaml.py failed'));
+    else ok(wy.stdout.trim().split('\n').pop());
+  }
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
 const took = ((Date.now() - t0) / 1000).toFixed(1) + ' s';
