@@ -435,6 +435,9 @@ jobs:
           HANDOFF_SHA: ${{ needs.plan.outputs.served_sha }}
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: node .github/ci/handoff.mjs get served "$RUNNER_TEMP/served" --pinned
+      - name: "The repository's packages (the window's flat share: the ink birds' pass assembled in Node, tools/parts.mjs's acorn)"
+        if: matrix.part == 'window'
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - name: The flood whitens (test/unit/flood.mjs; .github/ci/flood.mjs)
         # (CI lane, 2026-12-09, the hub's gate wall time) on Mesa's llvmpipe, headed on a virtual display, as the stills bake
         # (flood.mjs --gl llvmpipe: both browsers, the flood page's and its twins', on the one renderer, each read before
