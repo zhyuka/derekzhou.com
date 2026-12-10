@@ -383,7 +383,7 @@
     {
       "id": "absence-network-sound-cursor",
       "area": "absences",
-      "rule": "No URL hook (location., URLSearchParams), network call or eval, but one: no sound until the visitor presses the sound icon, and then sound.js alone makes the one audio context, inside that press, and fetches the one sheet of notes (a literal path under /assets/sound/, from 'self'), once, for the score (score.js) to play; the score makes no context and fetches nothing; nothing of it is fetched or made before. No worker but the plan's, started by its literal name; no module or audio worklet; no cursor: rule (OS cursors only). The site's own code is blind: no telemetry, beacon or store (Cloudflare Web Analytics, injected by Cloudflare, is the one exception). Following the Work link's own href by its click(), once, at the paper, is not a URL hook.",
+      "rule": "No URL hook (location., URLSearchParams), network call or eval, but one: no sound until the visitor presses the sound icon, and then sound.js alone makes the one audio context, inside that press, and fetches the one sheet of notes (a literal path under /assets/sound/, from 'self'), once, for the score (score.js) to play; the score makes no context and fetches nothing; nothing of it is fetched or made before. And one more: the world fetches the opening still's sidecar (its camera and where it is sky, so the ink birds fly over the still before the show, behind its land), a literal path under /assets/still/, from 'self', once, before the show; under reduced motion it fetches nothing. No worker but the plan's, started by its literal name; no module or audio worklet; no cursor: rule (OS cursors only). The site's own code is blind: no telemetry, beacon or store (Cloudflare Web Analytics, injected by Cloudflare, is the one exception). Following the Work link's own href by its click(), once, at the paper, is not a URL hook.",
       "source": [
         {
           "quote": "yes we need analytics",
@@ -398,6 +398,12 @@
         {
           "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
           "date": "2026-11-30"
+        },
+        {
+          "quote": "Yes",
+          "date": "2026-12-09",
+          "doc": "docs/security.md",
+          "via": "the owner's answer to the hub: one small file per opening picture (6.7 KB, from his own site, once a visit) so the birds over the still stay behind the hills, where the rules allowed the site's code one download (the sound's notes)"
         }
       ],
       "enforced_by": [

@@ -249,6 +249,17 @@ does not finish posts failure, saying why. Without a set (a token gone, a failed
 stills cleanly (tools/checks/47-first-paint.sh). Later: a key of what the canvas reads (sound and the site's metadata
 are outside it; CSS, fonts and the words reach it), so a change it never sees keeps its set.
 
+The stills' sidecars (2026-12-10; the owner's one fetch, #619; the ink birds over the still, #618/#620): each still has a
+`<still>.side.json` beside it in /assets/still/, its first frame's camera and land, which the world fetches once before
+the show. Each bake job, after its stills, makes a --side twin of served/head (tools/gpu/twin.js --side, the still's
+preload put back) and runs bake-stills.js --side on its openings: one sky's sidecars drawn (24 a job, about a minute
+and a half), copied under the other five skies' names (the camera and the land are the opening's: one opening's six
+skies measured the same bytes), and each opening's first also drawn under the last sky, which must be the same bytes or
+the bake stops. They go in bake.json like the stills, ride in the same pack under the same key (tools/stills.mjs: every
+still's sidecar or none, checked by the pack, the unpack and the build) and so reach live with their set; the reuse path
+carries the base's. A side pass that fails leaves its job's stills as they are; stills-merge.mjs then leaves out every
+sidecar with a warning, and the set goes up without them (the world, finding none, flies no birds over the still).
+
 The owner's steps (once; until they are done the build ships without stills, as before):
 1. A token: GitHub, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.
    Resource owner `zhyuka`; Only select repositories, `zhyuka/derekzhou.com`; Repository permissions, Contents:

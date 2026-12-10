@@ -61,7 +61,8 @@ kits, the wing model, the ink birds or the plan's worker;
 any Math.random or clock read (Date) in the world; performance.now()
 but the world's one clockNow; anything in the hour but its one `new
 Date(` and its one getRandomValues; any URL hook (location., URLSearchParams), network call
-or eval (but sound.js's one fetch of its literal /assets/sound/ sheet), any sound
+or eval (but sound.js's one fetch of its literal /assets/sound/ sheet, and the world's one
+fetch of the opening still's sidecar, a literal path under /assets/still/: the owner, 2026-12-09), any sound
 outside sound.js and score.js (the one AudioContext the switch's, made once; the score builds only on it), and any worker but the plan's (one, started by the world by its
 literal name); any dev or record hook (window.__*, window.claude,
 console) or an attribute read on `<html>` but the hour's data-sky,
