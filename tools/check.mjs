@@ -199,12 +199,15 @@ if (has('--prove')) {
     const f = path.join(ROOT, p.file || p.create), keep = p.create ? null : fs.readFileSync(f);
     if (keep && !keep.toString('utf8').includes(p.find)) { console.log('FAIL   ' + c.slug.padEnd(20) + ' the plant\'s text is not in ' + p.file); bad = 1; continue; }
     fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, p.with) : 'planted\n');
-    // (CHECK_PLANT_AT: the file the plant is written in; 24-unit.sh then runs only that area file)
-    let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at }); } finally { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f); }
+    // (CHECK_PLANT_AT: the file the plant is written in; 24-unit.sh then runs only that area file. CHECK_PLANT: the plant's
+    // own line, so a check can run first the test it names: 35-birds.sh, 2026-12-10)
+    let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f); }
     if (p.rebuild) for (const b of build) await run(b);   // (a source plant: the build made from it, then made again from the source put back)
     if (r.ok && /skipped here/.test(r.out)) { console.log('skip   ' + c.slug.padEnd(20) + ' ' + p.why + ' (the check does not run on this machine)'); continue; }
     const want = p.expect === 'pass', ok = r.ok === want;
     console.log((ok ? (want ? 'passes ' : 'caught ') : (want ? 'FAILED ' : 'MISSED ')) + c.slug.padEnd(20) + ' ' + p.why);
+    const by = /^plant caught by: (.+)$/m.exec(r.out || '');   // (the test that failed, where the check says: a plant's "test")
+    if (ok && !want && by) console.log('       by ' + by[1] + (p.test === by[1] ? '' : p.test ? ' (not its named test, "' + p.test + '")' : ' (name it: "test")'));
     if (!ok) { bad = 1; console.log(r.out.trim().split('\n').slice(-6).map((l) => '     | ' + l).join('\n')); }
   }
   const unproved = SH && SH[0] !== 0 ? [] : rest.concat(sched).filter((c) => !P.some((p) => p.check === (c.base || c.slug))).map((c) => c.base || c.slug).filter((x, i, a) => a.indexOf(x) === i);   // (sharded: shard 0 says it, once)   // (every check, --changed or not: a new check without a plant fails its own PR)

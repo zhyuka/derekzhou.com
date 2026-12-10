@@ -174,7 +174,14 @@ sim (test/birds-population.mjs: the natural scene on a laptop, 960x600,
 and a phone, 390x844, with the page's own frustum, frustumFor; the eye at
 12 m/s; a bird in view at 4 CSS px or more): the numbers are in the PRs.
 A plant's run of 35-birds.sh runs the population's openings at 60 visits
-a sky (CHECK_PLANT_AT), its long stays as ever.
+a sky (CHECK_PLANT_AT), its long stays as ever. A plant may name the test
+that catches it ("test": its exact name, in one of the five files): its
+run runs that test alone first (check.mjs hands the check the plant,
+CHECK_PLANT) and is caught there in seconds, not the whole suite's
+minutes; the whole suite runs only when that test passes or the plant
+names none, so a MISSED is as sure as before. Prove prints the test that
+caught each plant ("by ..."), so a plant without a name can be given one;
+a name no file holds fails 35-birds (CI lane, 2026-12-10).
 Under forced colours (the world not drawn, the camera held) a bird may
 come and go beyond the view's side. No bird fades: the only change of
 its ink with distance is the world's own air, in metres, the same on
