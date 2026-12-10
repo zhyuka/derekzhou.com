@@ -1,0 +1,48 @@
+# h2-probe.yml (one-off, never merged; the hub, 2026-12-10, for SPEED): the live site's cold loads over Cloudflare's own
+# HTTP/2 on shaped links: tc netem on this runner (both ways: egress on the interface, ingress through an ifb), slow 4G
+# (1.6 Mbps down, 750 kbps up, 150 ms RTT) and 9 Mbps at 60 ms RTT, and unshaped for reference; five cold loads each,
+# a phone's window, headless Chromium on SwiftShader (.github/ci/h2-probe.mjs). Read GETs of https://derekzhou.com/ only.
+name: H2 probe (one-off)
+on:
+  push:
+    branches: [claude/h2-probe]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: ./.github/actions/playwright
+      - name: Five cold loads on each link
+        run: |
+          IF=$(ip route | awk '/default/ {print $5; exit}'); echo "interface $IF"
+          sudo modprobe ifb numifbs=1 || true
+          sudo ip link add ifb0 type ifb 2>/dev/null || true
+          sudo ip link set dev ifb0 up
+          unshape() { sudo tc qdisc del dev "$IF" root 2>/dev/null || true; sudo tc qdisc del dev "$IF" ingress 2>/dev/null || true; sudo tc qdisc del dev ifb0 root 2>/dev/null || true; }
+          shape() {   # down up one-way-delay
+            unshape
+            sudo tc qdisc add dev "$IF" root netem delay "$3" rate "$2"
+            sudo tc qdisc add dev "$IF" handle ffff: ingress
+            sudo tc filter add dev "$IF" parent ffff: protocol all u32 match u32 0 0 action mirred egress redirect dev ifb0
+            sudo tc qdisc add dev ifb0 root netem delay "$3" rate "$1"
+            tc qdisc show dev "$IF"; tc qdisc show dev ifb0
+          }
+          rtt() { curl -o /dev/null -s -w "connect %{time_connect}s, tls %{time_appconnect}s, first byte %{time_starttransfer}s, total %{time_total}s, %{http_version}\n" https://derekzhou.com/; }
+          trap unshape EXIT
+          echo "== unshaped"; rtt
+          node .github/ci/h2-probe.mjs --label "unshaped" --n 5 --out "$RUNNER_TEMP/h2.json"
+          shape 1600kbit 750kbit 75ms; echo "== 1.6 Mbps / 150 ms"; rtt
+          node .github/ci/h2-probe.mjs --label "1.6 Mbps / 150 ms RTT" --n 5 --out "$RUNNER_TEMP/h2.json"
+          shape 9mbit 9mbit 30ms; echo "== 9 Mbps / 60 ms"; rtt
+          node .github/ci/h2-probe.mjs --label "9 Mbps / 60 ms RTT" --n 5 --out "$RUNNER_TEMP/h2.json"
+          unshape
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: h2-probe, path: '${{ runner.temp }}/h2.json', retention-days: 7, if-no-files-found: warn }
