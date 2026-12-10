@@ -168,3 +168,28 @@ test('check-shards: 50-props\' parts run the property list once and every twin c
   }
   fs.rmSync(bin, { recursive: true, force: true });
 });
+
+// plant: {"file": "tools/check.mjs", "find": "const js = room.length ? room : all;", "with": "const js = all;", "why": "the checks run alone placed last on the least-loaded shard of all: they land on the two shards free of 35-birds, and a PR touching no bird waits behind them (399 and 415 s against 195 and 181)"}
+// plant: {"file": "tools/check.mjs", "find": "const last = (c) => c.alone;", "with": "const last = () => false;", "why": "the old placement back: the checks run alone placed with the rest by cost, 38-sound after 35-birds#4 again, or onto a shard free of 35-birds"}
+test('check-shards: the checks run alone are placed last, longest first, each on the birds shard with the least summed seconds, never on a shard free of 35-birds (the hub, 2026-12-10)', () => {
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
+  const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]), dir = path.join(ROOT, 'tools/checks');
+  const cost = JSON.parse(fs.readFileSync(path.join(dir, 'costs.json'), 'utf8')), of = (s) => (typeof cost[s] === 'number' ? cost[s] : 10);
+  const head = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+  const sh = fs.readdirSync(dir).filter((f) => f.endsWith('.sh') && head(f).startsWith('#!'));
+  const alone = sh.filter((f) => /^# alone: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
+  const cached = sh.filter((f) => /^# inputs: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
+  assert.ok(alone.length >= 4 && cached.includes('35-birds'), 'the checks run alone, and 35-birds the cached one');
+  const shards = Array.from({ length: n }, (_, i) => list('--shard', `${i}/${n}`).map((c) => c.slug)), base = (s) => s.replace(/#\d+$/, '');
+  const room = shards.map((on, i) => (on.some((s) => cached.includes(base(s))) ? i : -1)).filter((i) => i >= 0);
+  assert.ok(room.length >= 1 && room.length < n, `the birds shards ${room.join(', ')} of ${n}`);
+  // each shard's seconds before the checks run alone, then those checks replayed as the split places them
+  const load = shards.map((on) => on.filter((s) => !alone.includes(s)).reduce((t, s) => t + of(s), 0));
+  for (const a of [...alone].sort((p, q) => of(q) - of(p) || (p < q ? -1 : 1))) {
+    let k = -1; for (const j of room) if (k < 0 || load[j] < load[k]) k = j;
+    const at = shards.findIndex((on) => on.includes(a));
+    assert.ok(room.includes(at), `${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
+    assert.equal(at, k, `${a} on shard ${at}, not the birds shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
+    load[k] += of(a);
+  }
+});

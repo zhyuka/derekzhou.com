@@ -4,9 +4,13 @@
 // with a phone GPU's name and parallel compiles offered (the gates' stubs), but real fences: PRE's own fence must be read
 // as the GPU has it. The clock is real, and nothing is stepped. Three loads:
 //   with PRE: the longest gap between animation frames over the 1.5 s from PRE's first bird (WIN);
-//   without PRE (the sidecar refused), twice: the longest gap over the same span of the boot (the same ms from navigation), the longer of the two. With PRE, the longest may be
+//   without PRE (the sidecar refused), twice: the longest gap over the same span of the boot (as far after its warm table's last
+//     draw, the only 4x4 viewport, as PRE's first bird was after the PRE boot's: the boots are not aligned in time), the longer of the two. With PRE, the longest may be
 //     no more than this + SLACK (250 ms): PRE adds no freeze of its own (the hub, 2026-12-10: the birds held 3.4-4.2 s just after
 //     they began, the canvas shown while the warm table's work was still queued);
+//   with PRE, too: the GPU's queue as its first bird shows, a fence the check sets then (the world's own context), read each frame:
+//     drained within QMAX (1 s). This needs no second boot: the fence plant (PRE over the warm table's queued draws) leaves seconds
+//     queued, while the no-PRE boot's own span can hold that same work as one long frame (6.3 s on a runner), widening its bar;
 //   a CPU renderer's name (SwiftShader's own): the world keeps the still sky, so PRE never starts and the sidecar is
 //     never asked for (cpuGL, 520's one test).
 // The show's time with and without PRE is printed, not barred: on SwiftShader the compositor's cost of the translucent
@@ -26,9 +30,11 @@ const INIT = (renderer) => `(() => { const S = 12345 >>> 0; crypto.getRandomValu
   const PAR = { COMPLETION_STATUS_KHR: 0x91B1, maxShaderCompilerThreadsKHR() {} }, ge = G.getExtension, gse = G.getSupportedExtensions;
   G.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? PAR : ge.call(this, n); };
   G.getSupportedExtensions = function () { const l = gse.call(this); return l && l.concat(['KHR_parallel_shader_compile']); };` : ''}
-  const T = window.__pg = { pre: 0, on: 0, gaps: [] }; let last = 0;
-  const f = (t) => { if (last) T.gaps.push([last, t - last]); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
-  new MutationObserver(() => { const c = document.querySelector('canvas.sky'); if (!c) return; const n = performance.now(); if (!T.pre && c.classList.contains('pre')) T.pre = n; if (!T.on && c.classList.contains('on')) T.on = n; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); })();`;
+  const T = window.__pg = { pre: 0, on: 0, w4: 0, q: -1, gaps: [] }; let last = 0, GL = null, QF = null, QT = 0;
+  const gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { const c = gc.apply(this, arguments); if (k === 'webgl2' && c && this.classList.contains('sky')) GL = c; return c; };   // (the world's own context)
+  const vp = G.viewport; G.viewport = function (x, y, w, h) { if (w === 4 && h === 4 && !x && !y && !T.on) T.w4 = performance.now(); return vp.apply(this, arguments); };   // (the warm table's draws, its only 4x4 viewport (425 warmDraw): the last before the show, a point both boots share)
+  const f = (t) => { if (last) T.gaps.push([last, t - last]); last = t; if (QF && GL.getSyncParameter(QF, GL.SYNC_STATUS) === GL.SIGNALED) { T.q = performance.now() - QT; GL.deleteSync(QF); QF = null; } requestAnimationFrame(f); }; requestAnimationFrame(f);
+  new MutationObserver(() => { const c = document.querySelector('canvas.sky'); if (!c) return; const n = performance.now(); if (!T.pre && c.classList.contains('pre')) { T.pre = n; if (GL) { QF = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0); GL.flush(); QT = n; } } if (!T.on && c.classList.contains('on')) T.on = n; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); })();`;
 
 const b = await launch();
 async function load(renderer, refuseSide, secs) {
@@ -48,6 +54,8 @@ async function load(renderer, refuseSide, secs) {
 }
 const SLACK = 250;   // (ms over the boot's own longest: PRE's own draw costs SwiftShader 50-100 ms a frame (no birds drawn: within 50), and its
 // first translucent composite about 100 more (measured 2026-12-10: +100 to +183 over 5 runs); the freeze it must catch is 3-4 s)
+const QMAX = 1000;   // (ms for the GPU's queue to drain from PRE's first bird (a fence the check sets then): PRE's own first draw and composite, 50-300 ms; with the
+// warm table's draws still queued (the fence plant) seconds: the bar that needs no second boot to compare against)
 const WIN = 1500;   // (ms from PRE's first bird: the span compared, where a freeze of PRE's own falls; a slow runner's boot has long frames of its own elsewhere)
 const longest = (r, from, to) => r.gaps.filter((g) => g[0] + g[1] > from && g[0] < Math.min(to, r.on || 1e9)).reduce((m, g) => Math.max(m, g[1]), 0);   // (every gap that overlaps the span: a freeze begins in the frame PRE's class is set)
 const top = (r) => r.gaps.slice().sort((x, y) => y[1] - x[1]).slice(0, 4).map((g) => Math.round(g[1]) + '@' + Math.round(g[0])).join(' ');
@@ -56,11 +64,18 @@ try {
   const a = await load(PHONE, false, 40), z = await load(PHONE, true, 40), z2 = await load(PHONE, true, 40), c = await load(null, false, 6);   // (two loads without PRE: the boot's own longest, the longer of the two)
   if (!a.pre) { console.log('pre-gap: FAIL no PRE with the sidecar (show at ' + Math.round(a.on) + ' ms)'); fail = 1; }
   if (!a.on || !z.on) { console.log('pre-gap: FAIL no show (with PRE ' + Math.round(a.on) + ', without ' + Math.round(z.on) + ')'); fail = 1; }
-  if (a.pre && a.on && z.on) {
-    const to = a.pre + WIN, gA = longest(a, a.pre, to), gZ = Math.max(longest(z, a.pre, to), z2.on ? longest(z2, a.pre, to) : 0);
-    console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms; the longest gap between frames over the ${WIN} ms from then ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
+  if (!a.w4 || !z.w4) { console.log('pre-gap: FAIL the warm table\'s draws not seen (with PRE ' + Math.round(a.w4) + ', without ' + Math.round(z.w4) + '): the boots cannot be aligned'); fail = 1; }
+  if (a.pre && a.on && z.on && a.w4 && z.w4) {
+    /* (SPEED, 2026-12-10, the hub: #648's gate) the no-PRE boot's span is the same boot point, not the same wall clock: as far after its
+       warm table's last draw as PRE's first bird was after the PRE boot's. The boots are not aligned in time: on #648's runner PRE began
+       at 3,011 ms and its boot's own 3.3-3.4 s frames fell in its window, the no-PRE boot's at 6.2 and 9.7 s, outside the same clock span */
+    const d = a.pre - a.w4, at = (r) => (r.w4 ? r.w4 + d : a.pre), to = a.pre + WIN, gA = longest(a, a.pre, to), gZ = Math.max(longest(z, at(z), at(z) + WIN), z2.on ? longest(z2, at(z2), at(z2) + WIN) : 0);
+    console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms, ${Math.round(d)} ms after its warm table's last draw (without PRE, the same point at ${Math.round(at(z))} and ${Math.round(at(z2))} ms); the longest gap between frames over the ${WIN} ms from then ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
       `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred); longest gaps (ms@at): with PRE ${top(a)}; without ${top(z)}`);
     sum = `PRE from ${Math.round(a.pre)} ms, gap ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} without (bar ${Math.round(gZ + SLACK)}), show ${Math.round(a.on)} / ${Math.round(z.on)} ms`;
+    console.log(`pre-gap: the GPU's queue drained ${Math.round(a.q)} ms after PRE's first bird (bar ${QMAX})`);
+    sum += `, queue ${Math.round(a.q)} ms (bar ${QMAX})`;
+    if (!(a.q >= 0 && a.q <= QMAX)) { console.log(`pre-gap: FAIL PRE began over queued GPU work: the queue drained ${a.q >= 0 ? Math.round(a.q) + ' ms' : 'never (in the run)'} after its first bird (want ${QMAX} ms or less)`); fail = 1; }
     if (gA > gZ + SLACK) { console.log(`pre-gap: FAIL PRE holds the birds: a ${Math.round(gA)} ms gap, the boot's own longest ${Math.round(gZ)} ms`); fail = 1; }
   }
   console.log(`pre-gap: a CPU renderer's name: PRE ${c.pre ? 'started' : 'never started'}, the sidecar ${c.asked.length ? 'asked for' : 'never asked for'}`);
