@@ -29,7 +29,7 @@ function play(name, size, seed, arg) {
     const B = sim.B, now = new Map();
     for (const b of B.BIRDS) {
       const was = last.get(b);
-      if (b.st in FLY && was && was.st in FLY && !was.co && !(b.F && (b.F.far || b.F.off || b.F.spk))) {   // (and not over a step its flock took coarse, off view or far: a gull joining such a flock marks it in view for the next, its held headings unseen (2026-12-10, gale 390x844 seed 16))
+      if (b.st in FLY && was && was.st in FLY && !was.off && !(b.F && (b.F.far || b.F.off || b.F.spk))) {   // (and not over a step its flock took off view: a gull joining such a flock marks it in view for the next, its held headings unseen (2026-12-10, gale 390x844 seed 16). The flag 'no bird drawn in the window is stepped as unseen' (birds-motion) reads, F.off, so a bird drawn in view is never skipped)
         const rate = Math.abs(wrap(b.psi - was.psi)) / DT, may = G * Math.tan(Math.max(Math.abs(b.phi), Math.abs(was.phi))) / Math.max(Math.min(b.V, was.V), 3);
         if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
       }
@@ -51,7 +51,7 @@ function play(name, size, seed, arg) {
          within sight (the 18 m under it that counts as hidden is a margin, not the cloud's edge) */
       const hid = B.hidden(b);
       if (hid) wasHidden.set(b, true); else if (wasHidden.get(b) && b.p[1] - b.sz > B.hideTop(b.p[0], b.p[2])) { if (px(b) >= 0.5) bad.rise++; wasHidden.set(b, false); }
-      now.set(b, { st: b.st, psi: b.psi, phi: b.phi, V: b.V, co: !!(b.F && (b.F.far || b.F.off || b.F.spk)) });
+      now.set(b, { st: b.st, psi: b.psi, phi: b.phi, V: b.V, off: !!(b.F && b.F.off) });
     }
     for (const [b] of last) if (!now.has(b)) seen(b, 'popOut');
     last.clear(); for (const [b, v] of now) last.set(b, v);
