@@ -53,8 +53,18 @@
      frames). Sky that runs up to the name's top is open */
   function headroom(c, y) {   // (120 units up, 8 columns of 6 each side)
     for (var I = nameInk(), cc = c - 8, j, q; cc <= c + 8; cc++) for (j = 0; j < (I[cc] || []).length; j++) { q = I[cc][j]; if (y >= q[0] && y < q[1] && q[0] > 0 && y - q[0] < 120) return false; }
+    /* (2026-12-10) and no stroke beside it within a side-on gull's reach (18 columns, 108 units: its head and tail reach
+       about 100), just over its height (near it, over its own slope at most 0.7): there it is sky. The overhang test sees
+       ink above in 8 columns only, and a gull perched on ledges 11 and 12 stood in the strokes of a letter's cup beside
+       it (869-1,663 of ~1,700 frames), on ledge 0 once turned (207); every name ledge is now tried (birds-motion) */
+    for (cc = c - BESIDE_C; cc <= c + BESIDE_C; cc++) {
+      var R = I[cc], dc = Math.abs(cc - c), yy = y - 2 - 0.7 * Math.min(dc, 4) * PERCH_INK.col, sky = !R || yy < 0;
+      for (j = 0; !sky && j < R.length; j++) if (yy >= R[j][0] && yy < R[j][1]) sky = true;
+      if (!sky) return false;
+    }
     return true;
   }
+  var BESIDE_C = 18;
   /* the name's ledges in its own units (x, y pairs along each), made once: a relayout only maps them */
   var NAME_LEDGES = null;
   function nameLedges() {

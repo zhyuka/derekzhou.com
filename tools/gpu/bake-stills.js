@@ -28,6 +28,12 @@
 // six skies, 2 shapes, measured the same bytes). Each opening's first tier and shape is also baked under the last sky,
 // and a sidecar not the same bytes as its first sky's stops the bake. Each sidecar goes in bake.json with its key and
 // sha256 (a copy: same, its first sky's name), as a still does, so the merge, the release and the build carry them.
+// (SPEED, 2026-12-10: PRE's birds lit as on the opening's first shown frame) a sidecar also holds what the birds read
+// there: sky, light, grade, and each drawn bird program's plain uniforms (uni). Those are the sky's (and the opening's),
+// not the tier's or the shape's, all but the view's uniforms (SIDE_VIEW: the camera, the projection, the window); the
+// camera and the land stay the opening's alone. So each other sky's sidecar of each opening is baked at the first tier
+// and shape (its view must be the first sky's: else the bake stops, as the check did), and every other tier and shape
+// under that sky is the first sky's view with that sky's light (sideJoin).
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
 // (load-perf, 2026-11-26) --soft: on a hosted Linux runner (stills.yml), no GPU: SwiftShader as T1 renders, the gates'
 // own flags (.github/ci/harness.mjs SWIFTSHADER) and Playwright found as the gates find it; the 4090's pw.js otherwise
@@ -80,18 +86,18 @@ function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(f)).
 const WK = worldKey(path.resolve(A.twin));
 const manPath = path.join(OUT, 'bake.json'), MAN = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : {};
 const jobs = [];
-const SIDE0 = SKIES[0], SIDEX = SKIES[SKIES.length - 1];   // (--side: the sky baked, and the sky its check is baked under)
+const SIDE0 = SKIES[0];   // (--side: the sky whose sidecars are baked for every tier and shape)
 let NIDX = -1;   // (each still's place in the whole list, cached or not: --shard splits by it)
 for (const sky of SKIES) for (const k of KS) for (const tier of TIERS) for (const shape of SHAPES) {
   NIDX++;
   const name = `${sky}-${k}-${tier}-${shape}.avif`, W = win(shape, tier);
-  if (A.side) {   // (one sky's sidecar for each opening, tier and shape, and each opening's first under the last sky: the check)
-    const check = sky === SIDEX && SIDEX !== SIDE0 && tier === TIERS[0] && shape === SHAPES[0];
+  if (A.side) {   // (the first sky's sidecar for each opening, tier and shape; each other sky's at the first tier and shape: its light, and the check)
+    const check = sky !== SIDE0 && tier === TIERS[0] && shape === SHAPES[0];
     if (sky !== SIDE0 && !check) continue;
-    const sname = name.replace(/\.avif$/, '.side.json'), c0 = SIDE0 + sname.slice(sky.length);
-    const skey = crypto.createHash('sha256').update(JSON.stringify(['side', WK, k, N, tier, shape, W, SETTLE, GL])).digest('hex');
-    const had = MAN[c0];
-    if (!A.force && had && had.key === skey && fs.existsSync(path.join(OUT, c0))) continue;   // (its first sky's sidecar unchanged: neither drawn again)
+    const sname = name.replace(/\.avif$/, '.side.json');
+    const skey = crypto.createHash('sha256').update(JSON.stringify(['side', 2, WK, sky, SKYH[sky], k, N, tier, shape, W, SETTLE, GL])).digest('hex');
+    const had = MAN[sname];
+    if (!A.force && had && had.key === skey && fs.existsSync(path.join(OUT, sname))) continue;   // (unchanged: not drawn again)
     jobs.push({ sky, k, tier, shape, name: sname, key: skey, W, idx: NIDX, check });
     continue;
   }
@@ -147,6 +153,9 @@ function init(j) {
       }
       return -1;
     },
+    step: async (n, dt) => {   // (--side: frames on past the show, the picture already taken)
+      for (let f = 0; f < n; f++) { NOW += dt; const cur = Q.splice(0, Q.length); for (const [, cb] of cur) { try { cb(NOW); } catch (e) { console.error('frame: ' + (e && e.stack || e)); } } await new Promise((r) => realRAF(() => r())); }
+    },
     shot: () => { const c = document.querySelector('canvas.sky'), r = document.documentElement;
       return { png: c.toDataURL('image/png'), cw: c.width, ch: c.height, sky: r.getAttribute('data-sky'), seed: r.getAttribute('data-seed') }; }
   };
@@ -182,7 +191,7 @@ function encode(batch) {
     let ctx = ctxs[bi].get(ck);
     if (!ctx) {
       ctx = await browsers[bi].newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {})); ctxs[bi].set(ck, ctx);
-      if (GL === 'llvmpipe') await ctx.route(NOBIRDS, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* stills: no ink birds (never in a first frame) */' }));
+      if (GL === 'llvmpipe' && !A.side) await ctx.route(NOBIRDS, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* stills: no ink birds (never in a first frame) */' }));   // (--side keeps them: the sidecar holds what they read once drawn)
     }
     const ts = Date.now(), p = await ctx.newPage(), logs = [];
     p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
@@ -194,7 +203,8 @@ function encode(batch) {
     while (f < 0 && tot < 6000) { f = await p.evaluate(([m, dt]) => window.__B.until(m, dt), [200, DT]); tot += 200; }
     if (f < 0) throw new Error(j.name + ': never shown in 6000 frames ' + logs.join(' | '));
     const s = await p.evaluate(() => window.__B.shot());
-    const side = A.side ? await p.evaluate(() => window.__stillSide || null) : null;
+    if (A.side) await p.evaluate(([n, dt]) => window.__B.step(n, dt), [2, DT]);   // (the birds' uniforms: set once they have drawn)
+    const side = A.side ? await p.evaluate(() => { const v = window.__stillSide || null; if (v && v.uniF) { v.uni = v.uniF(); delete v.uniF; } return v; }) : null;
     await p.close();
     if (A.side) {
       if (!side || side.err || !side.depth) throw new Error(j.name + ': no side (a --side twin?) ' + (side && side.err || ''));
@@ -205,7 +215,9 @@ function encode(batch) {
         r.push(n); rle.push(r);
       }
       const c = side.cam, q = (v) => v.map((x) => +x.toFixed(6));
-      fs.writeFileSync(path.join(OUT, j.name), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle }));
+      if (!side.light || !side.grade || !side.uni || !side.uni['birds:paper']) throw new Error(j.name + ': the side has no light, grade or uniforms (the birds would draw unlit)');
+      const g = (v) => (Array.isArray(v) ? v.map(g) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, g(x)])) : typeof v === 'number' ? +v.toPrecision(7) : v);
+      fs.writeFileSync(path.join(OUT, j.name), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle, sky: side.sky, light: g(side.light), grade: g(side.grade), uni: g(side.uni) }));
       j.ms = Date.now() - ts; times.push(j.ms); drawn++;
       return;
     }
@@ -261,25 +273,31 @@ function encode(batch) {
   report();
 })().catch((e) => { console.error('bake-stills: ' + (e && e.stack || e)); process.exit(1); });
 
-// --side: each first-sky sidecar drawn into bake.json; each check the same bytes as its first sky's, else stop; every
-// first-sky sidecar of this run's openings (drawn now or kept from before) under every other sky's name
+// --side: each sidecar drawn into bake.json; each other sky's view the same as its first sky's, else stop; every other
+// tier and shape under every other sky: the first sky's view joined with that sky's light (sideJoin)
+const SIDE_VIEW = ['uCam', 'uCamL', 'uCamR', 'uCamU', 'uCamF', 'uProj', 'uVP', 'uRes'];   // (the bird programs' uniforms of the view: the tier's and the shape's)
+function sideView(o) { const u = {}; for (const p of Object.keys(o.uni || {})) { u[p] = {}; for (const n of SIDE_VIEW) if (n in o.uni[p]) u[p][n] = o.uni[p][n]; } return JSON.stringify([o.cam, o.w, o.h, o.rle, u]); }
+function sideJoin(V, L) {   // (V's view, L's sky: in a sidecar's own order, so V joined with itself is V's bytes)
+  const uni = {}; for (const p of Object.keys(L.uni)) { uni[p] = {}; for (const n of Object.keys(L.uni[p])) uni[p][n] = SIDE_VIEW.includes(n) && V.uni[p] && n in V.uni[p] ? V.uni[p][n] : L.uni[p][n]; }
+  return JSON.stringify({ v: 1, cam: V.cam, w: V.w, h: V.h, rle: V.rle, sky: L.sky, light: L.light, grade: L.grade, uni });
+}
 function sideFinish() {
-  for (const j of jobs) if (!j.check) MAN[j.name] = { key: j.key, sha: sha(path.join(OUT, j.name)) };
-  for (const j of jobs) if (j.check) {
-    const c = SIDE0 + j.name.slice(j.sky.length);
-    if (!MAN[c] || sha(path.join(OUT, j.name)) !== MAN[c].sha) throw new Error(j.name + ': not the same bytes as ' + c + ': a sidecar that depends on the sky (bake every sky\'s)');
-  }
+  for (const j of jobs) MAN[j.name] = { key: j.key, sha: sha(path.join(OUT, j.name)) };
   const m = A.shard ? /^(\d+)\/(\d+)$/.exec(String(A.shard)) : null, mine = (k) => !m || k % +m[2] === +m[1];
-  let n = 0;
-  for (const k of KS) if (mine(k)) for (const tier of TIERS) for (const shape of SHAPES) {
-    const c = `${SIDE0}-${k}-${tier}-${shape}.side.json`;
-    if (!MAN[c] || !fs.existsSync(path.join(OUT, c))) throw new Error(c + ': its sidecar was not baked');
-    for (const sky of SKIES) if (sky !== SIDE0) {
-      const d = sky + c.slice(SIDE0.length);
-      fs.copyFileSync(path.join(OUT, c), path.join(OUT, d)); MAN[d] = { key: MAN[c].key, sha: MAN[c].sha, same: c }; n++;
+  const rd = (n) => { if (!MAN[n] || !fs.existsSync(path.join(OUT, n))) throw new Error(n + ': its sidecar was not baked'); return JSON.parse(fs.readFileSync(path.join(OUT, n), 'utf8')); };
+  let n = 0, checked = 0;
+  for (const k of KS) if (mine(k)) for (const sky of SKIES) if (sky !== SIDE0) {
+    const s0 = `${sky}-${k}-${TIERS[0]}-${SHAPES[0]}.side.json`, c0 = SIDE0 + s0.slice(sky.length), L = rd(s0);
+    if (sideView(L) !== sideView(rd(c0))) throw new Error(s0 + ': its view not the same as ' + c0 + '\'s: a camera or land that depends on the sky (bake every sky\'s)');
+    checked++;
+    for (const tier of TIERS) for (const shape of SHAPES) {
+      if (tier === TIERS[0] && shape === SHAPES[0]) continue;
+      const c = `${SIDE0}-${k}-${tier}-${shape}.side.json`, d = sky + c.slice(SIDE0.length);
+      fs.writeFileSync(path.join(OUT, d), sideJoin(rd(c), L));
+      MAN[d] = { key: crypto.createHash('sha256').update(MAN[c].key + MAN[s0].key).digest('hex'), sha: sha(path.join(OUT, d)), same: c, light: s0 }; n++;
     }
   }
-  console.log(`bake-stills: --side: ${jobs.filter((j) => !j.check).length} sidecars drawn, ${jobs.filter((j) => j.check).length} checked against another sky (the same bytes), ${n} copies under the other skies' names`);
+  console.log(`bake-stills: --side: ${jobs.length} sidecars drawn, ${checked} other skies' views the same as the first sky's, ${n} joined (the first sky's view, that sky's light)`);
 }
 
 // --mesa: a headed Chromium on the virtual display, ANGLE on Mesa's llvmpipe (the gates' own flags but the backend's

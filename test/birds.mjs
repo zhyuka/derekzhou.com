@@ -29,7 +29,7 @@ function play(name, size, seed, arg) {
     const B = sim.B, now = new Map();
     for (const b of B.BIRDS) {
       const was = last.get(b);
-      if (b.st in FLY && was && was.st in FLY && !(b.F && (b.F.far || b.F.off || b.F.spk))) {
+      if (b.st in FLY && was && was.st in FLY && !was.off && !(b.F && (b.F.far || b.F.off || b.F.spk))) {   // (and not over a step its flock took off view: a gull joining such a flock marks it in view for the next, its held headings unseen (2026-12-10, gale 390x844 seed 16). The flag 'no bird drawn in the window is stepped as unseen' (birds-motion) reads, F.off, so a bird drawn in view is never skipped)
         const rate = Math.abs(wrap(b.psi - was.psi)) / DT, may = G * Math.tan(Math.max(Math.abs(b.phi), Math.abs(was.phi))) / Math.max(Math.min(b.V, was.V), 3);
         if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
       }
@@ -51,7 +51,7 @@ function play(name, size, seed, arg) {
          within sight (the 18 m under it that counts as hidden is a margin, not the cloud's edge) */
       const hid = B.hidden(b);
       if (hid) wasHidden.set(b, true); else if (wasHidden.get(b) && b.p[1] - b.sz > B.hideTop(b.p[0], b.p[2])) { if (px(b) >= 0.5) bad.rise++; wasHidden.set(b, false); }
-      now.set(b, { st: b.st, psi: b.psi, phi: b.phi, V: b.V });
+      now.set(b, { st: b.st, psi: b.psi, phi: b.phi, V: b.V, off: !!(b.F && b.F.off) });
     }
     for (const [b] of last) if (!now.has(b)) seen(b, 'popOut');
     last.clear(); for (const [b, v] of now) last.set(b, v);
@@ -147,7 +147,8 @@ function landTest(title, name, by, kind, lateBar = 1 / 6, n, o) {
   const R = landCase(name, by, kind, n, o);
   report(title, R.rows, 1);
   console.log(`#   median ${fmt(R.med)}, not down by ${2 * by} s: ${(100 * R.late).toFixed(0)} %, scenes breaking a rule: ${R.hard}` + (o && o.slack ? `; a slack perch, down or given up: ${R.slack.length} (${R.slack.join('; ') || '-'})` : ''));
-  assert.ok(R.med <= 1.25 * by, `median ${fmt(R.med)} over ${1.25 * by} s`);
+  const mk = (o && o.med) || 1.25;
+  assert.ok(R.med <= mk * by, `median ${fmt(R.med)} over ${mk * by} s`);
   assert.ok(R.late <= lateBar + 1e-9, `${(100 * R.late).toFixed(0)} % not down by ${2 * by} s`);
   assert.equal(R.hard, 0, 'a scene broke a rule (in view, feet, turns, unseen births; planned again off its last leg; a slack perch: still on its way at its end)');
 }
@@ -172,7 +173,44 @@ function perchAir(tr, sim) {
 
 test('a gull sent to a letter is down by 15 s', () => landTest('perch: down by 15 s', 'perch', 15));
 // (a 6.5 m/s tail wind on a 12 m/s camera leaves a bird keeping pace near its slowest airspeed: some cannot)
-test('a gull lands in the page\'s wind along the camera\'s way (5586a97 landed none)', () => landTest('gale: down by 15 s, 6.5 m/s head or tail', 'gale', 15, undefined, 1 / 3));
+/* (the hub, 2026-12-10 03:04Z) its median under 1.35 times 15 s, not 1.25: with the name's ledges 0, 11 and 12 gone (each
+   stood a perched gull in a letter's strokes) the scenes that went to 11 or 12, down at 9.3-9.5 s, go to a link (15.9 s;
+   390x844 seed 1 not down): at 16 seeds the median from 17.2 s to 19.2, 10 of 32 down by 15 s either way. A slower
+   landing on a link, not a quick one in the ink */
+test('a gull lands in the page\'s wind along the camera\'s way (5586a97 landed none)', () => landTest('gale: down by 15 s, 6.5 m/s head or tail', 'gale', 15, undefined, 1 / 3, undefined, { med: 1.35 }));
+
+/* (2026-12-10) sent to a link by a window's edge from ahead of the eye, the camera coming at it: a gull told to close
+   quicker than the perch comes at it turned about at its slowest and drifted across its line, out past the edge and in
+   again 5.2 m from its perch (perch 390x844 seed 8, the Email link, on main and with ledges 11 and 12 gone). Each link
+   in the window's left fifth, from that scene's start: down, in view 25 m or more from it */
+test('a gull sent to a link by the phone\'s left edge from ahead of the eye is down, in view from 25 m or more (perch 390x844 seed 8)', () => {
+  const size = '390x844', bad = []; let n = 0;
+  const L0 = (() => { const sc = SCENES.perch(8, size), sim = makeSim(sc.opt); sim.run(0.5); return sim.B.ledges(); })();
+  for (let li = 0; li < L0.length; li++) {
+    const q = L0[li]; if (q.kind !== 'link' || q.pts[q.pts.length - 1][0] > 0.2 * 390) continue;
+    const sc = SCENES.perch(8, size), sim = makeSim(sc.opt);
+    sim.land = (b, delay) => {   // (the scene's own gull, sent to this ledge: pick streams tried until one gives it)
+      let P = null;
+      for (let k = 1; k < 3000 && !(P && P.li === li); k++) { let a = (k * 2654435761) >>> 0; P = sim.B.pickLedge(b, () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296)); }
+      if (!P || P.li !== li) return false; sim.B.startApproach(b, P, delay || 0); return true;
+    };
+    const tag = sc.setup(sim), b = tag[0], tr = []; if (!b.P || b.P.li !== li) continue;
+    sim.run(sc.secs, () => { tr.push(sim.rec(b)); if (b.st === 'perch') return false; });
+    n++; const L = landing(tr, sim);
+    if (!(L.down < Infinity) || L.seenFrom < 25) bad.push(`ledge ${li}: ${L.down < Infinity ? 'in view from ' + L.seenFrom.toFixed(1) + ' m' : 'never down'}`);
+  }
+  console.log(`# links by the left edge: ${n}; down and in view from 25 m: ${n - bad.length}` + (bad.length ? ' (' + bad.join('; ') + ')' : ''));
+  assert.ok(n >= 6, `too few links by the edge (${n})`);
+  assert.equal(bad.length, 0, bad.join('; '));
+});
+/* (2026-12-10) a gull off its perch joining a flock that stepped off view this step (a coarse step, its held headings
+   unseen): the join marks the flock in view for the next step, and the turn is not measured over the coarse one (it was
+   counted a turn unbanked, gale 390x844 seed 16). Kept off for its step instead, the gull that joined it was drawn in
+   view while stepped as unseen (drop 960x600 seed 7, frame 1,049, 69 px) */
+test('a gull taking off into a flock stepped off view this step: no turn counted past its bank (gale 390x844 seed 16)', () => {
+  const p = play('gale', '390x844', 16);
+  assert.equal(p.bad.turn, 0, `${p.bad.turn} steps turned faster than the bank (worst by ${p.bad.turnWorst.toFixed(2)} rad/s)`);
+});
 test('a flock\'s droppers are down by 20 s', () => landTest('drop: droppers down by 20 s', 'drop', 20));
 // (12 seeds at least: on 4 the median sits on a coin's edge; the shared gusts add ~0.8 s, physical, the bar unchanged)
 test('a gull rides the moving pointer by 10 s', () => landTest('cursor: on the moving tip by 10 s', 'cursor', 10, 'pointer', undefined, Math.max(N, 12)));

@@ -3,6 +3,8 @@
 // plant: {"file": "src/world/520-start.js", "find": "SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';", "with": "SKYMARK = SKYTOP[HOUR] ? HOUR : HOUR && 'day';", "why": "a new read of the hour in the world: --same's ground moved"}
 // plant: {"file": "tools/stills.mjs", "find": "  if (!lone.length && !bare.length) return null;\n", "with": "  return null;\n", "why": "a set with a still short of its sidecar taken as whole: the world fetches a sidecar the set does not have"}
 // plant: {"file": ".github/workflows/stills.yml", "find": "      max-parallel: 8\n", "with": "      max-parallel: 14\n", "why": "the bake back on 14 runners: PR gates queue behind it"}
+// plant: {"file": "tools/stills-release.mjs", "find": "for (const [name, b] of set) if (STILL.test(name)) {", "with": "for (const [name, b] of set) if (name) {", "why": "--fetch hands on the base's sidecars: the birds' old uniforms beside this world's"}
+// plant: {"file": ".github/workflows/stills.yml", "find": "[ \"$birds\" != none ]", "with": "[ \"$birds\" = '?' ]", "why": "a birds-only change puts the base's sidecars up again: PRE lit by the old birds' uniforms"}
 import { test, assert, fs, os, path, crypto } from '../unit-lib.mjs';
 
 const S = await import(new URL('../../tools/stills.mjs', import.meta.url));
@@ -177,7 +179,21 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
     const other = tmp(); fs.writeFileSync(path.join(other, 'index.html'), '<p>another</p>');
     assert.equal((await node([REL, '--site', site, '--reuse', other])).code, 3, 'a base with no set up: 3 (stills.yml bakes)');
     assert.equal((await node([REL, '--site', site, '--reuse', site])).code, 2, 'the base is this very build: refused');
-    for (const d of [was, other]) fs.rmSync(d, { recursive: true, force: true });
+    // --fetch (CI lane, 2026-12-10): a build's set's stills, without its sidecars, as a bake folder (stills.yml, when the
+    // first frames are the same but the ink birds' files differ: the bake draws the sidecars alone, the up job merges)
+    const fd = tmp(); x = await node([REL, '--site', site, '--fetch', fd]);
+    assert.equal(x.code, 0, x.out); assert.match(x.out, /fetch: stills-[0-9a-f]{64}, 3 stills, in /);
+    const fm = JSON.parse(fs.readFileSync(path.join(fd, 'bake.json'), 'utf8'));
+    assert.deepEqual(Object.keys(fm).sort(), Object.keys(SET).sort()); for (const [n, b] of Object.entries(SET)) assert.equal(fm[n].sha, sha(b), n);
+    const ws = tmp(), bs = tmp(), fs2 = tmp(); fs.writeFileSync(path.join(ws, 'index.html'), '<p>with sidecars</p>');
+    bake(bs, { ...SET, ...Object.fromEntries(Object.keys(SET).map((n) => [S.sideOf(n), Buffer.from('{"v":1,"of":"' + n + '"}')])) });
+    assert.equal((await node([REL, '--site', ws, '--bake', bs])).code, 0, 'a set with its sidecars up');
+    x = await node([REL, '--site', ws, '--fetch', fs2]);
+    assert.equal(x.code, 0, x.out); assert.match(x.out, /3 stills \(its 3 sidecars left out\)/);
+    assert.deepEqual(fs.readdirSync(fs2).sort(), ['bake.json'].concat(Object.keys(SET)).sort(), 'the stills alone: the base\'s sidecars are its birds\'');
+    assert.equal((await node([REL, '--site', other, '--fetch', tmp()])).code, 3, 'a build with no set up: 3');
+    assert.equal((await node([REL, '--site', site, '--fetch'])).code, 2, '--fetch needs its folder');
+    for (const d of [was, other, fd, ws, bs, fs2]) fs.rmSync(d, { recursive: true, force: true });
   } finally { srv.close(); for (const d of [site, bk]) fs.rmSync(d, { recursive: true, force: true }); }
 });
 
@@ -287,7 +303,12 @@ test('stills: a style.css-only and an inkbirds.js-only change keep the set; a wo
   assert.ok(m, 'bake-stills.js holds the ink birds back');
   assert.deepEqual(m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '') + '.js').sort(), S.BIRD_FILES.slice().sort(), 'the files it holds back are BIRD_FILES');
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8');
-  assert.match(y, /if node tools\/stills-same\.mjs served\/base served\/head; then\n\s+said=\$\(node tools\/stills-release\.mjs --site served\/head --reuse served\/base --status "\$SHA" \|\| true\)/, 'stills.yml: the base\'s set again when the first frames are the same');
+  const same = /\n(\s+)if node tools\/stills-same\.mjs served\/base served\/head; then\n([\s\S]*?)\n\1fi\n/.exec(y);
+  assert.ok(same, 'stills.yml asks stills-same.mjs');
+  assert.match(same[2], /birds=\$\(node -e "import\('\.\/tools\/stills\.mjs'\)\.then\(\(m\) => \{ const b = m\.seenDiff\('served\/base', 'served\/head'\)\.birds;/, 'and which of the ink birds\' files differ');
+  assert.match(same[2], /if grep -q -- "--side" tools\/gpu\/twin\.js && \[ "\$birds" != none \] && [^\n]*\n\s+echo "sides=true" >> "\$GITHUB_OUTPUT"\n[^\n]*\n\s+else\n\s+said=\$\(node tools\/stills-release\.mjs --site served\/head --reuse served\/base --status "\$SHA" \|\| true\)/, 'stills.yml: the base\'s set again when the first frames and the birds are the same; else (the birds differ) the sidecars alone baked');
+  assert.match(y, /if: needs\.need\.outputs\.sides != 'true'/, 'the sidecars alone: no stills drawn');
+  assert.match(y, /if \[ "\$\{\{ needs\.need\.outputs\.sides \}\}" = true \]; then node tools\/stills-release\.mjs --site served\/base --fetch "\$RUNNER_TEMP\/base"; more="\$RUNNER_TEMP\/base"; fi\n\s+node tools\/stills-merge\.mjs --want [^\n]* "\$RUNNER_TEMP\/set" \$\{more:\+"\$more"\} /, 'and the up job merges them with the base\'s stills');
   // every layout read the world and realms make is one stills-same.mjs measures: a new one is a change this pin makes someone look at
   // (346, work-flood: the link's box (the click's, the press's) and the theme meta, read only in the Work click's handler, never before a first frame)
   const want = { 'src/world/000-head.js': 3, 'src/world/226-moonlit-stay.js': 2, 'src/world/228-browser-bars.js': 2, 'src/world/345-input-each-step.js': 1, 'src/world/346-work-flood.js': 3, 'src/world/380-targets-for-window.js': 1,
