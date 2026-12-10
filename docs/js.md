@@ -21,10 +21,10 @@ data-cfasync="false", so Rocket Loader leaves the order as served):
    (score.js, the last script: deferred, low priority), which plays live, following the
    sky (docs/sound.md).
 3. world.js — the world (parser-blocking after the footer, for the
-   first-paint hold; fetchpriority="high"; minified). As its script ends it
+   first-paint hold; the default fetchpriority, so the still's high preload goes first; minified). As its script ends it
    starts the plan's worker, plan.js, by name (no tag: docs/world.md, ## BOOT).
 4. realm-kit.js, realm-dunes.js, realm-above.js — the kits
-   (parser-blocking, fetchpriority="high", minified; each registers
+   (parser-blocking, the default fetchpriority, minified; each registers
    itself with WORLD.realm; keep the order: the last one's registration
    runs the hold while the page still parses, or, where there is no hold,
    the boot starts a frame after they have registered).

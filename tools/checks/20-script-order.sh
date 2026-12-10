@@ -8,7 +8,7 @@ cd build/site
 # hour.js in the head (before the first paint), site.js, then (the
 # first-paint hold, 2026-11-06) the world, the realms' kit and realms,
 # parser-blocking after the footer (the world measures the words),
-# fetchpriority="high" (the hold runs as the last realm registers),
+# at the default fetchpriority (SPEED, 2026-12-10: the still's preload, high, first on the line; the hold runs as the last realm registers),
 # then the ink birds' wing model and the ink birds last, deferred,
 # fetchpriority="low". The head's link rel=expect blocking=render
 # holds the paint until #world-end is parsed: one empty, hidden
@@ -22,7 +22,7 @@ head, body = src.split('<body>', 1)
 tags = lambda s: re.findall(r'<script\b([^>]*)\bsrc="/([^"]+)"([^>]*)></script>', s)
 want_head = [('hour', False)]
 want_body = [('site', False), ('sound', False), ('world', False), ('realm-kit', False), ('realm-dunes', False), ('realm-above', False), ('facetform', True), ('facetpose', True), ('wingmodel', True), ('model', True), ('labbird', True), ('birdwing', True), ('inkbirds', True), ('flood', True), ('score', True)]
-pri = {'sound': None, 'world': 'high', 'realm-kit': 'high', 'realm-dunes': 'high', 'realm-above': 'high', 'facetform': 'low', 'facetpose': 'low', 'wingmodel': 'low', 'model': 'low', 'labbird': 'low', 'birdwing': 'low', 'inkbirds': 'low', 'flood': 'low', 'score': 'low'}
+pri = {'sound': None, 'world': None, 'realm-kit': None, 'realm-dunes': None, 'realm-above': None, 'facetform': 'low', 'facetpose': 'low', 'wingmodel': 'low', 'model': 'low', 'labbird': 'low', 'birdwing': 'low', 'inkbirds': 'low', 'flood': 'low', 'score': 'low'}
 fail = 0
 # no async script: each loads in the order below
 asyn = [g for g in tags(src) if 'async' in (g[0] + g[2]).split()]
