@@ -5,9 +5,13 @@
 // connection; here the clock is real and no request is touched. Read GETs of our own site only.
 // Records, from the page's own Resource Timing, each script's and the sidecar's response end and protocol, and the
 // moments the canvas takes class "pre" (PRE's first bird) and canvas.sky takes "on" (the show).
-//   node .github/ci/h2-probe.mjs --label TEXT [--n 5] [--url https://derekzhou.com/] --out FILE.json
+// (run 48512132876: from a hosted runner derekzhou.com answers a headless browser with Cloudflare's challenge page, so
+// the workflow reads the same deployment at its pages.dev name, served by the same edge; a run that meets a challenge
+// is marked so and left out of the medians.) --quic off: Chromium without QUIC (HTTP/2 alone); by default Chromium
+// moves to HTTP/3 within the load once the first response's alt-svc is read, as a visitor's does.
+//   node .github/ci/h2-probe.mjs --label TEXT [--n 5] [--url URL] [--quic off] --out FILE.json
 import fs from 'node:fs';
-import { launch, PERSONAS } from './harness.mjs';
+import { launch, PERSONAS, SWIFTSHADER, loadPlaywright } from './harness.mjs';
 
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const SITE = A.url || 'https://derekzhou.com/', N = +(A.n || 5), LABEL = A.label || 'unshaped';
@@ -38,7 +42,7 @@ const KEYS = [['document', null], ['style', /\/style\.[0-9a-f]+\.css$|\/style\.c
   ['labbird', /\/labbird(\.[0-9a-f]+)?\.js$/], ['birdwing', /\/birdwing(\.[0-9a-f]+)?\.js$/], ['plan', /\/plan(\.[0-9a-f]+)?\.js$/]];
 const runs = [];
 for (let i = 0; i < N; i++) {
-  const b = await launch();
+  const b = A.quic === 'off' ? await loadPlaywright().chromium.launch({ args: SWIFTSHADER.concat(['--disable-quic']), headless: true }) : await launch();
   try {
     const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'en-US' });
     const page = await ctx.newPage();
@@ -52,19 +56,20 @@ for (let i = 0; i < N; i++) {
       res: performance.getEntriesByType('resource').map((e) => ({ name: e.name, start: e.startTime, end: e.responseEnd, proto: e.nextHopProtocol, bytes: e.transferSize })),
       probe: window.__probe,
     }));
-    const row = { i, wall: Date.now() - t0, pre: r.probe.pre, show: r.probe.show, errors: r.probe.errors, proto: r.nav && r.nav.proto, document: r.nav && r.nav.responseEnd, dcl: r.nav && r.nav.dcl, load: r.nav && r.nav.load, res: r.res };
+    const challenged = r.res.some((x) => /\/cdn-cgi\/challenge-platform\//.test(x.name));
+    const row = { i, challenged, wall: Date.now() - t0, pre: r.probe.pre, show: r.probe.show, errors: r.probe.errors, proto: r.nav && r.nav.proto, document: r.nav && r.nav.responseEnd, dcl: r.nav && r.nav.dcl, load: r.nav && r.nav.load, res: r.res };
     for (const [k, re] of KEYS) if (re) { const e = r.res.filter((x) => re.test(new URL(x.name).pathname)); row[k] = e.length ? Math.max(...e.map((x) => x.end)) : null; if (e.length) row[k + 'Proto'] = e[0].proto; }
     runs.push(row);
-    console.log(`${LABEL} #${i}: document ${row.document && row.document.toFixed(0)} ms (${row.proto}), world ${fmt(row.world)}, inkbirds ${fmt(row.inkbirds)}, sidecar ${fmt(row.sidecar)}, PRE ${fmt(row.pre)}, show ${fmt(row.show)}`);
+    console.log(`${LABEL} #${i}${challenged ? ' (CHALLENGED: left out)' : ''}: document ${row.document && row.document.toFixed(0)} ms (${row.proto}), world ${fmt(row.world)}, inkbirds ${fmt(row.inkbirds)}, sidecar ${fmt(row.sidecar)}, PRE ${fmt(row.pre)}, show ${fmt(row.show)}`);
   } finally { await b.close(); }
 }
 function fmt(v) { return v === null || v === undefined ? '-' : Math.round(v) + ' ms'; }
-const med = (k) => { const v = runs.map((r) => r[k]).filter((x) => typeof x === 'number').sort((a, b) => a - b); return v.length ? v[v.length >> 1] : null; };
+const med = (k) => { const v = runs.filter((r) => !r.challenged).map((r) => r[k]).filter((x) => typeof x === 'number').sort((a, b) => a - b); return v.length ? v[v.length >> 1] : null; };
 const cols = ['document', 'style', 'hour', 'still', 'sidecar', 'world', 'plan', 'inkbirds', 'flood', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing', 'pre', 'show', 'load'];
-const summary = { label: LABEL, url: SITE, n: N, median: Object.fromEntries(cols.map((k) => [k, med(k)])), protocols: [...new Set(runs.flatMap((r) => r.res.map((x) => x.proto)))], runs };
+const summary = { label: LABEL, url: SITE, n: N, challenged: runs.filter((r) => r.challenged).length, median: Object.fromEntries(cols.map((k) => [k, med(k)])), protocols: [...new Set(runs.flatMap((r) => r.res.map((x) => x.proto)))], runs };
 const out = A.out || 'h2-probe.json', all = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : [];
 all.push(summary); fs.writeFileSync(out, JSON.stringify(all, null, 1));
-const line = `| ${LABEL} | ` + cols.map((k) => (summary.median[k] === null ? '-' : Math.round(summary.median[k]))).join(' | ') + ' |';
+const line = `| ${LABEL}${summary.challenged ? ' (' + summary.challenged + ' challenged)' : ''} | ` + cols.map((k) => (summary.median[k] === null ? '-' : Math.round(summary.median[k]))).join(' | ') + ' |';
 console.log('medians (ms from navigation start): ' + cols.join(', ') + '\n' + line + '\nprotocols: ' + summary.protocols.join(', '));
 if (process.env.GITHUB_STEP_SUMMARY) {
   if (!fs.readFileSync(process.env.GITHUB_STEP_SUMMARY, 'utf8').includes('| profile |')) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `| profile | ${cols.join(' | ')} |\n|${' --- |'.repeat(cols.length + 1)}\n`);
