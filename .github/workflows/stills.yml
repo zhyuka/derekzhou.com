@@ -193,7 +193,10 @@ jobs:
         run: |
           if ! grep -q -- "--side" tools/gpu/twin.js 2>/dev/null; then echo "no --side twin in this commit: no sidecars"; exit 0; fi
           ok=1
-          node tools/gpu/twin.js --side "$(pwd)" served/head served/head-side || ok=0
+          # (twin.js minifies the world, through tools/glslmin.mjs's acorn: the repository's own packages, which the bake's
+          # stills step never needs; 48447365893's sixteen side passes all stopped there)
+          npm ci --no-audit --no-fund --ignore-scripts >/dev/null || ok=0
+          if [ "$ok" = 1 ]; then node tools/gpu/twin.js --side "$(pwd)" served/head served/head-side || ok=0; fi
           if [ "$ok" = 1 ]; then node tools/stills-twin.mjs site/index.html served/head-side || ok=0; fi
           if [ "$ok" = 1 ]; then
             node tools/gpu/cfserve.js served/head-side 9691 > "$RUNNER_TEMP/cfserve-side.log" 2>&1 &
