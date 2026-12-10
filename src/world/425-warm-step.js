@@ -21,10 +21,9 @@
          only the ink birds' entry (the table's first), waited behind all of it */
       /* the slice: one entry (the ink birds' alone), doubled while each slice's GPU work is through by the next frame
          (most entries' first draws are a frame or less), back to one when one is not (a long first draw) */
-      if (WARM.wf) {
-        if (gl.getSyncParameter(WARM.wf, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
-        gl.deleteSync(WARM.wf); WARM.wf = null; WARM.n = FRAMEN - WARM.wfF <= 1 ? Math.min(32, (WARM.n || 1) * 2) : 1;
-      }
+      var FQ = WARM.fq || (WARM.fq = []);   // (two slices in flight: the GPU never waits for a frame between them)
+      while (FQ.length && gl.getSyncParameter(FQ[0].f, gl.SYNC_STATUS) === gl.SIGNALED) { var f0 = FQ.shift(); gl.deleteSync(f0.f); WARM.n = FRAMEN - f0.F <= 2 ? Math.min(32, (WARM.n || 1) * 2) : 1; }
+      if (FQ.length >= 2) return false;
       var left = 0, drew = 0, cap = WARM.bd || (BIRDS && LATEB.P.length) ? WARM.n || 1 : 1;   // (one at a time until the ink birds are warm: a module made late links behind at most one entry)
       for (var q = 0; q < L.length; q++) {
         var x = L[q]; if (x.done) continue;
@@ -34,8 +33,8 @@
         warmDraw(x, T); drew++; if (x.bird) WARM.bd = true;
       }
       warmReset();
-      if (drew && left) { WARM.wf = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); WARM.wfF = FRAMEN; gl.flush(); }
-      if (!left) { WARM.i = L.length; WARM.done = true; }
+      if (drew && left) { FQ.push({ f: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), F: FRAMEN }); gl.flush(); }
+      if (!left) { WARM.i = L.length; WARM.done = true; while (FQ.length) gl.deleteSync(FQ.shift().f); }
       return WARM.done;
     }
     while (WARM.i < L.length && (sync || EXT.parAll || (n < WARM_N && clockNow() < deadline))) {

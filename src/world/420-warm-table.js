@@ -47,7 +47,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
     A.bufs = [mb, ib];
-    WARM.vao = A; WARM.list = null; WARM.i = 0; WARM.done = false; WARM.ms = []; WARM.frames = 0; WARM.lastP = null; WARM.q = []; WARM.lastAt = 0; WARM.lastKb = 0; WARM.measured = true; WARM.wf = null; WARM.bd = false;
+    WARM.vao = A; WARM.list = null; WARM.i = 0; WARM.done = false; WARM.ms = []; WARM.frames = 0; WARM.lastP = null; WARM.q = []; WARM.lastAt = 0; WARM.lastKb = 0; WARM.measured = true; WARM.fq = []; WARM.bd = false;
   }
   /* the table, from the draw sites (built once every program is finished: stage F's start). Each entry: name, program,
      VAO, mode, vertex count, instanced, indexed, target, colour mask, blend (null or [src, dst, srcA, dstA]), depth (0
