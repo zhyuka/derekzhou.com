@@ -222,7 +222,7 @@
     var P = b.P;
     b.st = 'perch'; P.tt = t; if (PW.appr === b) PW.appr = null;
     if (!P.landYaw) P.yaw = apartYaw(b, restYaw(touchYaw(b, C)));   // (its attitude on the perch: any way round (touchYaw); decided at the last leg's start when it flew one)
-    P.yaw0 = P.yawTo = P.yaw; P.yawT = t; P.pitch = PERCH.pitch;
+    P.yaw0 = P.yawTo = P.yaw; P.yawT = t;
     P.stay = t + pick(b.r, PSTAY); P.nextAct = t + pick(b.r, [1.2, 2.5]); P.act = P.walk = null; P.rz = t + 1 + (b.vK & 3) / 2; P.sw = P.swing = P.swingV = P.swingP = 0;
     cp3(b.v, P.v);
     makeRoom(b);
