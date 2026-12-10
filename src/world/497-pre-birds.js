@@ -11,13 +11,18 @@
      the world shows; without a sidecar (a build with no stills, a failed fetch)
      nothing changes: the still alone until the show, as before */
   var PRE_SIDE = '/assets/still/';
-  var PRE = { req: false, want: false, side: null, on: false, ran: false, keep: false, cam: null, dT: null, cT: null, acc: 0, clk: -1, alpha: 0, yaw: 0 };
-  function preFetch() {   // (once, at the world script's end: the still's own name, as hour.js set it in --still)
+  var PRE = { req: false, want: false, name: '', asked: false, wf: null, wd: false, side: null, on: false, ran: false, keep: false, cam: null, dT: null, cT: null, acc: 0, clk: -1, alpha: 0, yaw: 0 };
+  function preWant() {   // (once, at the world script's end, before the context: the still's own name, as hour.js set it in --still; alpha only where PRE may run)
     if (PRE.req) return; PRE.req = true;
     if (STILLMODE || reduced() || forced() || typeof fetch !== 'function') return;
-    var m = /\/assets\/still\/([a-z]+-\d+-(?:hi|lo)-\d+x\d+)\.avif/.exec(root.style.getPropertyValue('--still') || ''), name = m ? m[1] : '';
-    if (!name) return;
-    PRE.want = true;
+    var m = /\/assets\/still\/([a-z]+-\d+-(?:hi|lo)-\d+x\d+)\.avif/.exec(root.style.getPropertyValue('--still') || '');
+    PRE.name = m ? m[1] : ''; if (PRE.name) PRE.want = true;
+  }
+  /* the sidecar asked for in the boot, once the renderer is known: boot() calls it only past its CPU renderer test
+     (cpuGL, 520: there the world keeps the still sky for good, so no bird may fly over it either; the hub, 2026-12-10) */
+  function preFetch() {
+    var name = PRE.name;
+    if (!PRE.want || PRE.asked || !name) return; PRE.asked = true;
     fetch(PRE_SIDE + name + '.side.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
       if (s && s.v === 1 && s.cam && s.rle && s.w > 0 && s.h > 0 && s.rle.length === s.h && s.light && s.grade && s.uni && !shown) PRE.side = s;   // (no light, no PRE: never a bird unlit)
     }).catch(function () { /* no sidecar: the still alone until the show */ });
@@ -57,7 +62,8 @@
   }
   function preFree() {
     if (PRE.dT) gl.deleteTexture(PRE.dT); if (PRE.cT) gl.deleteTexture(PRE.cT);
-    PRE.dT = PRE.cT = null; PRE.side = null; canvas.classList.remove('pre');
+    if (PRE.wf && !gl.isContextLost()) gl.deleteSync(PRE.wf);
+    PRE.dT = PRE.cT = PRE.wf = null; PRE.side = null; canvas.classList.remove('pre');
   }
   function preBind() {   // (HOST.bindTextures in PRE: the units the ink birds sample)
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, PRE.dT);
@@ -83,6 +89,14 @@
        build pipelines a whole frame long (one entry 1.75 s on SwiftShader, 0.5-3.5 s on a cold WebKit), and no draw can
        be split, so the birds only begin once the boot's frames are short (D, G, H) */
     if (!WARM.done) return;
+    /* (the hub, 2026-12-10) nor before the warm table's draws have run on the GPU: a fence set once it is issued, read
+       (never waited on) each frame. The canvas made visible over work still queued made SwiftShader run all of it before
+       the next frame could be shown: the birds held 3.4-4.2 s just after they began */
+    if (!PRE.wd) {
+      if (!PRE.wf) { PRE.wf = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+      if (!PRE.wf || gl.getSyncParameter(PRE.wf, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+      gl.deleteSync(PRE.wf); PRE.wf = null; PRE.wd = true;
+    }
     if (!PRE.cam) preSetup();
     var dt = PRE.clk < 0 ? 0 : Math.min(ts - PRE.clk, 100) / 1000, n = 0; PRE.clk = ts;
     PRE.on = true; PRE.ran = true; PRE.keep = true;

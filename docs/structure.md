@@ -115,6 +115,7 @@ tools/birds/twin.mjs         The shipped (minified) ink birds and the source sid
 tools/glslmin.mjs            A shader's text without comments and spare space, token for token the same (the build's)
 tools/first-paint.mjs        The first paint with no stills, headless: the words first, the world as a cut, no stale still
 tools/pre-veil.mjs           The ink birds over the still before the show (PRE), on the gates' phone: no veil, no bird held mid-air
+tools/pre-gap.mjs            PRE on the real clock (SwiftShader, real fences): no freeze of its own over the boot's, and none on a CPU renderer
 tools/paint-trend.mjs        The first paint, base against head (the gate's paint-loads runners, --samples, and its paint job, --judge): words and the world's first frame, cold, timed
 tools/check.mjs              Every static check from one command (npm run check; CI's validate job): the build once, then
                              tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures)
@@ -232,6 +233,7 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/52-flood.sh (the flood's shape: one pageshow, one link click(), never location. or history.)
                              tools/checks/53-work.sh (/work's projects whole, and the page's projects exactly src/work/projects.json's render: tools/work.mjs)
                              tools/checks/54-pre-veil.sh (over the still before the show, the birds alone: a --side twin, one sidecar baked, tools/pre-veil.mjs)
+                             tools/checks/55-pre-gap.sh (PRE on the real clock: no freeze over the boot's own longest frame, never on a CPU renderer: tools/pre-gap.mjs)
                              tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
                              tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)

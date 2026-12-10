@@ -1,0 +1,68 @@
+// pre-gap.mjs URL: the ink birds over the still (PRE, src/world/497-pre-birds.js) on the real clock, the gates' phone.
+//   node tools/pre-gap.mjs http://127.0.0.1:PORT/
+// URL serves a --side twin with dusk-9-hi-393x861's sidecar in assets/still/ (tools/checks/55-pre-gap.sh). SwiftShader
+// with a phone GPU's name and parallel compiles offered (the gates' stubs), but real fences: PRE's own fence must be read
+// as the GPU has it. The clock is real, and nothing is stepped. Three loads:
+//   with PRE: the longest gap between animation frames from PRE's first bird to the show;
+//   without PRE (the sidecar refused), twice: the longest gap over the same span of the boot, the longer of the two. With PRE, the longest may be
+//     no more than this + SLACK (250 ms): PRE adds no freeze of its own (the hub, 2026-12-10: the birds held 3.4-4.2 s just after
+//     they began, the canvas shown while the warm table's work was still queued);
+//   a CPU renderer's name (SwiftShader's own): the world keeps the still sky, so PRE never starts and the sidecar is
+//     never asked for (cpuGL, 520's one test).
+// The show's time with and without PRE is printed, not barred: on SwiftShader the compositor's cost of the translucent
+// canvas; a phone's is out of reach here.
+import { launch } from '../.github/ci/harness.mjs';
+
+const URL0 = process.argv[2];
+if (!URL0) { console.error('usage: pre-gap.mjs URL'); process.exit(2); }
+const PHONE = 'ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)';
+// dusk by the time zone (a zone whose hour is now 20): the page's clock is never touched, so its frames' times are real
+const DUSK = (() => { const d = ((20 - new Date().getUTCHours()) % 24 + 24) % 24, o = d > 14 ? d - 24 : d; return o === 0 ? 'UTC' : 'Etc/GMT' + (o > 0 ? '-' : '+') + Math.abs(o); })();
+const INIT = (renderer) => `(() => { const S = 12345 >>> 0; crypto.getRandomValues = function (a) { const u = new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2); for (let i = 0; i < u.length; i++) u[i] = (S + i * 0x9e3779b9) >>> 0; return a; };
+  const G = WebGL2RenderingContext.prototype, gp = G.getParameter, gpp = G.getProgramParameter, gsp = G.getShaderParameter;
+  ${renderer ? `G.getParameter = function (p) { if (p === 0x9246) return ${JSON.stringify(renderer)}; if (p === 0x9245) return 'Google Inc.'; return gp.call(this, p); };
+  G.getProgramParameter = function (pr, p) { return p === 0x91B1 ? true : gpp.call(this, pr, p); };
+  G.getShaderParameter = function (sh, p) { return p === 0x91B1 ? true : gsp.call(this, sh, p); };
+  const PAR = { COMPLETION_STATUS_KHR: 0x91B1, maxShaderCompilerThreadsKHR() {} }, ge = G.getExtension, gse = G.getSupportedExtensions;
+  G.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? PAR : ge.call(this, n); };
+  G.getSupportedExtensions = function () { const l = gse.call(this); return l && l.concat(['KHR_parallel_shader_compile']); };` : ''}
+  const T = window.__pg = { pre: 0, on: 0, gaps: [] }; let last = 0;
+  const f = (t) => { if (last) T.gaps.push([last, t - last]); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
+  new MutationObserver(() => { const c = document.querySelector('canvas.sky'); if (!c) return; const n = performance.now(); if (!T.pre && c.classList.contains('pre')) T.pre = n; if (!T.on && c.classList.contains('on')) T.on = n; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); })();`;
+
+const b = await launch();
+async function load(renderer, refuseSide, secs) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: DUSK });
+  await ctx.addInitScript(INIT(renderer));
+  const asked = [];
+  await ctx.route(/\.side\.json$/, (r) => { asked.push(r.request().url()); return refuseSide ? r.fulfill({ status: 404, body: '' }) : r.continue(); });
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(URL0, { waitUntil: 'commit' });
+  const t0 = Date.now();
+  while (Date.now() - t0 < secs * 1000) { const on = await p.evaluate(() => window.__pg && window.__pg.on).catch(() => 0); if (on) break; await p.waitForTimeout(250); }
+  await p.waitForTimeout(400);
+  const r = await p.evaluate(() => window.__pg);
+  await ctx.close();
+  return Object.assign(r, { asked, errs });
+}
+const SLACK = 250;   // (ms over the boot's own longest: PRE's own draw costs SwiftShader 50-100 ms a frame (no birds drawn: within 50), and its
+// first translucent composite about 100 more (measured 2026-12-10: +100 to +183 over 5 runs); the freeze it must catch is 3-4 s)
+const longest = (r, from) => r.gaps.filter((g) => g[0] + g[1] > from && g[0] < (r.on || 1e9)).reduce((m, g) => Math.max(m, g[1]), 0);   // (every gap that overlaps the span: a freeze begins in the frame PRE's class is set)
+let fail = 0;
+try {
+  const a = await load(PHONE, false, 40), z = await load(PHONE, true, 40), z2 = await load(PHONE, true, 40), c = await load(null, false, 6);   // (two loads without PRE: the boot's own longest, the longer of the two)
+  if (!a.pre) { console.log('pre-gap: FAIL no PRE with the sidecar (show at ' + Math.round(a.on) + ' ms)'); fail = 1; }
+  if (!a.on || !z.on) { console.log('pre-gap: FAIL no show (with PRE ' + Math.round(a.on) + ', without ' + Math.round(z.on) + ')'); fail = 1; }
+  if (a.pre && a.on && z.on) {
+    const gA = longest(a, a.pre), gZ = Math.max(longest(z, a.pre), z2.on ? longest(z2, a.pre) : 0);
+    console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms; the longest gap between frames from then to the show ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
+      `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred)`);
+    if (gA > gZ + SLACK) { console.log(`pre-gap: FAIL PRE holds the birds: a ${Math.round(gA)} ms gap, the boot's own longest ${Math.round(gZ)} ms`); fail = 1; }
+  }
+  console.log(`pre-gap: a CPU renderer's name: PRE ${c.pre ? 'started' : 'never started'}, the sidecar ${c.asked.length ? 'asked for' : 'never asked for'}`);
+  if (c.pre || c.asked.length) { console.log('pre-gap: FAIL on a CPU renderer the world keeps the still sky: no PRE, no sidecar'); fail = 1; }
+  for (const [k, r] of [['with PRE', a], ['without', z], ['CPU', c]]) if (r.errs.length) { console.log(`pre-gap: FAIL page errors (${k}): ${r.errs.slice(0, 2).join(' | ')}`); fail = 1; }
+} finally { await b.close(); }
+if (!fail) console.log('pre-gap: ok');
+process.exit(fail);
