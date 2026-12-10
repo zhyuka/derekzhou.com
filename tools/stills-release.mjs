@@ -4,6 +4,7 @@
 //   node tools/stills-release.mjs --site PLAIN_BUILD --have [--status SHA]   0: the set is up, 3: it is not
 //   node tools/stills-release.mjs --site PLAIN_BUILD --bake DIR [--dry] [--status SHA]
 //   node tools/stills-release.mjs --site PLAIN_BUILD --reuse BASE_BUILD [--status SHA]   3: the base's set is not up
+//   node tools/stills-release.mjs --site PLAIN_BUILD --fetch DIR             3: its set is not up
 //   node tools/stills-release.mjs --fail SHA --why TEXT                      the commit status `stills`, failed
 // PLAIN_BUILD is the plain build the stills are of (the gate's served/head: tools/build.mjs --plain), whose worldKey
 // names the release: stills-<key>, its one asset stills.pack (tools/stills.mjs pack: each distinct still once, every
@@ -18,6 +19,10 @@
 // see reaches live minutes after its gate): the base build's set (stills-<worldKey(BASE_BUILD)>), every blob checked,
 // put up again as this build's, the same stills under this key; stills.yml asks only once tools/stills-same.mjs has
 // found that the two builds draw the same first frames.
+// --fetch DIR (CI lane, 2026-12-10; SPEED: #620's sidecar carries the ink birds' programs' uniforms, which the birds'
+// files set): PLAIN_BUILD's set's stills, every blob checked, written out as a bake folder without its sidecars. When
+// stills-same.mjs finds the same first frames but the ink birds' files differ, stills.yml's bake jobs draw only the
+// sidecars and its up job merges them with the base's stills fetched so (a sidecar is the birds', not the base's).
 // It never calls process.exit: it sets process.exitCode and lets node end by itself. process.exit() with fetch's
 // keep-alive sockets still open crashes node on Windows (0xC0000409, libuv's assertion on a closing handle: the
 // 4090 runner, --have --status with the set up, 2026-11-13); test/unit/stills.mjs checks there is none. And it
@@ -68,9 +73,9 @@ function fetchBytes(url, headers, hops = 3) {
 
 const A = {};
 for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''); const v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
-const USAGE = 'usage: stills-release.mjs --site PLAIN_BUILD (--have | --bake DIR [--dry] [--status SHA] | --reuse BASE_BUILD [--status SHA]) | --fail SHA --why TEXT';
+const USAGE = 'usage: stills-release.mjs --site PLAIN_BUILD (--have | --bake DIR [--dry] [--status SHA] | --reuse BASE_BUILD [--status SHA] | --fetch DIR) | --fail SHA --why TEXT';
 async function main() {   // the exit code (never process.exit: see the top)
-if (!A.fail && (!A.site || (!A.have && !A.bake && !A.reuse))) { console.error(USAGE); return 2; }
+if (!A.fail && (!A.site || (!A.have && !A.bake && !A.reuse && typeof A.fetch !== 'string'))) { console.error(USAGE); return 2; }
 
 const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY;
 const h = { authorization: 'Bearer ' + token, 'x-github-api-version': '2022-11-28', accept: 'application/vnd.github+json', 'user-agent': 'derekzhou.com-bake' };
@@ -101,14 +106,28 @@ if (A.have) {
   if (ok && A.status) await status(String(A.status), 'success', `${TAG(key).slice(0, 19)}: up already`);
   return ok ? 0 : 3;
 }
+async function setOf(k) {   // the set up for key k, every blob checked: name -> bytes; null if it is not up
+  const r0 = await fetch(api + '/releases/tags/' + TAG(k), { headers: h }), rel0 = r0.status === 404 ? null : await j(r0), a0 = rel0 && (rel0.assets || []).find((a) => a.name === ASSET);
+  return a0 ? unpack(await fetchBytes(api + '/releases/assets/' + a0.id, { ...h, accept: 'application/octet-stream' }), k) : null;
+}
+if (typeof A.fetch === 'string') {   // this build's stills, without their sidecars, as a bake folder
+  if (!need()) return 2;
+  const set = await setOf(key);
+  if (!set) { console.log(`stills-release: fetch: ${TAG(key)} is not up`); return 3; }
+  const dir = path.resolve(A.fetch), man = {}; fs.mkdirSync(dir, { recursive: true });
+  for (const [name, b] of set) if (STILL.test(name)) { fs.writeFileSync(path.join(dir, name), b); man[name] = { key: 'fetch ' + key, sha: crypto.createHash('sha256').update(b).digest('hex') }; }
+  fs.writeFileSync(path.join(dir, 'bake.json'), JSON.stringify(man));
+  const n0 = Object.keys(man).length;
+  console.log(`stills-release: fetch: ${TAG(key)}, ${n0} stills${set.size > n0 ? ' (its ' + (set.size - n0) + ' sidecars left out)' : ''}, in ${dir}`);
+  return 0;
+}
 let from = '';
 if (A.reuse) {   // the base's set, every blob checked, written out as a bake folder for this key's pack
   if (!need()) return 2;
   const k0 = worldKey(path.resolve(String(A.reuse)));
   if (k0 === key) { console.error('stills-release: --reuse: the base build is this build (the same key)'); return 2; }
-  const r0 = await fetch(api + '/releases/tags/' + TAG(k0), { headers: h }), rel0 = r0.status === 404 ? null : await j(r0), a0 = rel0 && (rel0.assets || []).find((a) => a.name === ASSET);
-  if (!a0) { console.log(`stills-release: reuse: ${TAG(k0)} is not up`); return 3; }
-  const set = unpack(await fetchBytes(api + '/releases/assets/' + a0.id, { ...h, accept: 'application/octet-stream' }), k0);
+  const set = await setOf(k0);
+  if (!set) { console.log(`stills-release: reuse: ${TAG(k0)} is not up`); return 3; }
   const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'reuse-')), man = {};
   for (const [name, b] of set) { fs.writeFileSync(path.join(dir, name), b); man[name] = { key: 'reuse ' + k0, sha: crypto.createHash('sha256').update(b).digest('hex') }; }
   fs.writeFileSync(path.join(dir, 'bake.json'), JSON.stringify(man));
