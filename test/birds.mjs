@@ -587,7 +587,7 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
    within 30 deg of upright (the longest line between any two of its 46 points); (3) no flatter (its height across its long
    axis under a quarter of its length) than the world's own gulls in flight, drawn and measured the same way in the same
    runs; and its landing on a flying eye (tail-on, accepted) no flatter than the world's own landings there. Phone and
-   laptop, the eye flying and held, 12 seeds of 30 s */
+   laptop, the eye flying and held, 16 seeds of 30 s */
 function flatQ(D) {
   const n = D.length / 2; let mx = 0, my = 0; for (let j = 0; j < n; j++) { mx += D[2 * j]; my += D[2 * j + 1]; } mx /= n; my /= n;
   let sxx = 0, syy = 0, sxy = 0; for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my; sxx += x * x; syy += y * y; sxy += x * y; }
@@ -603,7 +603,7 @@ function uprightPx(D) {
 test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s ray, no upright line over 16 px, no flatter than the world\'s gulls (its landing on a flying eye than the world\'s landings), phone and laptop, the eye flying and held', () => {
   for (const size of SIZES) for (const held of [false, true]) {
     const c = { faE: [0, 0], faL: [0, 0], wF: [0, 0], wL: [0, 0] }; let ray = 0, up = 0, worstRay = 90, worstUp = 0, at = '';
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 16; seed++) {
       const sc = SCENES.natural(seed, size); sc.opt.sky = 'fair'; sc.opt.draw = { data: null }; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
       const sim = makeSim(sc.opt); sc.setup(sim); let pc = null;
       while (sim.t < 30) {

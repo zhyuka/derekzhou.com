@@ -46,28 +46,45 @@
     return NAME_INK;
   }
   function inkTops(c) { var I = nameInk()[c], o = []; if (!I) return o; for (var i = 0; i < I.length; i++) if (I[i][1] < PERCH_INK.h && I[i][1] - I[i][0] >= PERCH_INK.room) o.push(I[i][1] - 1); return o; }
-  /* the name's ledges (the hub, 2026-12-10 09:44Z): beside its letters only, never over a letter's top, where a perched
-     bird turns the letter into another (the Z's top, the only ledge #626 left, read as "Zhou" with a caron; an e's top as
-     e-caron, an o's as o-caron). One, picked by hand on its ink (the hub, 11:20Z: the D's lead-in tangled with the D's
-     stroke): the u's tail at its very end, the visit's first arrival's (NAME_FA), its own tops column to column (NEAR units
-     at most between neighbours: the tail slopes to about 35 deg), 3 columns either side. The letters are drawn over the
-     birds, so a wingtip or tail tip passing behind the u's last stem shows as behind it: bounded (birds-motion), the gull's
-     body never behind the ink and at most 15 % of its drawn pixels. No bird stretches on the name (264): raised, its wings
-     stand in the strokes. A new drawing of the name needs it picked again: the over-a-letter's-top test fails the day one
-     stands on a letter */
-  var NAME_PICK = [214], NAME_FA = 0, NEAR = 12, NAME_LEDGES = null;
+  /* the name's ledges, chosen fresh on every letter they can be (the owner, 2026-11-06: "it shouldnt be any set value"):
+     each column's ink tops (sky over them, PERCH_INK.room), chained column to column (NEAR units at most between
+     neighbours), 3 columns either side, wherever a perched gull's feet stand on the ink and it stands before the strokes.
+     The letters are drawn over the birds, so a wingtip or tail tip behind a stroke shows as behind it (the hub, 2026-12-10
+     11:20Z, 12:00Z): its body never behind the ink and at most 15 % of it (birds-motion's behindInk, on every ledge). Read
+     here from the ink a perched gull can reach (REACH units each side of its feet, up to its height, 0.42 of its span: a
+     gull spans about 285 of the name's units on every window): REACH_INK of it or less ink, and the ledge no steeper than
+     SLOPE (a gull stands level: on the tails' and curves' slopes, 24-33 deg, its folded wings hung below the ink under it,
+     and the perched birds' spacing, turns and roost all moved). Measured on every candidate (a gull seated 15-20 s, both
+     sizes, the eye flying and held): those cut had 10.7 % of ink in reach and up (a wing 15-52 % behind the strokes); the
+     o's first ledge, 1.7 %, hung a folded wing 8.6 px into the join of the h and the o, so the line is drawn under it. So
+     read: 13 ledges on 5 letters (the second e, the k's ascender, the Z's top, the h's ascender, the o), the most of a
+     gull behind the ink 7.0 %; the D, the first e, the r and the u hold none */
+  var NEAR = 12, REACH = [72, 120], REACH_INK = 0.015, SLOPE = 15, NAME_LEDGES = null;
   function nameLedges() {
     if (NAME_LEDGES) return NAME_LEDGES;
-    var out = [], sp = PERCH_INK.span;
-    for (var p = 0; p < NAME_PICK.length; p++) {
-      var c = NAME_PICK[p], y0 = inkTops(c)[0], U = [], ok = y0 === y0, y, k;
-      for (var d = -1; d <= 1 && ok; d += 2) for (y = y0, k = 1; k <= sp && ok; k++) { y = nearTop(inkTops(c + d * k), y, NEAR); ok = y === y; U[sp + d * k] = y; }
-      if (!ok) continue;
-      U[sp] = y0; var V = /** @type {any} */ ([]);
-      for (k = 0; k <= 2 * sp; k++) V.push((c - sp + k) * PERCH_INK.col + PERCH_INK.col / 2, U[k]);
-      V.fa = p === NAME_FA; out.push(V);
+    var out = [], sp = PERCH_INK.span, col = PERCH_INK.col, nc = nameInk().length, c, i, k;
+    for (c = sp; c < nc - sp; c += 2) {
+      var T = inkTops(c);
+      for (i = 0; i < T.length; i++) {
+        var U = [], ok = true, y, d;
+        for (d = -1; d <= 1 && ok; d += 2) for (y = T[i], k = 1; k <= sp && ok; k++) { y = nearTop(inkTops(c + d * k), y, NEAR); ok = y === y; U[sp + d * k] = y; }
+        if (!ok || Math.abs(U[2 * sp] - U[0]) > Math.tan(SLOPE * DEG) * 2 * sp * col || inkIn((c + 0.5) * col, T[i]) > REACH_INK) continue;
+        U[sp] = T[i]; var V = [];
+        for (k = 0; k <= 2 * sp; k++) V.push((c - sp + k) * col + col / 2, U[k]);
+        out.push(V);
+      }
     }
     return (NAME_LEDGES = out);
+  }
+  /* the share of ink a perched gull can reach from feet at (x, y) (name units; sampled every 3) */
+  function inkIn(x, y) {
+    var I = nameInk(), n = 0, m = 0;
+    for (var dx = -REACH[0]; dx <= REACH[0]; dx += 3) for (var dy = 2; dy <= REACH[1]; dy += 3) {
+      var R = I[Math.floor((x + dx) / PERCH_INK.col)], yy = y - dy, sky = !R || yy < 0 || yy >= PERCH_INK.h; n++;
+      for (var j = 0; !sky && j < R.length; j++) if (yy >= R[j][0] && yy < R[j][1]) sky = true;
+      if (!sky) m++;
+    }
+    return m / n;
   }
   function cssK() { return 1 / (VW.bdpr || VW.dpr || 1); }   // (CSS px a device px of the words' boxes)
   function wBoxes() { var b = HOST.words().boxes, k = cssK(), o = []; for (var i = 0; i < 6; i++) o.push([b[4 * i] * k, b[4 * i + 1] * k, b[4 * i + 2] * k, b[4 * i + 3] * k]); return o; }
@@ -82,7 +99,7 @@
       for (c = 0; c < NL.length; c++) {
         var U = NL[c], pts = [];
         for (k = 0; k < U.length; k += 2) pts.push([nm[0] + U[k] * nm[2], nm[1] + U[k + 1] * nm[2]]);
-        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1, fa: U.fa });
+        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1 });
       }
     }
     for (var L = 0; L < PERCH_INK.links.length; L++) {
@@ -144,9 +161,9 @@
     return y;
   }
   function perchTaken(x, y, w) { for (var i = 0; i < PERCHED.length; i++) { var q = PERCHED[i].P; if (q && Math.abs(q.x - x) < w && Math.abs(q.fy - y) < 2 * w) return true; } return false; }
-  function pickLedge(b, r, kind) {   // (kind: only that kind of ledge, or 'fa' the first arrival's own (264, NAME_FA); else any, draw for draw as ever)
+  function pickLedge(b, r, kind) {   // (kind: only that kind of ledge; else any, draw for draw as ever)
     var L = ledges(), n = L.length, i, k, I = null;
-    if (kind) { I = []; for (i = 0; i < n; i++) if (kind === 'fa' ? L[i].fa : L[i].kind === kind) I.push(i); n = I.length; }
+    if (kind) { I = []; for (i = 0; i < n; i++) if (L[i].kind === kind) I.push(i); n = I.length; }
     if (!n) return null;
     for (k = 0; k < 24; k++) {
       i = Math.floor(r() * n); if (I) i = I[i]; var Lg = L[i], w = 0.5 * perchSpan(b, Lg.k);

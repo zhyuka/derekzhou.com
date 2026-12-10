@@ -218,11 +218,11 @@
      window, began down it or ended side-on), never under FA_RAY; gliding (262: a beat seen side-on stands upright), its bank
      capped at FA_BANK (210); its wings' line, square to its way through the air (the wind's crab in it), FA_WR off the ray
      (measured on the drawn gulls: within 10 deg of it the M stands upright, a bar (the band kept 6 deg clear of that: the way planned and the way flown differ by up to 5); 30 deg or more off it, across the view,
-     it draws flat, a share); raised by FA_UPW where they lie across the view (a flying eye: its way through the air mostly
+     it draws flat, a share); raised by FA_UPW where they lie across the view, by FA_UPF on a flying eye (its way through the air mostly
      the eye's); in from deeper, or (to keep its wings off the ray in a wind toward the eye) out from nearer, at the perch's
      height, FA_OUTP the worse; eased into the line to its perch over FA_BL m before its landing (PLAND_D), which takes at
      most FA_LT s (on its spiral it comes in across its line, slower closing: else down by 4.5 s, not 3.8) */
-  var FA_ANG = 60 * DEG, FA_RAY = 60 * DEG, FA_BANK = 10, FA_WR = [16 * DEG, 28 * DEG], FA_UPW = 0.3, FA_UPA = 7 * DEG, FA_OUTP = 8 * DEG, FA_FLY = 3, FA_BL = 8, FA_LT = 1.8, FA_CL = 0.5;
+  var FA_ANG = 60 * DEG, FA_RAY = 60 * DEG, FA_BANK = 10, FA_WR = [16 * DEG, 28 * DEG], FA_UPW = 0.3, FA_UPF = 0.6, FA_UPA = 7 * DEG, FA_OUTP = 8 * DEG, FA_FLY = 3, FA_BL = 8, FA_LT = 1.8, FA_CL = 0.5;
   /* the spiral about the eye from where a bird is (Q) to a perch (A): its way at an angle B to the inward ray (horizontal),
      tan B = the turn about the eye left over the log of the range's ratio left (a log spiral: B held all the way) */
   var FAU = [0, 0, 0], P0FA = { at: null };
@@ -274,7 +274,7 @@
     var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
     if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
     for (var i = 0; i < M.length; i++) {
-      var b = M[i], P = pickLedge(b, r, 'fa'); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }   // (the u's tail, at its very end: 260 NAME_PICK; a pair's second finds it taken)
+      var b = M[i], P = pickLedge(b, r, 'name'); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }   // (a ledge of the name, chosen fresh as any bird's: 260)
       if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : P.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
       var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -FA_OUT * W : (1 + FA_OUT) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
       rayAt(C, ft[0], ft[1], D0, A);
@@ -288,12 +288,12 @@
         var wg = faWing(b, P, C, ex0, yg, D0 + dg, A, vx, vz) - (o ? FA_OUTP : 0);   // (out from nearer only to keep its wings off the ray: in from deeper is the shorter way, and lands sooner)
         if (wg > bw + 1e-9) { bw = wg; D = D0 + dg; ey = yg; up = FAHI > FA_WR[1] + FA_UPA ? FA_UPW : 0; }
       }
-      rayAt(C, ex0, ey, D + 3 * i, Q);
+      rayAt(C, ex0, ey, D, Q);   // (a pair's second apart by its height on the window, 0.04 of it: deeper, its spiral's angle would not be its own)
       b.p[0] = Q[0]; b.p[1] = Q[1]; b.p[2] = Q[2]; b.pp[0] = Q[0]; b.pp[1] = Q[1]; b.pp[2] = Q[2]; var d = len3(A[0] - Q[0], A[1] - Q[1], A[2] - Q[2]) || 1, vc = FA_VC * closeOn(b, P, Q[0] - A[0], Q[1] - A[1], Q[2] - A[2], d, Math.max(d, 8));
       P0FA.at = A; faAim(b, P0FA, C, FAU); b.v[0] = vx + FAU[0] * vc; b.v[1] = FAU[1] * vc; b.v[2] = vz + FAU[2] * vc; b.v0[0] = b.v[0]; b.v0[1] = b.v[1]; b.v0[2] = b.v[2];
       var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = Math.atan2(b.v[1], Math.max(len3(ax, 0, az), 0.5)); b.phi = b.phi0 = 0;
       startApproach(b, P, 0); P.gated = true; P.still = true; b.fa = true;   // (its last leg at once: from just over the edge the line to the perch lies in view, 262's own reason for the gate)
-      b.faUp = len3(vx, 0, vz) > FA_FLY ? FA_UPW : up; b.flapA = b.flap = 0;   // (its wings raised through the glide where they will lie across the view (on a flying eye always), else spread level: chosen as it enters, held; gliding from its first frame)
+      b.faUp = len3(vx, 0, vz) > FA_FLY ? FA_UPF : up; b.flapA = b.flap = 0;   // (its wings raised through the glide where they will lie across the view (on a flying eye always), else spread level: chosen as it enters, held; gliding from its first frame)
     }
     POP.k = k0; BK = bk0; PW.appr = ap;   // (its keys its own, a pair's split included: the sky's other flocks keep theirs; and the one approach the roost and the pointer wait on left as it was: it does not hold it)
     PW.nextT = Math.max(PW.nextT, t + PFIRST);   // (the memoryless turns begin after it, as they would have)
