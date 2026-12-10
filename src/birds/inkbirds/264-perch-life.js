@@ -215,8 +215,8 @@
   var FA_PAIR = 0.25, FA_OUT = 0.03, FA_UP = 0.06, FA_DZ = 12, FA_VC = 1.4;   // (a pair's share; out past the edge, a share of the width; over the letter, of the height; m deeper than the perch (within the last leg, PGATE: in view, straight in); its closing as it enters, against its last leg's opening pace (262: its range in 2.5 s): a bird already on its way in, eased to the leg's pace in its first half second)
   function firstArrival(C) {
     if (HOST.reduced() || FORCED || !ledges().length) return;
-    var r = vstream(8900), n = r() < FA_PAIR ? 2 : 1, k0 = POP.k; POP.k = 60000;
-    var F = newFlock(C.pos[0], C.pos[1], C.pos[2], 0, skyCls(), [n > 1 ? 'pair' : 'single', 'gull', n], 1); if (!F) { POP.k = k0; return; }
+    var r = vstream(8900), n = r() < FA_PAIR ? 2 : 1, k0 = POP.k, bk0 = BK, ap = PW.appr; POP.k = 60000; BK = 900000;   // (its own flock and bird numbers: the sky's other birds keep theirs)
+    var F = newFlock(C.pos[0], C.pos[1], C.pos[2], 0, skyCls(), [n > 1 ? 'pair' : 'single', 'gull', n], 1); if (!F) { POP.k = k0; BK = bk0; return; }
     var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
     if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
     for (var i = 0; i < M.length; i++) {
@@ -230,7 +230,7 @@
       var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = Math.atan2(b.v[1], Math.max(len3(ax, 0, az), 0.5)); b.phi = b.phi0 = 0;
       startApproach(b, P, 0); P.gated = true; P.still = true;   // (its last leg at once: from just over the edge the line to the perch lies in view, 262's own reason for the gate)
     }
-    POP.k = k0;   // (its keys its own, a pair's split included: the sky's other flocks keep theirs)
+    POP.k = k0; BK = bk0; PW.appr = ap;   // (its keys its own, a pair's split included: the sky's other flocks keep theirs; and the one approach the roost and the pointer wait on left as it was: it does not hold it)
     PW.nextT = Math.max(PW.nextT, t + PFIRST);   // (the memoryless turns begin after it, as they would have)
   }
 
