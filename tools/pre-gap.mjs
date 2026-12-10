@@ -30,8 +30,9 @@ const INIT = (renderer) => `(() => { const S = 12345 >>> 0; crypto.getRandomValu
   const PAR = { COMPLETION_STATUS_KHR: 0x91B1, maxShaderCompilerThreadsKHR() {} }, ge = G.getExtension, gse = G.getSupportedExtensions;
   G.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? PAR : ge.call(this, n); };
   G.getSupportedExtensions = function () { const l = gse.call(this); return l && l.concat(['KHR_parallel_shader_compile']); };` : ''}
-  const T = window.__pg = { pre: 0, on: 0, w4: 0, q: -1, gaps: [] }; let last = 0, GL = null, QF = null, QT = 0;
+  const T = window.__pg = { pre: 0, on: 0, w4: 0, q: -1, link0: 0, gaps: [] }; let last = 0, GL = null, QF = null, QT = 0;
   const gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { const c = gc.apply(this, arguments); if (k === 'webgl2' && c && this.classList.contains('sky')) GL = c; return c; };   // (the world's own context)
+  const lp = G.linkProgram; G.linkProgram = function () { if (!T.link0) T.link0 = performance.now(); return lp.apply(this, arguments); };   // (the world's first program link: stage C's start, ms from navigation)
   const vp = G.viewport; G.viewport = function (x, y, w, h) { if (w === 4 && h === 4 && !x && !y && !T.on) T.w4 = performance.now(); return vp.apply(this, arguments); };   // (the warm table's draws, its only 4x4 viewport (425 warmDraw): the last before the show, a point both boots share)
   const f = (t) => { if (last) T.gaps.push([last, t - last]); last = t; if (QF && GL.getSyncParameter(QF, GL.SYNC_STATUS) === GL.SIGNALED) { T.q = performance.now() - QT; GL.deleteSync(QF); QF = null; } requestAnimationFrame(f); }; requestAnimationFrame(f);
   new MutationObserver(() => { const c = document.querySelector('canvas.sky'); if (!c) return; const n = performance.now(); if (!T.pre && c.classList.contains('pre')) { T.pre = n; if (GL) { QF = GL.fenceSync(GL.SYNC_GPU_COMMANDS_COMPLETE, 0); GL.flush(); QT = n; } } if (!T.on && c.classList.contains('on')) T.on = n; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); })();`;
@@ -54,6 +55,13 @@ async function load(renderer, refuseSide, secs) {
 }
 const SLACK = 250;   // (ms over the boot's own longest: PRE's own draw costs SwiftShader 50-100 ms a frame (no birds drawn: within 50), and its
 // first translucent composite about 100 more (measured 2026-12-10: +100 to +183 over 5 runs); the freeze it must catch is 3-4 s)
+/* (SPEED, 2026-12-10, the hub: the first motion barred) when the first motion comes, on the gate's phone line. From the last 25 passing gates'
+   lines (2026-12-10): PRE's first bird 2,772 / 3,892 / 4,688 ms (min / median / max), the show with PRE 8,895 / 14,841 / 18,365. PRE_MAX and
+   SHOW_MAX are 1.5 times the medians. LINK_MAX, navigation to the world's first program link (stage C's start; about 155 ms here), catches a
+   delay before the boot's work on any runner: a fast runner's PRE would still come in under PRE_MAX. PRE waiting for a later stage (the world
+   ready, D) never begins before the show: "no PRE" below. The lag from the warm table's last draw to PRE (the GPU running the table, 4.5 s
+   here) is printed, not barred: no runner's figure yet */
+const PRE_MAX = 5840, SHOW_MAX = 22260, LINK_MAX = 1500;
 const QMAX = 1000;   // (ms for the GPU's queue to drain from PRE's first bird (a fence the check sets then): PRE's own first draw and composite, 50-300 ms; with the
 // warm table's draws still queued (the fence plant) seconds: the bar that needs no second boot to compare against)
 const WIN = 1500;   // (ms from PRE's first bird: the span compared, where a freeze of PRE's own falls; a slow runner's boot has long frames of its own elsewhere)
@@ -73,6 +81,11 @@ try {
     console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms, ${Math.round(d)} ms after its warm table's last draw (without PRE, the same point at ${Math.round(at(z))} and ${Math.round(at(z2))} ms); the longest gap between frames over the ${WIN} ms from then ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
       `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred); longest gaps (ms@at): with PRE ${top(a)}; without ${top(z)}`);
     sum = `PRE from ${Math.round(a.pre)} ms, gap ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} without (bar ${Math.round(gZ + SLACK)}), show ${Math.round(a.on)} / ${Math.round(z.on)} ms`;
+    console.log(`pre-gap: the first motion: PRE's first bird at ${Math.round(a.pre)} ms (bar ${PRE_MAX}), ${Math.round(d)} ms after the warm table's last draw; the show with PRE at ${Math.round(a.on)} ms (bar ${SHOW_MAX}); the world's first program link at ${Math.round(a.link0)} ms (bar ${LINK_MAX})`);
+    sum += `, first bird ${Math.round(a.pre)} ms (${Math.round(d)} after the warm table), first link ${Math.round(a.link0)} ms`;
+    if (!(a.pre <= PRE_MAX)) { console.log(`pre-gap: FAIL PRE's first bird at ${Math.round(a.pre)} ms after navigation (want ${PRE_MAX} or sooner)`); fail = 1; }
+    if (!(a.on <= SHOW_MAX)) { console.log(`pre-gap: FAIL the show with PRE at ${Math.round(a.on)} ms (want ${SHOW_MAX} or sooner)`); fail = 1; }
+    if (!(a.link0 > 0 && a.link0 <= LINK_MAX)) { console.log(`pre-gap: FAIL the world's first program link at ${a.link0 ? Math.round(a.link0) + ' ms' : 'never'} (want ${LINK_MAX} or sooner: the boot delayed before its work)`); fail = 1; }
     console.log(`pre-gap: the GPU's queue drained ${Math.round(a.q)} ms after PRE's first bird (bar ${QMAX})`);
     sum += `, queue ${Math.round(a.q)} ms (bar ${QMAX})`;
     if (!(a.q >= 0 && a.q <= QMAX)) { console.log(`pre-gap: FAIL PRE began over queued GPU work: the queue drained ${a.q >= 0 ? Math.round(a.q) + ' ms' : 'never (in the run)'} after its first bird (want ${QMAX} ms or less)`); fail = 1; }

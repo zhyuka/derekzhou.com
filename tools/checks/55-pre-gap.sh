@@ -2,13 +2,16 @@
 # check: Over the still before the show, on the real clock: PRE adds no freeze, and never runs on a CPU renderer
 # alone: it times the frames (SwiftShader on the real clock: the checks beside it would lengthen every gap)
 # plant: {"file": "src/world/497-pre-birds.js", "find": "    if (!PRE.wd) {\n", "with": "    if (false) {\n", "why": "PRE begun before the warm table's draws have run: the canvas shown over queued work, the birds held seconds"}
+# plant: {"file": "src/world/497-pre-birds.js", "find": "    if (!WARM.done) return;\n", "with": "    if (!WARM.done || !BOOT.world) return;\n", "why": "PRE waits for a later stage (the world ready): the first motion comes only with the show"}
+# plant: {"file": "src/world/520-start.js", "find": "booted = true; BOOT.startAt = clockNow();\n    recMark('boot start');\n    boot();\n", "with": "booted = true; BOOT.startAt = clockNow();\n    recMark('boot start');\n    setTimeout(boot, 2000);\n", "why": "the boot 2 s late before its work (stage C): the first motion 2 s later"}
 # plant: {"file": "src/world/520-start.js", "find": "    if (cpuGL()) { DEAD = true; return; }\n    preFetch();", "with": "    preFetch();\n    if (cpuGL()) { DEAD = true; return; }", "why": "the sidecar asked for on a CPU renderer, where the world keeps the still sky"}
 # (SPEED, 2026-12-10; the hub's ask at 09:36Z) PRE (src/world/497-pre-birds.js) on the real clock. A --side twin of this
 # build with one sidecar baked (as 54-pre-veil), then tools/pre-gap.mjs: three loads of the gates' phone on SwiftShader,
 # real fences. With PRE, the longest gap between frames over the 1.5 s from its first bird is no more than the no-PRE
 # boot's longest over the same span of the boot + 250 ms (tools/pre-gap.mjs SLACK; the span placed as far after its warm table's
 # last draw as PRE's first bird was after the PRE boot's: the two boots are not aligned in time, #648's gate); under a CPU renderer's name PRE never starts and the sidecar is never
-# asked for (cpuGL). The show's time with and without PRE is printed, not barred. playwright-core pinned as W7's.
+# asked for (cpuGL). The first motion barred (the hub, 2026-12-10): PRE's first bird by 5,840 ms and the show with PRE by 22,260 ms
+# after navigation (1.5 x the medians of 25 gates), the world's first program link by 1,500 ms (tools/pre-gap.mjs PRE_MAX, SHOW_MAX, LINK_MAX). playwright-core pinned as W7's.
 set -e
 if [ -z "${PW_CORE:-}" ]; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1 > /dev/null
