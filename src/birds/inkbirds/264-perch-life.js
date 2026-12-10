@@ -58,7 +58,7 @@
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
     if (!P.act && !P.walk && t - P.yawT >= P.yawD) {
-      if (P.rz && t >= P.rz) { P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }
+      if (P.rz && t >= P.rz) { if (P.kind !== 'name') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }   // (never on the name, as no stretch: shaken out there its wings hang into the letters below, the hub, 2026-12-10 13:08Z)
       else if (!P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (never on the name: raised there, its wings stand in a letter's strokes, 260 NAME_PICK)
     }
     if (t >= P.nextAct && !P.act && !P.walk) {
@@ -222,7 +222,7 @@
      the eye's); in from deeper, or (to keep its wings off the ray in a wind toward the eye) out from nearer, at the perch's
      height, FA_OUTP the worse; eased into the line to its perch over FA_BL m before its landing (PLAND_D), which takes at
      most FA_LT s (on its spiral it comes in across its line, slower closing: else down by 4.5 s, not 3.8) */
-  var FA_ANG = 60 * DEG, FA_RAY = 60 * DEG, FA_BANK = 10, FA_WR = [16 * DEG, 28 * DEG], FA_UPW = 0.3, FA_UPF = 0.6, FA_UPA = 7 * DEG, FA_OUTP = 8 * DEG, FA_FLY = 3, FA_BL = 8, FA_LT = 1.8, FA_CL = 0.5;
+  var FA_ANG = 60 * DEG, FA_RAY = 60 * DEG, FA_BANK = 10, FA_WR = [16 * DEG, 28 * DEG], FA_UPW = 0.3, FA_UPF = 0.6, FA_UPA = 7 * DEG, FA_OUTP = 8 * DEG, FA_FLY = 3, FA_TRIES = 6, FA_BL = 8, FA_LT = 1.8, FA_CL = 0.5;
   /* the spiral about the eye from where a bird is (Q) to a perch (A): its way at an angle B to the inward ray (horizontal),
      tan B = the turn about the eye left over the log of the range's ratio left (a log spiral: B held all the way) */
   var FAU = [0, 0, 0], P0FA = { at: null };
@@ -267,6 +267,27 @@
   /* the window height at the edge x, depth D, of the world height y (above the window: its top edge) */
   function edgeY(C, x, D, y) { var nx = (2 * x / W - 1) * VW.tanX, ny = ((y - C.pos[1]) / D - C.f[1] - C.r[1] * nx) / (C.u[1] || 1); return Math.max(H / 2 * (1 - ny / VW.tanY), -FA_OUT * H); }
   function perchPxM(D) { return (W / 2) / (VW.tanX * D); }   // (window px a metre at depth D)
+  /* the spiral's way in to perch P from its edge (sd, then the other), its depth and height: the score (faWing's, 0 inside
+     FA_WR) and, into FS2B, the depth, height, edge x, the raise and the perch's point */
+  var FS2B = new Float64Array(7), FB2 = new Float64Array(7), FAA = [0, 0, 0], FAQ2 = [0, 0, 0], FT2 = [0, 0];
+  function faSolve(b, P, C, i, sd, vx, vz) {
+    var A = FAA, Q = FAQ2, ft = FT2; perchFoot(P, ft);
+    var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -FA_OUT * W : (1 + FA_OUT) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
+    rayAt(C, ft[0], ft[1], D0, A);
+    /* the spiral: in from deeper at FA_ANG to the ray or up to 30 deg more, then out from nearer (its edge point at the
+       perch's height over the letter), the first that keeps its wings' line inside FA_WR, else the nearest to it */
+    var bw = -9, up = 0, yA = A[1] + FA_UP * H / perchPxM(D0), ey = ey0, exB = ex0, ex1 = ex0;
+    for (var si = 0; si < 2 && bw < 0; si++) for (var o = 0; o < 2 && bw < 0; o++) for (var g = 0; g <= 30 && bw < 0; g += 5) {   // (from its downwind edge; from the other only where no way from it keeps its wings off the ray)
+      ex0 = si ? W - ex1 : ex1;
+      var eg = 9, dg = 0, yg = ey0;
+      for (var dz = o ? -0.45 * D0 : 0; dz <= (o ? 0 : 60); dz += 0.25) { var yy = o ? edgeY(C, ex0, D0 + dz, yA) - 0.04 * H * i : ey0; rayAt(C, ex0, yy, D0 + dz, Q); if (len3(Q[0] - A[0], Q[1] - A[1], Q[2] - A[2]) < PLAND_D + FA_BL) continue; /* (begun far enough out to fly its way in before its landing: on a phone the edge lies within PLAND_D of a letter at its own depth) */ var B = spiralB(Q, A, C), e = Math.abs((o ? Math.PI - B : B) - FA_ANG - g * DEG); if (e < eg) { eg = e; dg = dz; yg = yy; } }
+      if (eg > 5 * DEG) continue;
+      var wg = faWing(b, P, C, ex0, yg, D0 + dg, A, vx, vz) - (o ? FA_OUTP : 0);   // (out from nearer only to keep its wings off the ray: in from deeper is the shorter way, and lands sooner)
+      if (wg > bw + 1e-9) { bw = wg; D = D0 + dg; ey = yg; exB = ex0; up = FAHI > FA_WR[1] + FA_UPA ? FA_UPW : 0; }
+    }
+    FS2B[0] = D; FS2B[1] = ey; FS2B[2] = exB; FS2B[3] = up; FS2B[4] = A[0]; FS2B[5] = A[1]; FS2B[6] = A[2];
+    return bw;
+  }
   function firstArrival(C) {
     if (HOST.reduced() || FORCED || !ledges().length) return;
     var r = vstream(8900), n = r() < FA_PAIR ? 2 : 1, k0 = POP.k, bk0 = BK, ap = PW.appr; POP.k = 60000; BK = 900000;   // (its own flock and bird numbers: the sky's other birds keep theirs)
@@ -274,21 +295,18 @@
     var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
     if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
     for (var i = 0; i < M.length; i++) {
-      var b = M[i], P = pickLedge(b, r, 'name'); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }   // (a ledge of the name, chosen fresh as any bird's: 260)
-      if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : P.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
-      var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -FA_OUT * W : (1 + FA_OUT) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
-      rayAt(C, ft[0], ft[1], D0, A);
-      /* the spiral: in from deeper at FA_ANG to the ray or up to 30 deg more, then out from nearer (its edge point at the
-         perch's height over the letter), the first that keeps its wings' line inside FA_WR, else the nearest to it */
-      var bw = -9, up = 0, yA = A[1] + FA_UP * H / perchPxM(D0), ey = ey0;
-      for (var o = 0; o < 2 && bw < 0; o++) for (var g = 0; g <= 30 && bw < 0; g += 5) {
-        var eg = 9, dg = 0, yg = ey0;
-        for (var dz = o ? -0.45 * D0 : 0; dz <= (o ? 0 : 60); dz += 0.25) { var yy = o ? edgeY(C, ex0, D0 + dz, yA) - 0.04 * H * i : ey0; rayAt(C, ex0, yy, D0 + dz, Q); var B = spiralB(Q, A, C), e = Math.abs((o ? Math.PI - B : B) - FA_ANG - g * DEG); if (e < eg) { eg = e; dg = dz; yg = yy; } }
-        if (eg > 2 * DEG) continue;
-        var wg = faWing(b, P, C, ex0, yg, D0 + dg, A, vx, vz) - (o ? FA_OUTP : 0);   // (out from nearer only to keep its wings off the ray: in from deeper is the shorter way, and lands sooner)
-        if (wg > bw + 1e-9) { bw = wg; D = D0 + dg; ey = yg; up = FAHI > FA_WR[1] + FA_UPA ? FA_UPW : 0; }
+      /* (the hub, 2026-12-10 13:08Z: a ledge chosen fresh, the letter first) up to FA_TRIES draws, the first with a way in
+         that keeps its wings off the ray (on a narrow phone, or in a wind toward the eye, a letter may have none from either
+         edge: then the next draw's), else the best of them */
+      var b = M[i], P = null, bw = -9;
+      for (var tr = 0; tr < FA_TRIES && bw < 0; tr++) {
+        var Pt = pickLedge(b, r, 'name'); if (!Pt || !(perchFoot(Pt, ft)[0] === ft[0])) continue;   // (a ledge of the name, chosen fresh as any bird's: 260)
+        if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : Pt.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
+        var w = faSolve(b, Pt, C, i, sd, vx, vz); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); }
       }
-      rayAt(C, ex0, ey, D, Q);   // (a pair's second apart by its height on the window, 0.04 of it: deeper, its spiral's angle would not be its own)
+      if (!P) { dropBird(b); continue; }
+      var D = FB2[0], ey = FB2[1], exB = FB2[2], up = FB2[3]; A[0] = FB2[4]; A[1] = FB2[5]; A[2] = FB2[6];
+      rayAt(C, exB, ey, D, Q);   // (a pair's second apart by its height on the window, 0.04 of it: deeper, its spiral's angle would not be its own)
       b.p[0] = Q[0]; b.p[1] = Q[1]; b.p[2] = Q[2]; b.pp[0] = Q[0]; b.pp[1] = Q[1]; b.pp[2] = Q[2]; var d = len3(A[0] - Q[0], A[1] - Q[1], A[2] - Q[2]) || 1, vc = FA_VC * closeOn(b, P, Q[0] - A[0], Q[1] - A[1], Q[2] - A[2], d, Math.max(d, 8));
       P0FA.at = A; faAim(b, P0FA, C, FAU); b.v[0] = vx + FAU[0] * vc; b.v[1] = FAU[1] * vc; b.v[2] = vz + FAU[2] * vc; b.v0[0] = b.v[0]; b.v0[1] = b.v[1]; b.v0[2] = b.v[2];
       var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = Math.atan2(b.v[1], Math.max(len3(ax, 0, az), 0.5)); b.phi = b.phi0 = 0;

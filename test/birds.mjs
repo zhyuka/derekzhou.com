@@ -892,10 +892,10 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
   assert.ok(ratio < 0.3, `near birds' winds differ by ${ratio.toFixed(3)} of far ones' at matched height: a per-bird jitter, not one gust field`);
 });
 /* (comfort moves) once a landing a rouse, soon after it; once it has stayed 20 s one wing-stretch, never sooner
-   nor by a roosting crow, nor on the name (the hub, 2026-12-10 09:44Z: stretches stay on the links; raised on the name its
-   wings stand in the strokes); never two of either in one stay. Natural scenes in four skies */
+   nor by a roosting crow, nor on the name (the hub, 2026-12-10 09:44Z and 13:08Z: comfort moves stay on the links; raised
+   or shaken out on the name its wings stand in the strokes); never two of either in one stay. Natural scenes in four skies */
 test('comfort moves: one rouse each landing, one stretch on a long stay, never more', () => {
-  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0, nameW = 0;
+  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0, nameW = 0, nameR = 0;
   for (const sky of ['afterglow', 'bluehour', 'day', 'moonlit']) for (let seed = 1; seed <= 3; seed++) {
     const sc = SCENES.natural(seed, '960x600'); sc.opt.sky = sky; sc.opt.dt = 1 / 20; sc.opt.draw = null;
     const sim = makeSim(sc.opt); sc.setup(sim); const per = new Map();
@@ -910,11 +910,12 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
     }
     for (const c of per.values()) {
       if (c.last - c.tt < 3.2) continue;   // (a stay over 3.2 s: its rouse is due 1-2.5 s down and lasts 0.8 s, unless a startle or a leave came first)
+      if (c.name) { if (c.w.size) nameW++; if (c.r.size) nameR++; continue; }
       stays++; rouses += c.r.size; if (!c.r.size) noRouse++; if (c.r.size > 1 || c.w.size > 1) twice++;
-      if (c.early) shortW++; if (c.name) { if (c.w.size) nameW++; continue; } if (c.last - c.tt > 21.6 && !c.roost) longStays++; if (c.w.size) stretched++;
+      if (c.early) shortW++; if (c.last - c.tt > 21.6 && !c.roost) longStays++; if (c.w.size) stretched++;
     }
   }
-  console.log(`# comfort moves: ${stays} stays over 3.2 s, ${rouses} rouses (${noRouse} stays without one); ${stretched} stretches over ${longStays} stays over 21.6 s (roosts and the name aside); twice in a stay ${twice}, a stretch before 20 s down ${shortW}, by a roosting crow ${roostW}, on the name ${nameW}`);
+  console.log(`# comfort moves: ${stays} stays over 3.2 s, ${rouses} rouses (${noRouse} stays without one); ${stretched} stretches over ${longStays} stays over 21.6 s (roosts and the name aside); twice in a stay ${twice}, a stretch before 20 s down ${shortW}, by a roosting crow ${roostW}; on the name (not counted above) ${nameW} stretches, ${nameR} rouses`);
   assert.ok(stays > 40, 'too few stays');
   assert.ok(noRouse <= 0.1 * stays, `${noRouse} of ${stays} stays had no rouse`);
   assert.equal(twice, 0, 'a stay with two rouses or two stretches');
@@ -922,6 +923,7 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
   assert.ok(stretched >= 0.95 * longStays, `only ${stretched} stretches over ${longStays} stays over 21.6 s (roosts aside)`);
   assert.equal(roostW, 0, 'a roosting crow stretched');
   assert.equal(nameW, 0, 'a bird on the name stretched');
+  assert.equal(nameR, 0, 'a bird on the name roused');
 });
 
 /* (the hub, 2026-12-09) a flock going down into the sea of cloud is not a passing flock: no perched bird leaves to join

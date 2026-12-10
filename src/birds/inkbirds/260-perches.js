@@ -59,7 +59,7 @@
      o's first ledge, 1.7 %, hung a folded wing 8.6 px into the join of the h and the o, so the line is drawn under it. So
      read: 13 ledges on 5 letters (the second e, the k's ascender, the Z's top, the h's ascender, the o), the most of a
      gull behind the ink 7.0 %; the D, the first e, the r and the u hold none */
-  var NEAR = 12, REACH = [72, 120], REACH_INK = 0.015, SLOPE = 15, NAME_LEDGES = null;
+  var NEAR = 12, REACH = [72, 120], REACH_INK = 0.015, SLOPE = 15, LETTER_GAP = 18, NAME_LEDGES = null;
   function nameLedges() {
     if (NAME_LEDGES) return NAME_LEDGES;
     var out = [], sp = PERCH_INK.span, col = PERCH_INK.col, nc = nameInk().length, c, i, k;
@@ -95,9 +95,11 @@
     if (PW.ledges) return PW.ledges;   // (made again when the words move: relayout)
     var B = wBoxes(), nm = nameMap();
     var out = [], c, i, k, sp = PERCH_INK.span;
-    if (nm) { var NL = nameLedges();
+    if (nm) { var NL = nameLedges(); PW.nameG = [];
       for (c = 0; c < NL.length; c++) {
-        var U = NL[c], pts = [];
+        var U = NL[c], pts = [], Up = c ? NL[c - 1] : null;
+        if (!Up || Math.abs(U[2 * sp] - Up[2 * sp]) > LETTER_GAP || Math.abs(U[2 * sp + 1] - Up[2 * sp + 1]) > LETTER_GAP) PW.nameG.push([]);   // (a run of ledges side by side along one stroke: one letter's)
+        PW.nameG[PW.nameG.length - 1].push(out.length);
         for (k = 0; k < U.length; k += 2) pts.push([nm[0] + U[k] * nm[2], nm[1] + U[k + 1] * nm[2]]);
         out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1 });
       }
@@ -166,7 +168,11 @@
     if (kind) { I = []; for (i = 0; i < n; i++) if (L[i].kind === kind) I.push(i); n = I.length; }
     if (!n) return null;
     for (k = 0; k < 24; k++) {
-      i = Math.floor(r() * n); if (I) i = I[i]; var Lg = L[i], w = 0.5 * perchSpan(b, Lg.k);
+      i = Math.floor(r() * n); if (I) i = I[i]; var Lg = L[i];
+      /* (the hub, 2026-12-10 13:08Z) on the name, the letter first, each letter that holds a ledge alike, then a ledge on it:
+         by ledge alone the Z's top (9 of its 13) took most landings, a mark the owner never asked for */
+      var G = PW.nameG; if (Lg.kind === 'name' && G && G.length > 1) { var Gl = G[Math.floor(r() * G.length)]; i = Gl[Math.floor(r() * Gl.length)]; Lg = L[i]; }
+      var w = 0.5 * perchSpan(b, Lg.k);
       if (Math.abs(Lg.slope) > 0.7) continue;   // (too steep to stand on)
       if (!PTR.gone && Math.abs(PTR.x - Lg.x) < 1.5 * w && Math.abs(PTR.y - Lg.y) < 2 * w) continue;   // (not under the pointer)
       if (perchTaken(Lg.x, Lg.y, 1.4 * w)) continue;   // (0.7 of a perched span from any other, the settled M's own width: a bird keeps an individual distance, about 0.75 of a body length: https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf)

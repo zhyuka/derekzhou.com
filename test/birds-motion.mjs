@@ -522,6 +522,27 @@ test('the name offers ledges on at least 5 of its letters (both sizes)', () => {
   }
 });
 
+/* (the hub, 2026-12-10 13:08Z) the name's landings spread over its letters: a letter first, each that holds a ledge alike,
+   then a ledge on it (260 pickLedge), so the Z's top (9 of 13 ledges) does not take most of them. By day, where the name
+   holds birds (the natural scene in the day sky, 6 minutes, seeds 1-12, both sizes; the scenes' own 30 s land a gull on it a
+   few times), every letter with a ledge gets at least 10 % of the name's landings */
+test('the name\'s landings spread over its letters: every letter with a ledge 10 % of them or more (by day, both sizes)', () => {
+  const by = {}, held = new Set(); let n = 0;
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
+    const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'day';
+    const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); const was = new Map();
+    for (let k = 0; k < 6 * 60 * 20; k++) {
+      sim.step(); const B = sim.B, nm = B.nameMap(); if (!nm) continue;
+      if (!held.size) for (const l of B.ledges()) { if (l.kind !== 'name') continue; const x = (l.x - nm[0]) / nm[2], q = LETTERS.find((v) => x >= v[1] && x < v[2]); if (q) held.add(q[0]); }
+      for (const b of B.BIRDS) { const st0 = was.get(b); was.set(b, b.st); if (st0 !== 'land' || b.st !== 'perch' || !b.P || b.P.kind !== 'name') continue;
+        const x = (b.P.x - nm[0]) / nm[2], q = LETTERS.find((v) => x >= v[1] && x < v[2]); if (q) { by[q[0]] = (by[q[0]] || 0) + 1; n++; } }
+    }
+  }
+  console.log(`# the name's landings by day: ${n}; by letter ${[...held].map((k) => `${k} ${by[k] || 0} (${(100 * (by[k] || 0) / n).toFixed(0)} %)`).join(', ')}`);
+  assert.ok(n >= 100, `only ${n} landings on the name`);
+  for (const k of held) assert.ok((by[k] || 0) >= 0.1 * n, `the ${k} took ${by[k] || 0} of ${n} of the name's landings (under 10 %)`);
+});
+
 /* (what it guards: a second landing drawn as smoothly as a first, at 144 Hz, where a snap of a few px is over its bound.
    35-birds.sh's plant takes away the wings' crossfade at a change of what they do: 2.40x the form bound. A perched bird
    now stands on its feet, so the first perch's rest kept at the second touch no longer shows, and the flare's reset is
