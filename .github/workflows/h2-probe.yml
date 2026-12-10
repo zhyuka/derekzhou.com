@@ -1,7 +1,9 @@
-# h2-probe.yml (one-off, never merged; the hub, 2026-12-10, for SPEED): the live deployment's cold loads over Cloudflare's own
-# HTTP/2 on shaped links: tc netem on this runner (both ways: egress on the interface, ingress through an ifb), slow 4G
-# (1.6 Mbps down, 750 kbps up, 150 ms RTT) and 9 Mbps at 60 ms RTT, and unshaped for reference; five cold loads each,
-# a phone's window, headless Chromium on SwiftShader (.github/ci/h2-probe.mjs). Read GETs of https://derekzhou.com/ only.
+# h2-probe.yml (one-off, never merged; the hub, 2026-12-10, for SPEED): cold loads over Cloudflare's own HTTP/2 on a
+# shaped link, headless Chromium on SwiftShader with real fences (.github/ci/h2-probe.mjs), the browser in a network
+# namespace behind a veth pair with netem on both ends. This run: #639's preview (claude/still-first, the world and the
+# realms at the default fetchpriority) against main's preview (the same base, 1bfc241) and the production deployment
+# (main with its stills), slow 4G (1.6 Mbps down, 750 kbps up, 150 ms RTT), five cold loads each, interleaved, after one
+# unshaped warm-up load of each (the edge's cache). Read GETs of *.derekzhou.pages.dev only.
 name: H2 probe (one-off)
 on:
   push:
@@ -49,12 +51,17 @@ jobs:
             tc qdisc show dev veth-h; sudo ip netns exec probe tc qdisc show dev veth-p
           }
           rtt() { IN curl -o /dev/null -s -w "connect %{time_connect}s, tls %{time_appconnect}s, first byte %{time_starttransfer}s, total %{time_total}s, %{http_version}, %{speed_download} B/s\n" "$SITE"; }
-          SITE=https://derekzhou.pages.dev/   # (the production deployment: the only one built with stills; branch previews have no STILLS_TOKEN)
-          probe() { IN node .github/ci/h2-probe.mjs --url "$SITE" --label "$1" --n 5 --out "$RUNNER_TEMP/h2.json"; }
+          MAIN=https://main.derekzhou.pages.dev/ STILL=https://claude-still-first.derekzhou.pages.dev/ PROD=https://derekzhou.pages.dev/
+          probe() { IN node .github/ci/h2-probe.mjs --url "$1" --label "$2" --n 1 --out "$RUNNER_TEMP/$3"; }
           trap unshape EXIT
-          IN curl -s "${SITE}build.txt" | head -2
-          shape 1600kbit 750kbit 75ms; echo "== 1.6 Mbps / 150 ms"; rtt; probe "1.6 Mbps / 150 ms RTT, real fences"
-          shape 9mbit 9mbit 30ms; echo "== 9 Mbps / 60 ms"; rtt; probe "9 Mbps / 60 ms RTT, real fences"
+          for SITE in $MAIN $STILL $PROD; do echo "== $SITE"; IN curl -s "${SITE}build.txt" | head -2; done
+          unshape; for SITE in $MAIN $STILL $PROD; do probe "$SITE" "warm-up $SITE" warm.json; done
+          shape 1600kbit 750kbit 75ms; echo "== 1.6 Mbps / 150 ms"; SITE=$MAIN; rtt
+          for i in 1 2 3 4 5; do
+            probe "$MAIN" "main preview (1bfc241, no stills), slow 4G" h2.json
+            probe "$STILL" "#639 preview (6fde886, no stills), slow 4G" h2.json
+            probe "$PROD" "production (1bfc241, stills), slow 4G" h2.json
+          done
           unshape
       - if: always()
         uses: actions/upload-artifact@v4
