@@ -60,19 +60,22 @@ test('in a side wind the body is drawn crabbed along its way through the air (to
   assert.ok(worst <= 1, `drawn ${worst.toFixed(2)} deg off its way through the air at ${at}`);
 });
 
-test('in a side wind a landing comes in against it (at least 90 %) and never turns round within 2 s of the touch', () => {
-  let n = 0, up = 0, turned = 0; const bad = [];
+/* (2026-12-10) and so on every kind of ledge apart: the links' landings 46 of 52 against it on main (the name's 8 of 8), a
+   gull let into its last leg flying away from its still perch turning about across the perch's upwind side */
+test('in a side wind a landing comes in against it (at least 90 %, on links and on the name apart) and never turns round within 2 s of the touch', () => {
+  let n = 0, up = 0, turned = 0; const bad = [], by = {};
   sideWind((sim, b, WV, w, seed) => {
     let tT = -1, yaw0 = 0, rel = 0;
     for (let k = 0; k < 30 * 60; k++) {
       const st0 = b.st; sim.frame(1 / 60);
       if (b.st === 'land' && st0 !== 'land') rel = b.v[0] * WV[0] + b.v[2] * WV[1];   // (the last leg's start: its way over the ground against the wind's)
-      if (st0 === 'land' && b.st === 'perch' && tT < 0) { tT = sim.t; n++; yaw0 = b.P.yaw; if (rel < 0) up++; else bad.push(`w ${w} seed ${seed}`); }
+      if (st0 === 'land' && b.st === 'perch' && tT < 0) { tT = sim.t; n++; yaw0 = b.P.yaw; const e = by[b.P.kind] = by[b.P.kind] || [0, 0]; e[0]++; if (rel < 0) { up++; e[1]++; } else bad.push(`w ${w} seed ${seed} (${b.P.kind})`); }
       if (tT > 0 && b.st === 'perch' && sim.t - tT < 2 && b.P.hopTurn && b.P.yawTo !== yaw0) { turned++; bad.push(`turned: w ${w} seed ${seed}`); tT = -2; }
     }
   }, [6.5, -6.5], 32);   // (the round-7 review: on 8 seeds a wind the test passed with the fix reverted, 13 of 14; the 3 m/s winds never land, the camera still)
-  console.log(`# ${n} landings in a side wind: ${up} against it (${(100 * up / n).toFixed(0)} %), ${turned} turned round within 2 s (${bad.join('; ')})`);
+  console.log(`# ${n} landings in a side wind: ${up} against it (${(100 * up / n).toFixed(0)} %; ` + Object.entries(by).map(([k, e]) => `${k} ${e[1]} of ${e[0]}`).join(', ') + `), ${turned} turned round within 2 s (${bad.join('; ')})`);
   assert.ok(n >= 10, `only ${n} landings`);
   assert.ok(up >= 0.9 * n, `only ${up} of ${n} landings came in against the wind`);
+  for (const [k, e] of Object.entries(by)) assert.ok(e[1] >= 0.9 * e[0], `on ${k} ledges only ${e[1]} of ${e[0]} came in against the wind`);
   assert.equal(turned, 0, `${turned} birds turned round within 2 s of the touch`);
 });
