@@ -60,6 +60,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       bake: ${{ steps.need.outputs.bake }}   # (true: this world has no set: the bake jobs make it)
+      sides: ${{ steps.need.outputs.sides }}   # (true: the base's stills again, this world's sidecars baked: the birds differ)
       key: ${{ steps.need.outputs.key }}
       served_sha: ${{ steps.pin.outputs.served_sha }}   # (the bake and up jobs read the builds pinned to it)
     steps:
@@ -116,11 +117,21 @@ jobs:
           # the base's first frames? (tools/stills-same.mjs: none of the canvas's own files differs, and if a page file
           # does, every DOM value the world reads is the same in every window and hour the bake draws; the ink birds are
           # never in a still.) Then the base's set goes up again as this world's, and nothing is baked.
+          # (CI lane, 2026-12-10; SPEED: #620's sidecar carries the ink birds' programs' uniforms, which their files set)
+          # but if the ink birds' files differ and this commit's twin makes sidecars, only the stills are the base's: the
+          # bake jobs draw this world's sidecars alone and the up job puts them up with the base's stills (--fetch). An
+          # answer that is not "none" (an error too) bakes the sidecars.
           if node tools/stills-same.mjs served/base served/head; then
-            said=$(node tools/stills-release.mjs --site served/head --reuse served/base --status "$SHA" || true)
-            echo "$said"
-            if grep -q 'status stills success' <<<"$said"; then echo "the base's set, again: nothing to bake"; exit 0; fi
-            echo "the base's set is not up to put again: baking"
+            birds=$(node -e "import('./tools/stills.mjs').then((m) => { const b = m.seenDiff('served/base', 'served/head').birds; console.log(b.length ? b.join(' ') : 'none'); })" || echo '?')
+            if grep -q -- "--side" tools/gpu/twin.js && [ "$birds" != none ] && grep -q ' is up$' <<<"$(node tools/stills-release.mjs --site served/base --have || true)"; then
+              echo "sides=true" >> "$GITHUB_OUTPUT"
+              echo "the same first frames, other ink birds ($birds): the base's stills again, this world's sidecars baked"
+            else
+              said=$(node tools/stills-release.mjs --site served/head --reuse served/base --status "$SHA" || true)
+              echo "$said"
+              if grep -q 'status stills success' <<<"$said"; then echo "the base's set, again: nothing to bake"; exit 0; fi
+              echo "the base's set is not up to put again: baking"
+            fi
           fi
           # No set for this world: the bake jobs below make it (load-perf, 2026-11-26, the hub's top priority: since
           # 2026-11-23 every served change shipped without stills and phones waited for the world's own first frame).
@@ -173,6 +184,7 @@ jobs:
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: node .github/ci/handoff.mjs get served served --run "$GATE_RUN-$GATE_ATTEMPT" --pinned
       - name: Bake this job's openings
+        if: needs.need.outputs.sides != 'true'   # (the base's stills: the up job fetches them)
         env:
           I: ${{ matrix.shard }}
         run: |
@@ -204,6 +216,8 @@ jobs:
             xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --side --procs 3 --shard "$I/16" --url http://127.0.0.1:9691/ --twin served/head-side --out "$RUNNER_TEMP/stills/shard" || ok=0
           fi
           if [ "$ok" != 1 ]; then echo "::warning::this job's side pass failed: the set goes up without sidecars (stills-merge leaves out an incomplete set's)"; fi
+          # (the sidecars alone: a pass that failed before its bake.json leaves one with nothing, so the job's share is empty)
+          mkdir -p "$RUNNER_TEMP/stills/shard"; [ -f "$RUNNER_TEMP/stills/shard/bake.json" ] || echo '{}' > "$RUNNER_TEMP/stills/shard/bake.json"
       - uses: actions/upload-artifact@v4
         with: { name: 'stills-${{ matrix.shard }}', path: '${{ runner.temp }}/stills/shard', retention-days: 1, if-no-files-found: error }
 
@@ -237,7 +251,9 @@ jobs:
           node .github/ci/handoff.mjs get served served --run "$GATE_RUN-$GATE_ATTEMPT" --pinned
           # the whole set or none: 6 skies x N openings (hour.js's) x 2 tiers x 12 shapes (bake-stills.js's)
           n=$(grep -o 'var N = [0-9]*' served/head/hour.js | grep -o '[0-9]*$'); [ -n "$n" ] || { echo "::error::no var N in served/head/hour.js"; exit 1; }
-          node tools/stills-merge.mjs --want $((6 * n * 2 * 12)) "$RUNNER_TEMP/set" "$RUNNER_TEMP"/shards/stills-*
+          # (the sidecars alone baked: the base's stills, without the base's sidecars, merged with them)
+          more=; if [ "${{ needs.need.outputs.sides }}" = true ]; then node tools/stills-release.mjs --site served/base --fetch "$RUNNER_TEMP/base"; more="$RUNNER_TEMP/base"; fi
+          node tools/stills-merge.mjs --want $((6 * n * 2 * 12)) "$RUNNER_TEMP/set" ${more:+"$more"} "$RUNNER_TEMP"/shards/stills-*
           if [ "${{ inputs.measure }}" = true ]; then echo "measure: the whole set baked and merged; nothing released"; exit 0; fi
           said=$(node tools/stills-release.mjs --site served/head --bake "$RUNNER_TEMP/set" --status "$SHA" || true)
           echo "$said"
