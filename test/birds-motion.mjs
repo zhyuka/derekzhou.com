@@ -924,6 +924,8 @@ test('no sky shows through a perched bird: no pixel of background enclosed by it
    its pose then set by hand: yaw, folded or at a point of a stretch (the wings act, 1.4 s) */
 function perchedAt(kind, size) {
   const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5);
+  /* (the visit's first arrival, 264, holds the name: sent off, and gone, before the gull is set down) */
+  for (let k = 0; k < 30 * 60; k++) { const fa = sim.B.BIRDS.filter((q) => q.fa); if (!fa.length) break; for (const q of fa) if (q.st === 'perch' && q.P && !q.P.leaving) sim.B.leave(q, 'startle'); sim.step(); }
   const F = sim.flock(sim.ahead(40, 0.6, 6), 'single', kind, 1, sim.heading()), b = F.lead;
   let P = null; for (let k = 0; k < 500 && !(P && P.kind === 'name'); k++) P = sim.B.pickLedge(b, b.r);
   assert.ok(P && P.kind === 'name', `${kind} ${size}: no name ledge`); sim.B.startApproach(b, P, 0);
@@ -939,13 +941,19 @@ function perchedAt(kind, size) {
     },
   };
 }
-/* (a) the first arrival's crack: its gull at yaw 112 in a stretch (perch 960x600 seed 2, t 23.92 on the first arrival's
-   branch: a 0.15 px seam between the arm tubes, edges 1-5 and 0-17), the pose set here by hand: a pixel centre of sky
-   enclosed without the seal, none with it (the seal off: 1) */
-test('the seal closes the first arrival\'s crack: a gull perched at yaw 112, a stretch at 0.2, shows no sky', () => {
-  const G = perchedAt('gull', '960x600'), D = G.pose(112, 0.2); assert.ok(D, 'not drawn');
-  const off = enclosed(D, G.tri, 0), on = enclosed(D, G.tri, SEAL);
-  console.log(`# yaw 112, stretch 0.2: enclosed sky ${off} px without the seal, ${on} with it (gaps of SEAL ${SEAL} device px or less sealed)`);
+/* (a) the first arrival's crack: perch 960x600 seed 2, the visit's first arrival perched on the name at yaw 112 in a
+   stretch (t 23.92): sky at pixel centres in a 0.66 px seam between the arm tubes (one 0.03 px from edge 1-5 and 0.63
+   from 0-17) without the seal, none with it (the seal off: 2 px) */
+test('the seal closes the first arrival\'s crack: its gull perched at yaw 112 in a stretch shows no sky', () => {
+  const sc = SCENES.perch(2, '960x600'); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
+  let D = null, T = null, at = '';
+  for (let k = 0; k < 26 * 60 && !D; k++) {
+    sim.step(); if (sim.t < 23.9) continue;
+    for (const b of sim.B.PERCHED) if (b.fa && b.st === 'perch' && b.s && b.s.seenF === sim.B.DF() && Math.abs(b.P.yaw - 112) < 2 && b.P.act && b.P.act.k === 'wings') { D = b.s.D46; T = sim.B.LB.flexKind(b.kind).tri; at = `t ${sim.t.toFixed(2)} yaw ${b.P.yaw.toFixed(1)}`; }
+  }
+  assert.ok(D, 'the first arrival is not perched at yaw 112 in a stretch by 24 s: find the case again');
+  const off = enclosed(D, T, 0), on = enclosed(D, T, SEAL);
+  console.log(`# the first arrival, ${at}: enclosed sky ${off} px without the seal, ${on} with it (gaps of SEAL ${SEAL} device px or less sealed)`);
   assert.ok(off > 0, 'the case no longer shows its crack without the seal: find it again');
   assert.equal(on, 0, `${on} px of sky through the crack`);
 });
