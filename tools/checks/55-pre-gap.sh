@@ -5,7 +5,7 @@
 # plant: {"file": "src/world/520-start.js", "find": "    if (cpuGL()) { DEAD = true; return; }\n    preFetch();", "with": "    preFetch();\n    if (cpuGL()) { DEAD = true; return; }", "why": "the sidecar asked for on a CPU renderer, where the world keeps the still sky"}
 # (SPEED, 2026-12-10; the hub's ask at 09:36Z) PRE (src/world/497-pre-birds.js) on the real clock. A --side twin of this
 # build with one sidecar baked (as 54-pre-veil), then tools/pre-gap.mjs: three loads of the gates' phone on SwiftShader,
-# real fences. With PRE, the longest gap between frames from its first bird to the show is no more than the no-PRE
+# real fences. With PRE, the longest gap between frames over the 1.5 s from its first bird is no more than the no-PRE
 # boot's longest over the same span + 250 ms (tools/pre-gap.mjs SLACK); under a CPU renderer's name PRE never starts and the sidecar is never
 # asked for (cpuGL). The show's time with and without PRE is printed, not barred. playwright-core pinned as W7's.
 set -e

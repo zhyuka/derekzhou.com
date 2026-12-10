@@ -3,8 +3,8 @@
 // URL serves a --side twin with dusk-9-hi-393x861's sidecar in assets/still/ (tools/checks/55-pre-gap.sh). SwiftShader
 // with a phone GPU's name and parallel compiles offered (the gates' stubs), but real fences: PRE's own fence must be read
 // as the GPU has it. The clock is real, and nothing is stepped. Three loads:
-//   with PRE: the longest gap between animation frames from PRE's first bird to the show;
-//   without PRE (the sidecar refused), twice: the longest gap over the same span of the boot, the longer of the two. With PRE, the longest may be
+//   with PRE: the longest gap between animation frames over the 1.5 s from PRE's first bird (WIN);
+//   without PRE (the sidecar refused), twice: the longest gap over the same span of the boot (the same ms from navigation), the longer of the two. With PRE, the longest may be
 //     no more than this + SLACK (250 ms): PRE adds no freeze of its own (the hub, 2026-12-10: the birds held 3.4-4.2 s just after
 //     they began, the canvas shown while the warm table's work was still queued);
 //   a CPU renderer's name (SwiftShader's own): the world keeps the still sky, so PRE never starts and the sidecar is
@@ -48,16 +48,18 @@ async function load(renderer, refuseSide, secs) {
 }
 const SLACK = 250;   // (ms over the boot's own longest: PRE's own draw costs SwiftShader 50-100 ms a frame (no birds drawn: within 50), and its
 // first translucent composite about 100 more (measured 2026-12-10: +100 to +183 over 5 runs); the freeze it must catch is 3-4 s)
-const longest = (r, from) => r.gaps.filter((g) => g[0] + g[1] > from && g[0] < (r.on || 1e9)).reduce((m, g) => Math.max(m, g[1]), 0);   // (every gap that overlaps the span: a freeze begins in the frame PRE's class is set)
+const WIN = 1500;   // (ms from PRE's first bird: the span compared, where a freeze of PRE's own falls; a slow runner's boot has long frames of its own elsewhere)
+const longest = (r, from, to) => r.gaps.filter((g) => g[0] + g[1] > from && g[0] < Math.min(to, r.on || 1e9)).reduce((m, g) => Math.max(m, g[1]), 0);   // (every gap that overlaps the span: a freeze begins in the frame PRE's class is set)
+const top = (r) => r.gaps.slice().sort((x, y) => y[1] - x[1]).slice(0, 4).map((g) => Math.round(g[1]) + '@' + Math.round(g[0])).join(' ');
 let fail = 0;
 try {
   const a = await load(PHONE, false, 40), z = await load(PHONE, true, 40), z2 = await load(PHONE, true, 40), c = await load(null, false, 6);   // (two loads without PRE: the boot's own longest, the longer of the two)
   if (!a.pre) { console.log('pre-gap: FAIL no PRE with the sidecar (show at ' + Math.round(a.on) + ' ms)'); fail = 1; }
   if (!a.on || !z.on) { console.log('pre-gap: FAIL no show (with PRE ' + Math.round(a.on) + ', without ' + Math.round(z.on) + ')'); fail = 1; }
   if (a.pre && a.on && z.on) {
-    const gA = longest(a, a.pre), gZ = Math.max(longest(z, a.pre), z2.on ? longest(z2, a.pre) : 0);
-    console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms; the longest gap between frames from then to the show ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
-      `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred)`);
+    const to = a.pre + WIN, gA = longest(a, a.pre, to), gZ = Math.max(longest(z, a.pre, to), z2.on ? longest(z2, a.pre, to) : 0);
+    console.log(`pre-gap: phone, real clock: PRE from ${Math.round(a.pre)} ms; the longest gap between frames over the ${WIN} ms from then ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} ms without (bar: ${Math.round(gZ + SLACK)}); ` +
+      `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred); longest gaps (ms@at): with PRE ${top(a)}; without ${top(z)}`);
     if (gA > gZ + SLACK) { console.log(`pre-gap: FAIL PRE holds the birds: a ${Math.round(gA)} ms gap, the boot's own longest ${Math.round(gZ)} ms`); fail = 1; }
   }
   console.log(`pre-gap: a CPU renderer's name: PRE ${c.pre ? 'started' : 'never started'}, the sidecar ${c.asked.length ? 'asked for' : 'never asked for'}`);
