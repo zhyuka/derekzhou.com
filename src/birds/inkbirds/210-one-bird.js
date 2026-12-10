@@ -278,7 +278,10 @@
      the climb that wanted vertical speed dy needs (m/s) */
   function floorUp(b, dy, v, top) {
     var x = b.p[0], z = b.p[2], fl = Math.min(Math.max(lvGround(x, z), lvGround(x + b.v[0] * 2, z + b.v[2] * 2)) + CLEAR + b.sz, top);
-    return b.p[1] < fl + 10 ? Math.max(dy, clamp(0.4 * (fl + 10 - b.p[1]), 0, v * 0.35)) : dy;
+    if (!(b.p[1] < fl + 10)) return dy;
+    var up = clamp(0.4 * (fl + 10 - b.p[1]), 0, v * 0.35);
+    if (b.p[1] < fl && up > dy) b.flap = 1;   // (2026-12-10) under its floor it beats its way up: a glide cannot climb (a gull off a page perch near the land glided on as the land rose under it, 11.6 m over it: natural 390x844 seed 14 with the first arrival)
+    return Math.max(dy, up);
   }
   /* the leader's wanted velocity for its goal (m/s over the ground, the wind in it) */
   var WV = [0, 0, 0], SOAR_K = { gull: 1 }, SOAR_W = [0.12, 0.35];   // (soaring from 0.35 m/s of lift (its glide sinks about 0.2: gulls slope-soar dunes in a 4 m/s wind), on till under 0.12: its glide sinks about 0.2, so at the top of its band it sinks back into the stronger lift)

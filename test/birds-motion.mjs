@@ -312,6 +312,7 @@ test('every landing starts its flare from none (a second landing keeps nothing o
   for (const cs of ['natural', 'cursor', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= SEEDS; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); sc.setup(sim); const was = new Map();
+    if (sim.B) for (const b of sim.B.BIRDS) was.set(b, b.st);   // (each bird's state as the watch begins: a landing already under way when it begins (the visit's first arrival, 264, down by 3-4 s, inside a scene's setup) was not begun in it)
     for (let k = 0; k < 80 * 60; k++) {   // (80 s: long enough for birds to land, leave and land again)
       sim.frame(1 / 60);
       for (const b of sim.B.BIRDS) {
@@ -412,13 +413,16 @@ test('every name ledge holds a perched gull clear of the strokes, and every walk
     for (let li = 0; li < N; li++) {
       const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
       const sim = makeSim(sc.opt); sim.run(0.5); ledges++;
+      /* (the visit's first arrival, 264, holds the name: its ledges lie within a gull's individual distance of one another,
+         so while it comes in or sits there no other gull is given one) sent off once down, and gone, before the ledge is tried */
+      for (let k = 0; k < 30 * 60; k++) { const fa = sim.B.PERCHED.filter((q) => q.fa); if (!fa.length) break; for (const q of fa) if (q.st === 'perch' && q.P && !q.P.leaving) sim.B.leave(q, 'startle'); sim.step(); }
       const F = sim.flock(sim.ahead(45, li % 2 ? 0.7 : -0.7, 6), 'single', 'gull', 1, sim.heading()), b = F.lead;
       let P = null; for (let k = 0; k < 400 && !(P && P.li === li); k++) P = sim.B.pickLedge(b, b.r);
       if (!P || P.li !== li) { miss.push(`${size}${held ? ' held' : ''} ledge ${li}: never picked`); continue; }
-      sim.B.startApproach(b, P, 0); let t0 = -1;
+      sim.B.startApproach(b, P, 0); let t0 = -1, k0 = 0;
       for (let k = 0; k < 60 * 60 && !(t0 >= 0 && sim.t - t0 > 15); k++) {
         sim.step(); const B = sim.B, Q = b.P; if (b.st !== 'perch' || !Q || Q.leaving) continue;
-        if (t0 < 0) { t0 = sim.t; down++; } Q.stay = Infinity;
+        if (t0 < 0) { t0 = sim.t; k0 = k; down++; } Q.stay = Infinity;
         const s = b.s, C = sim.C, W = sim.W, H = sim.H, k2 = (W / 2) / B.VW.tanX, nm = B.nameMap(), I = B.nameInk(), PI = B.PERCH_INK, L = B.ledges(), own = L[Q.li];
         if (s && s.seenF === B.DF() && nm && own) {
           frames++; let inside = 0;
@@ -432,7 +436,7 @@ test('every name ledge holds a perched gull clear of the strokes, and every walk
           }
           if (inside) { bad++; if (at.length < 3) at.push(`${size}${held ? ' held' : ''} ledge ${li} t ${sim.t.toFixed(1)}: ${inside} points in the ink`); }
         }
-        if ((sim.t - t0) % 0.5 < 1 / 60 - 1e-9 && !Q.walk) for (const dir of [-1, 1]) for (const f of [0.08, 0.22]) {
+        if ((k - k0) % 30 === 0 && !Q.walk) for (const dir of [-1, 1]) for (const f of [0.08, 0.22]) {   // (every half second, by the step: the clock's remainder missed beats as t0 grew)
           const w = B.newWalk(Q, dir, 3, f * B.perchSpan(b, Q.k), sim.t); if (!w) continue;
           walks++; const ex = Q.x + dir * w.n * w.step; let best = Infinity;
           for (const q of L) { if (q.kind !== 'name') continue; const y = B.surfY(q.pts, ex); if (y === y) best = Math.min(best, Math.abs(y - Q.fy)); }

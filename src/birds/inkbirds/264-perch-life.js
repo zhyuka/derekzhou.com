@@ -120,7 +120,7 @@
     var P = b.P, ro = P && P.leaving && P.leaving.why === 'roost';
     if (ro && RO.F && RO.F.lead && FLOCKS.indexOf(RO.F) >= 0) J = RO.F;   // (the morning's departure: one loose flock, each joining the first up)
     if (ro) b.offT = t + 120;   // (off to feed: not down on the words again for two minutes; PC GPU's dusk-to-dawn frames: one came back 2.8 s after the roost left)
-    perchFree(b);
+    perchFree(b); b.fa = false;   // (the visit's first arrival an ordinary gull once off its perch: counted in the sky's flocks again, 212 disperse)
     var st = b.st; b.st = 'fly'; b.vLo = b.vHi = 0;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2], hz = Math.sqrt(ax * ax + az * az);
     b.psi = Math.atan2(ax, az);
@@ -228,7 +228,7 @@
       rayAt(C, ft[0], ft[1], D0, A); var ex = A[0] - Q[0], ey = A[1] - Q[1], ez = A[2] - Q[2], d = len3(ex, ey, ez) || 1, vc = FA_VC * d / 2.5;
       b.v[0] = vx + ex / d * vc; b.v[1] = ey / d * vc; b.v[2] = vz + ez / d * vc; b.v0[0] = b.v[0]; b.v0[1] = b.v[1]; b.v0[2] = b.v[2];
       var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = Math.atan2(b.v[1], Math.max(len3(ax, 0, az), 0.5)); b.phi = b.phi0 = 0;
-      startApproach(b, P, 0); P.gated = true; P.still = true;   // (its last leg at once: from just over the edge the line to the perch lies in view, 262's own reason for the gate)
+      startApproach(b, P, 0); P.gated = true; P.still = true; b.fa = true;   // (its last leg at once: from just over the edge the line to the perch lies in view, 262's own reason for the gate)
     }
     POP.k = k0; BK = bk0; PW.appr = ap;   // (its keys its own, a pair's split included: the sky's other flocks keep theirs; and the one approach the roost and the pointer wait on left as it was: it does not hold it)
     PW.nextT = Math.max(PW.nextT, t + PFIRST);   // (the memoryless turns begin after it, as they would have)

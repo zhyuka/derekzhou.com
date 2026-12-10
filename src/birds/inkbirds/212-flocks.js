@@ -457,7 +457,7 @@
   function disperse(cls) {
     var n = 0, stay = 0, i, j, r2 = LIVE_R * LIVE_R;
     for (i = 0; i < FLOCKS.length; i++) {
-      var F = FLOCKS[i], L = F.lead; if (!L || F.crossA || (F.goal && F.goal.leave)) continue;   // (the crossings their own count, on their way or done: never thinned)
+      var F = FLOCKS[i], L = F.lead; if (!L || F.crossA || (F.goal && F.goal.leave) || (L.fa && L.P)) continue;   // (the crossings their own count, on their way or done: never thinned; and the visit's first arrival (264) while it comes to the name and sits there: added over the sky's count, it sends none of the sky's own out)
       var dx = L.p[0] - LVC.x, dz = L.p[2] - LVC.z, dd = dx * dx + dz * dz;
       if (dd >= r2 && !(F.goal && F.goal.home)) continue;
       stay++;
