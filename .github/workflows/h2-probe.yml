@@ -22,29 +22,37 @@ jobs:
       - name: Five cold loads on each link
         run: |
           IF=$(ip route | awk '/default/ {print $5; exit}'); echo "interface $IF"
-          sudo modprobe ifb numifbs=1 || true
-          sudo ip link add ifb0 type ifb 2>/dev/null || true
-          sudo ip link set dev ifb0 up
-          echo "qdiscs before:"; tc qdisc show dev "$IF"; tc filter show dev "$IF" ingress 2>/dev/null | head -5
-          if tc qdisc show dev "$IF" | grep -q clsact; then ING=(ingress); MINE=0; else ING=(parent ffff:); MINE=1; fi   # (a clsact already holds the ingress hook: our filter on it, by its own pref)
-          unshape() {
-            sudo tc qdisc del dev "$IF" root 2>/dev/null || true; sudo tc qdisc del dev ifb0 root 2>/dev/null || true
-            sudo tc filter del dev "$IF" "${ING[@]}" pref 49152 2>/dev/null || true
-            if [ "$MINE" = 1 ]; then sudo tc qdisc del dev "$IF" ingress 2>/dev/null || true; fi
-          }
+          # (run 48514962091: the NIC's clsact already holds a direct-action BPF filter at pref 1 on ingress, so a redirect
+          # to an ifb never ran and downloads went unshaped, 4.5-6.9 Mbps on "1.6 Mbps". So the browser runs in a network
+          # namespace behind a veth pair, NATed out: netem on the host end shapes what comes down, on the namespace end what
+          # goes up; the NIC is not touched.)
+          sudo ip netns add probe
+          sudo ip link add veth-h type veth peer name veth-p
+          sudo ip link set veth-p netns probe
+          sudo ip addr add 10.200.1.1/24 dev veth-h; sudo ip link set veth-h up
+          sudo ip netns exec probe ip addr add 10.200.1.2/24 dev veth-p
+          sudo ip netns exec probe ip link set veth-p up; sudo ip netns exec probe ip link set lo up
+          sudo ip netns exec probe ip route add default via 10.200.1.1
+          sudo sysctl -q -w net.ipv4.ip_forward=1
+          sudo iptables -t nat -A POSTROUTING -s 10.200.1.0/24 -o "$IF" -j MASQUERADE
+          sudo iptables -I FORWARD 1 -i veth-h -o "$IF" -j ACCEPT
+          sudo iptables -I FORWARD 1 -i "$IF" -o veth-h -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+          sudo mkdir -p /etc/netns/probe; printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' | sudo tee /etc/netns/probe/resolv.conf >/dev/null
+          sudo ethtool -K veth-h tso off gso off gro off >/dev/null 2>&1 || true
+          sudo ip netns exec probe ethtool -K veth-p tso off gso off gro off >/dev/null 2>&1 || true
+          IN() { sudo ip netns exec probe sudo -u "$USER" env "PATH=$PATH" "HOME=$HOME" "PW_CORE=$PW_CORE" "GITHUB_STEP_SUMMARY=$GITHUB_STEP_SUMMARY" "$@"; }
+          unshape() { sudo tc qdisc del dev veth-h root 2>/dev/null || true; sudo ip netns exec probe tc qdisc del dev veth-p root 2>/dev/null || true; }
           shape() {   # down up one-way-delay
-            unshape; set -x
-            sudo tc qdisc replace dev "$IF" root netem delay "$3" rate "$2"
-            if [ "$MINE" = 1 ]; then sudo tc qdisc add dev "$IF" handle ffff: ingress; fi
-            sudo tc filter add dev "$IF" "${ING[@]}" pref 49152 protocol all u32 match u32 0 0 action mirred egress redirect dev ifb0
-            sudo tc qdisc replace dev ifb0 root netem delay "$3" rate "$1"
-            set +x; tc qdisc show dev "$IF"; tc qdisc show dev ifb0
+            unshape
+            sudo tc qdisc replace dev veth-h root netem delay "$3" rate "$1" limit 10000
+            sudo ip netns exec probe tc qdisc replace dev veth-p root netem delay "$3" rate "$2" limit 10000
+            tc qdisc show dev veth-h; sudo ip netns exec probe tc qdisc show dev veth-p
           }
-          rtt() { curl -o /dev/null -s -w "connect %{time_connect}s, tls %{time_appconnect}s, first byte %{time_starttransfer}s, total %{time_total}s, %{http_version}\n" https://derekzhou.pages.dev/; }
-          trap unshape EXIT
+          rtt() { IN curl -o /dev/null -s -w "connect %{time_connect}s, tls %{time_appconnect}s, first byte %{time_starttransfer}s, total %{time_total}s, %{http_version}, %{speed_download} B/s\n" "$SITE"; }
           SITE=https://derekzhou.pages.dev/   # (derekzhou.com answers a runner's headless browser with a challenge: 48512132876)
-          probe() { node .github/ci/h2-probe.mjs --url "$SITE" --label "$1" --n 5 --out "$RUNNER_TEMP/h2.json"; node .github/ci/h2-probe.mjs --url "$SITE" --label "$1, HTTP/2 only" --quic off --n 5 --out "$RUNNER_TEMP/h2.json"; }
-          echo "== unshaped"; rtt; probe "unshaped"
+          probe() { IN node .github/ci/h2-probe.mjs --url "$SITE" --label "$1" --n 5 --out "$RUNNER_TEMP/h2.json"; IN node .github/ci/h2-probe.mjs --url "$SITE" --label "$1, HTTP/2 only" --quic off --n 5 --out "$RUNNER_TEMP/h2.json"; }
+          trap unshape EXIT
+          echo "== unshaped (the namespace)"; rtt; probe "unshaped"
           shape 1600kbit 750kbit 75ms; echo "== 1.6 Mbps / 150 ms"; rtt; probe "1.6 Mbps / 150 ms RTT"
           shape 9mbit 9mbit 30ms; echo "== 9 Mbps / 60 ms"; rtt; probe "9 Mbps / 60 ms RTT"
           unshape
