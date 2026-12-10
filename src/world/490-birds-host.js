@@ -30,7 +30,7 @@
     floodT: function (i) { var s = FLOOD.slots[i]; return s && s.on ? [s.T / 1000, s.Tw / 1000] : null; },   // (the Work link's flood: a slot's story and wall time, s, 346)
     /* (E1) an entry for the warm table (design-v5 8.2): the module's own draw, its real VAO and state */
     warm: function (e) { if (LATEB.on) LATEB.W.push(e); else WARMX.push(e); },   // (fast500 4a: a module made late warms its own, birdsLate)
-    frameUniforms: function (P) { if (SIM.V) setFrameUniforms(P, SIM.V); },
+    frameUniforms: function (P) { if (PRE.on) preUniforms(P); else if (SIM.V) setFrameUniforms(P, SIM.V); },   // (PRE, 497: the opening's own, from the still's sidecar)
     /* the window: the canvas in device px (out), its size in CSS px, and the scene's and the cloud's uv scales (the
        scene is drawn at the governor's rung, the clouds at half of it) */
     view: function (o) {
@@ -42,10 +42,11 @@
       o.bUx = LASTBL[1]; o.bUy = LASTBL[2]; o.bloom = LASTBL[0];   // (the bloom's uv scale and gain, as the composite used them)
       o.tanX = FR.tanX; o.tanY = FR.tanY; o.near = NEAR; o.far = FAR;
       if (TG) { o.sUx = W / TG.W; o.sUy = H / TG.H; o.hUx = Math.max(1, Math.ceil(W / 2)) / TG.cloud.w; o.hUy = Math.max(1, Math.ceil(H / 2)) / TG.cloud.h; }
+      if (PRE.on) o.sUx = o.sUy = o.hUx = o.hUy = 1;   // (PRE, 497: the sidecar's land covers the whole window, whatever the rung: BIRDS' review, 2026-12-10)
       return o;
     },
     /* the camera as drawn this frame (CAM), and as it is at the end of the last fixed step (for the birds' planning) */
-    camera: function () { return CAM; },
+    camera: function () { return PRE.on ? PRE.cam : CAM; },   // (PRE, 497: the still's camera, held)
     /* (way-other) the air the birds fly in: the realm's own wind (m/s, world x, y, z), the one the dunes lie across and the
        sand blows on (215: windAt at y m over the ground, the bird's own height, else AIR_H.birds; the log law under 100 m, veering aloft); a realm with no wind of its own, still
        air. o is the output alone (the birds' reused WINDV); y, a bird's own height over the ground, is a second argument so
@@ -60,9 +61,10 @@
     gust: function (x, z, y) { return gustAt(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
     gustPhase: function (x, z, y) { return gustPhase(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
     gustSigma: function (y) { return gustSigma(y === undefined ? AIR_H.birds : y, SIM.V); },   // (sigma at y, m/s: the +-1 sigma trims without a division a bird)
-    cameraStep: function () { var V = SIM.V; if (!V) return null; camPose(V, SIM.u, 1, CAMP); return CAMP; },
+    cameraStep: function () { if (PRE.on) return PRE.cam; var V = SIM.V; if (!V) return null; camPose(V, SIM.u, 1, CAMP); return CAMP; },
     /* the flight: the view's yaw (the way the camera looks), its heading and speed, its climb rate, its clearance band */
     flight: function (o) {
+      if (PRE.on) return preFlight(o);
       var V = SIM.V; o.ok = !!V; if (!V) return o;
       o.x = CS.x; o.y = CS.y; o.z = CS.z; o.psi = CS.psi; o.view = CS.yawV; o.speed = V.speed; o.camk = CAMK; o.vy = CS.vy;
       o.ground = groundAt(V, CS.x, CS.z, false); o.clear = V.clear; o.u = SIM.u; o.D = V.D; o.k = V.k; o.realm = V.id; o.alpha = SIM.alpha;
@@ -71,25 +73,29 @@
     time: function () { return SIM.t; },
     /* (life) the sky in force (its id: the one the cycle is in, the incoming past a change's middle), read when a flight
        is planned */
-    sky: function () { return SKYI.k >= 0.5 && SKYI.next ? SKYI.next : (SKYI.sky || ''); },
+    sky: function () { if (PRE.on) return PRE.side.sky || ''; return SKYI.k >= 0.5 && SKYI.next ? SKYI.next : (SKYI.sky || ''); },
     /* (pointer) the pointer for the birds' play: HOVER copied (CSS px), and the drag's state (a press steers); a touch
        held still (no drag) reads as a resting pointer above the fingertip once held HOLD_S s, gone before */
     pointer: function (o) {
       if (DRAG.id !== -1 && DRAG.type === 'touch' && !DRAG.on && !DRAG.multi) { o.x = DRAG.x0; o.y = DRAG.y0 - HOLD_UP; o.n = HOVER.n; o.gone = inert() || FCOL.on || SIM.t - DRAG.t0 < HOLD_S; o.down = false; o.steer = false; o.touch = true; return o; }
       o.touch = false; o.x = HOVER.x; o.y = HOVER.y; o.n = HOVER.n; o.gone = HOVER.gone || inert() || FCOL.on; o.down = HOVER.down || DRAG.id !== -1; o.steer = DRAG.on; return o; },
     clicks: function (o) { o.length = 0; if (!inert()) for (var i = 0; i < CLICKQ.length; i++) o.push(CLICKQ[i]); CLICKQ.length = 0; return o; },   // (perch lane)
-    alpha: function () { return FRUN ? FALPHA : HELD && shown ? HALPHA : FLOOD.on && FLOOD.held ? clamp(FLOOD.acc / SIM_DT, 0, 1) : SIM.junction ? 1 : SIM.alpha; },
+    alpha: function () { return PRE.on ? PRE.alpha : FRUN ? FALPHA : HELD && shown ? HALPHA : FLOOD.on && FLOOD.held ? clamp(FLOOD.acc / SIM_DT, 0, 1) : SIM.junction ? 1 : SIM.alpha; },
     /* (round 2) forced colours: { on, ink, paper } (sRGB 0-1: CanvasText and Canvas); while on, the world is not drawn
        and the camera is held: the birds fly in their own still view, drawn in the ink at full strength */
     forced: function () { return FCOL; },
+    /* (PRE, 497) true while the birds draw over the still before the show: the canvas transparent, each stroke's
+       coverage written to its alpha (240's blend) */
+    pre: function () { return PRE.on; },
     /* the grade the composite used this frame (exposure, saturation, lift, gain), and the light (sun, haze) */
-    grade: function () { return LASTE; },
-    light: function () { var V = SIM.V; return V ? (V.L || V.light) : null; },
+    grade: function () { return PRE.on ? PRE.side.grade : LASTE; },
+    light: function () { if (PRE.on) return PRE.side.light; var V = SIM.V; return V ? (V.L || V.light) : null; },   // (PRE, 497: the opening's, from the sidecar)
     /* the words: their boxes (name, bio, credit, link, link, link: x0, y0, x1, y1 in canvas px) and their colours in effect */
     words: function () { HW.kind = INK;   /* (stage2: the words' ink, always light: the ink birds' light path) */ HW.text = WORDSETS[HW.kind].text; return HW; },
     /* the scene's depth and the clouds (premultiplied, half resolution), bound on the units the engine's programs use
        (uDepth 2, uCloud 4) */
     bindTextures: function () {
+      if (PRE.on) return preBind();   // (PRE, 497: the still's land as depth, no cloud, no bloom)
       if (!TG) return false;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, NOISE3);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, TG.scene.d);

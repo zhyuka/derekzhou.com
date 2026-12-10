@@ -113,6 +113,7 @@ tools/props.mjs              The ink birds' renamed properties listed, none in a
 tools/birds/twin.mjs         The shipped (minified) ink birds and the source side by side in the bird sim: every frame drawn and the score's feed equal (50-props)
 tools/glslmin.mjs            A shader's text without comments and spare space, token for token the same (the build's)
 tools/first-paint.mjs        The first paint with no stills, headless: the words first, the world as a cut, no stale still
+tools/pre-veil.mjs           The ink birds over the still before the show (PRE), on the gates' phone: no veil, no bird held mid-air
 tools/paint-trend.mjs        The first paint, base against head (the gate's paint-loads runners, --samples, and its paint job, --judge): words and the world's first frame, cold, timed
 tools/check.mjs              Every static check from one command (npm run check; CI's validate job): the build once, then
                              tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures)
@@ -229,6 +230,9 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/51-footer.sh (the footer: Work, Email, LinkedIn and the sound icon on six windows: tools/footer.mjs)
                              tools/checks/52-flood.sh (the flood's shape: one pageshow, one link click(), never location. or history.)
                              tools/checks/53-work.sh (/work's projects whole, and the page's projects exactly src/work/projects.json's render: tools/work.mjs)
+                             tools/checks/54-pre-veil.sh (over the still before the show, the birds alone: a --side twin, one sidecar baked, tools/pre-veil.mjs)
+                             tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
+                             tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
@@ -237,7 +241,8 @@ tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (ev
                              sources; also the gate's shader census), tools/checks/lib/docs-drift.mjs (this map, checked),
                              tools/checks/lib/one-air.mjs (the air's names and literals, for 42-one-air.sh),
                              tools/checks/lib/gust-glsl.mjs (the shaders' gust rendered and held to the JS's, for 44-gust-glsl.sh),
-                             tools/checks/lib/citations.mjs (no author-style citation in a tracked file, for 45-citations.sh)
+                             tools/checks/lib/citations.mjs (no author-style citation in a tracked file, for 45-citations.sh),
+                             tools/checks/lib/workflows_yaml.py (every workflow and action parses, for 55-workflows-yaml.sh and check:quick)
 
 Seven scripts are served minified: world.js, realm-kit.js,
 realm-dunes.js, realm-above.js, inkbirds.js, sound.js and score.js
