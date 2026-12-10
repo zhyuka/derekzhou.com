@@ -1020,9 +1020,12 @@ test('a rouse on the name is slow and small (at most 4 Hz, within a stroke of wh
 });
 
 /* (B2) a landing whose perched yaw lies opposite its drawn heading, made on purpose: at its last leg's start the perch's
-   yaw is set 180 deg (and 2 deg either side) from the way it flies as the camera sees it, so its heading wobbles across
-   the turn's far side through the flare. The blend into the perched yaw keeps the way round it began (230 lyW): by the
-   shorter way alone it turned the other way round in a frame, the bird drawn mirrored (4.05x the 240 Hz bound) */
+   yaw is set 180 deg (and 2 deg either side) from the way it flies as the camera sees it, and (#604's prove, 2026-12-10)
+   held there through the flare, swinging 4 deg either side 1.5 times a second, so its heading crosses the turn's far side
+   back and forth. The blend into the perched yaw keeps the way round it began (230 lyW): by the shorter way alone it
+   turned the other way round in a frame, the bird drawn mirrored (4.05x the 240 Hz bound). Set once only, since #614's
+   drift bound straightened the last legs the heading no longer wobbled across it (0.23 with the guard taken out); held
+   and swung, 85x on main with it taken out, 0.24 with it */
 test('240 Hz: a landing whose perched yaw is opposite its heading turns one way round (no mirrored frame)', () => {
   const HZ = 240, k60 = (60 / HZ) ** 2; let worst = 0, at = '', n = 0;
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) for (const off of [0, 2, -2]) {
@@ -1030,7 +1033,7 @@ test('240 Hz: a landing whose perched yaw is opposite its heading turns one way 
     const sim = makeSim(sc.opt); const [b] = sc.setup(sim); let set = false; const F = [];
     for (let k = 0; k < 24 * HZ; k++) {
       sim.frame(1 / HZ); const B = sim.B; if (!B) continue;
-      if (!set && b.P && b.P.landYaw) { const C = sim.C; b.P.yaw = Math.atan2(b.v[0] * C.r[0] + b.v[2] * C.r[2], b.v[0] * C.f[0] + b.v[2] * C.f[2]) * 180 / Math.PI + 180 + off; set = true; n++; }
+      if (b.P && b.P.landYaw && (!set || b.st === 'land')) { const C = sim.C; b.P.yaw = Math.atan2(b.v[0] * C.r[0] + b.v[2] * C.r[2], b.v[0] * C.f[0] + b.v[2] * C.f[2]) * 180 / Math.PI + 180 + off + 4 * Math.sin(2 * Math.PI * 1.5 * sim.t); if (!set) n++; set = true; }
       const s = b.s; if (!s || s.seenF !== B.DF()) continue;
       F.push({ k, st: b.st, span: s.spanPx, hb: [s.HB[0], s.HB[1]], D: Float64Array.from(s.D46) });
     }
