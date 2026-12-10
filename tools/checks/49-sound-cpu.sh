@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # check: The score's CPU, the world running beside it
 # alone: it times the audio thread and the score's ticks
-# apart: 24-unit 50-props (CI lane, 2026-12-10, the hub's gate p90: a check run alone adds its seconds to its shard's wall after the rest; kept off the two shards free of 35-birds, which carry a PR touching no bird, onto a birds shard, whose part main's cache skips on such a PR)
 # (2026-11-25, the hub: "the score's CPU on the slowest phone profile ... a CI bar on it, so it can't creep")
 # tools/sound/cpu.mjs, about 30 s: the build in headless Chromium on SwiftShader under a phone GPU's name, as the gate's
 # harness, so the world runs; the sound icon pressed, the main thread slowed four times (Lighthouse's mobile), and for
