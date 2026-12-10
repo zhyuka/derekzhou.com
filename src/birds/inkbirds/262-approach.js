@@ -41,7 +41,13 @@
     var outer = qo > 0 ? pe + Math.sqrt(qo) : 0, vc;
     if (qi <= 0) vc = outer;
     else { var inner = pe - Math.sqrt(qi), upper = pe + Math.sqrt(qi); vc = inner >= 2 ? inner : outer >= upper ? outer : 0; }
-    return clamp(Math.min(vc, d / 2.5), 2, 1.15 * b.K.v);
+    var v = clamp(Math.min(vc, d / 2.5), 2, 1.15 * b.K.v), lo = 0.72 * b.K.v;
+    /* (2026-12-10) a bird ahead of a perch coming at it and flying on away from it through the air: the quicker side
+       clamped can leave it a want the other way slower than its ordinary floor, a turn about made at its slowest while
+       it drifts across the line (perch 390x844 seed 8 sent to the Email link at the window's edge: out past it and in
+       again 5.2 m from its perch). Then it closes at pe: the perch catches it up as it flies on, never turning about */
+    if (qi <= 0 && pe >= 2 && v > pe && v < outer && vv - 2 * pe * v + v * v < lo * lo && (b.v[0] - WINDV[0]) * ex + b.v[1] * ey + (b.v[2] - WINDV[2]) * ez > 0) v = pe;
+    return v;
   }
   function closeOn(b, P, rx, ry, rz, d, D) { var e = d || 1; return closeMax(b, P.v, rx / e, ry / e, rz / e, D); }   // (closeMax toward the perch from r, d its length)
   /* the gate: on the window wide of the perch on the bird's side, a little over it, as little deeper than the perch as

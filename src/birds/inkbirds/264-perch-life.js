@@ -16,11 +16,13 @@
   }
   /* a walk planned to stay on the stroke: no more steps than the flat ledge middles reach that way (the ledges along
      the stroke, each handing on to the next), so it never stops past a stroke's end and snaps back; none if no room */
+  var WALK_DY = 2;   // px: the most its feet's height may change over a walk (the stroke's level: the planned-walk test's own 2)
   function newWalk(P, dir, n, step, t0, gap) {
     var L = ledges(), li = P.li, x = P.x, g, e, m, i, o;
     for (g = 0; li >= 0 && g < 64; g++) {   // (each ledge's flat middle: the point either side of its own; a link's, its ends)
       m = L[li].pts; e = m[m.length > 2 ? (m.length >> 1) + dir : dir > 0 ? 1 : 0][0];
       if (g && (e - x) * dir <= 0) break;   // (a ledge that takes it no farther: the stroke ends here)
+      var ye = surfY(m, e); if (ye === ye && Math.abs(ye - P.fy) > WALK_DY) break;   // (2026-12-10) nor one where the stroke has fallen or risen from its own height: a walk is a few steps along the level (ledge 6's ran on to where the stroke curls down 2.2 px, past the planned-walk test's 2)
       x = e; li = nearLedge(x + dir / 2, P.fy, li);
     }
     for (i = 0; gap && i < PERCHED.length; i++) {   // (it stops gap short of a neighbour ahead on its row, where it stands or is walking to)
