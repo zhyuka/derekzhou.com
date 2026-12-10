@@ -129,7 +129,7 @@
     b.burst = leapt ? { t0: t, n: 3 + Math.floor(b.r() * 3) } : null;
     if (J && J.lead) {   /* to the flock: a place at its end, flown into */
       if (b.F && b.F !== J) { var F0 = leaveFlock(b); if (!F0.m.length) dropFlock(F0); }
-      var q = endPlace(J); q[2] = 0.3; b.F = J; b.slot = q; catchUp(J); J.m.push(b); J.off = false; J.lk = true;   // (a bird joining: the flock is judged again with it, from this frame)
+      var q = endPlace(J); q[2] = 0.3; b.F = J; b.slot = q; catchUp(J); J.m.push(b); J.lk = true;   // (a bird joining: the flock is judged again with it, from the next frame; its off flag kept for this one, whose step it may have taken off view (2026-12-10: cleared here, a coarse step's held headings counted as a turn unbanked, gale 390x844 seed 16))
     } else {
       if (!b.F) soloFlock(b);
       var r = b.r, g = ro ? 'commute' : weighted(r, [['out', 30], ['commute', 35], ['sink', 15], ['pass', 20]]);

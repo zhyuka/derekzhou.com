@@ -976,7 +976,8 @@ test('a perched bird held half-folded stands on top of its ink (the half fold me
 
 /* (#351) a walk along the name is planned to its stroke: it ends where there is ink at its own height. The walks the
    scenes draw are few and fall where the draws put them (an unplanned one stopped past a stroke's end, 5.2 px into
-   the letters, on one seed, then on none after a merge), so here every bird on the name is asked, every half second,
+   the letters, on one seed, then on none after a merge), so here every bird on the name is asked, every quarter second
+   (2026-12-10: every half second until ledges 0, 11 and 12 left the name, asking 229 birds, under the 300 the floor wants),
    for the longest walk each way at both step sizes (its own side-step's and the make-room hop's): each must end over
    ink of the name within 2 px of where it stands (measured: 0 of 412; unplanned, 2,029 of 2,216 end past the ink) */
 test('every walk planned along the name ends on its stroke (ink at its own height under its last step)', () => {
@@ -987,7 +988,7 @@ test('every walk planned along the name ends on its stroke (ink at its own heigh
     for (let k = 0; k < 60 * 20; k++) {
       if (sc.each) sc.each(sim, tags);
       sim.step(); const B = sim.B, L = B.ledges();
-      if (k % 10) continue;
+      if (k % 5) continue;
       for (const b of B.PERCHED) {
         const P = b.P; if (b.st !== 'perch' || !P || P.kind !== 'name' || P.leaving || P.walk) continue;
         asked++;
