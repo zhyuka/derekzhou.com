@@ -135,10 +135,16 @@
      0.4-0.6 s, where today's path shows the world at 1.9 s), with HOLD_WK: a build's first visit compiles the Metal
      pipelines afresh (about twice the time: 3.6 s live), and past HOLD_WK it takes today's path, the words at once */
   var HOLD_WK = 1000;
+  /* a phone's or a tablet's GPU, by name: an iPad behind a Mac user agent is one by its touch points. The one test: no
+     first-paint hold here, and no stage G trial (457's hTrial) */
+  function phoneGpu() {
+    var ua = navigator.userAgent || '';
+    return /Mali|Adreno|PowerVR|Immortalis|Xclipse|Apple GPU/.test(EXT.renderer || '') && (!/Macintosh/.test(ua) || (navigator.maxTouchPoints || 0) > 1);
+  }
   function holdMs() {
     var cores = navigator.hardwareConcurrency || 0;
     if (!EXT.par) { HOLD.why = 'no parallel compiles'; return 0; }
-    if (/Mali|Adreno|PowerVR|Immortalis|Xclipse|Apple GPU/.test(EXT.renderer) && !/Macintosh/.test(navigator.userAgent || '')) { HOLD.why = 'a phone GPU'; return 0; }
+    if (phoneGpu()) { HOLD.why = 'a phone GPU'; return 0; }
     if (cores <= 4) { HOLD.why = cores + ' cores'; return 0; }
     if (!EXT.parAll && !EXT.wkMac) { HOLD.why = 'links one at a time'; return 0; }
     if (EXT.wkMac) return HOLD_WK;
