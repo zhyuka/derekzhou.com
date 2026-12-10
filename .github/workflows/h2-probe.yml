@@ -25,14 +25,20 @@ jobs:
           sudo modprobe ifb numifbs=1 || true
           sudo ip link add ifb0 type ifb 2>/dev/null || true
           sudo ip link set dev ifb0 up
-          unshape() { sudo tc qdisc del dev "$IF" root 2>/dev/null || true; sudo tc qdisc del dev "$IF" ingress 2>/dev/null || true; sudo tc qdisc del dev ifb0 root 2>/dev/null || true; }
+          echo "qdiscs before:"; tc qdisc show dev "$IF"; tc filter show dev "$IF" ingress 2>/dev/null | head -5
+          if tc qdisc show dev "$IF" | grep -q clsact; then ING=(ingress); MINE=0; else ING=(parent ffff:); MINE=1; fi   # (a clsact already holds the ingress hook: our filter on it, by its own pref)
+          unshape() {
+            sudo tc qdisc del dev "$IF" root 2>/dev/null || true; sudo tc qdisc del dev ifb0 root 2>/dev/null || true
+            sudo tc filter del dev "$IF" "${ING[@]}" pref 49152 2>/dev/null || true
+            if [ "$MINE" = 1 ]; then sudo tc qdisc del dev "$IF" ingress 2>/dev/null || true; fi
+          }
           shape() {   # down up one-way-delay
-            unshape
+            unshape; set -x
             sudo tc qdisc replace dev "$IF" root netem delay "$3" rate "$2"
-            sudo tc qdisc add dev "$IF" handle ffff: ingress
-            sudo tc filter add dev "$IF" parent ffff: protocol all u32 match u32 0 0 action mirred egress redirect dev ifb0
+            if [ "$MINE" = 1 ]; then sudo tc qdisc add dev "$IF" handle ffff: ingress; fi
+            sudo tc filter add dev "$IF" "${ING[@]}" pref 49152 protocol all u32 match u32 0 0 action mirred egress redirect dev ifb0
             sudo tc qdisc replace dev ifb0 root netem delay "$3" rate "$1"
-            tc qdisc show dev "$IF"; tc qdisc show dev ifb0
+            set +x; tc qdisc show dev "$IF"; tc qdisc show dev ifb0
           }
           rtt() { curl -o /dev/null -s -w "connect %{time_connect}s, tls %{time_appconnect}s, first byte %{time_starttransfer}s, total %{time_total}s, %{http_version}\n" https://derekzhou.pages.dev/; }
           trap unshape EXIT
