@@ -59,7 +59,7 @@
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
     if (!P.act && !P.walk && t - P.yawT >= P.yawD) {
       if (P.rz && t >= P.rz) { P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }
-      else if (!P.sw && !roost && t - P.tt > 20) { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }
+      else if (!P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (never on the name: raised there, its wings stand in a letter's strokes, 260 NAME_PICK)
     }
     if (t >= P.nextAct && !P.act && !P.walk) {
       var off = angDiff(wantYaw(b) * DEG, P.yaw * DEG) / DEG, u = r(), to = null;
@@ -212,7 +212,7 @@
      down by 3-4 s at the perched gull's size. Its own stream and flock keys, so the sky's other draws are as they were;
      after it the arrivals are the memoryless turns (PNOTICE) as ever. Never under reduced motion or forced colours, nor
      for a still view (the step returns before the seed) */
-  var FA_PAIR = 0.25, FA_OUT = 0.03, FA_UP = 0.06, FA_DZ = 12, FA_VC = 1.4;   // (a pair's share; out past the edge, a share of the width; over the letter, of the height; m deeper than the perch (within the last leg, PGATE: in view, straight in); its closing as it enters, against its last leg's opening pace (262: its range in 2.5 s): a bird already on its way in, eased to the leg's pace in its first half second)
+  var FA_PAIR = 0.25, FA_OUT = 0.03, FA_UP = 0.06, FA_DZ = 0, FA_VC = 1.4;   // (a pair's share; out past the edge, a share of the width; over the letter, of the height; m deeper than the perch (within the last leg, PGATE: in view, straight in); its closing as it enters, against its last leg's opening pace (262: its range in 2.5 s): a bird already on its way in, eased to the leg's pace in its first half second)
   function firstArrival(C) {
     if (HOST.reduced() || FORCED || !ledges().length) return;
     var r = vstream(8900), n = r() < FA_PAIR ? 2 : 1, k0 = POP.k, bk0 = BK, ap = PW.appr; POP.k = 60000; BK = 900000;   // (its own flock and bird numbers: the sky's other birds keep theirs)
@@ -220,7 +220,7 @@
     var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
     if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
     for (var i = 0; i < M.length; i++) {
-      var b = M[i], P = pickLedge(b, r, 'name'); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }   // (on the name: a letter, never the credit or a link)
+      var b = M[i], P = pickLedge(b, r, 'fa'); if (!P || !(perchFoot(P, ft)[0] === ft[0])) { dropBird(b); continue; }   // (the u's tail, at its very end: 260 NAME_PICK; a pair's second finds it taken)
       if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : P.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
       var D0 = perchDepth(b, P.k), D = D0 + FA_DZ + 3 * i;
       rayAt(C, sd < 0 ? -FA_OUT * W : (1 + FA_OUT) * W, ft[1] - FA_UP * H - 0.04 * H * i, D, Q);
