@@ -231,6 +231,8 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/52-flood.sh (the flood's shape: one pageshow, one link click(), never location. or history.)
                              tools/checks/53-work.sh (/work's projects whole, and the page's projects exactly src/work/projects.json's render: tools/work.mjs)
                              tools/checks/54-pre-veil.sh (over the still before the show, the birds alone: a --side twin, one sidecar baked, tools/pre-veil.mjs)
+                             tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
+                             tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
@@ -239,7 +241,8 @@ tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (ev
                              sources; also the gate's shader census), tools/checks/lib/docs-drift.mjs (this map, checked),
                              tools/checks/lib/one-air.mjs (the air's names and literals, for 42-one-air.sh),
                              tools/checks/lib/gust-glsl.mjs (the shaders' gust rendered and held to the JS's, for 44-gust-glsl.sh),
-                             tools/checks/lib/citations.mjs (no author-style citation in a tracked file, for 45-citations.sh)
+                             tools/checks/lib/citations.mjs (no author-style citation in a tracked file, for 45-citations.sh),
+                             tools/checks/lib/workflows_yaml.py (every workflow and action parses, for 55-workflows-yaml.sh and check:quick)
 
 Seven scripts are served minified: world.js, realm-kit.js,
 realm-dunes.js, realm-above.js, inkbirds.js, sound.js and score.js
