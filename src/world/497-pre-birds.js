@@ -6,7 +6,8 @@
      camera and where it is sky) is fetched once, before the show, its literal path under /assets/still/ (RULES.json
      absence-network-sound-cursor). The birds draw with that camera held (HOST.flight's speed 0), the sidecar's land as
      their depth (units 2 and 14: a bird behind a hill is hidden by it), no cloud and no bloom. Never under reduced
-     motion or forced colours, never once the world shows; without a sidecar (a build with no stills, a failed fetch)
+     motion or forced colours, never before the warm table is through (no bird held mid-air by a long frame), never once
+     the world shows; without a sidecar (a build with no stills, a failed fetch)
      nothing changes: the still alone until the show, as before */
   var PRE_SIDE = '/assets/still/';
   var PRE = { req: false, want: false, side: null, on: false, ran: false, keep: false, cam: null, dT: null, cT: null, acc: 0, clk: -1, alpha: 0, yaw: 0 };
@@ -63,6 +64,10 @@
     if (shown || DEAD) { if (PRE.dT || PRE.side) preFree(); return; }
     var M = BIRDS;
     if (!PRE.side || !M || reduced() || forced() || FRUN || LOST || !gl || gl.isContextLost() || !TG || !(FULL.w || OUT.w)) return;
+    /* (the hub, 2026-12-10: a bird stopped mid-air reads as broken) not before the warm table is through: its first draws
+       build pipelines a whole frame long (one entry 1.75 s on SwiftShader, 0.5-3.5 s on a cold WebKit), and no draw can
+       be split, so the birds only begin once the boot's frames are short (D, G, H) */
+    if (!WARM.done) return;
     if (!PRE.cam) preSetup();
     var dt = PRE.clk < 0 ? 0 : Math.min(ts - PRE.clk, 100) / 1000, n = 0; PRE.clk = ts;
     PRE.on = true; PRE.ran = true; PRE.keep = true;
