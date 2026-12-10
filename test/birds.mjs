@@ -428,7 +428,8 @@ test('the step and the draw make no objects a frame; wing histories stay short',
    lowest batch's mean against the bar: other work on the same cores only ever adds time, so the quietest batch is the
    birds' own cost (the whole mean, 0.1 ms alone, read 0.718 ms once under the full check's parallel load). Measured
    at bbc0c076: the quietest batch 0.041 ms, and with the sim back in a contextified sandbox 0.138 ms (its whole mean
-   0.338 ms): under the bar either way, so the bar no longer fails a regression of the sandbox's size (put to the hub) */
+   0.338 ms). The gate's runners read 0.068 (3a453c49) and 0.056 ms (f46d5f06): so the bar is 0.12 ms (the hub, 2026-12-10
+   19:58Z), 1.7x the runners' worst and under the sandbox's 0.138, a regression of its size failing it */
 test('the birds take well under a millisecond of a slow phone\'s frame', () => {
   const F = [], BATCH = 500;
   for (const [size, seed] of [['390x844', 1], ['390x844', 2], ['390x844', 3], ['960x600', 1]]) {
@@ -438,9 +439,9 @@ test('the birds take well under a millisecond of a slow phone\'s frame', () => {
   }
   const M = []; for (let i = 0; i + BATCH <= F.length; i += BATCH) M.push(F.slice(i, i + BATCH).reduce((x, y) => x + y, 0) / BATCH);
   const low = Math.min(...M), mean = F.reduce((x, y) => x + y, 0) / F.length, p99 = [...F].sort((x, y) => x - y)[Math.floor(0.99 * (F.length - 1))];
-  console.log(`# cost: ${low.toFixed(3)} ms a frame, the lowest of ${M.length} batches of ${BATCH} (bar 0.5; the phone's 1 ms is 0.25; x 4 on a slow phone: ${(4 * low).toFixed(2)} ms); the whole mean ${mean.toFixed(3)} ms, p99 ${p99.toFixed(3)} ms`);
+  console.log(`# cost: ${low.toFixed(3)} ms a frame, the lowest of ${M.length} batches of ${BATCH} (bar 0.12; the phone's 1 ms is 0.25; x 4 on a slow phone: ${(4 * low).toFixed(2)} ms); the whole mean ${mean.toFixed(3)} ms, p99 ${p99.toFixed(3)} ms`);
   assert.equal(M.length, 24, 'the batches');
-  assert.ok(low < 0.5, `the birds took ${low.toFixed(3)} ms a frame at their quietest batch of ${BATCH}`);
+  assert.ok(low < 0.12, `the birds took ${low.toFixed(3)} ms a frame at their quietest batch of ${BATCH} (bar 0.12)`);
 });
 
 /* (the owner, 2026-11-13: "there shouldnt be any limit") every click that is not a drag and not on a link lets a bird
