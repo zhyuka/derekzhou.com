@@ -59,7 +59,7 @@
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
     if (!P.act && !P.walk && t - P.yawT >= P.yawD) {
       if (P.rz && t >= P.rz) { P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }
-      else if (!P.sw && !roost && t - P.tt > 20) { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }
+      else if (!P.sw && !roost && t - P.tt > 20 && !endOn(P.yaw)) { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (never while it faces within STRETCH_END of end-on: it stretches once it has turned, or not that stay)
     }
     if (t >= P.nextAct && !P.act && !P.walk) {
       var off = angDiff(wantYaw(b) * DEG, P.yaw * DEG) / DEG, u = r(), to = null;
@@ -234,6 +234,11 @@
        B, BIRDS' own (BIRDS.call: 212's birdsCall, #584); the link's centre and the front's speed in CSS px */
     if (psiB !== undefined) birdsCall(psiB, lk.x, lk.y, v);
   }
+  /* (the hub, 2026-12-10 23:13Z) no stretch facing end-on: from behind or before, within this of the eye's line through it,
+     the stretched wings stand as an upright Y (a stretch forced at every 10 deg: the long axis up to 90 deg off its ledge,
+     a thin part up to 9.3 px on a phone's link, against the three bars' 25 deg and 4 px), and so it waits until it has turned */
+  var STRETCH_END = 35;
+  function endOn(y) { var e = ((y % 180) + 180) % 180; return Math.min(e, 180 - e) < STRETCH_END; }
   function perchStep(b, dt, C) {
     if (b.st === 'appr') approachStep(b, dt, C);
     else if (b.st === 'round') roundStep(b, dt, C);
