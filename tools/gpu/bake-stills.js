@@ -23,6 +23,11 @@
 // rows from the top, each row's runs alternating from sky (the linear depth under its far value: land). The world reads
 // it beside the still (birds over the still: drawn only where the still is sky). The --side twin is the shipped
 // build's own, with one edit at its show, so the camera and the land are the still's own first frame's.
+// (CI lane, 2026-12-10) --side bakes one sky's sidecars (the first of --skies) for each opening, tier and shape and writes
+// the same bytes under every other sky's name: the camera and the land are the opening's, not the sky's (one opening's
+// six skies, 2 shapes, measured the same bytes). Each opening's first tier and shape is also baked under the last sky,
+// and a sidecar not the same bytes as its first sky's stops the bake. Each sidecar goes in bake.json with its key and
+// sha256 (a copy: same, its first sky's name), as a still does, so the merge, the release and the build carry them.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn } = require('child_process');
 // (load-perf, 2026-11-26) --soft: on a hosted Linux runner (stills.yml), no GPU: SwiftShader as T1 renders, the gates'
 // own flags (.github/ci/harness.mjs SWIFTSHADER) and Playwright found as the gates find it; the 4090's pw.js otherwise
@@ -75,10 +80,21 @@ function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(f)).
 const WK = worldKey(path.resolve(A.twin));
 const manPath = path.join(OUT, 'bake.json'), MAN = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, 'utf8')) : {};
 const jobs = [];
+const SIDE0 = SKIES[0], SIDEX = SKIES[SKIES.length - 1];   // (--side: the sky baked, and the sky its check is baked under)
 let NIDX = -1;   // (each still's place in the whole list, cached or not: --shard splits by it)
 for (const sky of SKIES) for (const k of KS) for (const tier of TIERS) for (const shape of SHAPES) {
   NIDX++;
   const name = `${sky}-${k}-${tier}-${shape}.avif`, W = win(shape, tier);
+  if (A.side) {   // (one sky's sidecar for each opening, tier and shape, and each opening's first under the last sky: the check)
+    const check = sky === SIDEX && SIDEX !== SIDE0 && tier === TIERS[0] && shape === SHAPES[0];
+    if (sky !== SIDE0 && !check) continue;
+    const sname = name.replace(/\.avif$/, '.side.json'), c0 = SIDE0 + sname.slice(sky.length);
+    const skey = crypto.createHash('sha256').update(JSON.stringify(['side', WK, k, N, tier, shape, W, SETTLE, GL])).digest('hex');
+    const had = MAN[c0];
+    if (!A.force && had && had.key === skey && fs.existsSync(path.join(OUT, c0))) continue;   // (its first sky's sidecar unchanged: neither drawn again)
+    jobs.push({ sky, k, tier, shape, name: sname, key: skey, W, idx: NIDX, check });
+    continue;
+  }
   const key = crypto.createHash('sha256').update(JSON.stringify([WK, sky, k, N, tier, shape, W, ENC, SETTLE, SKYH[sky]].concat(GL === 'llvmpipe' ? [GL, 'no ink birds'] : []))).digest('hex');
   const had = MAN[name], hk = had && (typeof had === 'string' ? had : had.key);
   if (!A.force && hk === key && fs.existsSync(path.join(OUT, name))) { if (typeof had === 'string') MAN[name] = { key, sha: sha(path.join(OUT, name)) }; continue; }
@@ -90,7 +106,7 @@ if (A.shard) {
   const m = /^(\d+)\/(\d+)$/.exec(String(A.shard));
   if (!m || +m[1] >= +m[2]) { console.error('bake-stills: --shard I/N with 0 <= I < N'); process.exit(2); }
   const I = +m[1], NS = +m[2], all = jobs.splice(0, jobs.length);
-  for (let i = 0; i < all.length; i++) if ((A.same ? all[i].k : all[i].idx) % NS === I) jobs.push(all[i]);   // (--same: by opening, so a shard holds every hour of its openings)
+  for (let i = 0; i < all.length; i++) if ((A.same || A.side ? all[i].k : all[i].idx) % NS === I) jobs.push(all[i]);   // (--same, --side: by opening, so a shard holds every hour of its openings)
 }
 const PROCS = Math.max(1, Math.floor(+(A.procs || 1)) || 1);   // (--procs P: P browsers in this process, one queue)
 const lim = A.limit ? +A.limit : jobs.length;
@@ -155,6 +171,7 @@ function encode(batch) {
 }
 
 (async () => {
+  if (!jobs.length && A.side) sideFinish();
   if (!jobs.length) { const tmp = manPath + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(MAN, null, 1)); fs.renameSync(tmp, manPath); console.log('bake-stills: nothing to bake (every key unchanged)'); report(); return; }
   const t0 = Date.now(), browsers = [];
   for (let i = 0; i < PROCS; i++) browsers.push(MESA ? await launchMesa() : SOFT ? await (await import('../../.github/ci/harness.mjs')).launch() : await PW.chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] }));
@@ -188,7 +205,7 @@ function encode(batch) {
         r.push(n); rle.push(r);
       }
       const c = side.cam, q = (v) => v.map((x) => +x.toFixed(6));
-      fs.writeFileSync(path.join(OUT, j.name.replace(/\.avif$/, '.side.json')), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle }));
+      fs.writeFileSync(path.join(OUT, j.name), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle }));
       j.ms = Date.now() - ts; times.push(j.ms); drawn++;
       return;
     }
@@ -202,7 +219,7 @@ function encode(batch) {
   }
   async function pool(list) { let next = 0; await Promise.all(browsers.map(async (_, bi) => { while (next < list.length) await draw(bi, list[next++]); })); }
   try {
-    if (A.same) {
+    if (A.same && !A.side) {
       // --same (2026-11-30): of a set's 2,304 stills 1,536 were distinct (dawn's the same bytes as day's, rain's as
       // sunset's). The canvas sees the hour only through its opening (the world reads the band, data-sky, once: the
       // skies that land on it, 222; test/unit/stills.mjs pins that), and the bake gives every band the same
@@ -236,12 +253,34 @@ function encode(batch) {
     fs.copyFileSync(path.join(OUT, c), path.join(OUT, dup));
     MAN[dup] = { key: jobs.find((x) => x.name === dup).key, sha: MAN[c].sha, same: c };
   }
+  if (A.side) sideFinish();
   { const tmp = manPath + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(MAN, null, 1)); fs.renameSync(tmp, manPath); }
   const tE = Date.now(), med = times.slice().sort((a, b) => a - b)[times.length >> 1];
   console.log(`bake-stills: ${times.length} stills drawn (${Object.keys(same).length} more the same bytes) in ${((tE - t0) / 1000).toFixed(1)} s (${((tE - t0) / times.length / 1000).toFixed(2)} s a still in all, ${PROCS} at once): the launch ${((tL - t0) / 1000).toFixed(1)} s, ` +
     `the frames ${((tB - tL) / 1000).toFixed(1)} s (median ${(med / 1000).toFixed(2)} s a still), the last encodes ${((tE - tB) / 1000).toFixed(1)} s after`);
   report();
 })().catch((e) => { console.error('bake-stills: ' + (e && e.stack || e)); process.exit(1); });
+
+// --side: each first-sky sidecar drawn into bake.json; each check the same bytes as its first sky's, else stop; every
+// first-sky sidecar of this run's openings (drawn now or kept from before) under every other sky's name
+function sideFinish() {
+  for (const j of jobs) if (!j.check) MAN[j.name] = { key: j.key, sha: sha(path.join(OUT, j.name)) };
+  for (const j of jobs) if (j.check) {
+    const c = SIDE0 + j.name.slice(j.sky.length);
+    if (!MAN[c] || sha(path.join(OUT, j.name)) !== MAN[c].sha) throw new Error(j.name + ': not the same bytes as ' + c + ': a sidecar that depends on the sky (bake every sky\'s)');
+  }
+  const m = A.shard ? /^(\d+)\/(\d+)$/.exec(String(A.shard)) : null, mine = (k) => !m || k % +m[2] === +m[1];
+  let n = 0;
+  for (const k of KS) if (mine(k)) for (const tier of TIERS) for (const shape of SHAPES) {
+    const c = `${SIDE0}-${k}-${tier}-${shape}.side.json`;
+    if (!MAN[c] || !fs.existsSync(path.join(OUT, c))) throw new Error(c + ': its sidecar was not baked');
+    for (const sky of SKIES) if (sky !== SIDE0) {
+      const d = sky + c.slice(SIDE0.length);
+      fs.copyFileSync(path.join(OUT, c), path.join(OUT, d)); MAN[d] = { key: MAN[c].key, sha: MAN[c].sha, same: c }; n++;
+    }
+  }
+  console.log(`bake-stills: --side: ${jobs.filter((j) => !j.check).length} sidecars drawn, ${jobs.filter((j) => j.check).length} checked against another sky (the same bytes), ${n} copies under the other skies' names`);
+}
 
 // --mesa: a headed Chromium on the virtual display, ANGLE on Mesa's llvmpipe (the gates' own flags but the backend's
 // three), and its renderer read on a blank page before any still: anything but llvmpipe stops the bake

@@ -31,7 +31,7 @@ import https from 'https';
 import fs from 'fs';
 import os from 'os';
 import crypto from 'crypto';
-import { worldKey, pack, unpack, ASSET, TAG } from './stills.mjs';
+import { worldKey, pack, unpack, ASSET, TAG, STILL } from './stills.mjs';
 
 // one request, its socket closed with it: { status, ok, text() }
 function fetch(url, { method = 'GET', headers = {}, body } = {}) {
@@ -113,10 +113,12 @@ if (A.reuse) {   // the base's set, every blob checked, written out as a bake fo
   for (const [name, b] of set) { fs.writeFileSync(path.join(dir, name), b); man[name] = { key: 'reuse ' + k0, sha: crypto.createHash('sha256').update(b).digest('hex') }; }
   fs.writeFileSync(path.join(dir, 'bake.json'), JSON.stringify(man));
   A.bake = dir; from = k0;
-  console.log(`stills-release: reuse: ${TAG(k0)}, ${set.size} stills, for ${key}`);
+  const n0 = [...set.keys()].filter((x) => STILL.test(x)).length;
+  console.log(`stills-release: reuse: ${TAG(k0)}, ${n0} stills${set.size > n0 ? ' and ' + (set.size - n0) + ' sidecars' : ''}, for ${key}`);
 }
-const buf = pack(path.resolve(A.bake), key), n = unpack(buf, key).size;   // (unpacked once here: what the build will read)
-console.log(`stills-release: key ${key}, ${n} stills, ${buf.length} B packed`);
+const buf = pack(path.resolve(A.bake), key), u = unpack(buf, key);   // (unpacked once here: what the build will read)
+const n = [...u.keys()].filter((x) => STILL.test(x)).length, ns = u.size - n;   // (the stills, and their sidecars: every still's or none)
+console.log(`stills-release: key ${key}, ${n} stills${ns ? ' and ' + ns + ' sidecars' : ''}, ${buf.length} B packed`);
 if (A.dry) return 0;
 if (!need()) return 2;
 let rel = await release();
@@ -124,7 +126,7 @@ if (up(rel)) console.log('stills-release: ' + TAG(key) + ' is up already: left a
 else {
   if (!rel) rel = await j(await fetch(api + '/releases', { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({
     tag_name: TAG(key), target_commitish: process.env.STILLS_TARGET || process.env.GITHUB_SHA || undefined, name: 'stills ' + key.slice(0, 12),
-    body: `The openings' stills for world ${key} (${n} stills${from ? `, the same as world ${from}'s: tools/stills-same.mjs found the two builds draw the same first frames` : ''}). Fetched by tools/build.mjs; docs/deploy.md, "The stills".`, prerelease: true, make_latest: 'false',
+    body: `The openings' stills for world ${key} (${n} stills${ns ? ', each with its sidecar' : ''}${from ? `, the same as world ${from}'s: tools/stills-same.mjs found the two builds draw the same first frames` : ''}). Fetched by tools/build.mjs; docs/deploy.md, "The stills".`, prerelease: true, make_latest: 'false',
   }) }));
   const u = rel.upload_url.replace(/\{.*\}$/, '') + '?name=' + ASSET;
   await j(await fetch(u, { method: 'POST', headers: { ...h, 'content-type': 'application/octet-stream', 'content-length': String(buf.length) }, body: buf }));
@@ -134,7 +136,7 @@ else {
     console.log('stills-release: the deploy hook answered ' + r.status);
   }
 }
-if (A.status) await status(String(A.status), 'success', `${TAG(key).slice(0, 19)}: ${n} stills${from ? ', ' + TAG(from).slice(0, 19) + '\'s' : ''}`);
+if (A.status) await status(String(A.status), 'success', `${TAG(key).slice(0, 19)}: ${n} stills${ns ? ' and sidecars' : ''}${from ? ', ' + TAG(from).slice(0, 19) + '\'s' : ''}`);
 return 0;
 }
 process.exitCode = await main();

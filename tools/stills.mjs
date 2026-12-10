@@ -15,6 +15,18 @@ import path from 'path';
 import crypto from 'crypto';
 
 export const STILL = /^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.avif$/;   // (bake-stills.js's names)
+// (CI lane, 2026-12-10) each still's sidecar (bake-stills.js --side: its first frame's camera and land, which the world
+// fetches once before the show: the owner's one fetch, #619), named for its still; a set carries one for every still or
+// none (sidesWhole), and the pack, the merge and the build take them with the stills
+export const SIDE = /^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.side\.json$/;
+export const sideOf = (still) => still.replace(/\.avif$/, '.side.json');
+export function sidesWhole(names) {   // names of a set: null if its sidecars are every still's or none, else why not
+  const all = new Set(names), stills = names.filter((n) => STILL.test(n)), sides = names.filter((n) => SIDE.test(n));
+  if (!sides.length) return null;
+  const lone = sides.filter((n) => !all.has(n.replace(/\.side\.json$/, '.avif'))), bare = stills.filter((n) => !all.has(sideOf(n)));
+  if (!lone.length && !bare.length) return null;
+  return `the sidecars are not the whole set's: ${bare.length} still(s) without one (${bare.slice(0, 2).join(', ')}), ${lone.length} without their still (${lone.slice(0, 2).join(', ')})`;
+}
 export const ASSET = 'stills.pack', TAG = (key) => 'stills-' + key, STILL_DIR = 'assets/still';
 const MAGIC = 'STILLS1';
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -64,16 +76,18 @@ export function seenDiff(baseDir, headDir) {
   return out;
 }
 
-// a bake folder (bake.json and its stills) as one pack for the key; only the bake's own stills, each its recorded sha256
+// a bake folder (bake.json and its stills) as one pack for the key; only the bake's own stills (and their sidecars, every
+// still's or none), each its recorded sha256
 export function pack(bakeDir, key) {
   const man = JSON.parse(fs.readFileSync(path.join(bakeDir, 'bake.json'), 'utf8')), names = {}, blobs = new Map();
   for (const n of Object.keys(man).sort()) {
-    if (!STILL.test(n) || !man[n] || !man[n].sha) continue;
+    if (!(STILL.test(n) || SIDE.test(n)) || !man[n] || !man[n].sha) continue;
     const b = fs.readFileSync(path.join(bakeDir, n)), s = sha(b);
     if (s !== man[n].sha) throw new Error(n + ': its bytes are not the sha256 bake.json recorded');
     names[n] = s; if (!blobs.has(s)) blobs.set(s, b);
   }
-  if (!Object.keys(names).length) throw new Error(bakeDir + ': no stills in bake.json');
+  if (!Object.keys(names).some((n) => STILL.test(n))) throw new Error(bakeDir + ': no stills in bake.json');
+  const why = sidesWhole(Object.keys(names)); if (why) throw new Error(bakeDir + ': ' + why);
   const order = [...blobs.keys()].sort(), head = Buffer.from(JSON.stringify({ key, names, blobs: order.map((s) => [s, blobs.get(s).length]) }));
   return Buffer.concat([Buffer.from(MAGIC + ' ' + head.length + '\n'), head, ...order.map((s) => blobs.get(s))]);
 }
@@ -89,9 +103,10 @@ export function unpack(buf, key) {
   if (at !== buf.length) throw new Error('trailing bytes');
   const out = new Map();
   for (const n of Object.keys(head.names).sort()) {
-    if (!STILL.test(n) || !bytes.has(head.names[n])) throw new Error(n + ': not a still of the set');
+    if (!(STILL.test(n) || SIDE.test(n)) || !bytes.has(head.names[n])) throw new Error(n + ': not a still of the set');
     out.set(n, bytes.get(head.names[n]));
   }
+  const why = sidesWhole([...out.keys()]); if (why) throw new Error(why);
   return out;
 }
 
@@ -112,8 +127,8 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
     if (!a) return { stills: null, why: 'the release has no ' + ASSET };
     const r = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accept: 'application/octet-stream' }, signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok) return { stills: null, why: 'the download answered ' + r.status };
-    const stills = unpack(Buffer.from(await r.arrayBuffer()), key);
-    return { stills, why: stills.size + ' stills for this world' };
+    const stills = unpack(Buffer.from(await r.arrayBuffer()), key), ns = [...stills.keys()].filter((n) => STILL.test(n)).length;
+    return { stills, why: ns + ' stills for this world' + (stills.size > ns ? ', each with its sidecar' : '') };
   } catch (e) {
     return { stills: null, why: 'the fetch failed (' + (e && e.message || e) + ')' };
   }
