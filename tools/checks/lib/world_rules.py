@@ -168,10 +168,20 @@ for f in world + kit + realms + wing + ink:
     for pat, what in [(r'createElement|innerHTML|appendChild|insertAdjacentHTML|document\.write', 'DOM building'),
                       (r'location\.(search|hash|href)|URLSearchParams|localStorage|sessionStorage|indexedDB|document\.cookie', 'a URL hook or storage'),
                       (r'new Audio\(|AudioContext|speechSynthesis', 'sound'),
-                      (r'\bimport\(|\bBlob\(|\bfetch\(|XMLHttpRequest', 'a module, blob or network call'),
+                      (r'\bimport\(|\bBlob\(|XMLHttpRequest', 'a module, blob or network call'),
                       (r'Math\.random|\bDate\b|randomUUID', 'Math.random or a clock (Date)')]:
         for ln, t in lines(c, pat): fail('4 absences', f'{f}:{ln} {what}: {t}')
     if 'getRandomValues' in c: fail('4 absences', f'{f}: entropy (the one draw of the visit is in hour.js, the opening; the world reads data-seed)')
+    # (the owner, 2026-12-09: "Yes") no fetch, but the world's one: the opening still's sidecar, a literal path under
+    # /assets/still/ on this site, once (RULES.json absence-network-sound-cursor; 21-absences checks the source's PRE_SIDE)
+    nf = len(re.findall(r'\bfetch\(', c))
+    if f not in world and nf: fail('4 absences', f'{f}: a network call (fetch) outside the world')
+    elif nf > 1: fail('4 absences', f'{f}: fetch( {nf} times (at most once: the opening still\'s sidecar)')
+    elif nf == 1:
+        lit = len(re.findall(r"""['"]/assets/still/['"]""", c))
+        if lit != 1 or not re.search(r'\bfetch\(\s*[A-Za-z_$][\w$]*\s*\+', c):
+            fail('4 absences', f"{f}: its one fetch is not of the opening still's sidecar (fetch(PRE_SIDE + ...), the literal '/assets/still/' once; found {lit})")
+        if 'var PRE_SIDE' in c and not re.search(r'\bfetch\(PRE_SIDE \+ ', c): fail('4 absences', f'{f}: the one fetch is not fetch(PRE_SIDE + ...)')
     if f not in world:
         for ln, t in lines(c, r'performance\.now\('): fail('4 absences', f'{f}:{ln} performance.now( outside world*.v*.js')
         for ln, t in lines(c, r'addEventListener\('): fail('4 absences', f'{f}:{ln} a listener outside world*.v*.js')
