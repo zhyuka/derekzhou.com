@@ -224,11 +224,18 @@ test('a landing drifting back through a tail wind is drawn facing its heading, n
    each way in turn, over the life scenes' minute, drawn at 144 Hz: its body's second difference on every frame its
    ledge changes, within the 144 Hz body bound (measured: 993 frames, worst 0.26x; the support 2.5 px off between
    neighbouring ledges, 2.39x) */
+/* the life scene's gull sent to a ledge of the name that has a neighbour along its stroke (a letter's run: 260 PW.nameG):
+   the name's ledges found fresh, its e, k, h and o hold one each and no walk; the walks are along the Z's run */
+function toWalkable(sim, b) {
+  const B = sim.B, G = B.PW.nameG || []; if (!b || !G.some((g) => g.length > 1)) return;
+  const i = B.PERCHED.indexOf(b); if (i >= 0) B.PERCHED.splice(i, 1); if (B.PW.appr === b) B.PW.appr = null; b.P = null;   // (its first approach let go, as 264's perchFree: sent twice, it stood in the perched list twice)
+  for (let k = 0; k < 4000; k++) { const P = sim.B.pickLedge(b, b.r, 'name'); if (P && G.some((g) => g.length > 1 && g.includes(P.li))) { sim.B.startApproach(b, P, 0); return; } }
+}
 test('144 Hz: a bird walking from one ledge onto the next along the name does not snap', () => {
   const hz = 144, k60 = (60 / hz) ** 2; let walks = 0, cross = 0, worst = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {   // (12 seeds: the name's ledges found fresh, fewer birds on any one letter than on the Z's top alone)
     const sc = SCENES.life(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
-    const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map(); let dir = 1;
+    const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map(); let dir = 1; toWalkable(sim, tags[0]);
     for (let k = 0; k < 60 * hz; k++) {
       if (sc.each) sc.each(sim, tags);
       if (sim.B) for (const b of sim.B.PERCHED) {   // (on the name, not walking: sent off along the stroke, the longest walk it plans)
@@ -368,44 +375,77 @@ test('no perched bird stands in the air above the ink (over 1 px for no more tha
 /* (what it guards: no bird perched on the name stands under a stroke, its body inside a closed counter or under a
    crossbar, where the letters drawn over it read as a bird inside the letter: the PC's #314 frames, a crow inside the
    Z. Before the head-room cut, 5.9% of the name's perched frames had points of the bird inside the ink above its
-   ledge. 35-birds.sh's plant lets every ledge through) */
-test('no bird perched on the name stands under a stroke (no point of it inside the ink above its ledge)', () => {
-  let n = 0, bad = 0, at = '';
+   ledge. 35-birds.sh's plant lets every ledge through. Since the hub's 11:20Z the bar reads as drawn: a wingtip or tail tip
+   behind a stroke shows as behind it; its body never, and at most 15 % of it: behindInk, below) */
+test('no bird perched on the name stands under a stroke (its body never behind the ink above its ledge, at most 15 % of it)', () => {
+  let n = 0, bad = 0, body = 0, worst = 0, at = '';
   for (const cs of ['drop', 'perch']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 4; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [];
     for (let k = 0; k < 26 * 60; k++) {
       if (sc.each) sc.each(sim, tags);
-      sim.step(); const B = sim.B, C = sim.C, W = sim.W, H = sim.H, k2 = (W / 2) / B.VW.tanX, nm = B.nameMap(); if (!nm) continue;
-      const I = B.nameInk(), PI = B.PERCH_INK, L = B.ledges();
+      sim.step(); const B = sim.B, L = B.ledges(); if (!B.nameMap()) continue;
       for (const b of B.PERCHED) {
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || P.kind === 'pointer' || P.leaving || s.seenF !== B.DF()) continue;
         const own = L[P.li]; if (!own || own.kind !== 'name') continue;
-        n++; let inside = 0;
-        for (let i = 0; i < NV; i++) {   // (each point above its ledge, on the window, read in the name's own ink: the runs of sky down each column)
-          const X = s.X46[3 * i], Y = s.X46[3 * i + 1], Z = s.X46[3 * i + 2], zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2];
-          const sx = W / 2 + (X * C.r[0] + Y * C.r[1] + Z * C.r[2]) / zc * k2, sy = H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / B.VW.tanY * (H / 2);
-          if (sy > own.y - 2) continue;   // (its feet and what stands on the ledge's own stroke)
-          const ux = (sx - nm[0]) / nm[2], uy = (sy - nm[1]) / nm[2], c = Math.floor(ux / PI.col);
-          if (c < 0 || c >= I.length || uy < 0 || uy >= PI.h) continue;
-          if (!I[c].some((r) => uy >= r[0] && uy < r[1])) inside++;
-        }
-        if (inside) { bad++; if (!at) at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ledge ${P.li}: ${inside} points`; }
+        const bi = behindInk(sim, b); if (!bi) continue;
+        n++; worst = Math.max(worst, bi.share);
+        if (bi.body) body++; if (bi.share > 0.15) bad++;
+        if ((bi.body || bi.share > 0.15) && !at) at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ledge ${P.li}: ${bi.body ? 'its body behind, ' : ''}${(100 * bi.share).toFixed(1)} % behind`;
       }
     }
   }
-  console.log(`# frames perched on the name: ${n}; with a point inside the ink above the ledge ${bad} (first: ${at || 'none'})`);
+  console.log(`# frames perched on the name: ${n}; its body behind the ink ${body}; over 15 % of it behind ${bad} (the most ${(100 * worst).toFixed(1)} %; first: ${at || 'none'})`);
   assert.ok(n > 1000, 'too few frames perched on the name');
-  assert.equal(bad, 0, `${bad} of ${n} frames perched on the name had points inside the ink above the ledge (${at})`);
+  assert.equal(body, 0, `${body} of ${n} frames perched on the name had its body behind the ink (${at})`);
+  assert.equal(bad, 0, `${bad} of ${n} frames perched on the name were over 15 % behind the ink (${at})`);
 });
 
+/* (the hub, 2026-12-10 09:44Z; a report since 12:00Z: the owner wants birds on the letters themselves, chosen fresh, so no
+   one letter wears a fixed mark) a perched bird over a letter's top: its feet
+   above the name's middle band (MEAN its lowercase tops, BASE its letters' foot: name units, 260's PERCH_INK) and on the
+   highest ink under the middle third of its drawn box (4 units' room): there it reads as an accent (the Z's top: "Zhou"
+   with a caron; an e's top, an o's). Beside the letters (the u's tail, a k's foot) the ink under it
+   rises above its feet, or its feet sit low on a stroke between the letters */
+const MEAN = 165, BASE = 250;
+function overTop(B, b, H) {
+  const P = b.P, s = b.s, nm = B.nameMap(), I = B.nameInk(), PI = B.PERCH_INK;
+  if (!P || P.kind !== 'name' || !s || !s.D46 || !nm) return false;
+  let x0 = 1e9, x1 = -1e9; for (let i = 0; i < NV; i++) { x0 = Math.min(x0, s.D46[2 * i]); x1 = Math.max(x1, s.D46[2 * i]); }
+  const feet = (P.fy - nm[1]) / nm[2], cx = (x0 + x1) / 2, w6 = (x1 - x0) / 6, u = (x) => (x - nm[0]) / nm[2];
+  let hi = Infinity;
+  for (let c = Math.max(0, Math.floor(u(cx - w6) / PI.col)); c <= Math.min(I.length - 1, Math.floor(u(cx + w6) / PI.col)); c++) { const r0 = I[c][0]; if (r0 && r0[0] === 0 && r0[1] < PI.h) hi = Math.min(hi, r0[1]); }
+  return feet <= (MEAN + BASE) / 2 && feet <= hi + 4;
+}
+/* (the hub, 2026-12-10 11:20Z) a perched gull behind the name's strokes: the letters are drawn over the birds, so a wingtip
+   or tail tip passing behind a stroke shows as behind it. Bounded: the gull's body (the 4 vertices on its body bone and its
+   body point) never behind the ink, and at most 15 % of its drawn pixels (its triangles sampled every half CSS px), above
+   its own ledge's surface less 2 px (below that it stands on its stroke) */
+function behindInk(sim, b) {
+  const B = sim.B, s = b.s, Q = b.P, C = sim.C, W = sim.W, H = sim.H, k2 = (W / 2) / B.VW.tanX, nm = B.nameMap(), I = B.nameInk(), PI = B.PERCH_INK, own = B.ledges()[Q.li];
+  if (!(s && s.seenF === B.DF() && nm && own && s.X46)) return null;
+  const pr = (X, Y, Z) => { const zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2]; return [W / 2 + (X * C.r[0] + Y * C.r[1] + Z * C.r[2]) / zc * k2, H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / B.VW.tanY * (H / 2)]; };
+  const inInk = (sx, sy) => { const sf = B.surfY(own.pts, sx); if (sy > (sf === sf ? sf : own.y) - 2) return false; const ux = (sx - nm[0]) / nm[2], uy = (sy - nm[1]) / nm[2], c = Math.floor(ux / PI.col); if (c < 0 || c >= I.length || uy < 0 || uy >= PI.h) return false; return !I[c].some((r) => uy >= r[0] && uy < r[1]); };
+  const P = []; for (let i = 0; i < NV; i++) P.push(pr(s.X46[3 * i], s.X46[3 * i + 1], s.X46[3 * i + 2]));
+  const tri = B.LB.flexKind(b.kind).tri, seen = new Set(); let n = 0, ink = 0;
+  for (let t = 0; t < tri.length; t += 3) {
+    const a = P[tri[t]], c = P[tri[t + 1]], d = P[tri[t + 2]], den = (c[1] - d[1]) * (a[0] - d[0]) + (d[0] - c[0]) * (a[1] - d[1]); if (Math.abs(den) < 1e-9) continue;
+    for (let gy = Math.floor(2 * Math.min(a[1], c[1], d[1])); gy <= Math.ceil(2 * Math.max(a[1], c[1], d[1])); gy++) for (let gx = Math.floor(2 * Math.min(a[0], c[0], d[0])); gx <= Math.ceil(2 * Math.max(a[0], c[0], d[0])); gx++) {
+      const x = gx / 2 + 0.25, y = gy / 2 + 0.25, l1 = ((c[1] - d[1]) * (x - d[0]) + (d[0] - c[0]) * (y - d[1])) / den, l2 = ((d[1] - a[1]) * (x - d[0]) + (a[0] - d[0]) * (y - d[1])) / den;
+      if (l1 < 0 || l2 < 0 || l1 + l2 > 1 || seen.has(gy * 1e5 + gx)) continue; seen.add(gy * 1e5 + gx); n++; if (inInk(x, y)) ink++;
+    }
+  }
+  const body = [0, 1, 2, 3].map((i) => P[i]); if (s.body) body.push(pr(s.body[0], s.body[1], s.body[2]));
+  return { share: ink / Math.max(n, 1), body: body.some((p) => inInk(p[0], p[1])) };
+}
 /* (the hub, 2026-12-10) every name ledge, not only those the scenes' draws happen to use: a gull sent to each in turn, at
    both sizes, the eye flying and held (held: a scene whose wind is 5 m/s or more, so a perch standing still can be held),
-   perched 15 s: no point of it in the ink above its ledge, and every walk planned from it (each way, at both step sizes,
-   every half second) ends on its stroke within 2 px of its own height. Ledges 11 and 12 (and 0 once a gull turned) stood a
-   gull in the strokes, and ledge 6's walk ran on 2.2 px down a stroke's curl, while the scenes passed by never using them */
-test('every name ledge holds a perched gull clear of the strokes, and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held)', () => {
-  let ledges = 0, down = 0, frames = 0, bad = 0, walks = 0, off = 0; const miss = [], at = [];
+   perched 15 s: its body never behind the ink and at most 15 % of it (behindInk), and every walk planned from it (each way,
+   at both step sizes, every half second) ends on its stroke within 2 px of its own height. Ledges 11 and 12 (and 0 once a
+   gull turned) stood a gull in the strokes, and ledge 6's walk ran on 2.2 px down a stroke's curl, while the scenes passed by
+   never using them. Over a letter's top: reported */
+test('every name ledge holds a perched gull before its strokes (its body never behind the ink, at most 15 % of it), and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held)', () => {
+  let ledges = 0, down = 0, frames = 0, bad = 0, walks = 0, off = 0, over = 0, body = 0, worst = 0; const miss = [], at = [];
   for (const size of ['960x600', '390x844']) for (const held of [false, true]) {
     let seed = 1; if (held) { while (seed < 64) { const o = SCENES.perch(seed, size).opt; if (Math.hypot(o.wind[0], o.wind[1]) >= 5) break; seed++; } }
     const probe = SCENES.perch(seed, size); probe.opt.draw = { data: null }; if (held) { probe.opt.speed = 0; probe.opt.yaw = 0; }
@@ -414,26 +454,21 @@ test('every name ledge holds a perched gull clear of the strokes, and every walk
       const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
       const sim = makeSim(sc.opt); sim.run(0.5); ledges++;
       const F = sim.flock(sim.ahead(45, li % 2 ? 0.7 : -0.7, 6), 'single', 'gull', 1, sim.heading()), b = F.lead;
-      let P = null; for (let k = 0; k < 400 && !(P && P.li === li); k++) P = sim.B.pickLedge(b, b.r);
+      let P = null; for (let k = 0; k < 4000 && !(P && P.li === li); k++) P = sim.B.pickLedge(b, b.r);   // (a letter drawn first, then a ledge on it (260): a ledge of the Z's run is one draw in 45 of the name's, fewer of all)
       if (!P || P.li !== li) { miss.push(`${size}${held ? ' held' : ''} ledge ${li}: never picked`); continue; }
-      sim.B.startApproach(b, P, 0); let t0 = -1;
+      sim.B.startApproach(b, P, 0); let t0 = -1, k0 = 0;
       for (let k = 0; k < 60 * 60 && !(t0 >= 0 && sim.t - t0 > 15); k++) {
         sim.step(); const B = sim.B, Q = b.P; if (b.st !== 'perch' || !Q || Q.leaving) continue;
-        if (t0 < 0) { t0 = sim.t; down++; } Q.stay = Infinity;
+        if (t0 < 0) { t0 = sim.t; k0 = k; down++; } Q.stay = Infinity;
         const s = b.s, C = sim.C, W = sim.W, H = sim.H, k2 = (W / 2) / B.VW.tanX, nm = B.nameMap(), I = B.nameInk(), PI = B.PERCH_INK, L = B.ledges(), own = L[Q.li];
-        if (s && s.seenF === B.DF() && nm && own) {
-          frames++; let inside = 0;
-          for (let i = 0; i < NV; i++) {
-            const X = s.X46[3 * i], Y = s.X46[3 * i + 1], Z = s.X46[3 * i + 2], zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2];
-            const sx = W / 2 + (X * C.r[0] + Y * C.r[1] + Z * C.r[2]) / zc * k2, sy = H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / B.VW.tanY * (H / 2);
-            if (sy > own.y - 2) continue;
-            const ux = (sx - nm[0]) / nm[2], uy = (sy - nm[1]) / nm[2], c = Math.floor(ux / PI.col);
-            if (c < 0 || c >= I.length || uy < 0 || uy >= PI.h) continue;
-            if (!I[c].some((r) => uy >= r[0] && uy < r[1])) inside++;
-          }
-          if (inside) { bad++; if (at.length < 3) at.push(`${size}${held ? ' held' : ''} ledge ${li} t ${sim.t.toFixed(1)}: ${inside} points in the ink`); }
+        const bi = behindInk(sim, b);
+        if (bi) {
+          frames++; worst = Math.max(worst, bi.share);
+          if (bi.body) { body++; if (at.length < 3) at.push(`${size}${held ? ' held' : ''} ledge ${li} t ${sim.t.toFixed(1)}: its body behind the ink`); }
+          if (bi.share > 0.15) { bad++; if (at.length < 3) at.push(`${size}${held ? ' held' : ''} ledge ${li} t ${sim.t.toFixed(1)}: ${(100 * bi.share).toFixed(1)} % behind the ink`); }
+          if (overTop(B, b, H)) over++;
         }
-        if ((sim.t - t0) % 0.5 < 1 / 60 - 1e-9 && !Q.walk) for (const dir of [-1, 1]) for (const f of [0.08, 0.22]) {
+        if ((k - k0) % 30 === 0 && !Q.walk) for (const dir of [-1, 1]) for (const f of [0.08, 0.22]) {   // (every half second, by the step: the clock's remainder missed beats as t0 grew)
           const w = B.newWalk(Q, dir, 3, f * B.perchSpan(b, Q.k), sim.t); if (!w) continue;
           walks++; const ex = Q.x + dir * w.n * w.step; let best = Infinity;
           for (const q of L) { if (q.kind !== 'name') continue; const y = B.surfY(q.pts, ex); if (y === y) best = Math.min(best, Math.abs(y - Q.fy)); }
@@ -443,11 +478,72 @@ test('every name ledge holds a perched gull clear of the strokes, and every walk
       if (t0 < 0) miss.push(`${size}${held ? ' held' : ''} ledge ${li}: never down`);
     }
   }
-  console.log(`# name ledges asked: ${ledges}, a gull down on ${down}; perched frames ${frames}, with a point in the ink ${bad}; walks planned ${walks}, ending off the stroke ${off}` + (miss.length ? '\n#   ' + miss.join('\n#   ') : '') + (at.length ? '\n#   ' + at.join('\n#   ') : ''));
+  console.log(`# name ledges asked: ${ledges}, a gull down on ${down}; perched frames ${frames}: its body behind the ink ${body}, over 15 % of it behind ${bad} (the most ${(100 * worst).toFixed(1)} %), over a letter's top ${over} (reported); walks planned ${walks}, ending off the stroke ${off}` + (miss.length ? '\n#   ' + miss.join('\n#   ') : '') + (at.length ? '\n#   ' + at.join('\n#   ') : ''));
   assert.equal(miss.length, 0, miss.join('; '));
   assert.ok(frames > 5000 && walks > 500, `too few frames (${frames}) or walks (${walks})`);
-  assert.equal(bad, 0, `${bad} perched frames with points in the ink (${at.join('; ')})`);
+  assert.equal(body, 0, `${body} perched frames with its body behind the ink (${at.join('; ')})`);
+  assert.equal(bad, 0, `${bad} perched frames over 15 % behind the ink (${at.join('; ')})`);
   assert.equal(off, 0, `${off} planned walks ended off the stroke (${at.join('; ')})`);
+});
+
+/* and every perched frame on the name, through the perch, drop and click scenes and the world left to itself (seeds 1-3,
+   both sizes, 30 s each): none with its body behind the ink, none over 15 %
+   behind it (behindInk); how many stand over a letter's top, reported */
+test('no bird perched on the name stands behind its strokes (its body never, at most 15 % of it): perch, drop, click and natural scenes', () => {
+  let frames = 0, over = 0, body = 0, bad = 0, worst = 0; const at = [];
+  for (const cs of ['perch', 'drop', 'click', 'natural']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
+    for (let k = 0; k < 30 * 60; k++) {
+      sim.step(); if (k % 6) continue; const B = sim.B; if (!B) continue;
+      for (const b of B.PERCHED) {
+        if (b.st !== 'perch' || !b.P || b.P.kind !== 'name' || !b.s || b.s.seenF !== B.DF()) continue; frames++;
+        if (overTop(B, b, sim.H)) over++;
+        const bi = behindInk(sim, b); if (!bi) continue; worst = Math.max(worst, bi.share);
+        if (bi.body) { body++; if (at.length < 3) at.push(`${cs} ${size} ${seed} t ${sim.t.toFixed(1)}: its body behind the ink`); }
+        if (bi.share > 0.15) { bad++; if (at.length < 3) at.push(`${cs} ${size} ${seed} t ${sim.t.toFixed(1)}: ${(100 * bi.share).toFixed(1)} % behind the ink`); }
+      }
+    }
+  }
+  console.log(`# perched frames on the name: ${frames}; over a letter's top ${over} (reported); its body behind the ink ${body}; over 15 % behind it ${bad} (the most ${(100 * worst).toFixed(1)} %)${at.length ? ' (' + at.join('; ') + ')' : ''}`);
+  assert.ok(frames > 500, `too few perched frames on the name (${frames})`);
+  assert.equal(body, 0, `${body} perched frames with its body behind the ink (${at.join('; ')})`);
+  assert.equal(bad, 0, `${bad} perched frames over 15 % behind the ink (${at.join('; ')})`);
+});
+
+/* (the hub, 2026-12-10 12:00Z; the owner, 2026-11-06: "why is it only some spots. it shouldnt be any set value") the
+   name offers perches on many of its letters, each found fresh from its ink (260): at both sizes, ledges on at least 5
+   of its letters (measured: the second e, the k, the Z, the h and the o; the D, the first e, the r and the u hold none
+   that keeps a perched gull before their strokes and standing on them). The letters by their extent in the name's own units */
+const LETTERS = [['D', 0, 230], ['e', 230, 300], ['r', 300, 420], ['e2', 420, 500], ['k', 500, 700], ['Z', 700, 950], ['h', 950, 1050], ['o', 1050, 1180], ['u', 1180, 1310]];
+test('the name offers ledges on at least 5 of its letters (both sizes)', () => {
+  for (const size of ['960x600', '390x844']) {
+    const sc = SCENES.perch(1, size); sc.opt.draw = null; const sim = makeSim(sc.opt); sim.run(0.3); const nm = sim.B.nameMap(), by = {};
+    for (const l of sim.B.ledges()) { if (l.kind !== 'name') continue; const x = (l.x - nm[0]) / nm[2], L = LETTERS.find((q) => x >= q[1] && x < q[2]); if (L) by[L[0]] = (by[L[0]] || 0) + 1; }
+    const n = Object.keys(by).length;
+    console.log(`# ${size}: name ledges ${Object.values(by).reduce((a, b) => a + b, 0)} on ${n} letters (${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+    assert.ok(n >= 5, `${size}: name ledges on only ${n} letters (${Object.keys(by).join(', ')})`);
+  }
+});
+
+/* (the hub, 2026-12-10 13:08Z) the name's landings spread over its letters: a letter first, each that holds a ledge alike,
+   then a ledge on it (260 pickLedge), so the Z's top (9 of 13 ledges) does not take most of them. By day, where the name
+   holds birds (the natural scene in the day sky, 6 minutes, seeds 1-12, both sizes; the scenes' own 30 s land a gull on it a
+   few times), every letter with a ledge gets at least 10 % of the name's landings */
+test('the name\'s landings spread over its letters: every letter with a ledge 10 % of them or more (by day, both sizes)', () => {
+  const by = {}, held = new Set(); let n = 0;
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
+    const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'day';
+    const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); const was = new Map();
+    for (let k = 0; k < 6 * 60 * 20; k++) {
+      sim.step(); const B = sim.B, nm = B.nameMap(); if (!nm) continue;
+      if (!held.size) for (const l of B.ledges()) { if (l.kind !== 'name') continue; const x = (l.x - nm[0]) / nm[2], q = LETTERS.find((v) => x >= v[1] && x < v[2]); if (q) held.add(q[0]); }
+      for (const b of B.BIRDS) { const st0 = was.get(b); was.set(b, b.st); if (st0 !== 'land' || b.st !== 'perch' || !b.P || b.P.kind !== 'name') continue;
+        const x = (b.P.x - nm[0]) / nm[2], q = LETTERS.find((v) => x >= v[1] && x < v[2]); if (q) { by[q[0]] = (by[q[0]] || 0) + 1; n++; } }
+    }
+  }
+  console.log(`# the name's landings by day: ${n}; by letter ${[...held].map((k) => `${k} ${by[k] || 0} (${(100 * (by[k] || 0) / n).toFixed(0)} %)`).join(', ')}`);
+  assert.ok(n >= 100, `only ${n} landings on the name`);
+  for (const k of held) assert.ok((by[k] || 0) >= 0.1 * n, `the ${k} took ${by[k] || 0} of ${n} of the name's landings (under 10 %)`);
 });
 
 /* (what it guards: a second landing drawn as smoothly as a first, at 144 Hz, where a snap of a few px is over its bound.
@@ -731,8 +827,8 @@ test('a perched bird reads as a bird seated on its letter: no thin upright part,
 });
 
 /* (the hub, 2026-12-10 23:13Z) the stretch never breaks the three bars: a gull seated on a name ledge and on a link, at every
-   10 deg of yaw, both sizes, asked to stretch (20 s down, no stretch yet, its turns held): facing within 35 deg of end-on
-   it waits (264 endOn: from behind or before, the stretched wings stood as an upright Y, the long axis up to 90 deg off
+   10 deg of yaw, both sizes, asked to stretch (20 s down, no stretch yet, its turns held): on the name never (the letters'
+   own rule), on a link facing within 35 deg of end-on it waits (264 endOn: from behind or before, the stretched wings stood as an upright Y, the long axis up to 90 deg off
    its ledge and a thin part up to 9.3 px), elsewhere it stretches; every frame of it under the bars as any perched frame */
 test('the stretch never breaks the seated bars: asked to stretch at every 10 deg of yaw, on the name and on a link, it waits while it faces end-on', () => {
   let asked = 0, stretched = 0, waited = 0, n = 0, bad = 0; const W = { thin: [0, ''], axis: [0, ''], hl: [0, ''] }, miss = [];
@@ -756,11 +852,12 @@ test('the stretch never breaks the seated bars: asked to stretch at every 10 deg
       if (r.thin > 4 || ax > 25 || (so && r.hl > 0.8)) bad++;
       if (r.thin > W.thin[0]) W.thin = [r.thin, at]; if (ax > W.axis[0]) W.axis = [ax, at]; if (so && r.hl > W.hl[0]) W.hl = [r.hl, at];
     }
-    if (did) stretched++; if (end && did) miss.push(`${size} ${where} yaw ${yaw}: stretched facing end-on`); if (!end && !did) miss.push(`${size} ${where} yaw ${yaw}: never stretched`); if (end && !did) waited++;
+    const want = where !== 'name' && !end;   // (never on the name: the hub, 2026-12-10 09:44Z)
+    if (did) stretched++; if (did && !want) miss.push(`${size} ${where} yaw ${yaw}: stretched ${where === 'name' ? 'on the name' : 'facing end-on'}`); if (want && !did) miss.push(`${size} ${where} yaw ${yaw}: never stretched`); if (!did && end) waited++;
   }
   console.log(`# asked ${asked}: stretched ${stretched}, waited end-on ${waited}; frames ${n}: over a bar ${bad} (the longest thin part ${W.thin[0].toFixed(1)} px, ${W.thin[1]}; the long axis ${W.axis[0].toFixed(0)} deg off its ledge, ${W.axis[1]}; side on ${W.hl[0].toFixed(2)} of its length, ${W.hl[1]})`);
   assert.deepEqual(miss, [], miss.slice(0, 4).join('; '));
-  assert.ok(stretched >= 4 * 22 && n > 4 * 36 * 60, `too few stretches or frames (${stretched}, ${n})`);
+  assert.ok(stretched >= 2 * 22 && n > 4 * 36 * 60, `too few stretches or frames (${stretched}, ${n})`);
   assert.equal(bad, 0, `${bad} frames over a bar (thin ${W.thin[0].toFixed(1)} px ${W.thin[1]}; axis ${W.axis[0].toFixed(0)} deg ${W.axis[1]}; side on ${W.hl[0].toFixed(2)} ${W.hl[1]})`);
 });
 
@@ -1140,7 +1237,7 @@ test('every walk planned along the name ends on its stroke (ink at its own heigh
   let asked = 0, walks = 0, off = 0, at = '';
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
     const sc = SCENES.life(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null;
-    const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [];
+    const sim = makeSim(sc.opt); const tags = sc.setup(sim) || []; toWalkable(sim, tags[0]);
     for (let k = 0; k < 60 * 20; k++) {
       if (sc.each) sc.each(sim, tags);
       sim.step(); const B = sim.B, L = B.ledges();
