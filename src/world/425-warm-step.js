@@ -25,7 +25,7 @@
         if (gl.getSyncParameter(WARM.wf, gl.SYNC_STATUS) !== gl.SIGNALED) return false;
         gl.deleteSync(WARM.wf); WARM.wf = null; WARM.n = FRAMEN - WARM.wfF <= 1 ? Math.min(32, (WARM.n || 1) * 2) : 1;
       }
-      var left = 0, drew = 0, cap = WARM.bd ? WARM.n || 1 : 1;   // (until the ink birds' entry is drawn: one at a time)
+      var left = 0, drew = 0, cap = WARM.bd || (BIRDS && LATEB.P.length) ? WARM.n || 1 : 1;   // (one at a time until the ink birds are warm: a module made late links behind at most one entry)
       for (var q = 0; q < L.length; q++) {
         var x = L[q]; if (x.done) continue;
         if (!x.p || x.p.st !== 3) { if (!(x.p && x.p.late)) left++; continue; }   // (fast500 step 9: a late one's entry: lateWarm)

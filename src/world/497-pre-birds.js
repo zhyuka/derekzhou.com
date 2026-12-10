@@ -88,7 +88,7 @@
     /* (the hub, 2026-12-10: a bird stopped mid-air reads as broken) not before the warm table is through: its first draws
        build pipelines a whole frame long (one entry 1.75 s on SwiftShader, 0.5-3.5 s on a cold WebKit), and no draw can
        be split, so the birds only begin once the boot's frames are short (D, G, H) */
-    if (!WARM.done && !WARM.bd && !LATEB.on) return;   // (the ink birds' own warm entry drawn: the table's first; or their module made late, warmed before BIRDS is set: 495)
+    if (!WARM.done && !WARM.bd && !LATEB.P.length) return;   // (the ink birds' own warm entry drawn: the table's first; or their module made late, warmed before BIRDS is set: 495)
     /* (the hub, 2026-12-10) nor before the warm table's draws have run on the GPU: a fence set once it is issued, read
        (never waited on) each frame. The canvas made visible over work still queued made SwiftShader run all of it before
        the next frame could be shown: the birds held 3.4-4.2 s just after they began */
