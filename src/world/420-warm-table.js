@@ -47,7 +47,7 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null);
     A.bufs = [mb, ib];
-    WARM.vao = A; WARM.list = null; WARM.i = 0; WARM.done = false; WARM.ms = []; WARM.frames = 0; WARM.lastP = null; WARM.q = []; WARM.lastAt = 0; WARM.lastKb = 0; WARM.measured = true;
+    WARM.vao = A; WARM.list = null; WARM.i = 0; WARM.done = false; WARM.ms = []; WARM.frames = 0; WARM.lastP = null; WARM.q = []; WARM.lastAt = 0; WARM.lastKb = 0; WARM.measured = true; WARM.wf = null; WARM.bd = false;
   }
   /* the table, from the draw sites (built once every program is finished: stage F's start). Each entry: name, program,
      VAO, mode, vertex count, instanced, indexed, target, colour mask, blend (null or [src, dst, srcA, dstA]), depth (0
@@ -58,6 +58,9 @@
     var SC = AAS > 1 && WARM.tg.sceneMS ? 'sceneMS' : 'scene';   // (E1 Fix 3: the scene pass's draws, into its samples)
     BL_ADD = [gl.ONE, gl.ONE, gl.ZERO, gl.ONE]; BL_OVER = [gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE]; BL_PRE = [gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA]; BL_MUL = [gl.DST_COLOR, gl.ZERO, gl.ZERO, gl.ONE];
     function E(n, P, vao, mode, cnt, inst, idx, tg, bl, dt, dw, cull, cm) { if (P && (P.ok || ((EXT.parAll || EXT.parWK) && P.st !== 3))) L.push({ n: n, p: P, vao: vao, mode: mode, cnt: cnt, inst: inst, idx: idx, tg: tg, bl: bl || null, dt: dt || 0, dw: dw !== false, cull: cull || 0, cm: cm === undefined ? 15 : cm }); }
+    /* the ink birds' first (their real VAO, made at boot: HOST.warm): their one program is all the birds over the still
+       draw with (PRE, 497), so it is warmed before the world's own keys, which then follow one at a time (warmStep) */
+    for (var b = 0; b < WARMX.length; b++) { var W = WARMX[b]; E(W.n, W.p, W.vao, W.mode, W.cnt, W.inst, false, 'canvas', W.bl, 0, false); if (L.length) L[L.length - 1].bird = true; }
     // the realms' sites, every built realm's (any may come into view)
     for (var k = 0; k < ORDER.length; k++) {
       var d = REALMS[ORDER[k]]; if (d.bad || !d.P || (d.P.st !== 2 && !EXT.parAll && !EXT.parWK)) continue;   // (speed E8: with the parallel compile the table is made before the realms' links are through)
@@ -92,8 +95,6 @@
     E('blit', EP.blit, FULLVAO, T, 3, 0, false, 'canvas');
     E('vdens', EP.vdens, FULLVAO, T, 3, 0, false, VOL16 ? 'rg16f' : 'rg8');   // (E1 Fix 3: the bakes' 16-bit formats where the probe makes them so: the scratch RG16F, the body RGBA16F, 'hdr')
     E('vlight', EP.vlight, FULLVAO, T, 3, 0, false, VOL16 ? 'hdr' : 'rgba8');
-    // the ink birds' (their real VAO, made at boot: HOST.warm)
-    for (var b = 0; b < WARMX.length; b++) { var W = WARMX[b]; E(W.n, W.p, W.vao, W.mode, W.cnt, W.inst, false, 'canvas', W.bl, 0, false); }
     return L;
   }
   var WARMX = [];   // (entries the ink birds' module gives through HOST.warm)
