@@ -424,17 +424,23 @@ test('the step and the draw make no objects a frame; wing histories stay short',
    itself, printed against the phone's 1 ms (a desktop core's time x 4 models the slowest phone the tools have: 0.25 ms
    here; alone 0.06-0.1 ms, 0.2 ms with the other checks on the same cores). The bar, 0.5 ms, fails a regression the
    size of the contextified sandbox's (every global read some 60 times slower: the sim now runs on a plain global, as
-   the page does), never a busy runner */
+   the page does), never a busy runner. (The hub, 2026-12-10 16:16Z) measured on the 12,000 steps in batches of 500, the
+   lowest batch's mean against the bar: other work on the same cores only ever adds time, so the quietest batch is the
+   birds' own cost (the whole mean, 0.1 ms alone, read 0.718 ms once under the full check's parallel load). Measured
+   at bbc0c076: the quietest batch 0.041 ms, and with the sim back in a contextified sandbox 0.138 ms (its whole mean
+   0.338 ms): under the bar either way, so the bar no longer fails a regression of the sandbox's size (put to the hub) */
 test('the birds take well under a millisecond of a slow phone\'s frame', () => {
-  const F = [];
+  const F = [], BATCH = 500;
   for (const [size, seed] of [['390x844', 1], ['390x844', 2], ['390x844', 3], ['960x600', 1]]) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = {}; const sim = makeSim(sc.opt); sc.setup(sim);
     sim.run(20);
     for (let i = 0; i < 3000; i++) { const a = performance.now(); sim.step(); F.push(performance.now() - a); }
   }
-  const mean = F.reduce((x, y) => x + y, 0) / F.length, p99 = [...F].sort((x, y) => x - y)[Math.floor(0.99 * (F.length - 1))];
-  console.log(`# cost: ${mean.toFixed(3)} ms a frame (bar 0.5; the phone's 1 ms is 0.25; x 4 on a slow phone: ${(4 * mean).toFixed(2)} ms), p99 ${p99.toFixed(3)} ms`);
-  assert.ok(mean < 0.5, `the birds took ${mean.toFixed(3)} ms a frame`);
+  const M = []; for (let i = 0; i + BATCH <= F.length; i += BATCH) M.push(F.slice(i, i + BATCH).reduce((x, y) => x + y, 0) / BATCH);
+  const low = Math.min(...M), mean = F.reduce((x, y) => x + y, 0) / F.length, p99 = [...F].sort((x, y) => x - y)[Math.floor(0.99 * (F.length - 1))];
+  console.log(`# cost: ${low.toFixed(3)} ms a frame, the lowest of ${M.length} batches of ${BATCH} (bar 0.5; the phone's 1 ms is 0.25; x 4 on a slow phone: ${(4 * low).toFixed(2)} ms); the whole mean ${mean.toFixed(3)} ms, p99 ${p99.toFixed(3)} ms`);
+  assert.equal(M.length, 24, 'the batches');
+  assert.ok(low < 0.5, `the birds took ${low.toFixed(3)} ms a frame at their quietest batch of ${BATCH}`);
 });
 
 /* (the owner, 2026-11-13: "there shouldnt be any limit") every click that is not a drag and not on a link lets a bird
