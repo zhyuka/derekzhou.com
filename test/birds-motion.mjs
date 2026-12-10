@@ -228,8 +228,9 @@ test('a landing drifting back through a tail wind is drawn facing its heading, n
    the name's ledges found fresh, its e, k, h and o hold one each and no walk; the walks are along the Z's run */
 function toWalkable(sim, b) {
   const B = sim.B, G = B.PW.nameG || []; if (!b || !G.some((g) => g.length > 1)) return;
-  const i = B.PERCHED.indexOf(b); if (i >= 0) B.PERCHED.splice(i, 1); if (B.PW.appr === b) B.PW.appr = null; b.P = null;   // (its first approach let go, as 264's perchFree: sent twice, it stood in the perched list twice)
+  const P0 = b.P, i = B.PERCHED.indexOf(b); if (i >= 0) B.PERCHED.splice(i, 1); if (B.PW.appr === b) B.PW.appr = null; b.P = null;   // (its first approach let go, as 264's perchFree: sent twice, it stood in the perched list twice)
   for (let k = 0; k < 4000; k++) { const P = sim.B.pickLedge(b, b.r, 'name'); if (P && G.some((g) => g.length > 1 && g.includes(P.li))) { sim.B.startApproach(b, P, 0); return; } }
+  if (P0) sim.B.startApproach(b, P0, 0);   // (none free, the visit's first arrival on the name first: back on its own approach, never left approaching nothing)
 }
 test('144 Hz: a bird walking from one ledge onto the next along the name does not snap', () => {
   const hz = 144, k60 = (60 / hz) ** 2; let walks = 0, cross = 0, worst = 0, at = '';
