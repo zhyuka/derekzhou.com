@@ -266,7 +266,7 @@
      closes on that, so the touch is where its feet are */
   var TOUCHG = {}, ZERO3 = new Float64Array(3);
   /* the touch pose's geometry, a kind's own (the same every landing) */
-  function touchGeom(kind) { var g = TOUCHG[kind]; if (!g) { g = TOUCHG[kind] = new Float64Array(3 * NV); LB.geom(kind, PERCH.poses.touch, ZERO3, g, 'this'); } return g; }
+  function touchGeom(kind, q) { q = q || 'touch'; var g = TOUCHG[kind + q]; if (!g) { g = TOUCHG[kind + q] = new Float64Array(3 * NV); LB.geom(kind, PERCH.poses[q], ZERO3, g, 'this'); } return g; }   // (q: another perched pose, the settled fold for 230 inkPts)
   var PRB = null;
   /* a scratch bird record for a rest solved ahead (the touch's, a turn's end): its kind's form on a basis of its own */
   function prb(b) {
@@ -277,6 +277,33 @@
     var P = b.P; perchFoot(P, PFD); if (!(PFD[0] === PFD[0])) return;
     var R = prb(b); perchBasis(C, P.yaw, PERCH.pitch * DEG, 0, R.B);
     P.rest = null; P.rest = restSolve(b, C, R, PFD[0], PFD[1], 0, touchGeom(R.kind));
+  }
+  /* (the hub, 2026-12-10 12:00Z: clear of the strokes, read as drawn) a facing on the name it may rest in: its settled form
+     drawn at that yaw on its ledge leaves no point in a stroke above its feet; else the nearest that does, 15 deg a step
+     either way (side on, a gull on the o stood its front 11 px into the h's stroke beside it, 390x844) */
+  function inkPts(b, C, y) {
+    var P = b.P, R = prb(b), nm = nameMap(), I = nameInk(), k2 = (W / 2) / VW.tanX, n = 0, i, m = 0.06 * perchSpan(b, P.k);
+    perchFoot(P, PFD); if (!nm || !(PFD[0] === PFD[0])) return 0;
+    perchBasis(C, y, PERCH.pitch * DEG, 0, R.B); restSolve(b, C, R, PFD[0], PFD[1], 0, touchGeom(R.kind, 'fold'));
+    for (i = 0; i < NV; i++) {
+      var X = R.X46[3 * i], Y = R.X46[3 * i + 1], Z = R.X46[3 * i + 2], zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2];
+      var sx = W / 2 + (X * C.r[0] + Y * C.r[1] + Z * C.r[2]) / zc * k2, sy = H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / VW.tanY * (H / 2);
+      if (sy > PFD[1] - 2) continue;
+      for (var e = 0; e < 6; e++) if (inkAt(nm, I, sx + (e % 3 - 1) * m, sy - (e / 3 | 0) * m)) { n++; break; }   // (a margin beside and above each point, never below onto its own stroke: its own wings' rest and breath, 230 perchPose, are not in the fold)
+    }
+    return n;
+  }
+  function inkAt(nm, I, x, y) {   // (a point of the window in the name's ink)
+    var u = (y - nm[1]) / nm[2], c = I[Math.floor((x - nm[0]) / nm[2] / PERCH_INK.col)], j;
+    if (!c || u < 0 || u >= PERCH_INK.h) return false;
+    for (j = 0; j < c.length; j++) if (u >= c[j][0] && u < c[j][1]) return false;
+    return true;
+  }
+  function roomYaw(b, C, y) {
+    if (!b.P || b.P.kind !== 'name') return y;
+    var best = y, bn = 1e9, k, c, n;
+    for (k = 0; k < 25 && bn; k++) { c = k ? apartYaw(b, restYaw(y + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 15)) : y; n = inkPts(b, C, c); if (n < bn) { bn = n; best = c; } }
+    return best;
   }
   /* a bird on its perch, posed in the camera's frame at the perch's depth, its feet on the ink (on the tip: on the
      tip), solved every frame from where the perch is drawn */

@@ -58,8 +58,8 @@
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
     if (!P.act && !P.walk && t - P.yawT >= P.yawD) {
-      if (P.rz && t >= P.rz) { P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }
-      else if (!P.sw && !roost && t - P.tt > 20) { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }
+      if (P.rz && t >= P.rz) { if (P.kind !== 'name') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }   // (never on the name, nor a stretch: raised or shaken out there its wings stand in the letters' strokes, the hub, 2026-12-10 09:44Z, 13:08Z)
+      else if (!P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }
     }
     if (t >= P.nextAct && !P.act && !P.walk) {
       var off = angDiff(wantYaw(b) * DEG, P.yaw * DEG) / DEG, u = r(), to = null;
@@ -67,7 +67,7 @@
          toward its wanted facing, or a step of its own either way */
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
       else if (u < 0.7) { to = P.yaw + (u < 0.4 && Math.abs(off) > 30 ? (off > 0 ? 1 : -1) : r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
-      if (to !== null) { P.yaw0 = P.yaw; P.yawTo = apartYaw(b, restYaw(to, to - P.yaw)); P.yawT = t; }
+      if (to !== null) { to = apartYaw(b, restYaw(to, to - P.yaw)); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { P.yaw0 = P.yaw; P.yawTo = to; P.yawT = t; } }   // (on the name, never a turn into the strokes beside it: 230 inkPts)
       else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k); P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * ps, t, 0.7 * ps); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }

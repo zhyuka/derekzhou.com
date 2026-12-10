@@ -195,11 +195,22 @@ and the pointer move. The ledges come from what is served
 drawing in site/index.html and the link words and the credit in the
 served fonts; CI makes it again): every column's stroke tops of the
 name, curves and slopes included, every glyph top of the links and the
-credit, never an underline. No ledge of the name lies under a stroke:
-one with ink overhanging it within a perched bird's height (120 of the
-name's units, 48 to each side) is cut, the inside of a closed counter or
-under a crossbar, where the letters drawn over a bird would show it inside
-the letter. The letters' turns come at random, an exponential wait of
+credit, never an underline. The name's ledges are found fresh, never a
+table (the owner: "it shouldnt be any set value"; the hub, 2026-12-10
+12:00Z): the ink tops chained column to column, 3 columns each side,
+kept where the ink in a perched gull's reach above the feet (72 of the
+name's units to each side, 120 up) is at most 1.5 % of it and the ledge
+slopes 15 deg or less: 13 ledges on 5 letters at both sizes (the second
+e, the k, the Z's top, the h, the o), none under a stroke, inside a
+counter or under a crossbar. A landing on the name draws its letter first,
+each letter with a ledge alike, then a ledge on it (the hub, 13:08Z: by
+ledge alone the Z's top, 9 of the 13, took most of them); measured, every
+letter 10 % of the name's landings or more. A bird on the name rests at a
+facing whose settled form, drawn there, leaves no point in a stroke
+beside or above it (0.06 of a span about each point; else the nearest
+facing that does, 15 deg a step either way) and never turns into one
+(230 inkPts: side on, a gull on the o stood its front 11 px into the h's
+stroke at 390x844). The letters' turns come at random, an exponential wait of
 mean 9 s (PNOTICE: memoryless, never a metronome; the owner, 2026-11-28:
 "isn't it supposed to be random"), and at each a bird of a perching kind
 (gull, crow, swallow, finch) in front of the camera may notice the
@@ -238,7 +249,8 @@ most 6 on the letters, one coming down at a time. On the perch it faces
 any way round (the owner, 2026-11-30: "Shouldn't they be 360°"), the wind
 a bias only (a step toward it now and then), turns by
 steps of 10-40 deg and now and then hops round 90-180 deg, scans with its head, raises its wings or rouses (a tenth
-of its time at most, at gaps of its own), walks a stroke (planned to stay on
+of its time at most, at gaps of its own; never on the name, where its raised or shaken wings would stand in the
+letters: the hub, 2026-12-10 09:44Z, 13:08Z), walks a stroke (planned to stay on
 its flat middle, never onto the shoulder where it ends), steps aside
 for a newcomer, keeping 0.6 of a span from any other. It leaves by its own
 wish, to a flock of its kind passing (it joins it), or startled: a crouch
