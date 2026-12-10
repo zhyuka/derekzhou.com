@@ -51,6 +51,7 @@ src/birds/model/             The ink birds' wing model, six scripts served as wr
                              model.js (the measured per-kind wingbeat data; generated), labbird.js (the
                              wingbeat flying the M, flap and glide), birdwing.js (the wing made to fly in the world)
 tools/birds/flood-frames.mjs The flood's plan rasterised in Node to contact sheets at any story ms (dev only; flood-lib.mjs: its loader, view, rasteriser, PNG)
+tools/birds/flood-pose.js   The flood's pose mirror (dev only: the pose table and floodAt, read into the plan's scope by flood-lib.mjs: the proofs' and frames' posing; the ink birds' pass draws the birds)
 tools/birds/form/mkform.py   Generates src/birds/model/facetform.js (python3 -I; CI makes it again and compares)
 tools/birds/model/           Generates src/birds/model/model.js: make.py runs build_model.py (with linkage.py)
                              on data/ and settings.json, then solve.js on the form; model_full.json keeps every
