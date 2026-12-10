@@ -6,6 +6,7 @@
 // plant: {"file": "tools/checks/lib/birds-parts.mjs", "find": "const k = load.indexOf(Math.min(...load));", "with": "const k = 0;", "why": "every birds test dealt to part 0: five parts run nothing, one runs the whole suite (the gate's pole back at the whole suite's time)"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import { spawnSync } from 'node:child_process';
+import os from 'node:os';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
@@ -143,4 +144,27 @@ test('35-birds: its tests dealt to its parts longest first, each in exactly one,
   for (let k = 0; k < parts; k++) assert.ok(sum[k] <= even + top, `part ${k}: ${sum[k]} s against the even share ${even.toFixed(0)} s`);
   const missing = tests.filter((t) => typeof seconds[t.name] !== 'number').length;
   assert.ok(missing <= tests.length / 4, `${missing} tests not in birds-seconds.json (each counts 30 s): refresh it`);
+});
+
+// plant: {"file": "tools/birds/twin.mjs", "find": "% PART[1] === PART[0];", "with": "% PART[1] === 0;", "why": "every part runs part 0's cases: half the twin's cases never run on a push (50-props' parts)"}
+// plant: {"file": "tools/checks/50-props.sh", "find": "node tools/birds/twin.mjs --part \"$part/$parts\"", "with": "node tools/birds/twin.mjs --part \"0/$parts\"", "why": "each part runs part 0's half of the twin: the other half never runs on a push"}
+// plant: {"file": "tools/checks/50-props.sh", "find": "if [ \"$part\" -eq 0 ]; then node tools/props.mjs; fi", "with": "if [ \"$part\" -eq 1 ]; then node tools/props.mjs; fi", "why": "the properties listed in part 1 alone: a plant's whole run (no part) never lists them"}
+test('check-shards: 50-props\' parts run the property list once and every twin case once between them, and its whole run all of it (the hub\'s gate p90, 2026-12-10)', () => {
+  const sh = path.join(ROOT, 'tools/checks/50-props.sh'), n = +(/^# parts: (\d+)$/m.exec(fs.readFileSync(sh, 'utf8')) || [])[1];
+  assert.ok(n >= 2, '50-props is parted');
+  // the script's node calls, each echoed by a stand-in node, for a part (CHECK_PART=i/n) or the whole run (none)
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'props-parts-'));
+  fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\necho "$*"\n', { mode: 0o755 });
+  const calls = (part) => { const r = spawnSync('bash', ['-eo', 'pipefail', sh], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: bin + ':' + process.env.PATH, CHECK_PART: part } }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim().split('\n'); };
+  const cases = (args) => { const r = spawnSync(process.execPath, args.concat(['--list']), { cwd: ROOT, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim().split('\n').filter(Boolean); };
+  const all = cases(['tools/birds/twin.mjs']);
+  assert.equal(all.length, 36, 'six seeds x six skies');
+  const tally = (runs) => { const t = { props: 0, seen: new Map() }; for (const c of runs.flat()) { if (c === 'tools/props.mjs') t.props++; else { assert.match(c, /^tools\/birds\/twin\.mjs\b/, c); for (const k of cases(c.split(' '))) t.seen.set(k, (t.seen.get(k) || 0) + 1); } } return t; };
+  for (const [what, runs] of [['its parts', Array.from({ length: n }, (_, i) => calls(`${i}/${n}`))], ['its whole run', [calls('')]]]) {
+    const t = tally(runs);
+    assert.equal(t.props, 1, `${what}: the property list once`);
+    for (const k of all) assert.equal(t.seen.get(k), 1, `${what}: twin case ${k} once`);
+    assert.equal(t.seen.size, all.length, `${what}: no case outside the 36`);
+  }
+  fs.rmSync(bin, { recursive: true, force: true });
 });
