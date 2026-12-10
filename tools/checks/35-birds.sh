@@ -72,18 +72,55 @@
 # fails, so the population's openings run at 60 visits a sky there, not 1,000 (4.5 min a sky on 4 cores): with every
 # plant re-running the whole suite, a change to this file cost hours in prove. Its long stays run as ever.
 if [ -n "${CHECK_PLANT_AT:-}" ]; then export BIRDS_VISITS="${BIRDS_VISITS:-60}"; fi
+# (CI lane, 2026-12-10; the hub: prove 2/5 ran 1.5 h, each plant here the whole suite, about 12 min) a plant may name the
+# test that catches it ("test": its exact name, in one of the five files below). A plant's run (tools/check.mjs hands it
+# the plant, CHECK_PLANT) runs that test alone first and is caught at its failure; if it passes, or the plant names none,
+# the whole suite as before, so a MISSED is as sure as ever. A plant's run says which test caught it ("plant caught by:",
+# which check.mjs prints under the plant), so a plant with no name can be given its own. Every run but a plant's
+# checks that each named test is one of the files': a name no file holds fails here, never in a plant's run.
+FILES=(test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wind.mjs test/birds-population.mjs)
+named() {   # $1: a plant's JSON line (or this script, with --all); prints FILE<TAB>^PATTERN$<TAB>NAME of its test
+  node - "$@" "${FILES[@]}" <<'JS'
+const fs = require('fs'), [a, b, ...rest] = process.argv.slice(2), all = a === '--all', files = all ? rest : [b, ...rest];
+const tests = new Map();
+for (const f of files) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^test\('((?:[^'\\]|\\.)*)'/gm)) tests.set(m[1].replace(/\\(.)/g, '$1'), f);
+const pat = (n) => '^' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$';
+if (all) {
+  const bad = fs.readFileSync(b, 'utf8').split('\n').filter((l) => l.startsWith('# plant: ')).map((l) => JSON.parse(l.slice(9))).filter((p) => p.test !== undefined && !tests.has(p.test));
+  for (const p of bad) console.log(`::error::35-birds: a plant names a test none of the five files holds: "${p.test}" (${p.why.slice(0, 60)})`);
+  process.exit(bad.length ? 1 : 0);
+}
+const p = JSON.parse(a);
+if (p.test && tests.has(p.test)) console.log([tests.get(p.test), pat(p.test), p.test].join('\t'));
+else if (p.test) console.log('#none\t-\t' + p.test);
+JS
+}
+if [ -z "${CHECK_PLANT_AT:-}" ]; then named --all "$0"; fi
+skip=
+if [ -n "${CHECK_PLANT_AT:-}" ] && [ -n "${CHECK_PLANT:-}" ]; then
+  IFS=$'\t' read -r nf np nn < <(named "$CHECK_PLANT") || true
+  if [ "${nf:-}" = '#none' ]; then echo "birds: the plant names a test no file holds ($nn): the whole suite"
+  elif [ -n "${nf:-}" ]; then
+    if node --test --test-reporter=tap --test-name-pattern="$np" "$nf" > "$RUNNER_TEMP/named" 2>&1; then
+      echo "birds: the plant's own test passed ($nn): the whole suite"; skip=$np
+    else
+      tail -n 60 "$RUNNER_TEMP/named"; echo "birds: a plant's run stopped at its own test"; echo "plant caught by: $nn"; exit 1
+    fi
+  fi
+fi
 part=0; parts=1
 if [[ "${CHECK_PART:-}" =~ ^([0-9]+)/([0-9]+)$ ]]; then part=${BASH_REMATCH[1]}; parts=${BASH_REMATCH[2]}; fi
-pids=(); i=0; total=0; clock=(); k=0
-for f in test/birds.mjs test/birds-motion.mjs test/birds-flock.mjs test/birds-wind.mjs test/birds-population.mjs; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind; birds-population.mjs: the sky's birds about a moving eye)
+pids=(); i=0; total=0; clock=(); k=0; tn=()
+for f in "${FILES[@]}"; do   # (birds-motion.mjs: the drawn motion, frame by frame, at the page's loop; birds-flock.mjs: how a flock flies together; birds-wind.mjs: in the dunes' wind; birds-population.mjs: the sky's birds about a moving eye)
   mapfile -t names < <(node -e "for (const m of require('fs').readFileSync(process.argv[1], 'utf8').matchAll(/^test\('((?:[^'\\\\]|\\\\.)*)'/gm)) console.log(m[1].replace(/\\\\(.)/g, '\$1'))" "$f")
   [ "${#names[@]}" -gt 0 ] || { echo "::error::no test found in $f"; exit 1; }
   ! grep -nE 'test\(`' "$f" || { echo "::error::$f: a test named by a template is never run here (give it a plain name)"; exit 1; }
   for n in "${names[@]}"; do
     pat=$(node -e "process.stdout.write('^' + process.argv[1].replace(/[.*+?^\${}()|[\]\\\\]/g, '\\\\$&') + '$')" "$n")
+    [ "$pat" != "$skip" ] || continue   # (a plant's own test, run alone above and passed)
     if [[ "$n" == *"slow phone"* ]]; then [ "$part" -eq 0 ] && { clock=("$pat" "$f"); total=$((total + 1)); }; continue; fi   # (the cost test reads the clock: run alone, after the rest)
     mine=$((k % parts)); k=$((k + 1)); [ "$mine" -eq "$part" ] || continue
-    total=$((total + 1))
+    total=$((total + 1)); tn[$i]=$n
     node --test --test-reporter=tap --test-name-pattern="$pat" "$f" > "$RUNNER_TEMP/b$i" 2>&1 & pids+=($!); i=$((i + 1))
   done
 done
@@ -98,7 +135,7 @@ if [ -n "${CHECK_PLANT_AT:-}" ]; then
     fin=; st=0; wait -n -p fin || st=$?; [ -n "$fin" ] || break; left=$((left - 1))   # (any of them: wait -n with ids a finished one no longer names fails "no such job")
     if [ "$st" -ne 0 ] && [ -n "$fin" ]; then
       for q in "${pids[@]}"; do pkill -TERM -P "$q" 2>/dev/null || true; kill "$q" 2>/dev/null || true; done; wait 2>/dev/null || true   # (node --test runs each file in a child: it is stopped too; every step || true, check.mjs running this under bash -e)
-      tail -n 60 "$RUNNER_TEMP/b${who[$fin]}"; echo "birds: a plant's run stopped at its first failing test (of $total)"; exit 1
+      tail -n 60 "$RUNNER_TEMP/b${who[$fin]}"; echo "birds: a plant's run stopped at its first failing test (of $total)"; echo "plant caught by: ${tn[${who[$fin]}]}"; exit 1
     fi
   done
 else
