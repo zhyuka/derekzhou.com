@@ -192,8 +192,8 @@
        spread on each wing and its own breath's pace. The seat (2026-12-10) keeps only those: each other term of the M's own variation dropped a
        wingtip under its feet or opened a dot of sky, at some yaw; its breath only lifts) */
     for (j = 0; j < 2; j++) s.P22[j * NP + 10] += ks * 10 * nz(b.vK + 204 + 16 * j);
-    var br = 0.6 * (1 + wave(b.vK + 7, AD / (3.1 * (1 + 0.25 * nz(b.vK + 31))))), bh = 0.45 * (1 + wave(b.vK + 19, AD / (2.3 * (1 + 0.25 * nz(b.vK + 37)))));
-    s.P22[0] += br; s.P22[NP] += br; s.P22[4] += bh; s.P22[NP + 4] += bh;
+    var bh = 0.45 * (1 + wave(b.vK + 19, AD / (2.3 * (1 + 0.25 * nz(b.vK + 37)))));   // (its breath lifts the hands only: lifting the arms too deepened the seat's V, and from behind, at the laptop's gull on the name, its point at the feet ran 4.06 px under 2 px wide, the hub's thin bar 4; 3.3 at most so)
+    s.P22[4] += bh; s.P22[NP + 4] += bh;
     var A = P.act;
     if (A) {
       var ua = (TD - A.t0) / A.T, wa = Math.sin(Math.PI * clamp(ua, 0, 1));
