@@ -957,7 +957,8 @@ test('the seal closes the first arrival\'s crack: its gull perched at yaw 112 in
   console.log(`# the first arrival, ${at}: enclosed sky ${off} px without the seal, ${on} with it (gaps of SEAL ${SEAL} device px or less sealed)`);
   assert.ok(off > 0, 'the case no longer shows its crack without the seal: find it again');
   assert.equal(on, 0, `${on} px of sky through the crack`);
-/* (a) the first arrival's crack: its gull at yaw 112 in a stretch (perch 960x600 seed 2, t 23.92 on the first arrival's
+});
+/* (a') the first arrival's crack: its gull at yaw 112 in a stretch (perch 960x600 seed 2, t 23.92 on the first arrival's
    branch: a 0.66 px seam between the arm tubes, edges 1-5 and 0-17). Its neighbourhood, set here by hand on a name
    ledge (a pose, not a landing: where a gull comes down moves with every change to the way in): yaw 106-118 every
    degree, a stretch at every 0.05, both sizes. Sky enclosed without the seal in some of them (17-37 poses a size), in
@@ -974,6 +975,7 @@ test('the seal closes the first arrival\'s crack: a gull perched at yaw 106-118 
     assert.ok(n > 200, `${size}: too few poses drawn`);
     assert.ok(cases >= 5, `${size}: only ${cases} poses show the crack without the seal: find the case again`);
     assert.equal(on, 0, `${size}: ${on} px of sky through the crack (first ${at})`);
+  }
 });
 /* (b) over the yaw sweep (every 2 deg; folded and at five points of a stretch; gull and crow; both sizes), every pixel
    the seal changes goes from sky to bird (the seal only ever adds a pixel no triangle covers), and lies between two
