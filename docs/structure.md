@@ -121,6 +121,7 @@ tools/check.mjs              Every static check from one command (npm run check;
                              tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures)
                              --shard i/n: the build and one shard's checks (CI runs 5 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
+tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
 tools/check-quick.mjs        The checks that take seconds (npm run check:quick; the Stop hook)
 tools/dup-names.mjs          No name declared twice in one scope of a served script
 tools/where.mjs              Where a world name is declared, and which sections read, assign and write it
@@ -245,7 +246,8 @@ tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (ev
                              tools/checks/lib/one-air.mjs (the air's names and literals, for 42-one-air.sh),
                              tools/checks/lib/gust-glsl.mjs (the shaders' gust rendered and held to the JS's, for 44-gust-glsl.sh),
                              tools/checks/lib/citations.mjs (no author-style citation in a tracked file, for 45-citations.sh),
-                             tools/checks/lib/workflows_yaml.py (every workflow and action parses, for 55-workflows-yaml.sh and check:quick)
+                             tools/checks/lib/workflows_yaml.py (every workflow and action parses, for 55-workflows-yaml.sh and check:quick),
+                             tools/checks/lib/birds-parts.mjs (35-birds' tests dealt to its parts by their seconds, longest first)
 
 Seven scripts are served minified: world.js, realm-kit.js,
 realm-dunes.js, realm-above.js, inkbirds.js, sound.js and score.js
