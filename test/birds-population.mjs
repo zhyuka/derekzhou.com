@@ -97,3 +97,24 @@ test('a crossing is put to sleep only where no window draws it, nor after a drag
   assert.ok(n >= 20, `only ${n} crossings put to sleep`);
   assert.equal(bad, 0, `a crossing put to sleep where a window could draw it (${at})`);
 });
+
+/* (the hub, 2026-12-10 03:53Z) the cost bound, BIRDS_MAX 256, true by construction: the sky's own flocks are trimmed to the
+   room left, none made with none left. No natural scene reaches it now (with the trim taken out, first light's seed 2,
+   258 birds when the bound came in, holds 256 at most after #614 and #617; first light seeds 1-34, fair, afterglow seeds
+   1-6, blue hour and moonlit seeds 1-14, 15 minutes each: 120-256), so a crowd is forced: on a long stay's opening, the
+   sky's flocks of nine made ahead of the eye until one is refused. The world reaches 256 and never passes it, then or
+   over the next 30 s */
+test('the world never holds more than 256 birds: the sky\'s flocks forced past it are trimmed, then refused (laptop)', () => {
+  const sc = SCENES.natural(2, '960x600'); sc.opt.dt = DT; sc.opt.draw = null; sc.opt.sky = 'firstlight'; sc.opt.yaw = 0; sc.opt.speed = 12;
+  const sim = makeSim(sc.opt); sc.setup(sim); sim.run(1);
+  const B = sim.B; let made = 0, refused = 0, most = B.BIRDS.length;
+  for (let i = 0; i < 60 && !refused; i++) {
+    const p = sim.ahead(400 + 20 * i, 0.3 * ((i % 5) - 2), 40), F = B.newFlock(p[0], p[1], p[2], 0, B.skyCls(), ['loose', 'gull', 9]);
+    if (F) made++; else refused++;
+    most = Math.max(most, B.BIRDS.length);
+  }
+  for (let k = 0; k * DT < 30; k++) { sim.step(); most = Math.max(most, B.BIRDS.length); }
+  console.log(`# forced: ${made} flocks made, ${refused ? 'then one refused' : 'none refused'}; the most birds at once ${most}`);
+  assert.ok(refused, `no flock refused after ${made} of nine (the world at ${B.BIRDS.length})`);
+  assert.equal(most, 256, `the most birds at once ${most}, not the bound's 256`);
+});
