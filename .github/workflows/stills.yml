@@ -182,6 +182,28 @@ jobs:
           node tools/gpu/cfserve.js served/head-twin 9690 > "$RUNNER_TEMP/cfserve.log" 2>&1 &
           for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9690/ && break; sleep 0.2; done
           xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --same --procs 3 --shard "$I/16" --url http://127.0.0.1:9690/ --twin served/head-twin --out "$RUNNER_TEMP/stills/shard"
+      # (CI lane, 2026-12-10) the stills' sidecars (bake-stills.js --side: each still's first frame's camera and land, which
+      # the world fetches once before the show, the owner's one fetch, #619) for this job's openings, into the same folder:
+      # a --side twin of served/head (tools/gpu/twin.js --side) with the still's preload put back as for the stills, one
+      # sky's sidecars drawn (24 a job, about a minute) and copied under the other skies' names. A side pass that fails
+      # leaves this job's stills as they are, with a warning; the merge then leaves every sidecar out (the whole set or none)
+      - name: This job's openings' sidecars
+        env:
+          I: ${{ matrix.shard }}
+        run: |
+          if ! grep -q -- "--side" tools/gpu/twin.js 2>/dev/null; then echo "no --side twin in this commit: no sidecars"; exit 0; fi
+          ok=1
+          # (twin.js minifies the world, through tools/glslmin.mjs's acorn: the repository's own packages, which the bake's
+          # stills step never needs; 48447365893's sixteen side passes all stopped there)
+          npm ci --no-audit --no-fund --ignore-scripts >/dev/null || ok=0
+          if [ "$ok" = 1 ]; then node tools/gpu/twin.js --side "$(pwd)" served/head served/head-side || ok=0; fi
+          if [ "$ok" = 1 ]; then node tools/stills-twin.mjs site/index.html served/head-side || ok=0; fi
+          if [ "$ok" = 1 ]; then
+            node tools/gpu/cfserve.js served/head-side 9691 > "$RUNNER_TEMP/cfserve-side.log" 2>&1 &
+            for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9691/ && break; sleep 0.2; done
+            xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --side --procs 3 --shard "$I/16" --url http://127.0.0.1:9691/ --twin served/head-side --out "$RUNNER_TEMP/stills/shard" || ok=0
+          fi
+          if [ "$ok" != 1 ]; then echo "::warning::this job's side pass failed: the set goes up without sidecars (stills-merge leaves out an incomplete set's)"; fi
       - uses: actions/upload-artifact@v4
         with: { name: 'stills-${{ matrix.shard }}', path: '${{ runner.temp }}/stills/shard', retention-days: 1, if-no-files-found: error }
 

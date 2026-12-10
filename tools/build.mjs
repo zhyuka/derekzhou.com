@@ -54,7 +54,7 @@ import zlib from 'zlib';
 import { spawn, execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { buildPlan, workerName } from './plan.mjs';
-import { worldKey, fetchSet, place, PRELOAD } from './stills.mjs';
+import { worldKey, fetchSet, place, PRELOAD, STILL, SIDE, sidesWhole } from './stills.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src'), SITE = path.join(ROOT, 'site'), WING = path.join(SRC, 'birds', 'model');
@@ -148,12 +148,13 @@ async function build(out, stamp) {   // the plain build
     const mp = path.join(stills, 'bake.json');
     if (!fs.existsSync(mp)) die(stills + ' has no bake.json: the stills are the output of tools/gpu/bake-stills.js, nothing else');
     const man = JSON.parse(fs.readFileSync(mp, 'utf8')), sd = path.join(out, 'assets', 'still'); fs.mkdirSync(sd, { recursive: true });
-    for (const n of fs.readdirSync(stills).sort()) {
-      if (n === 'bake.json' || n === '.png') continue;
-      const e = man[n], b = /^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.avif$/.test(n) && e && e.sha ? fs.readFileSync(path.join(stills, n)) : null;
+    const names = fs.readdirSync(stills).sort().filter((n) => n !== 'bake.json' && n !== '.png');
+    for (const n of names) {   // (a still, or its sidecar: bake-stills.js --side, every still's or none)
+      const e = man[n], b = (STILL.test(n) || SIDE.test(n)) && e && e.sha ? fs.readFileSync(path.join(stills, n)) : null;
       if (!b || crypto.createHash('sha256').update(b).digest('hex') !== e.sha) die(path.join(stills, n) + ': not a still of the bake (its name and bytes are not in bake.json)');
       fs.writeFileSync(path.join(sd, n), b);
     }
+    const why = sidesWhole(names); if (why) die(stills + ': ' + why);
   }
   for (const n of fs.readdirSync(out).filter((x) => x.endsWith('.css')).sort()) fs.writeFileSync(path.join(out, n), cssMin(fs.readFileSync(path.join(out, n), 'utf8'), n));
   // the ink birds' wing model, served as written: src/birds/model/'s scripts copied whole (two of them generated, by

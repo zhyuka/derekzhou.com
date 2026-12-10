@@ -1,6 +1,7 @@
 // test/unit/stills.mjs: the baked stills between the PC and the Cloudflare build (tools/stills.mjs, docs/deploy.md, "The stills")
 // plant: {"file": "tools/stills.mjs", "find": "export const PAGE_FILES = [/^style\\.css$/, ", "with": "export const PAGE_FILES = [/^style\\.css$/, /^world\\.js$/, ", "why": "the world taken for a page file: a world change would reuse the set"}
 // plant: {"file": "src/world/520-start.js", "find": "SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';", "with": "SKYMARK = SKYTOP[HOUR] ? HOUR : HOUR && 'day';", "why": "a new read of the hour in the world: --same's ground moved"}
+// plant: {"file": "tools/stills.mjs", "find": "  if (!lone.length && !bare.length) return null;\n", "with": "  return null;\n", "why": "a set with a still short of its sidecar taken as whole: the world fetches a sidecar the set does not have"}
 // plant: {"file": ".github/workflows/stills.yml", "find": "      max-parallel: 8\n", "with": "      max-parallel: 14\n", "why": "the bake back on 14 runners: PR gates queue behind it"}
 import { test, assert, fs, os, path, crypto } from '../unit-lib.mjs';
 
@@ -49,6 +50,44 @@ test('stills: a pack keeps every still, each distinct one once, and checks every
   fs.writeFileSync(path.join(d, 'day-0-hi-1440x900.avif'), 'tampered');
   assert.throws(() => S.pack(d, KEY), /bake\.json/, 'a still that is not the bake\'s');
   fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('stills: a set carries every still\'s sidecar or none: the pack, the merge and the build (bake-stills.js --side)', async () => {
+  const { execFile } = await import('node:child_process'), { promisify } = await import('node:util'), { fileURLToPath } = await import('node:url');
+  const run = promisify(execFile), ROOT = fileURLToPath(new URL('../..', import.meta.url));
+  const node = (args, env = {}) => run(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env } }).then((x) => ({ code: 0, out: x.stdout + x.stderr }), (e) => ({ code: e.code, out: (e.stdout || '') + (e.stderr || '') }));
+  const SIDES = Object.fromEntries(Object.keys(SET).map((n) => [S.sideOf(n), Buffer.from('{"v":1,"of":"' + n + '"}')]));
+  assert.deepEqual(Object.keys(SIDES).sort(), ['dawn-0-hi-1440x900.side.json', 'day-0-hi-1440x900.side.json', 'night-3-lo-393x852.side.json']);
+  assert.ok(Object.keys(SIDES).every((n) => S.SIDE.test(n) && !S.STILL.test(n)), 'a sidecar is not a still');
+  // the pack: every still's sidecar, or none
+  const d = tmp(); bake(d, { ...SET, ...SIDES });
+  const back = S.unpack(S.pack(d, KEY), KEY);
+  assert.equal(back.size, 6, 'three stills and their three sidecars');
+  for (const [n, b] of Object.entries(SIDES)) assert.ok(back.get(n).equals(b), n);
+  const part = tmp(), one = { ...SET, ...SIDES }; delete one['night-3-lo-393x852.side.json']; bake(part, one);
+  assert.throws(() => S.pack(part, KEY), /not the whole set's/, 'a still without its sidecar');
+  const lone = tmp(); bake(lone, { 'day-0-hi-1440x900.avif': SET['day-0-hi-1440x900.avif'], ...SIDES });
+  assert.throws(() => S.pack(lone, KEY), /not the whole set's/, 'sidecars without their stills');
+  // the merge: --want counts the stills; sidecars all go up, or (a shard's side pass failed) none
+  const a = tmp(), b = tmp(), out = tmp(), out2 = tmp();
+  bake(a, { 'day-0-hi-1440x900.avif': SET['day-0-hi-1440x900.avif'], 'day-0-hi-1440x900.side.json': SIDES['day-0-hi-1440x900.side.json'] });
+  bake(b, { 'night-3-lo-393x852.avif': SET['night-3-lo-393x852.avif'] });
+  let r = await node(['tools/stills-merge.mjs', '--want', '2', out, a, b]);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /::warning::.*sidecars left out/, 'warned');
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(out, 'bake.json'), 'utf8'))).sort(), ['day-0-hi-1440x900.avif', 'night-3-lo-393x852.avif'], 'the stills alone');
+  assert.ok(!fs.readdirSync(out).some((n) => n.endsWith('.side.json')), 'no sidecar file left behind');
+  bake(b, { 'night-3-lo-393x852.avif': SET['night-3-lo-393x852.avif'], 'night-3-lo-393x852.side.json': SIDES['night-3-lo-393x852.side.json'] });
+  r = await node(['tools/stills-merge.mjs', '--want', '2', out2, a, b]);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /2 stills and 2 sidecars/, r.out);
+  assert.equal((await node(['tools/stills-merge.mjs', '--want', '4', tmp(), a, b])).code, 1, '--want counts the stills, not their sidecars');
+  // the build: a local bake folder's sidecars beside its stills; a set without every still's refused
+  const dist = tmp();
+  r = await node(['tools/build.mjs', '--plain', path.join(dist, 's')], { STILLS_DIR: d, STILLS_TOKEN: '' });
+  assert.equal(r.code, 0, r.out);
+  for (const n of Object.keys({ ...SET, ...SIDES })) assert.ok(fs.existsSync(path.join(dist, 's/assets/still', n)), n + ' in the build');
+  r = await node(['tools/build.mjs', '--plain', path.join(dist, 'p')], { STILLS_DIR: part, STILLS_TOKEN: '' });
+  assert.notEqual(r.code, 0, 'a set with a still short of its sidecar stops the build'); assert.match(r.out, /not the whole set's/);
+  for (const x of [d, part, lone, a, b, out, out2, dist]) fs.rmSync(x, { recursive: true, force: true });
 });
 
 test('stills: the build fetches its own world\'s set; anything else ships without stills, and no token never touches the network', async () => {

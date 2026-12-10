@@ -15,6 +15,10 @@
 # same programs; a comment naming localStorage no longer fails, a call to it still does
 # plant: {"file": "build/site/hour.js", "find": "(function () {", "with": "(function () { localStorage.getItem('x');", "why": "a call to localStorage"}
 # plant: {"expect": "pass", "file": "build/site/hour.js", "find": "(function () {", "with": "(function () { // localStorage is never read here", "why": "a comment naming localStorage is prose, not code"}
+# plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow(); fetch('/x.json');", "why": "a fetch by the world of anything but the opening still's sidecar"}
+# plant: {"expect": "pass", "file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow();\n  var PRE_SIDE = '/assets/still/'; fetch(PRE_SIDE + 'a.side.json');", "why": "the world's one allowed fetch: the opening still's sidecar, a literal path under /assets/still/ (the owner, 2026-12-09)"}
+# plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow();\n  var PRE_SIDE = 'https://x.example/'; fetch(PRE_SIDE + 'a');", "why": "the sidecar's path not a literal under /assets/still/ on this site"}
+# plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow();\n  var PRE_SIDE = '/assets/still/'; fetch(PRE_SIDE + 'a'); fetch(PRE_SIDE + 'b');", "why": "a second fetch by the world"}
 node tools/checks/nocomments.mjs --self-test build/src/*.js build/site/*.js
 node tools/checks/nocomments.mjs build/site "$RUNNER_TEMP/nc/site"
 node tools/checks/nocomments.mjs build/src "$RUNNER_TEMP/nc/src"
@@ -143,8 +147,19 @@ if [ "$NW" != "$NP" ] || [ "$NP" -gt 1 ]; then
   fail=1
 fi
 # the one fetch: the switch's, of its one sheet of notes, a literal path under /assets/sound/ on this site, made inside
-# the press (2026-11-07; 38-sound proves nothing is requested before it)
-if grep -nE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $NOSND \
+# the press (2026-11-07; 38-sound proves nothing is requested before it); and the world's one (the owner, 2026-12-09:
+# "Yes"): the opening still's sidecar (its camera and where it is sky, for the ink birds over the still before the show),
+# a literal path under /assets/still/ on this site, fetched once: at most one fetch( in world.js, fetch(PRE_SIDE + ...),
+# with PRE_SIDE the one literal '/assets/still/'
+NOFETCH=$(echo "$NOSND" | tr ' ' '\n' | grep -vxF -e $WORLD | tr '\n' ' ')
+WF=$( (grep -o 'fetch(' $WORLD || true) | wc -l)
+if [ "$WF" -gt 1 ] || { [ "$WF" = 1 ] && { [ "$(grep -o 'fetch(PRE_SIDE + ' $WORLD | wc -l)" != 1 ] \
+     || [ "$(grep -cE "^  var PRE_SIDE = '/assets/still/';" $WORLD)" != 1 ] || [ "$(grep -o 'PRE_SIDE = ' $WORLD | wc -l)" != 1 ]; }; } \
+  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $WORLD; then
+  echo "::error::the world fetches nothing but the opening still's sidecar (one fetch(PRE_SIDE + ...), PRE_SIDE the literal '/assets/still/')"
+  fail=1
+fi
+if grep -nE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $NOFETCH \
   || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $SND \
   || [ "$(grep -o 'fetch(' ../src/sound.js | wc -l)" != "1" ] || [ "$(grep -o 'fetch(SHEET)' ../src/sound.js | wc -l)" != "1" ] \
   || [ "$(grep -cE "^  var SHEET = '/assets/sound/[a-z0-9-]+\.mp3';" ../src/sound.js)" != "1" ]; then
