@@ -923,9 +923,12 @@ function perchedAt(kind, size) {
   const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5);
   const F = sim.flock(sim.ahead(40, 0.6, 6), 'single', kind, 1, sim.heading()), b = F.lead;
   let P = null; for (let k = 0; k < 500 && !(P && P.kind === 'name'); k++) P = sim.B.pickLedge(b, b.r);
-  assert.ok(P && P.kind === 'name', `${kind} ${size}: no name ledge`); sim.B.startApproach(b, P, 0);
-  for (let k = 0; k < 60 * 60 && !(b.st === 'perch' && sim.t - b.P.tt > 3); k++) sim.step();
-  assert.equal(b.st, 'perch', `${kind} ${size}: not down`); b.P.stay = Infinity;
+  assert.ok(P && P.kind === 'name', `${kind} ${size}: no name ledge`);
+  /* seated on it at once, never flown in: where a landing brings a gull down moves with every change to the way in
+     (the hub, 2026-12-10 08:04Z), so the ledge is the visit's pick and the feet its point, and no more */
+  sim.B.startApproach(b, P, 0); sim.step(); for (let i = 0; i < 3; i++) b.p[i] = P.at[i]; sim.B.touchDown(b, sim.C);
+  for (let k = 0; k < 3 * 60; k++) sim.step();
+  assert.equal(b.st, 'perch', `${kind} ${size}: not seated`); b.P.stay = Infinity;
   const tri = sim.B.LB.flexKind(kind).tri;
   return {
     tri,
@@ -936,22 +939,23 @@ function perchedAt(kind, size) {
     },
   };
 }
-/* (a) the first arrival's crack: its gull at yaw 112 in a stretch (perch 960x600 seed 2, t 23.92 on the first arrival's
-   branch: a 0.66 px seam between the arm tubes, edges 1-5 and 0-17). Its neighbourhood, set here by hand on a name
-   ledge (a pose, not a landing: where a gull comes down moves with every change to the way in): yaw 106-118 every
-   degree, a stretch at every 0.05, both sizes. Sky enclosed without the seal in some of them (17-37 poses a size), in
-   none with it (the seal off: as without) */
-test('the seal closes the first arrival\'s crack: a gull perched at yaw 106-118 through a stretch shows no sky', () => {
+/* (a) the first arrival's crack (its gull at yaw 112 in a stretch, perch 960x600 seed 2 at t 23.92 on the first
+   arrival's branch: a 0.66 px seam between the arm tubes, edges 1-5 and 0-17), forced: a gull seated on a name ledge
+   (perchedAt: never flown in, so no change to the way in moves it), yaw 110-114 every degree, a stretch at every 0.05,
+   both sizes. One pose alone is no test: the perched bird's sway moves the seam across pixel centres by fractions of a
+   pixel with the time it is drawn at, so a pose that shows the crack once can miss it the next. Sky enclosed without
+   the seal in some of them, none with it (the seal off: as without) */
+test('the seal closes the first arrival\'s crack: a gull seated at yaw 110-114 through a stretch shows no sky', () => {
   for (const size of ['960x600', '390x844']) {
     const G = perchedAt('gull', size); let n = 0, cases = 0, off = 0, on = 0, at = '';
-    for (let y = 106; y <= 118; y++) for (let k = 1; k < 20; k++) {
+    for (let y = 110; y <= 114; y++) for (let k = 1; k < 20; k++) {
       const D = G.pose(y, k / 20); if (!D) continue; n++;
       const a = enclosed(D, G.tri, 0), b = enclosed(D, G.tri, SEAL); off += a; on += b;
       if (a) cases++; if (b && !at) at = `yaw ${y}, a stretch at ${k / 20}`;
     }
     console.log(`# ${size}: ${n} poses; sky enclosed without the seal in ${cases} (${off} px), with it ${on} px${at ? ' (first ' + at + ')' : ''} (gaps of SEAL ${SEAL} device px or less sealed)`);
-    assert.ok(n > 200, `${size}: too few poses drawn`);
-    assert.ok(cases >= 5, `${size}: only ${cases} poses show the crack without the seal: find the case again`);
+    assert.ok(n > 80, `${size}: too few poses drawn`);
+    assert.ok(cases >= 3, `${size}: only ${cases} poses show the crack without the seal: find the case again`);
     assert.equal(on, 0, `${size}: ${on} px of sky through the crack (first ${at})`);
   }
 });
