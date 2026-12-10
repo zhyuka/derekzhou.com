@@ -45,7 +45,7 @@
       return o;
     },
     /* the camera as drawn this frame (CAM), and as it is at the end of the last fixed step (for the birds' planning) */
-    camera: function () { return CAM; },
+    camera: function () { return PRE.on ? PRE.cam : CAM; },   // (PRE, 497: the still's camera, held)
     /* (way-other) the air the birds fly in: the realm's own wind (m/s, world x, y, z), the one the dunes lie across and the
        sand blows on (215: windAt at y m over the ground, the bird's own height, else AIR_H.birds; the log law under 100 m, veering aloft); a realm with no wind of its own, still
        air. o is the output alone (the birds' reused WINDV); y, a bird's own height over the ground, is a second argument so
@@ -60,9 +60,10 @@
     gust: function (x, z, y) { return gustAt(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
     gustPhase: function (x, z, y) { return gustPhase(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
     gustSigma: function (y) { return gustSigma(y === undefined ? AIR_H.birds : y, SIM.V); },   // (sigma at y, m/s: the +-1 sigma trims without a division a bird)
-    cameraStep: function () { var V = SIM.V; if (!V) return null; camPose(V, SIM.u, 1, CAMP); return CAMP; },
+    cameraStep: function () { if (PRE.on) return PRE.cam; var V = SIM.V; if (!V) return null; camPose(V, SIM.u, 1, CAMP); return CAMP; },
     /* the flight: the view's yaw (the way the camera looks), its heading and speed, its climb rate, its clearance band */
     flight: function (o) {
+      if (PRE.on) return preFlight(o);
       var V = SIM.V; o.ok = !!V; if (!V) return o;
       o.x = CS.x; o.y = CS.y; o.z = CS.z; o.psi = CS.psi; o.view = CS.yawV; o.speed = V.speed; o.camk = CAMK; o.vy = CS.vy;
       o.ground = groundAt(V, CS.x, CS.z, false); o.clear = V.clear; o.u = SIM.u; o.D = V.D; o.k = V.k; o.realm = V.id; o.alpha = SIM.alpha;
@@ -78,10 +79,13 @@
       if (DRAG.id !== -1 && DRAG.type === 'touch' && !DRAG.on && !DRAG.multi) { o.x = DRAG.x0; o.y = DRAG.y0 - HOLD_UP; o.n = HOVER.n; o.gone = inert() || FCOL.on || SIM.t - DRAG.t0 < HOLD_S; o.down = false; o.steer = false; o.touch = true; return o; }
       o.touch = false; o.x = HOVER.x; o.y = HOVER.y; o.n = HOVER.n; o.gone = HOVER.gone || inert() || FCOL.on; o.down = HOVER.down || DRAG.id !== -1; o.steer = DRAG.on; return o; },
     clicks: function (o) { o.length = 0; if (!inert()) for (var i = 0; i < CLICKQ.length; i++) o.push(CLICKQ[i]); CLICKQ.length = 0; return o; },   // (perch lane)
-    alpha: function () { return FRUN ? FALPHA : HELD && shown ? HALPHA : FLOOD.on && FLOOD.held ? clamp(FLOOD.acc / SIM_DT, 0, 1) : SIM.junction ? 1 : SIM.alpha; },
+    alpha: function () { return PRE.on ? PRE.alpha : FRUN ? FALPHA : HELD && shown ? HALPHA : FLOOD.on && FLOOD.held ? clamp(FLOOD.acc / SIM_DT, 0, 1) : SIM.junction ? 1 : SIM.alpha; },
     /* (round 2) forced colours: { on, ink, paper } (sRGB 0-1: CanvasText and Canvas); while on, the world is not drawn
        and the camera is held: the birds fly in their own still view, drawn in the ink at full strength */
     forced: function () { return FCOL; },
+    /* (PRE, 497) true while the birds draw over the still before the show: the canvas transparent, each stroke's
+       coverage written to its alpha (240's blend) */
+    pre: function () { return PRE.on; },
     /* the grade the composite used this frame (exposure, saturation, lift, gain), and the light (sun, haze) */
     grade: function () { return LASTE; },
     light: function () { var V = SIM.V; return V ? (V.L || V.light) : null; },
@@ -90,6 +94,7 @@
     /* the scene's depth and the clouds (premultiplied, half resolution), bound on the units the engine's programs use
        (uDepth 2, uCloud 4) */
     bindTextures: function () {
+      if (PRE.on) return preBind();   // (PRE, 497: the still's land as depth, no cloud, no bloom)
       if (!TG) return false;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, NOISE3);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, TG.scene.d);
