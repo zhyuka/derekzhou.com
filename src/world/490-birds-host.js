@@ -30,7 +30,7 @@
     floodT: function (i) { var s = FLOOD.slots[i]; return s && s.on ? [s.T / 1000, s.Tw / 1000] : null; },   // (the Work link's flood: a slot's story and wall time, s, 346)
     /* (E1) an entry for the warm table (design-v5 8.2): the module's own draw, its real VAO and state */
     warm: function (e) { if (LATEB.on) LATEB.W.push(e); else WARMX.push(e); },   // (fast500 4a: a module made late warms its own, birdsLate)
-    frameUniforms: function (P) { if (SIM.V) setFrameUniforms(P, SIM.V); },
+    frameUniforms: function (P) { if (PRE.on) preUniforms(P); else if (SIM.V) setFrameUniforms(P, SIM.V); },   // (PRE, 497: the opening's own, from the still's sidecar)
     /* the window: the canvas in device px (out), its size in CSS px, and the scene's and the cloud's uv scales (the
        scene is drawn at the governor's rung, the clouds at half of it) */
     view: function (o) {
@@ -73,7 +73,7 @@
     time: function () { return SIM.t; },
     /* (life) the sky in force (its id: the one the cycle is in, the incoming past a change's middle), read when a flight
        is planned */
-    sky: function () { return SKYI.k >= 0.5 && SKYI.next ? SKYI.next : (SKYI.sky || ''); },
+    sky: function () { if (PRE.on) return PRE.side.sky || ''; return SKYI.k >= 0.5 && SKYI.next ? SKYI.next : (SKYI.sky || ''); },
     /* (pointer) the pointer for the birds' play: HOVER copied (CSS px), and the drag's state (a press steers); a touch
        held still (no drag) reads as a resting pointer above the fingertip once held HOLD_S s, gone before */
     pointer: function (o) {
@@ -88,8 +88,8 @@
        coverage written to its alpha (240's blend) */
     pre: function () { return PRE.on; },
     /* the grade the composite used this frame (exposure, saturation, lift, gain), and the light (sun, haze) */
-    grade: function () { return LASTE; },
-    light: function () { var V = SIM.V; return V ? (V.L || V.light) : null; },
+    grade: function () { return PRE.on ? PRE.side.grade : LASTE; },
+    light: function () { if (PRE.on) return PRE.side.light; var V = SIM.V; return V ? (V.L || V.light) : null; },   // (PRE, 497: the opening's, from the sidecar)
     /* the words: their boxes (name, bio, credit, link, link, link: x0, y0, x1, y1 in canvas px) and their colours in effect */
     words: function () { HW.kind = INK;   /* (stage2: the words' ink, always light: the ink birds' light path) */ HW.text = WORDSETS[HW.kind].text; return HW; },
     /* the scene's depth and the clouds (premultiplied, half resolution), bound on the units the engine's programs use

@@ -131,6 +131,9 @@ function init(j) {
       }
       return -1;
     },
+    step: async (n, dt) => {   // (--side: frames on past the show, the picture already taken)
+      for (let f = 0; f < n; f++) { NOW += dt; const cur = Q.splice(0, Q.length); for (const [, cb] of cur) { try { cb(NOW); } catch (e) { console.error('frame: ' + (e && e.stack || e)); } } await new Promise((r) => realRAF(() => r())); }
+    },
     shot: () => { const c = document.querySelector('canvas.sky'), r = document.documentElement;
       return { png: c.toDataURL('image/png'), cw: c.width, ch: c.height, sky: r.getAttribute('data-sky'), seed: r.getAttribute('data-seed') }; }
   };
@@ -177,7 +180,8 @@ function encode(batch) {
     while (f < 0 && tot < 6000) { f = await p.evaluate(([m, dt]) => window.__B.until(m, dt), [200, DT]); tot += 200; }
     if (f < 0) throw new Error(j.name + ': never shown in 6000 frames ' + logs.join(' | '));
     const s = await p.evaluate(() => window.__B.shot());
-    const side = A.side ? await p.evaluate(() => window.__stillSide || null) : null;
+    if (A.side) await p.evaluate(([n, dt]) => window.__B.step(n, dt), [2, DT]);   // (the birds' uniforms: set once they have drawn)
+    const side = A.side ? await p.evaluate(() => { const v = window.__stillSide || null; if (v && v.uniF) { v.uni = v.uniF(); delete v.uniF; } return v; }) : null;
     await p.close();
     if (A.side) {
       if (!side || side.err || !side.depth) throw new Error(j.name + ': no side (a --side twin?) ' + (side && side.err || ''));
@@ -188,7 +192,9 @@ function encode(batch) {
         r.push(n); rle.push(r);
       }
       const c = side.cam, q = (v) => v.map((x) => +x.toFixed(6));
-      fs.writeFileSync(path.join(OUT, j.name.replace(/\.avif$/, '.side.json')), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle }));
+      if (!side.light || !side.grade || !side.uni || !side.uni['birds:paper']) throw new Error(j.name + ': the side has no light, grade or uniforms (the birds would draw unlit)');
+      const g = (v) => (Array.isArray(v) ? v.map(g) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, g(x)])) : typeof v === 'number' ? +v.toPrecision(7) : v);
+      fs.writeFileSync(path.join(OUT, j.name.replace(/\.avif$/, '.side.json')), JSON.stringify({ v: 1, cam: { pos: q(c.pos), f: q(c.f), r: q(c.r), u: q(c.u), roll: +c.roll.toFixed(6), pitch: +c.pitch.toFixed(6) }, w: side.w, h: side.h, rle, sky: side.sky, light: g(side.light), grade: g(side.grade), uni: g(side.uni) }));
       j.ms = Date.now() - ts; times.push(j.ms); drawn++;
       return;
     }

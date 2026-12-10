@@ -5,7 +5,8 @@
      (no clearAll at the visit's start: 270). The still's sidecar (tools/gpu/bake-stills.js --side: its first frame's
      camera and where it is sky) is fetched once, before the show, its literal path under /assets/still/ (RULES.json
      absence-network-sound-cursor). The birds draw with that camera held (HOST.flight's speed 0), the sidecar's land as
-     their depth (units 2 and 14: a bird behind a hill is hidden by it), no cloud and no bloom. Never under reduced
+     their depth (units 2 and 14: a bird behind a hill is hidden by it), no cloud and no bloom, and in the opening's own
+     light, grade, sky and air as the world gave them on its first shown frame (the sidecar's light, grade, sky, uni). Never under reduced
      motion or forced colours, never before the warm table is through (no bird held mid-air by a long frame), never once
      the world shows; without a sidecar (a build with no stills, a failed fetch)
      nothing changes: the still alone until the show, as before */
@@ -18,7 +19,7 @@
     if (!name) return;
     PRE.want = true;
     fetch(PRE_SIDE + name + '.side.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
-      if (s && s.v === 1 && s.cam && s.rle && s.w > 0 && s.h > 0 && s.rle.length === s.h && !shown) PRE.side = s;
+      if (s && s.v === 1 && s.cam && s.rle && s.w > 0 && s.h > 0 && s.rle.length === s.h && s.light && s.grade && s.uni && !shown) PRE.side = s;   // (no light, no PRE: never a bird unlit)
     }).catch(function () { /* no sidecar: the still alone until the show */ });
   }
   function preSetup() {   // the held camera and the sidecar's land as a depth texture (sky 1: never in front; land 0)
@@ -39,6 +40,20 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+  /* the bird programs' plain uniforms as the world set them at the show (camera, projection, air, sky: setFrameUniforms),
+     from the sidecar: the birds over the still in the opening's own light and air, as they are on its first shown frame */
+  var PRE_SET = { f1: 'uniform1fv', f2: 'uniform2fv', f3: 'uniform3fv', f4: 'uniform4fv', i1: 'uniform1iv', i2: 'uniform2iv', i3: 'uniform3iv', i4: 'uniform4iv', u1: 'uniform1uiv', u2: 'uniform2uiv', u3: 'uniform3uiv', u4: 'uniform4uiv' };
+  function preUniforms(P) {
+    var U = PRE.side.uni[P.name], k, e, l;
+    if (!U) return;
+    if (!P.preL) P.preL = {};
+    for (k in U) {
+      e = U[k]; l = P.preL[k]; if (l === undefined) l = P.preL[k] = gl.getUniformLocation(P.p, k);
+      if (!l) continue;
+      if (e[0].charAt(0) === 'm') gl['uniformMatrix' + e[0].charAt(1) + 'fv'](l, false, e.slice(1));
+      else if (PRE_SET[e[0]]) gl[PRE_SET[e[0]]](l, e.slice(1));
+    }
   }
   function preFree() {
     if (PRE.dT) gl.deleteTexture(PRE.dT); if (PRE.cT) gl.deleteTexture(PRE.cT);
