@@ -19,8 +19,8 @@ const INIT = `(() => {
   const RENDERER = ${JSON.stringify(PERSONAS.generic.renderer)};
   const G = WebGL2RenderingContext.prototype, gp = G.getParameter, gpp = G.getProgramParameter, gsp = G.getShaderParameter, gsy = G.getSyncParameter;
   G.getParameter = function (p) { if (p === 0x9246) return RENDERER; if (p === 0x9245) return 'Google Inc.'; return gp.call(this, p); };
-  G.clientWaitSync = function () { return 0x911A; };
-  G.getSyncParameter = function (s, p) { return p === 0x9114 ? 0x9119 : gsy.call(this, s, p); };
+  // (SPEED, 2026-12-10: the fences real, as a visitor's GPU gives them: stubbed signalled, PRE's first frame went
+  // bimodal, 2.75 s when the birds' scripts beat world.js and 5.85 s when not; #636's fence waits for the warm table)
   G.getProgramParameter = function (pr, p) { return p === 0x91B1 ? true : gpp.call(this, pr, p); };
   G.getShaderParameter = function (sh, p) { return p === 0x91B1 ? true : gsp.call(this, sh, p); };
   const PAR = { COMPLETION_STATUS_KHR: 0x91B1, maxShaderCompilerThreadsKHR() {} }, ge = G.getExtension, gse = G.getSupportedExtensions;
@@ -55,17 +55,18 @@ for (let i = 0; i < N; i++) {
       nav: (() => { const n = performance.getEntriesByType('navigation')[0]; return n ? { responseEnd: n.responseEnd, dcl: n.domContentLoadedEventEnd, load: n.loadEventEnd, proto: n.nextHopProtocol } : null; })(),
       res: performance.getEntriesByType('resource').map((e) => ({ name: e.name, start: e.startTime, end: e.responseEnd, proto: e.nextHopProtocol, bytes: e.transferSize })),
       probe: window.__probe,
+      fcp: (() => { const e = performance.getEntriesByType('paint').find((x) => x.name === 'first-contentful-paint'); return e ? e.startTime : null; })(),
     }));
     const challenged = r.res.some((x) => /\/cdn-cgi\/challenge-platform\//.test(x.name));
-    const row = { i, challenged, wall: Date.now() - t0, pre: r.probe.pre, show: r.probe.show, errors: r.probe.errors, proto: r.nav && r.nav.proto, document: r.nav && r.nav.responseEnd, dcl: r.nav && r.nav.dcl, load: r.nav && r.nav.load, res: r.res };
+    const row = { i, challenged, wall: Date.now() - t0, fcp: r.fcp, pre: r.probe.pre, show: r.probe.show, errors: r.probe.errors, proto: r.nav && r.nav.proto, document: r.nav && r.nav.responseEnd, dcl: r.nav && r.nav.dcl, load: r.nav && r.nav.load, res: r.res };
     for (const [k, re] of KEYS) if (re) { const e = r.res.filter((x) => re.test(new URL(x.name).pathname)); row[k] = e.length ? Math.max(...e.map((x) => x.end)) : null; if (e.length) row[k + 'Proto'] = e[0].proto; }
     runs.push(row);
-    console.log(`${LABEL} #${i}${challenged ? ' (CHALLENGED: left out)' : ''}: document ${row.document && row.document.toFixed(0)} ms (${row.proto}), world ${fmt(row.world)}, inkbirds ${fmt(row.inkbirds)}, sidecar ${fmt(row.sidecar)}, PRE ${fmt(row.pre)}, show ${fmt(row.show)}`);
+    console.log(`${LABEL} #${i}${challenged ? ' (CHALLENGED: left out)' : ''}: document ${row.document && row.document.toFixed(0)} ms (${row.proto}), world ${fmt(row.world)}, inkbirds ${fmt(row.inkbirds)}, sidecar ${fmt(row.sidecar)}, still ${fmt(row.still)}, FCP ${fmt(row.fcp)}, PRE ${fmt(row.pre)}, show ${fmt(row.show)}`);
   } finally { await b.close(); }
 }
 function fmt(v) { return v === null || v === undefined ? '-' : Math.round(v) + ' ms'; }
 const med = (k) => { const v = runs.filter((r) => !r.challenged).map((r) => r[k]).filter((x) => typeof x === 'number').sort((a, b) => a - b); return v.length ? v[v.length >> 1] : null; };
-const cols = ['document', 'style', 'hour', 'still', 'sidecar', 'world', 'plan', 'inkbirds', 'flood', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing', 'pre', 'show', 'load'];
+const cols = ['document', 'fcp', 'style', 'hour', 'still', 'sidecar', 'world', 'plan', 'inkbirds', 'flood', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing', 'pre', 'show', 'load'];
 const summary = { label: LABEL, url: SITE, n: N, challenged: runs.filter((r) => r.challenged).length, median: Object.fromEntries(cols.map((k) => [k, med(k)])), protocols: [...new Set(runs.flatMap((r) => r.res.map((x) => x.proto)))], runs };
 const out = A.out || 'h2-probe.json', all = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : [];
 all.push(summary); fs.writeFileSync(out, JSON.stringify(all, null, 1));
