@@ -82,7 +82,7 @@ try {
       `the show at ${Math.round(a.on)} ms with PRE, ${Math.round(z.on)} ms without (reported, not barred); longest gaps (ms@at): with PRE ${top(a)}; without ${top(z)}`);
     sum = `PRE from ${Math.round(a.pre)} ms, gap ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} without (bar ${Math.round(gZ + SLACK)}), show ${Math.round(a.on)} / ${Math.round(z.on)} ms`;
     console.log(`pre-gap: the first motion: PRE's first bird at ${Math.round(a.pre)} ms (bar ${PRE_MAX}), ${Math.round(d)} ms after the warm table's last draw; the show with PRE at ${Math.round(a.on)} ms (bar ${SHOW_MAX}); the world's first program link at ${Math.round(a.link0)} ms (bar ${LINK_MAX})`);
-    sum += `, first bird ${Math.round(a.pre)} ms (${Math.round(d)} after the warm table), first link ${Math.round(a.link0)} ms`;
+    sum += `, first bird ${Math.round(a.pre)} ms (${Math.round(d)} after the warm table), first link ${Math.round(a.link0)} ms (without PRE ${Math.round(z.link0)}, ${Math.round(z2.link0)})`;
     if (!(a.pre <= PRE_MAX)) { console.log(`pre-gap: FAIL PRE's first bird at ${Math.round(a.pre)} ms after navigation (want ${PRE_MAX} or sooner)`); fail = 1; }
     if (!(a.on <= SHOW_MAX)) { console.log(`pre-gap: FAIL the show with PRE at ${Math.round(a.on)} ms (want ${SHOW_MAX} or sooner)`); fail = 1; }
     if (!(a.link0 > 0 && a.link0 <= LINK_MAX)) { console.log(`pre-gap: FAIL the world's first program link at ${a.link0 ? Math.round(a.link0) + ' ms' : 'never'} (want ${LINK_MAX} or sooner: the boot delayed before its work)`); fail = 1; }
