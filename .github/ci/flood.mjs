@@ -28,6 +28,12 @@
 //     makes it, and the flood's maker wrapped as the ink birds call it: nothing added to the page), with the live camera
 //     of each hand-off: no bird in the window ever wider on it (its span at its distance) than the world's largest bird,
 //     flWorldPx (a gull perched on the name); every bird one of the world's five kinds at k 1 or less;
+//   - the flat share (the hub, 2026-12-10 02:38Z and 03:25Z): the same hand-offs, each with its live camera, replayed into
+//     the ink birds' own pass in Node (tools/birds/sim.mjs, its B.extra: 246), each drawn bird 12 px or more measured on
+//     its 46 drawn points (its extent across its long axis against its length; flat under a quarter), against the world's
+//     own birds in flight measured the same way in the same run (6 natural scenes of 60 s at the window's size): the mean
+//     over the flood's frames at most the world's + 10 points, and every frame of 5 birds or more at most the world's + 15
+//     (BIRDS' measure, its flatness.mjs and flatworld.mjs, 2026-12-10);
 //   - no flash: no 341 x 256 window of the page flashes more than three times within a second, a flash a pair of
 //     opposing changes of 10 % or more (the darker under 0.8) over a quarter of its area at once (WCAG 2.3.1);
 //   - the navigation: the link's own href (/work), by the cover frame's next few frames;
@@ -77,7 +83,9 @@ const FL_INIT = `(() => {
       if (x < -L / 2 || x > VW.outW + L / 2 || y < -L / 2 || y > VW.outH + L / 2) continue;
       if (!big || L > big.L) big = { L, id: b.id, kind: b.kind, f: C.f };
     }
-    C.fr.push({ n, big, wrong }); C.f++;
+    const it = []; for (let i = 0; i < n; i++) { const b = list[i]; it.push({ id: b.id, kind: b.kind, k: b.k, p: [b.p[0], b.p[1], b.p[2]], v: [b.v[0], b.v[1], b.v[2]], bank: b.bank, pitch: b.pitch, beat: b.beat, flap: b.flap, fold: b.fold }); }
+    const rc = (a) => [a[0], a[1], a[2]];
+    C.fr.push({ n, big, wrong, cam: { pos: rc(cam.pos), f: rc(cam.f), r: rc(cam.r), u: rc(cam.u) }, it }); C.f++;
   }
   function wrapMk(mk) { return function (H) { const ex = H.extra; if (ex && !ex.__ci) { H.extra = function (list, n) { try { note(H, list, n); } catch (e) {} return ex(list, n); }; H.extra.__ci = 1; } return mk(H); }; }
   function watchBirds(b) {   // (flood.js after the ink birds: B.floodWith(make); before them: B.floodMake = make, called by them)
@@ -89,6 +97,45 @@ const FL_INIT = `(() => {
 })();`;
 const fails = [];
 const fail = (m) => { fails.push(m); console.log('::error::flood: ' + m); };
+/* the flat share (BIRDS' measure): a drawn bird's 46 points (s.D46, the pass's own) -> its height across its long axis
+   (the points' principal axis) over its length */
+function flatQ(D) {
+  const n = D.length / 2; let mx = 0, my = 0; for (let j = 0; j < n; j++) { mx += D[2 * j]; my += D[2 * j + 1]; } mx /= n; my /= n;
+  let sxx = 0, syy = 0, sxy = 0; for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my; sxx += x * x; syy += y * y; sxy += x * y; }
+  const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ca = Math.cos(a), sa = Math.sin(a); let l0 = 1e9, l1 = -1e9, h0 = 1e9, h1 = -1e9;
+  for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my, u = x * ca + y * sa, v = -x * sa + y * ca; l0 = Math.min(l0, u); l1 = Math.max(l1, u); h0 = Math.min(h0, v); h1 = Math.max(h1, v); }
+  return (h1 - h0) / Math.max(l1 - l0, 1e-6);
+}
+async function flatSim(W, H) {
+  const { makeSim, SIZES } = await import('../../tools/birds/sim.mjs'), { SCENES } = await import('../../test/birds-scenes.mjs'), size = `${W}x${H}`;
+  if (!SIZES[size]) { const b = SIZES['960x600'], k = W / 960; SIZES[size] = { W, H, boxes: b.boxes.map((v) => v * k), nvb: b.nvb.slice() }; }
+  return (seed) => { const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; sc.opt.sky = 'afterglow'; return [sc, sc.opt]; };
+}
+async function flatWorld(W, H) {   // the world's own birds in flight, 12 px or more: the share flat
+  const scene = await flatSim(W, H), { makeSim } = await import('../../tools/birds/sim.mjs'); let n = 0, f = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const [sc, opt] = scene(seed), sim = makeSim(opt); sc.setup(sim);
+    for (let k = 0; k < 3600; k++) { sim.step(); if (k % 6) continue; const B = sim.B; if (!B) continue; const DF = B.DF();
+      for (const b of B.BIRDS) { const s = b.s; if (!s || s.seenF !== DF || !s.D46 || b.st === 'perch' || s.spanPx < 12) continue; n++; if (flatQ(s.D46) < 0.25) f++; } }
+  }
+  return { n, share: f / Math.max(1, n) };
+}
+async function flatFlood(frs, W, H) {   // the flood's hand-offs replayed into the pass: per frame (5 drawn or more) and in all
+  const scene = await flatSim(W, H), { makeSim } = await import('../../tools/birds/sim.mjs'), [sc, opt] = scene(7);
+  opt.speed = 0; opt.yaw = 0; const sim = makeSim(opt); sc.setup(sim);
+  const CAM = { pos: [0, 0, 0], f: [0, 0, 1], r: [-1, 0, 0], u: [0, 1, 0], pitch: 0, roll: 0, inCloud: 0, cover: 0 };
+  sim.host.camera = () => CAM; sim.host.cameraStep = () => CAM;
+  const per = []; let n = 0, f = 0;
+  for (const L of frs) {
+    if (!L.cam) continue;
+    for (const k of ['pos', 'f', 'r', 'u']) for (let i = 0; i < 3; i++) CAM[k][i] = L.cam[k][i];
+    if (sim.B) sim.B.extra(L.it, L.it.length);
+    sim.step(); const B = sim.B; if (!B) continue; const DF = B.DF(); let fn = 0, ff = 0;
+    for (let i = 0; i < B.EXT.n; i++) { const s = B.EXT.q[i].s; if (B.EXT.df !== DF || !s || s.seenF !== DF || !s.D46 || s.spanPx < 12) continue; fn++; if (flatQ(s.D46) < 0.25) ff++; }
+    n += fn; f += ff; if (fn >= 5) per.push({ i: per.length, n: fn, share: ff / fn });
+  }
+  return { n, share: f / Math.max(1, n), per };
+}
 
 const srv = await serve(SITE);
 async function mesa(extra) {   // (--gl llvmpipe: a headed full Chromium, ANGLE on Mesa's llvmpipe, its renderer read on a blank page)
@@ -273,6 +320,16 @@ for (const vp of VPS) {
       console.log(`flood ${tag}: the world's scale: ${calls} hand-offs, ${items} bird-frames, the widest flood bird ${big ? (big.L / dpr).toFixed(1) + ' px (bird ' + big.id + ', ' + big.kind + ', at frame ' + big.f + ')' : 'none in the window'}; the world's largest ${(wpx / dpr).toFixed(1)} px`);
       if (big && big.L > wpx) fail(`${tag}: a flood bird ${(big.L / dpr).toFixed(1)} px wide (bird ${big.id}, ${big.kind}), over the world's largest bird (${(wpx / dpr).toFixed(1)} px)`);
       if (wrong) fail(`${tag}: ${wrong} flood bird-frames not one of the world's kinds at k 1 or less`);
+    }
+  }
+  if (scl.fr.length) {   // the flat share: the hand-offs replayed into the ink birds' pass, against the world's own birds
+    const dpr = vp[2] || 1, W = vp[0] * dpr, H = vp[1] * dpr, wd = await flatWorld(W, H), fl = await flatFlood(scl.fr, W, H);
+    const worst = fl.per.reduce((m, p) => (p.share > m.share ? p : m), { share: 0, n: 0, i: -1 }), over = fl.per.filter((p) => p.share > wd.share + 0.15);
+    console.log(`flood ${tag}: the flat share: the flood ${(100 * fl.share).toFixed(1)} % of ${fl.n} bird-frames drawn (the bar ${(100 * (wd.share + 0.1)).toFixed(1)}), the worst frame ${(100 * worst.share).toFixed(1)} % (${worst.n} drawn; the bar ${(100 * (wd.share + 0.15)).toFixed(1)}); the world's own ${(100 * wd.share).toFixed(1)} % of ${wd.n}`);
+    if (!fl.n) fail(`${tag}: the flat share not measured (no flood bird drawn in the replay)`);
+    else {
+      if (fl.share > wd.share + 0.1) fail(`${tag}: the flood ${(100 * fl.share).toFixed(1)} % flat, over the world's own ${(100 * wd.share).toFixed(1)} % + 10`);
+      if (over.length) fail(`${tag}: ${over.length} frames over the world's own + 15 flat (worst ${(100 * worst.share).toFixed(1)} %)`);
     }
   }
   if (nav < 0 || !/\/work$/.test(new URL(A.page.url()).pathname)) fail(`${tag}: no navigation to /work (at ${A.page.url()})`);
