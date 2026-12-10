@@ -556,7 +556,9 @@ test('by day the name holds birds most of the time, arrivals at random, now and 
 
 /* (the hub, 2026-12-09: "make it instant") the visit's first arrival on the name: a gull (now and then two) in from a
    window edge at the cut, so a bird of 12 px or more is moving in view by 2 s, and down on a letter by 4 s at the perched
-   gull's size, on every sky, phone and laptop; entering across the edge, never appearing mid-window */
+   gull's size, on every sky, phone and laptop; entering across the edge, never appearing mid-window. (The hub, 2026-12-10
+   23:13Z: in a wind toward the eye on the narrow window, the eye held, a way in that keeps the readable bars may enter from
+   farther out, later: moving in view by 2 s in 95 % of runs at least, down by 4 s in every run; no readable bar waived) */
 test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held', () => {
   const SKY = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'], SEEDS = 6, o = {};
   /* each window twice: the eye flying as the world's, and held still (before the world's show, the birds over the opening's
@@ -583,7 +585,7 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
     tl.sort((a, c) => a - c);
     console.log(`# ${size}${held ? ', the eye held' : ''}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by 4 s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
     assert.ok(moving >= 0.95 * runs, `${size}${held ? ' held' : ''}: a moving bird by 2 s in only ${moving}/${runs}`);
-    assert.ok(down >= 0.95 * runs, `${size}${held ? ' held' : ''}: down by 4 s in only ${down}/${runs}`);
+    assert.equal(down, runs, `${size}${held ? ' held' : ''}: down by 4 s in only ${down}/${runs} (every run)`);
     assert.equal(mid, 0, `${size}${held ? ' held' : ''}: the first arrival first seen mid-window (${at})`);
   }
 });

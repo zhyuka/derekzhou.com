@@ -246,8 +246,20 @@ and a perch that stands still in light air is slower than a gull's
 slowest flight, so under the landing's rule it could not be held and the
 gull flew on (12 of 30 visits landed): the first arrival alone comes
 down on such a perch as onto a post, flaring (P.still, 262). With the eye
-held, 42 of 42 a window moving by 2 s and down by 4 s (median 3.20 s on
-the phone, 2.85 s on the laptop). It first matches the perch's motion, then closes on it, down a
+held, 42 of 42 a window moving by 2 s and down by 4 s (median 2.75 s on
+the phone, 3.05 s on the laptop). In a wind toward the eye on the phone,
+the eye held, every usual way in turned its heading through the air across
+the view, its wings' line down the ray (seeds 4 and 6 had no first arrival
+on any sky): where no draw has a way in from just past the edge, it comes
+from farther out (FA_OX: 0.15, 0.3, 0.5 of the width), where the way out
+from nearer has its room (the hub, 2026-12-10 23:13Z: the readable bars
+whole; the test holds moving by 2 s in 95 % of runs and down by 4 s in
+every one). Its raised glide mixes toward a pose of its own
+(PERCH.poses.raise, the flare before #650): toward today's flare, its arms
+20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
+now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),
+28.0 and 27.8 % held (49.8, 34.8), every frame 48 deg or more off the
+eye's ray and no upright line over 16 px. It first matches the perch's motion, then closes on it, down a
 little (its low point 61 % of the way in, 3.2 % of the way below) and
 up into it, its closing at a constant tau-dot (0.72), its wings braking
 in the flare, its feet out at the end; from the touch its feet are the

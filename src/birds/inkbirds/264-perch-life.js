@@ -212,7 +212,7 @@
      down by 3-4 s at the perched gull's size. Its own stream and flock keys, so the sky's other draws are as they were;
      after it the arrivals are the memoryless turns (PNOTICE) as ever. Never under reduced motion or forced colours, nor
      for a still view (the step returns before the seed) */
-  var FA_PAIR = 0.25, FA_OUT = 0.03, FA_UP = 0.06, FA_VC = 1.4;   // (a pair's share; out past the edge, a share of the width; over the letter, of the height; its pace as it enters, against its last leg's opening pace (262 closeOn): a bird already on its way in, eased to the leg's pace in its first half second)
+  var FA_OX = [0, 0.15, 0.3, 0.5], FA_PAIR = 0.25, FA_OUT = 0.03, FA_UP = 0.06, FA_VC = 1.4;   // (a pair's share; out past the edge, a share of the width; over the letter, of the height; its pace as it enters, against its last leg's opening pace (262 closeOn): a bird already on its way in, eased to the leg's pace in its first half second)
   /* (the hub, 2026-12-10 09:28Z and 09:48Z: readable from its first frame) its way in at FA_ANG to the eye's ray, held
      there by a spiral about the eye (down the ray, a sickle; a straight way in from the edge, as the ray swings across the
      window, began down it or ended side-on), never under FA_RAY; gliding (262: a beat seen side-on stands upright), its bank
@@ -270,9 +270,9 @@
   /* the spiral's way in to perch P from its edge (sd, then the other), its depth and height: the score (faWing's, 0 inside
      FA_WR) and, into FS2B, the depth, height, edge x, the raise and the perch's point */
   var FS2B = new Float64Array(7), FB2 = new Float64Array(7), FAA = [0, 0, 0], FAQ2 = [0, 0, 0], FT2 = [0, 0];
-  function faSolve(b, P, C, i, sd, vx, vz) {
+  function faSolve(b, P, C, i, sd, vx, vz, ox) {
     var A = FAA, Q = FAQ2, ft = FT2; perchFoot(P, ft);
-    var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -FA_OUT * W : (1 + FA_OUT) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
+    var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -(ox || FA_OUT) * W : (1 + (ox || FA_OUT)) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
     rayAt(C, ft[0], ft[1], D0, A);
     /* the spiral: in from deeper at FA_ANG to the ray or up to 30 deg more, then out from nearer (its edge point at the
        perch's height over the letter), the first that keeps its wings' line inside FA_WR, else the nearest to it */
@@ -299,10 +299,14 @@
          that keeps its wings off the ray (on a narrow phone, or in a wind toward the eye, a letter may have none from either
          edge: then the next draw's), else the best of them */
       var b = M[i], P = null, bw = -9;
-      for (var tr = 0; tr < FA_TRIES && bw < 0; tr++) {
+      /* (the hub, 2026-12-10 23:13Z) where no draw has a way in from just past the edge, from farther out (FA_OX, of the
+         width): a wind toward the eye on a phone held still turned every usual way's heading through the air across the
+         view, its wings' line down the ray, and the narrow window left no room for the way out from nearer (seeds 4 and 6:
+         no first arrival on any sky); from farther out that way has its room, its wings off the ray, readable as any */
+      for (var go = 0; go < FA_OX.length && !P; go++) for (var tr = 0; tr < FA_TRIES && bw < 0; tr++) {
         var Pt = pickLedge(b, r, 'name'); if (!Pt || !(perchFoot(Pt, ft)[0] === ft[0])) continue;   // (a ledge of the name, chosen fresh as any bird's: 260)
         if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : Pt.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
-        var w = faSolve(b, Pt, C, i, sd, vx, vz); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); }
+        var w = faSolve(b, Pt, C, i, sd, vx, vz, FA_OX[go]); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); }
       }
       if (!P) { dropBird(b); continue; }
       var D = FB2[0], ey = FB2[1], exB = FB2[2], up = FB2[3]; A[0] = FB2[4]; A[1] = FB2[5]; A[2] = FB2[6];
