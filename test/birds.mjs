@@ -424,17 +424,24 @@ test('the step and the draw make no objects a frame; wing histories stay short',
    itself, printed against the phone's 1 ms (a desktop core's time x 4 models the slowest phone the tools have: 0.25 ms
    here; alone 0.06-0.1 ms, 0.2 ms with the other checks on the same cores). The bar, 0.5 ms, fails a regression the
    size of the contextified sandbox's (every global read some 60 times slower: the sim now runs on a plain global, as
-   the page does), never a busy runner */
+   the page does), never a busy runner. (The hub, 2026-12-10 16:16Z) measured on the 12,000 steps in batches of 500, the
+   lowest batch's mean against the bar: other work on the same cores only ever adds time, so the quietest batch is the
+   birds' own cost (the whole mean, 0.1 ms alone, read 0.718 ms once under the full check's parallel load). Measured
+   at bbc0c076: the quietest batch 0.041 ms, and with the sim back in a contextified sandbox 0.138 ms (its whole mean
+   0.338 ms). The gate's runners read 0.068 (3a453c49) and 0.056 ms (f46d5f06): so the bar is 0.12 ms (the hub, 2026-12-10
+   19:58Z), 1.7x the runners' worst and under the sandbox's 0.138, a regression of its size failing it */
 test('the birds take well under a millisecond of a slow phone\'s frame', () => {
-  const F = [];
+  const F = [], BATCH = 500;
   for (const [size, seed] of [['390x844', 1], ['390x844', 2], ['390x844', 3], ['960x600', 1]]) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = {}; const sim = makeSim(sc.opt); sc.setup(sim);
     sim.run(20);
     for (let i = 0; i < 3000; i++) { const a = performance.now(); sim.step(); F.push(performance.now() - a); }
   }
-  const mean = F.reduce((x, y) => x + y, 0) / F.length, p99 = [...F].sort((x, y) => x - y)[Math.floor(0.99 * (F.length - 1))];
-  console.log(`# cost: ${mean.toFixed(3)} ms a frame (bar 0.5; the phone's 1 ms is 0.25; x 4 on a slow phone: ${(4 * mean).toFixed(2)} ms), p99 ${p99.toFixed(3)} ms`);
-  assert.ok(mean < 0.5, `the birds took ${mean.toFixed(3)} ms a frame`);
+  const M = []; for (let i = 0; i + BATCH <= F.length; i += BATCH) M.push(F.slice(i, i + BATCH).reduce((x, y) => x + y, 0) / BATCH);
+  const low = Math.min(...M), mean = F.reduce((x, y) => x + y, 0) / F.length, p99 = [...F].sort((x, y) => x - y)[Math.floor(0.99 * (F.length - 1))];
+  console.log(`# cost: ${low.toFixed(3)} ms a frame, the lowest of ${M.length} batches of ${BATCH} (bar 0.12; the phone's 1 ms is 0.25; x 4 on a slow phone: ${(4 * low).toFixed(2)} ms); the whole mean ${mean.toFixed(3)} ms, p99 ${p99.toFixed(3)} ms`);
+  assert.equal(M.length, 24, 'the batches');
+  assert.ok(low < 0.12, `the birds took ${low.toFixed(3)} ms a frame at their quietest batch of ${BATCH} (bar 0.12)`);
 });
 
 /* (the owner, 2026-11-13: "there shouldnt be any limit") every click that is not a drag and not on a link lets a bird
@@ -808,9 +815,10 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
   assert.ok(ratio < 0.3, `near birds' winds differ by ${ratio.toFixed(3)} of far ones' at matched height: a per-bird jitter, not one gust field`);
 });
 /* (comfort moves) once a landing a rouse, soon after it; once it has stayed 20 s one wing-stretch, never sooner
-   nor by a roosting crow; never two of either in one stay. Natural scenes in four skies */
+   nor by a roosting crow, nor on the name (the hub, 2026-12-10 09:44Z and 13:08Z: comfort moves stay on the links; raised
+   or shaken out on the name its wings stand in the strokes); never two of either in one stay. Natural scenes in four skies */
 test('comfort moves: one rouse each landing, one stretch on a long stay, never more', () => {
-  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0;
+  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0, nameW = 0, nameR = 0;
   for (const sky of ['afterglow', 'bluehour', 'day', 'moonlit']) for (let seed = 1; seed <= 3; seed++) {
     const sc = SCENES.natural(seed, '960x600'); sc.opt.sky = sky; sc.opt.dt = 1 / 20; sc.opt.draw = null;
     const sim = makeSim(sc.opt); sc.setup(sim); const per = new Map();
@@ -818,24 +826,27 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
       sim.step(); const t = sim.t;
       for (const b of sim.B.BIRDS) {
         const P = b.P; if (b.st !== 'perch' || !P) continue;
-        let c = per.get(P); if (!c) per.set(P, c = { r: new Set(), w: new Set(), tt: P.tt, last: t, early: 0, roost: b.kind === 'crow' && P.kind !== 'pointer' && ['moon', 'glow', 'blue'].includes(sim.B.skyCls()) });
+        let c = per.get(P); if (!c) per.set(P, c = { r: new Set(), w: new Set(), tt: P.tt, last: t, early: 0, name: P.kind === 'name', roost: b.kind === 'crow' && P.kind !== 'pointer' && ['moon', 'glow', 'blue'].includes(sim.B.skyCls()) });
         c.last = t; const A = P.act; if (A) (A.k === 'rouse' ? c.r : c.w).add(A); if (A && A.k === 'wings' && A.t0 - P.tt < 20) c.early++;
         if (A && A.k === 'wings' && sim.B.skyCls && b.kind === 'crow' && ['moon', 'glow', 'blue'].includes(sim.B.skyCls()) && P.kind !== 'pointer') roostW++;
       }
     }
     for (const c of per.values()) {
       if (c.last - c.tt < 3.2) continue;   // (a stay over 3.2 s: its rouse is due 1-2.5 s down and lasts 0.8 s, unless a startle or a leave came first)
+      if (c.name) { if (c.w.size) nameW++; if (c.r.size) nameR++; continue; }
       stays++; rouses += c.r.size; if (!c.r.size) noRouse++; if (c.r.size > 1 || c.w.size > 1) twice++;
       if (c.early) shortW++; if (c.last - c.tt > 21.6 && !c.roost) longStays++; if (c.w.size) stretched++;
     }
   }
-  console.log(`# comfort moves: ${stays} stays over 3.2 s, ${rouses} rouses (${noRouse} stays without one); ${stretched} stretches over ${longStays} stays over 21.6 s (roosts aside); twice in a stay ${twice}, a stretch before 20 s down ${shortW}, by a roosting crow ${roostW}`);
+  console.log(`# comfort moves: ${stays} stays over 3.2 s, ${rouses} rouses (${noRouse} stays without one); ${stretched} stretches over ${longStays} stays over 21.6 s (roosts and the name aside); twice in a stay ${twice}, a stretch before 20 s down ${shortW}, by a roosting crow ${roostW}; on the name (not counted above) ${nameW} stretches, ${nameR} rouses`);
   assert.ok(stays > 40, 'too few stays');
   assert.ok(noRouse <= 0.1 * stays, `${noRouse} of ${stays} stays had no rouse`);
   assert.equal(twice, 0, 'a stay with two rouses or two stretches');
   assert.equal(shortW, 0, 'a stretch before 20 s on the perch');
   assert.ok(stretched >= 0.95 * longStays, `only ${stretched} stretches over ${longStays} stays over 21.6 s (roosts aside)`);
   assert.equal(roostW, 0, 'a roosting crow stretched');
+  assert.equal(nameW, 0, 'a bird on the name stretched');
+  assert.equal(nameR, 0, 'a bird on the name roused');
 });
 
 /* (the hub, 2026-12-09) a flock going down into the sea of cloud is not a passing flock: no perched bird leaves to join
