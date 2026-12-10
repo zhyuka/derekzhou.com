@@ -7,7 +7,11 @@
 // Kinematics: air speed at most 23 m/s (a steep glide 32), births outside the view, the wave's roll once a bird and
 // its arrival in hop order. The tone: the ink birds' (never under their night floor; the facet's step alone). No bird a
 // sliver, none held edge-on. The flow: no wall at an edge, the ways converging on the link, its quarter the densest by
-// the cut, no tangle; the M level (few spans upright). The plan: one seed, one plan, byte for byte; the caps.
+// the cut, no tangle; the M level (few spans upright); readable gulls (spacing, none head-on or tail-on, no upright span
+// over 16 px: the hub, 2026-12-10 03:25Z). The plan: one seed, one plan, byte for byte; the caps.
+// plant: {"file": "src/birds/flood/010-plan.js", "find": "< FL_SPACE * Math.max(sw, KP[fr][kk2 + 2])) { ok2 = false; break; }", "with": "< 0) { ok2 = false; break; }", "why": "the flood's birds drawn on each other again: the edges a wall of crossed strokes (the hub, 2026-12-10 03:25Z)"}
+// plant: {"file": "src/birds/flood/010-plan.js", "find": "runA = cax > FL_AXIS ? runA + 0.025 : 0;", "with": "runA = 0;", "why": "flow birds head-on or tail-on again: X shapes and zigzags (the hub, 2026-12-10 03:25Z)"}
+// plant: {"file": "src/birds/flood/010-plan.js", "find": "if (flUpright(V, q, FLA, bd2.span, bd2.kind) > FL_UPPX * V.dpr) ok2 = false;", "with": "", "why": "tall upright arcs, the largest shapes on screen (the hub, 2026-12-10 03:25Z)"}
 // plant: {"file": "src/birds/flood/010-plan.js", "find": "if (qz <= 0.05 || fpx * bd2.span * (qd + 0.6 * bd2.span) / (qz * qz) > wpx) ok2 = false;", "with": "", "why": "a bird wider than the world's largest flown"}
 import { test as test0, assert } from '../unit-lib.mjs';
 const test = (n, f) => { if (!process.env.ONLY || n.includes(process.env.ONLY)) test0(n, f); };
@@ -221,7 +225,7 @@ test('flood: no bird held edge-on (the hub of 02:31Z; phone and laptop, 12 seeds
    - no tangle (the hub, 22:18Z: the divers piled into a tangle on "Work"): no 100 x 100 CSS px square of the window
      holds over FLOW_CLUMP (24) birds at any frame (the plan's own cap: FL_PER birds a FL_CELL px cell; the tangle at
      9f71629: 41; now 22) */
-const FLOW_WALL = 0.25, FLOW_WALL_N = Number(process.env.FLOW_WALL_N || 50), FLOW_CLUMP = Number(process.env.FLOW_CLUMP || 24);
+const FLOW_WALL = 0.25, FLOW_WALL_N = Number(process.env.FLOW_WALL_N || 20), FLOW_CLUMP = Number(process.env.FLOW_CLUMP || 24);
 test('flood: the flow: no wall at an edge, the ways converging on the link, the densest part on its side by the cut', () => {
   const pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0], pp = [0, 0, 0], p2 = [0, 0, 0];
   let worst = 0, worstAt = '', clump = 0, clumpAt = '';
@@ -288,12 +292,65 @@ test('flood: the M level: few birds drawn with their span upright', () => {
         if (L < 12) continue;
         n++; if (Math.abs(A[1] - B2[1]) > Math.sqrt(3) * Math.abs(A[0] - B2[0])) up++;
       }
-      if (n < 20) continue;
+      if (n < 10) continue;
       if (up / n > worst) { worst = up / n; worstAt = `${w}x${h} seed ${seed} ${T} ms, ${up} of ${n}`; }
       assert.ok(up / n <= FLOW_UPRIGHT, `${w}x${h} seed ${seed}: ${up} of ${n} drawn birds with their span upright at ${T} ms`);
     }
   }
   console.log(`# the M level: at most ${(100 * worst).toFixed(0)} % of the drawn birds upright (${worstAt}; the bar ${100 * FLOW_UPRIGHT} %)`);
+});
+
+/* readable gulls, not scratches (the hub, 2026-12-10 03:25Z, at 1:1 on 95c4fa4: at the edges birds piled on each other
+   into hatching, and head-on or tail-on birds drew as X shapes, zigzags and tall upright arcs; a flock of separate,
+   readable gulls, fewer if need be). Phone and laptop, 12 seeds, the four skies, every 100 ms frame to the cut, of the
+   birds drawn on the window (each its posed points: its drawn length the two farthest, its centre their mean):
+   (a) spacing: a bird whose centre is nearer another's than 0.75 x the larger drawn length, at most FL_SPACE_BAR (2 %)
+       of the bird-frames;
+   (b) no head-on or tail-on: a flow bird flying under 45 deg to the eye's ray (its velocity against the line of sight),
+       at most FL_AXIS_BAR (3 %) of the flow's bird-frames, and none so in two frames running;
+   (c) upright spans: no bird drawn over 16 px with its span within 30 deg of upright, and at most FL_UP_BAR (5 %) of
+       those 12 px or more upright in all */
+const FL_SPACE_BAR = 0.02, FL_AXIS_BAR = 0.03, FL_UP_BAR = 0.05;
+function readable() {
+  const R = { pairs: 0, n: 0, axis: 0, nf: 0, up: 0, n12: 0, upBig: [], held: [] };
+  const vel = [0, 0, 0], pos = [0, 0, 0], acc = [0, 0, 0];
+  for (const [w, h] of [[390, 844], [1440, 900]]) for (let seed = 0; seed < 12; seed++) {
+    const V = view(w, h, 1, 7.5), P = F.floodPlan(seed, V, SKIES[seed % 4], link(w, h, 1)), last = new Uint8Array(P.n);
+    for (let T = 100; T <= F.FL_TC * 1000 + 1; T += 100) {
+      const t = T / 1000, D = [], now = new Uint8Array(P.n);
+      for (let i = 0; i < P.n; i++) {
+        const b = birdTris(V, P, i, t); if (!b || !b.tris.length || !inWindow(V, b.tris)) continue;
+        const pts = b.tris.flatMap((tr) => tr.slice(0, 3)); let L = 0, A = null, B2 = null, cx = 0, cy = 0;
+        for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length;
+        for (let a = 0; a < pts.length; a++) for (let c = a + 1; c < pts.length; c++) { const d = Math.hypot(pts[a][0] - pts[c][0], pts[a][1] - pts[c][1]); if (d > L) { L = d; A = pts[a]; B2 = pts[c]; } }
+        D.push([cx, cy, L]);
+        if (L >= 12) { R.n12++; const up = Math.abs(A[1] - B2[1]) > Math.sqrt(3) * Math.abs(A[0] - B2[0]); if (up) { R.up++; if (L > 16) R.upBig.push(`${w}x${h} seed ${seed} ${T} ms bird ${i} ${L.toFixed(0)} px`); } }
+        if (P.B[i * NF + 31] >= 2) {   // (a flow bird: its velocity against the ray to it)
+          F.flPath(P.B, i * NF, t, pos, vel, acc); const q = [pos[0] - V.vc[0] * t, pos[1] - V.vc[1] * t, pos[2] - V.vc[2] * t];
+          const c = Math.abs(vel[0] * q[0] + vel[1] * q[1] + vel[2] * q[2]) / ((Math.hypot(...vel) * Math.hypot(...q)) || 1);
+          R.nf++; if (c > Math.SQRT1_2) { R.axis++; now[i] = 1; if (last[i]) R.held.push(`${w}x${h} seed ${seed} bird ${i} ${T - 100}-${T} ms`); }
+        }
+      }
+      last.set(now);
+      for (let a = 0; a < D.length; a++) { R.n++; for (let c = 0; c < D.length; c++) if (c !== a && Math.hypot(D[a][0] - D[c][0], D[a][1] - D[c][1]) < 0.75 * Math.max(D[a][2], D[c][2])) { R.pairs++; break; } }
+    }
+  }
+  return R;
+}
+let RD = null; const rd = () => RD || (RD = readable());
+test('flood: readable gulls (a): spacing, no two birds drawn on each other', () => {
+  const R = rd(); console.log(`# spacing: ${R.pairs} of ${R.n} bird-frames nearer another than 0.75 x the larger drawn length (${(100 * R.pairs / R.n).toFixed(2)} %; the bar ${100 * FL_SPACE_BAR} %)`);
+  assert.ok(R.pairs <= FL_SPACE_BAR * R.n, `${R.pairs} of ${R.n} bird-frames crowded`);
+});
+test('flood: readable gulls (b): no flow bird head-on or tail-on', () => {
+  const R = rd(); console.log(`# head-on or tail-on: ${R.axis} of ${R.nf} flow bird-frames under 45 deg to the eye's ray (${(100 * R.axis / R.nf).toFixed(2)} %; the bar ${100 * FL_AXIS_BAR} %)`);
+  assert.ok(R.axis <= FL_AXIS_BAR * R.nf, `${R.axis} of ${R.nf} flow bird-frames head-on or tail-on`);
+  assert.equal(R.held.length, 0, `held head-on or tail-on over two frames running (the plan turns away any held over 50 ms): ${R.held.slice(0, 5).join('; ')}`);
+});
+test('flood: readable gulls (c): no upright span over 16 px; few upright in all', () => {
+  const R = rd(); console.log(`# upright: ${R.up} of ${R.n12} bird-frames 12 px or more (${(100 * R.up / R.n12).toFixed(2)} %; the bar ${100 * FL_UP_BAR} %); over 16 px: ${R.upBig.length}`);
+  assert.equal(R.upBig.length, 0, `upright over 16 px: ${R.upBig.slice(0, 5).join('; ')}`);
+  assert.ok(R.up <= FL_UP_BAR * R.n12, `${R.up} of ${R.n12} upright`);
 });
 
 /* the M drawn (the hub, 2026-12-09 22:47Z: at 4380342 almost every bird was a flat dash, its wings flat in a glide and

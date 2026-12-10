@@ -492,16 +492,25 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
         kind's cruise and 1.2 times it (FL_PACE), never falling over 20 deg: w = vc + s u, the eye's own velocity in its
         way, so it neither drifts back out over its edge nor comes nearer as the eye flies on. No steady bank or pitch
         of its own: its way is straight to the cover. Every flood bird beats 65 % of its bout or more, its glides short.
-        Beside the cap a flow bird is not flown whose span would lie within 30 deg of upright on the window for over 100
-        ms before the cut, or that would be under 4 deg above the eye line to 1 s or 3 below it after; nor (no tangle)
-        one that would make any 70 CSS px cell hold over 7 birds at any 100 ms to the cut. Past the cover each turns
+        Readable gulls, not scratches (the hub, 2026-12-10 03:25Z: at 1:1 the edges were birds piled on each other, and
+        head-on or tail-on birds drew as X shapes, zigzags and tall upright arcs; fewer birds if need be): the plan makes
+        2.4 times the ways in and keeps, in order (the flock, the skein, then the flow), only a bird whose centre on the
+        window stays 0.95 x the larger span drawn from every bird kept, every 100 ms to the cut (the count follows from
+        it); beside the cap no bird is flown that would draw over 15 px with its longest line within 30 deg of upright
+        (each posed on the wing model's own rows, 16 beat phases and the glide a kind, by its phase, glide and trim, as
+        it is drawn), nor a flow bird flying under 45 deg to the eye's ray for over 50 ms, nor one under 4 deg above the
+        eye line to 1 s or 3 below it after. Bank and the wave's roll are at most 35 deg; the flock flies across at 35-50
+        deg to the eye's heading (square across, its span lay along the ray and its beat drew upright). Past the cover each turns
         onto the eye's own heading, faster than the eye (at its kind's pace), so it draws away and is never nearer, as
         Back's ebb flies on; the flock does the same. The flock comes in over the side away from the link, flying
         toward it, and the skein with it. No bird in the view at the click. The proofs (test/unit/flood.mjs): the flow
-        (no 100 CSS px of an edge, 48 deep, holds over 25 % of the birds in view, in frames with 50 or more; 60 % or
+        (no 100 CSS px of an edge, 48 deep, holds over 25 % of the birds in view, in frames with 20 or more; 60 % or
         more of the moving birds toward the link from 500 ms; by the cut the densest of the window's six parts on the
-        link's side; no 100 CSS px square over 24 birds), the M level (no frame with 20 birds or more over 15 % of
-        their spans within 30 deg of upright) and the M drawn (the beat share, the elevation). The flat share itself
+        link's side; no 100 CSS px square over 24 birds), the M level (no frame with 10 birds or more over 15 % of
+        their spans within 30 deg of upright), the M drawn (the beat share, the elevation) and readable gulls (12 seeds,
+        the four skies, every 100 ms: a bird nearer another than 0.75 x the larger drawn length at most 2 % of the
+        bird-frames; a flow bird under 45 deg to the eye's ray at most 3 %, and none so two frames running; no upright
+        span over 16 px, at most 5 % upright in all). The flat share itself
         (height under a quarter of length, against the world's own birds' plus 10 points: the hub's 00:21Z) is
         measured on the ink birds' drawing, by their pass replaying the flood's hand-off (BIRDS' tool); this raster's
         stand-in pose judges the flock's and skein's slivers and edge-on, not the flow's.

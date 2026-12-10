@@ -21,6 +21,25 @@
   var FL_V = { gull: 12, goose: 16.7, crow: 12, ibis: 14, heron: 10 };   // m/s through the air (goose and gull: doi:10.1371/journal.pbio.0050197)
   /* flap-glide bouts: beats [min, max], then a glide of [min, max] s; null: continuous */
   var FL_BOUT = { gull: [2, 4, 0.3, 0.8], crow: [4, 8, 0.2, 0.4], ibis: [3, 6, 0.3, 0.6], goose: null, heron: null };
+  /* a bird's longest drawn line within 30 deg of upright (device px; 0 if its longest is not): it posed on the wing model's
+     own rows (16 beat phases and the glide a kind, made once), blended by its phase, glide and trim as it is drawn */
+  var FLR = {}, FLU = [], FLUP = [0, 0, 0];
+  function flUpright(V, q, A, sp, kind) {
+    var R = FLR[kind], j, k, a, b;
+    if (!R) {
+      R = FLR[kind] = [];
+      for (j = 0; j <= 16; j++) { var pose = LB.P.pose(), v = new Float64Array(138); if (j < 16) LB.cycle(kind, j / 16, { k: 1, D: 0 }, pose, new Float64Array(3)); else LB.P.glide(kind, 1, pose); LB.flexOf(kind, pose, v); R.push(v); }
+    }
+    var f = A.ph * 16, r0 = Math.floor(f) % 16, r1 = (r0 + 1) % 16, w = f - Math.floor(f), tb = R[A.trim >= 0 ? 0 : 8], at = Math.abs(A.trim);
+    for (j = 0; j < 46; j++) {
+      for (k = 0; k < 3; k++) { var bt = R[r0][3 * j + k] + (R[r1][3 * j + k] - R[r0][3 * j + k]) * w, gt = R[16][3 * j + k] + (tb[3 * j + k] - R[16][3 * j + k]) * at; FLUP[k] = bt + (gt - bt) * A.g; }
+      var X = [0, 0, 0]; for (k = 0; k < 3; k++) X[k] = q[k] + sp * (FLUP[0] * A.f[k] + FLUP[1] * A.l[k] + FLUP[2] * A.u[k]);
+      FLU[j] = FLU[j] || [0, 0, 0]; flProj(V, X, FLU[j]);
+    }
+    var L = 0, dx = 0, dy = 0;
+    for (a = 0; a < 46; a++) for (b = a + 1; b < 46; b++) { var ex = FLU[a][0] - FLU[b][0], ey = FLU[a][1] - FLU[b][1], e2 = ex * ex + ey * ey; if (e2 > L) { L = e2; dx = ex; dy = ey; } }
+    return Math.abs(dy) > 1.732 * Math.abs(dx) ? Math.sqrt(L) : 0;
+  }
   /* the cast by the sky's class (LIFE's kinds; no crows or ibis at night) */
   var FL_CAST = {
     glow: { flock: [['crow', 60], ['gull', 40]], other: [['skein', 55], ['ibis', 15], ['heron', 30]], stream: [['goose', 60], ['gull', 20], ['crow', 20]] },
@@ -29,7 +48,7 @@
     moon: { flock: [['gull', 1]], other: [['skein', 70], ['heron', 30]], stream: [['goose', 70], ['gull', 30]] }
   };
   var FG = { flock: 0, other: 1, stream: 2, stoop: 3 };
-  var FL_FACE = 0, FL_STOOP = 32, FL_CELL = 70, FL_PER = 7, FL_PERE = 8, FL_EL0 = 10 * DEG, FL_EL1 = 4 * DEG, FL_EL2 = -3 * DEG, FL_PACE = 1.2, FL_CHORD = 0, FL_ELHI = 28 * DEG;   // m/s at most, a steep-gliding flood bird (the hub, 2026-12-09 19:51Z and 22:18Z), every other bird 23 at most; no FL_CELL CSS px cell of the window holds over FL_PER birds at any 100 ms to the cut (no tangle: the hub, 22:18Z)
+  var FL_STOOP = 32, FL_EL0 = 10 * DEG, FL_EL1 = 4 * DEG, FL_EL2 = -3 * DEG, FL_PACE = 1.2, FL_ELHI = 28 * DEG, FL_SPACE = 0.95, FL_UPPX = 15, FL_AXIS = Math.SQRT1_2, FL_NE = 2.4, FL_BANK = 35 * DEG;   // m/s at most, a steep-gliding flood bird (the hub, 2026-12-09 19:51Z and 22:18Z), every other bird 23 at most; readable gulls (the hub, 2026-12-10 03:25Z): every 100 ms to the cut each bird's centre FL_SPACE x the larger span drawn from every other's (spacing), none drawn over FL_UPPX px upright, no flow bird under 45 deg to the eye's ray (FL_AXIS), at most FL_BANK of bank or roll; FL_NE x the ways in, for the spacing to choose among
   var FL_WHIFF = 0.25;   // a flood in four: one goose of the skein whiffles (https://en.wikipedia.org/wiki/Whiffling); 0 turns it off
   /* the world's largest bird on the window (the hub, 2026-12-09: the flood is made of the world's own birds at the
      world's scale; none nearer, or larger in the window, than the world's own birds get): a gull perched on the name,
@@ -171,25 +190,6 @@
     for (k = 0; k < 3; k++) { Q[1][k] = q0[k] + v0[k] * D / 3; Q[2][k] = p3[k] - v1[k] * D / 3; }
     d.Q = Q; d.t[2] = ta; d.t[3] = tb;
   }
-  /* the third cubic after the second: on [ta, tb] (ta past the second's end, on its line) to p3 with velocity v1 */
-  function flCubic3(d, ta, tb, p3, v1) {
-    var t3 = d.t[3], D2 = d.t[3] - d.t[2], D = tb - ta, v0 = [], r0 = [], R = [], k;
-    for (k = 0; k < 3; k++) { v0[k] = 3 * (d.Q[3][k] - d.Q[2][k]) / D2; r0[k] = d.Q[3][k] + v0[k] * (ta - t3); }
-    R.push(r0, [], [], p3.slice());
-    for (k = 0; k < 3; k++) { R[1][k] = r0[k] + v0[k] * D / 3; R[2][k] = p3[k] - v1[k] * D / 3; }
-    d.R = R; d.tR = [ta, tb];
-  }
-  /* a relative path (in the eye's frame of motion: q = p - vc t) as a world path: a cubic's points each moved by the
-     eye's place at its own third */
-  function flWorld(d, vc) {
-    var k, j;
-    for (j = 0; j < 4; j++) for (k = 0; k < 3; k++) {
-      d.P[j][k] += vc[k] * (d.t[0] + (d.t[1] - d.t[0]) * j / 3);
-      if (d.t[2] < FL_FAR) d.Q[j][k] += vc[k] * (d.t[2] + (d.t[3] - d.t[2]) * j / 3);
-      else d.Q[j][k] = d.P[j][k];
-      if (d.R) d.R[j][k] += vc[k] * (d.tR[0] + (d.tR[1] - d.tR[0]) * j / 3);
-    }
-  }
 
   /* ---- the attitude and the pose (the shader's own sums) ---- */
   var FL_ROLL = [0.25, 0.15, 0.30], FL_BH = 0.15, FLQ0 = [0, 0, 0], FLQ1 = [0, 0, 0], FLQ2 = [0, 0, 0];   // s: a wave bird's roll in, held, out (doi:10.1007/s00265-015-1891-3)
@@ -322,7 +322,7 @@
     /* 1. the flock: one body of one kind, a broad sheet 4-14 deg above the eye (and 15 m over the land), its long axis
        along the click's side of the view on the level (from 18-24 m out to 42-50 m: a bird farther, face on, is a dash: its chord, 7.3 % of its span, under 2 px), flying across the view at 60-75 deg
        to the eye's heading; its rim over the click's side at 200-400 ms */
-    var fk = flPick(r, C.flock), fs = B_SPAN * SORTS[fk].size * MODEL_K, vF = FL_V[fk] * flU(r, 0.95, 1.05), dF = hrot(hd, -side * flU(r, 60, 75) * DEG);   // (entering from the left it flies right; at 60-75 deg to the heading, the spec's: square across, a far bird's span lies along the view and draws as a scratch)
+    var fk = flPick(r, C.flock), fs = B_SPAN * SORTS[fk].size * MODEL_K, vF = FL_V[fk] * flU(r, 0.95, 1.05), dF = hrot(hd, -side * flU(r, 35, 50) * DEG);   // (entering from the left it flies right, at 35-50 deg to the heading: square across, its span lay along the view and its beat drew upright, a tall arc: the hub, 2026-12-10 03:25Z)
     var pv = Math.asin(Math.max(-1, Math.min(1, V.f[1]))), fy = Math.atan(V.tanY);   // (the camera's pitch and half its vertical field: the sheet held inside the view, whatever the pitch)
     var elev = Math.max(pv - 0.5 * fy, Math.min(pv + 0.45 * fy, flU(r, 16, 26) * DEG)), dNear = Math.max(flU(r, 14, 19), 1.15 * dMin(fs) + eyeW), dFar = Math.max(flU(r, 42, 50), dNear + flU(r, 24, 32)), eb = Math.atan(V.tanX) * 0.8, ax = hrot(hd, side * eb + flU(r, -8, 8) * DEG);   // (its near edge beyond the world's largest bird's distance, with the eye's way)
     var cD = (dNear + dFar) / 2, A = (dFar - dNear) / 2 / Math.cos(eb) / fs, Bh = A / 2.8, nrm = [ax[2], 0, -ax[0]];
@@ -373,14 +373,14 @@
          edge-on) */
       var q12 = [p0[0] + (wF[0] - V.vc[0]) * 1.2, p0[1] - V.vc[1] * 1.2, p0[2] + (wF[2] - V.vc[2]) * 1.2];   // (where it is at 1.2 s, by the eye)
       var q12l = Math.max(1, Math.hypot(q12[0], q12[1], q12[2])), sp12 = fpx * d.span / q12l / V.dpr;
-      var fF = flFace(q12, wF, 35); d.pitch = fF.pk; d.pf = -2; d.pF = -1; d.sbank = fF.phi;
+      var fF = flFace(q12, wF, 35); d.pitch = fF.pk; d.pf = -2; d.pF = -1; d.sbank = Math.max(-FL_BANK, Math.min(FL_BANK, fF.phi));
       var lft = [-dF[2], 0, dF[0]], sgn = -(qe[0] * lft[0] + qe[2] * lft[2]) > 0 ? 1 : -1;   // (the eye on its left: it turns right, away)
       var dH = sgn * flU(r, 30, 40) * DEG, rl = flU(r, 0, 1), bis = hrot(dF, dH / 2), d1 = hrot(dF, dH), rF = flFace(qe, [d1[0] * vF, 0, d1[2] * vF], 80, true);
-      if (tw < 3.5 && rF.face >= 0.62) {
+      if (tw < 3.5 && rF.face >= 0.5) {
         var TT = 0.7, L = vF * TT, ch = L * Math.sin(Math.abs(dH) / 2) / (Math.abs(dH) / 2);
         var p3 = [pt[0] + bis[0] * ch, pt[1], pt[2] + bis[2] * ch];
         flCubic(d, pt, wF, p3, [d1[0] * vF, 0, d1[2] * vF], tw, tw + TT);
-        d.rollT = tw; d.roll = rF.phi;
+        d.rollT = tw; d.roll = Math.max(-FL_BANK, Math.min(FL_BANK, rF.phi));   // (at most FL_BANK: rolled past it, its span drew upright, a tall arc: the hub, 2026-12-10 03:25Z)
       } else flLine(d, p0, wF, 0);
       flAway(d, r);
       birds.push(d);
@@ -424,7 +424,7 @@
        never steeper than 32 deg (the hub, 22:18Z); each pitched and banked (at most 35 deg: the hub, 20:27Z, the M level as the world's birds fly, seen
        from below or behind) to show the eye its planform all through its time in the flood */
     function flYEl(X, e) { var lo3 = -V.H, hi3 = 2 * V.H; for (var it3 = 0; it3 < 30; it3++) { var m3 = (lo3 + hi3) / 2; if (flRay(V, X, m3)[1] < Math.sin(e)) lo3 = m3; else hi3 = m3; } return lo3; }   // (the window's Y, up, at elevation e above the eye line on column X)
-    var FLE0 = [0, 0, 0], FLE1 = [0, 0, 0], NE = Math.round(90 + 50 * ph), y0 = Math.max(0, Math.min(V.H, flYEl(0, FL_EL0))), per = V.W + 2 * (V.H - y0), dg = Math.hypot(V.W, V.H), ns = 0;
+    var FLE0 = [0, 0, 0], FLE1 = [0, 0, 0], NE = Math.round(FL_NE * (90 + 50 * ph)), y0 = Math.max(0, Math.min(V.H, flYEl(0, FL_EL0))), per = V.W + 2 * (V.H - y0), dg = Math.hypot(V.W, V.H), ns = 0;
     function perPt(u) { return u < V.H - y0 ? [-0.01 * V.W, y0 + u, 1, 0] : u < V.H - y0 + V.W ? [u - (V.H - y0), 1.01 * V.H, 0, -1] : [1.01 * V.W, V.H - (u - (V.H - y0) - V.W), -1, 0]; }   // (the left side up from the link's height, the top left to right, the right side down: the point, the inward normal)
     function perW(u) { var e = perPt(u); var qx = lx < V.W / 2 ? [0, V.W / 2] : [V.W / 2, V.W], qy = [flYEl(e[0], -2 * DEG), flYEl(e[0], 8 * DEG)], dq = Math.hypot(Math.max(qx[0] - e[0], 0, e[0] - qx[1]), Math.max(qy[0] - e[1], 0, e[1] - qy[1])); return (0.27 - 0.12 * ph + Math.exp(-dq / ((0.06 + 0.04 * ph) * dg))) * (e[3] < 0 ? 0.3 : 1) * ((e[0] < V.W / 2) === (lx < V.W / 2) ? 1 : 0.25 + 0.15 * ph) * (ph > 0.5 && flRay(V, e[0], e[1])[1] > Math.sin(FL_ELHI) ? 0.3 : 1); }   // (a wide window's ways in high up fewer: a bird 30 deg or more overhead drew flat, the frames over the bar: BIRDS' measure of 02:10Z)   // (the top's ways fewer: a glide down from there, at most 32 deg, is still high at the cut: the hub, 00:16Z, the densest at the cut the left-centre)   // (more ways in nearer the link's quarter of the window: their birds reach it by the cut)
     var cum = [0], NQ = 240; for (i = 1; i <= NQ; i++) cum.push(cum[i - 1] + perW((i - 0.5) / NQ * per));
@@ -479,41 +479,44 @@
     }
     /* the cap, sure: a bird whose span on the window would be over the world's largest at any time it is in the view
        (the eye on at its own speed past the cover, as Back's ebb flies it) is not flown */
-    var GX = Math.ceil(cssW / FL_CELL), GY = Math.ceil(cssH / FL_CELL), NFR = Math.round(FL_TC * 10) + 1, DEN = new Uint8Array(NFR * GX * GY), MY = [];
-    var FLA = {}, FLT0 = [0, 0, 0], FLT1 = [0, 0, 0], FLP0 = [0, 0, 0], FLP1 = [0, 0, 0], kept = [], pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0], q = [0, 0, 0], B1 = new Float32Array(FL_NF), nF0 = nFlock;
+    var NFR = Math.round(FL_TC * 10) + 1, KP = [], MYK = [];
+    for (i = 0; i < NFR; i++) KP.push([]);
+    var FLA = {}, FLP0 = [0, 0, 0], kept = [], pos = [0, 0, 0], vel = [0, 0, 0], acc = [0, 0, 0], q = [0, 0, 0], B1 = new Float32Array(FL_NF), nF0 = nFlock;
     for (i = 0; i < birds.length; i++) {
       var bd2 = birds[i], ok2 = bd2.retire >= 0;
       floodPack(B1, 0, bd2);
-      for (var t = bd2.birth, run = 0; ok2 && t <= Math.min(bd2.retire, tEnd); t += 0.025) {
-        flPath(B1, 0, t, pos, vel, acc);
-        for (k = 0; k < 3; k++) q[k] = pos[k] - V.vc[k] * t;
-        if (!flInView(V, PL, q, 0.9 * bd2.span)) { run = 0; continue; }   // (its wings and its wander about its way: the births' sphere)
-        var qd = Math.hypot(q[0], q[1], q[2]), qz = q[0] * V.f[0] + q[1] * V.f[1] + q[2] * V.f[2] - 0.6 * bd2.span;
-        if (qz <= 0.05 || fpx * bd2.span * (qd + 0.6 * bd2.span) / (qz * qz) > wpx) ok2 = false;   // (a sphere of its span projected, from its nearest point: off the axis the window stretches it; its drawn length never past it)
-        /* a flow bird whose wings face the eye under FL_FACE for over 100 ms running before the cut is not flown either,
-           nor one 30 CSS px or more whose chord (7.3 % of its span) would draw under 1.5 px at its face (never a sliver:
-           the hub, 2026-12-02 and 12-03) */
-        if (bd2.g >= FG.stream && t <= FL_TC + 0.05) {
-          var spx = fpx * bd2.span / qd / V.dpr; flAttitude(B1, 0, t, t, pos, vel, acc, FLA);
-          for (k = 0; k < 3; k++) { FLT0[k] = q[k] + FLA.l[k] * bd2.span / 2; FLT1[k] = q[k] - FLA.l[k] * bd2.span / 2; }
-          flProj(V, FLT0, FLP0); flProj(V, FLT1, FLP1);
-          var vt = Math.abs(FLP0[1] - FLP1[1]) > 1.732 * Math.abs(FLP0[0] - FLP1[0]);   // (its span within 30 deg of upright on the window)
-          if (q[1] < Math.sin(t <= 1 ? FL_EL1 : FL_EL2) * qd) ok2 = false;   // (never under FL_EL1 above the eye line to 1 s, seen from below; in the last 400 ms the front comes down below the name toward the link, to FL_EL2: the hub, 22:47Z and 00:16Z)
-          run = vt || Math.abs(FLA.u[0] * q[0] + FLA.u[1] * q[1] + FLA.u[2] * q[2]) < Math.max(FL_FACE, spx >= 30 ? Math.min(0.95, FL_CHORD / spx) : 0) * qd ? run + 0.025 : 0; if (run > 0.1) ok2 = false;
-        }
-      }
-      /* no tangle (the hub, 22:18Z): every 100 ms to the cut, the cell of the window it is in (FL_CELL CSS px) holding
-         FL_PER birds already, it is not flown; on the window's edge FL_PERE (no wall: at the world's pace a bird is slow
-         to cross the edge it came in over, the hub's 00:21Z) */
-      MY.length = 0;
+      /* spacing (the hub, 03:25Z: no two flood birds drawn on each other; the count follows from it): every 100 ms to the
+         cut, its centre on the window FL_SPACE x the larger span drawn (its span at its distance) from every bird kept */
+      MYK.length = 0;
       for (var fr = 0; ok2 && fr < NFR; fr++) {
         var tf = fr / 10; if (tf < bd2.birth || tf > bd2.retire) continue;
         flPath(B1, 0, tf, pos, vel, acc); for (k = 0; k < 3; k++) q[k] = pos[k] - V.vc[k] * tf; flProj(V, q, FLP0);
-        if (FLP0[2] < 1 || FLP0[0] < 0 || FLP0[0] >= V.W || FLP0[1] < 0 || FLP0[1] >= V.H) continue;
-        var cx = Math.floor(FLP0[0] / V.dpr / FL_CELL), cy = Math.floor(FLP0[1] / V.dpr / FL_CELL), ci = (fr * GY + cy) * GX + cx;
-        if (DEN[ci] >= (cx === 0 || cy === 0 || cx === GX - 1 || cy === GY - 1 ? FL_PERE : FL_PER)) ok2 = false; else MY.push(ci);
+        var sw = fpx * bd2.span / Math.max(0.5, Math.hypot(q[0], q[1], q[2]));
+        if (FLP0[2] < 1 || FLP0[0] < -sw / 2 || FLP0[0] > V.W + sw / 2 || FLP0[1] < -sw / 2 || FLP0[1] > V.H + sw / 2) continue;
+        for (var kk2 = 0; kk2 < KP[fr].length; kk2 += 3) if (Math.hypot(KP[fr][kk2] - FLP0[0], KP[fr][kk2 + 1] - FLP0[1]) < FL_SPACE * Math.max(sw, KP[fr][kk2 + 2])) { ok2 = false; break; }
+        MYK.push(fr, FLP0[0], FLP0[1], sw);
       }
-      if (ok2) { for (k = 0; k < MY.length; k++) DEN[MY[k]]++; kept.push(bd2); } else if (i < nF0) nFlock--;
+      /* (the 25 ms pass last: the spacing turns most away first, and it costs the most) */
+      for (var t = bd2.birth, runA = 0; ok2 && t <= Math.min(bd2.retire, tEnd); t += 0.025) {
+        flPath(B1, 0, t, pos, vel, acc);
+        for (k = 0; k < 3; k++) q[k] = pos[k] - V.vc[k] * t;
+        if (!flInView(V, PL, q, 0.9 * bd2.span)) { runA = 0; continue; }   // (its wings and its wander about its way: the births' sphere)
+        var qd = Math.hypot(q[0], q[1], q[2]), qz = q[0] * V.f[0] + q[1] * V.f[1] + q[2] * V.f[2] - 0.6 * bd2.span;
+        if (qz <= 0.05 || fpx * bd2.span * (qd + 0.6 * bd2.span) / (qz * qz) > wpx) ok2 = false;   // (a sphere of its span projected, from its nearest point: off the axis the window stretches it; its drawn length never past it)
+        /* readable gulls (the hub, 2026-12-10 03:25Z): no bird drawn over FL_UPPX px with its span within 30 deg of upright,
+           and no flow bird flying under 45 deg to the eye's ray (head-on or tail-on: an X, a zigzag) for over 50 ms; a flow
+           bird never under FL_EL1 above the eye line to 1 s, seen from below, and in the last 400 ms the front comes down
+           below the name toward the link, to FL_EL2 (the hub, 22:47Z and 00:16Z) */
+        if (t <= FL_TC + 0.05) {
+          flAttitude(B1, 0, t, t, pos, vel, acc, FLA);
+          if (flUpright(V, q, FLA, bd2.span, bd2.kind) > FL_UPPX * V.dpr) ok2 = false;
+          if (bd2.g >= FG.stream) {
+            var cax = Math.abs(vel[0] * q[0] + vel[1] * q[1] + vel[2] * q[2]) / ((Math.hypot(vel[0], vel[1], vel[2]) * qd) || 1); runA = cax > FL_AXIS ? runA + 0.025 : 0; if (runA > 0.05) ok2 = false;
+            if (q[1] < Math.sin(t <= 1 ? FL_EL1 : FL_EL2) * qd) ok2 = false;
+          }
+        }
+      }
+      if (ok2) { for (k = 0; k < MYK.length; k += 4) KP[MYK[k]].push(MYK[k + 1], MYK[k + 2], MYK[k + 3]); kept.push(bd2); } else if (i < nF0) nFlock--;
     }
     birds = kept;
     var B = new Float32Array(birds.length * FL_NF), far = [];
