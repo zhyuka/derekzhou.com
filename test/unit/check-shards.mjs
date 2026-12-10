@@ -6,6 +6,7 @@
 // plant: {"file": "tools/checks/lib/birds-parts.mjs", "find": "const k = load.indexOf(Math.min(...load));", "with": "const k = 0;", "why": "every birds test dealt to part 0: five parts run nothing, one runs the whole suite (the gate's pole back at the whole suite's time)"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import { spawnSync } from 'node:child_process';
+import os from 'node:os';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
@@ -143,4 +144,52 @@ test('35-birds: its tests dealt to its parts longest first, each in exactly one,
   for (let k = 0; k < parts; k++) assert.ok(sum[k] <= even + top, `part ${k}: ${sum[k]} s against the even share ${even.toFixed(0)} s`);
   const missing = tests.filter((t) => typeof seconds[t.name] !== 'number').length;
   assert.ok(missing <= tests.length / 4, `${missing} tests not in birds-seconds.json (each counts 30 s): refresh it`);
+});
+
+// plant: {"file": "tools/birds/twin.mjs", "find": "% PART[1] === PART[0];", "with": "% PART[1] === 0;", "why": "every part runs part 0's cases: half the twin's cases never run on a push (50-props' parts)"}
+// plant: {"file": "tools/checks/50-props.sh", "find": "node tools/birds/twin.mjs --part \"$part/$parts\"", "with": "node tools/birds/twin.mjs --part \"0/$parts\"", "why": "each part runs part 0's half of the twin: the other half never runs on a push"}
+// plant: {"file": "tools/checks/50-props.sh", "find": "if [ \"$part\" -eq 0 ]; then node tools/props.mjs; fi", "with": "if [ \"$part\" -eq 1 ]; then node tools/props.mjs; fi", "why": "the properties listed in part 1 alone: a plant's whole run (no part) never lists them"}
+test('check-shards: 50-props\' parts run the property list once and every twin case once between them, and its whole run all of it (the hub\'s gate p90, 2026-12-10)', () => {
+  const sh = path.join(ROOT, 'tools/checks/50-props.sh'), n = +(/^# parts: (\d+)$/m.exec(fs.readFileSync(sh, 'utf8')) || [])[1];
+  assert.ok(n >= 2, '50-props is parted');
+  // the script's node calls, each echoed by a stand-in node, for a part (CHECK_PART=i/n) or the whole run (none)
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'props-parts-'));
+  fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\necho "$*"\n', { mode: 0o755 });
+  const calls = (part) => { const r = spawnSync('bash', ['-eo', 'pipefail', sh], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: bin + ':' + process.env.PATH, CHECK_PART: part } }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim().split('\n'); };
+  const cases = (args) => { const r = spawnSync(process.execPath, args.concat(['--list']), { cwd: ROOT, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim().split('\n').filter(Boolean); };
+  const all = cases(['tools/birds/twin.mjs']);
+  assert.equal(all.length, 36, 'six seeds x six skies');
+  const tally = (runs) => { const t = { props: 0, seen: new Map() }; for (const c of runs.flat()) { if (c === 'tools/props.mjs') t.props++; else { assert.match(c, /^tools\/birds\/twin\.mjs\b/, c); for (const k of cases(c.split(' '))) t.seen.set(k, (t.seen.get(k) || 0) + 1); } } return t; };
+  for (const [what, runs] of [['its parts', Array.from({ length: n }, (_, i) => calls(`${i}/${n}`))], ['its whole run', [calls('')]]]) {
+    const t = tally(runs);
+    assert.equal(t.props, 1, `${what}: the property list once`);
+    for (const k of all) assert.equal(t.seen.get(k), 1, `${what}: twin case ${k} once`);
+    assert.equal(t.seen.size, all.length, `${what}: no case outside the 36`);
+  }
+  fs.rmSync(bin, { recursive: true, force: true });
+});
+
+// plant: {"file": "tools/check.mjs", "find": "const js = room.length ? room : all;", "with": "const js = all;", "why": "the checks run alone placed last on the least-loaded shard of all: they land on the two shards free of 35-birds, and a PR touching no bird waits behind them (399 and 415 s against 195 and 181)"}
+// plant: {"file": "tools/check.mjs", "find": "const last = (c) => c.alone;", "with": "const last = () => false;", "why": "the old placement back: the checks run alone placed with the rest by cost, 38-sound after 35-birds#4 again, or onto a shard free of 35-birds"}
+test('check-shards: the checks run alone are placed last, longest first, each on the birds shard with the least summed seconds, never on a shard free of 35-birds (the hub, 2026-12-10)', () => {
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
+  const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]), dir = path.join(ROOT, 'tools/checks');
+  const cost = JSON.parse(fs.readFileSync(path.join(dir, 'costs.json'), 'utf8')), of = (s) => (typeof cost[s] === 'number' ? cost[s] : 10);
+  const head = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+  const sh = fs.readdirSync(dir).filter((f) => f.endsWith('.sh') && head(f).startsWith('#!'));
+  const alone = sh.filter((f) => /^# alone: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
+  const cached = sh.filter((f) => /^# inputs: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
+  assert.ok(alone.length >= 4 && cached.includes('35-birds'), 'the checks run alone, and 35-birds the cached one');
+  const shards = Array.from({ length: n }, (_, i) => list('--shard', `${i}/${n}`).map((c) => c.slug)), base = (s) => s.replace(/#\d+$/, '');
+  const room = shards.map((on, i) => (on.some((s) => cached.includes(base(s))) ? i : -1)).filter((i) => i >= 0);
+  assert.ok(room.length >= 1 && room.length < n, `the birds shards ${room.join(', ')} of ${n}`);
+  // each shard's seconds before the checks run alone, then those checks replayed as the split places them
+  const load = shards.map((on) => on.filter((s) => !alone.includes(s)).reduce((t, s) => t + of(s), 0));
+  for (const a of [...alone].sort((p, q) => of(q) - of(p) || (p < q ? -1 : 1))) {
+    let k = -1; for (const j of room) if (k < 0 || load[j] < load[k]) k = j;
+    const at = shards.findIndex((on) => on.includes(a));
+    assert.ok(room.includes(at), `${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
+    assert.equal(at, k, `${a} on shard ${at}, not the birds shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
+    load[k] += of(a);
+  }
 });

@@ -195,11 +195,22 @@ and the pointer move. The ledges come from what is served
 drawing in site/index.html and the link words and the credit in the
 served fonts; CI makes it again): every column's stroke tops of the
 name, curves and slopes included, every glyph top of the links and the
-credit, never an underline. No ledge of the name lies under a stroke:
-one with ink overhanging it within a perched bird's height (120 of the
-name's units, 48 to each side) is cut, the inside of a closed counter or
-under a crossbar, where the letters drawn over a bird would show it inside
-the letter. The letters' turns come at random, an exponential wait of
+credit, never an underline. The name's ledges are found fresh, never a
+table (the owner: "it shouldnt be any set value"; the hub, 2026-12-10
+12:00Z): the ink tops chained column to column, 3 columns each side,
+kept where the ink in a perched gull's reach above the feet (72 of the
+name's units to each side, 120 up) is at most 1.5 % of it and the ledge
+slopes 15 deg or less: 13 ledges on 5 letters at both sizes (the second
+e, the k, the Z's top, the h, the o), none under a stroke, inside a
+counter or under a crossbar. A landing on the name draws its letter first,
+each letter with a ledge alike, then a ledge on it (the hub, 13:08Z: by
+ledge alone the Z's top, 9 of the 13, took most of them); measured, every
+letter 10 % of the name's landings or more. A bird on the name rests at a
+facing whose settled form, drawn there, leaves no point in a stroke
+beside or above it (0.06 of a span about each point; else the nearest
+facing that does, 15 deg a step either way) and never turns into one
+(230 inkPts: side on, a gull on the o stood its front 11 px into the h's
+stroke at 390x844). The letters' turns come at random, an exponential wait of
 mean 9 s (PNOTICE: memoryless, never a metronome; the owner, 2026-11-28:
 "isn't it supposed to be random"), and at each a bird of a perching kind
 (gull, crow, swallow, finch) in front of the camera may notice the
@@ -244,7 +255,12 @@ perch's, solved every frame from where the perch is drawn (no easing).
 Its rest over the perch is solved in the step, once, at the start of the
 last leg (the touch pose on the perched attitude it will stand in, its
 yaw decided then), never from what was drawn; over the flare its attitude
-eases into that perched one, and the flare's pose passes into the touch's.
+eases into that perched one. The flare opens its wings (arms about 20 deg up,
+spread full, a little forward, braking with the hands) and beats no more once
+it begins (a glide into the touch), and over its last 0.15 s the wings fold
+into the seat (the hub, 2026-12-10): the landing test's 36 scenes show the
+flare readable on 43 % of main's ledges (from 37-39) and 47 % on the name's
+letters, with the touch where it was (no slide, no overshoot).
 A change of what the wings do (a burst, the approach's beats and glide,
 the flare, the perch, the leap) carries the last drawn pose over and eases
 into the new one over 0.22 s (the owner, 2026-11-14: "the birds sometimes
@@ -259,7 +275,8 @@ most 6 on the letters, one coming down at a time. On the perch it faces
 any way round (the owner, 2026-11-30: "Shouldn't they be 360°"), the wind
 a bias only (a step toward it now and then), turns by
 steps of 10-40 deg and now and then hops round 90-180 deg, scans with its head, raises its wings or rouses (a tenth
-of its time at most, at gaps of its own), walks a stroke (planned to stay on
+of its time at most, at gaps of its own; never on the name, where its raised or shaken wings would stand in the
+letters: the hub, 2026-12-10 09:44Z, 13:08Z), walks a stroke (planned to stay on
 its flat middle, never onto the shoulder where it ends), steps aside
 for a newcomer, keeping 0.6 of a span from any other. It leaves by its own
 wish, to a flock of its kind passing (it joins it), or startled: a crouch
@@ -361,27 +378,32 @@ allows (glideWhen, 212; geese and herons only, every other kind as before), once
 (again once it levels off or banks the other way): geese glide in 92 % of their
 turns over 30 deg (from 15 %) and beat 93 % of the time (from 97 %), herons in 93 % (from 20 %) (test/birds-flock.mjs).
 
-THE PERCHED M (the owner, 2026-11-28: "Y do the birds look like that when perched lol wtf?"; 2026-11-30: "Why do the
+THE SEAT (the owner, 2026-11-28: "Y do the birds look like that when perched lol wtf?"; 2026-11-30: "Why do the
 birds look fat when perched lol. And why r they always either facing left/right? Shouldn't they be 360°"; 2026-12-01,
-taking back the small body and head while perched: "nvm don't use the small body/head bump"). A perched bird is his M,
-the same ink form as in flight: the wing model's own vertices for its pose (LB.geom), nothing moved off them, no body
-and no head. The pose (PERCH.poses.fold, 260) is the M settled: pitched up 70 deg as before, the wings drawn in (ext
-0.53), the arms swept up 45 deg so the wrists stand up, raised 25 and twisted 30 deg, the hands swept back down 58 deg,
-the tip's pleats closed (spread -55): a shallow M from the front or behind, 0.66-0.78 of a span wide and 0.09-0.11
-tall, a small chevron side on, never folded flat (the flat fold of before #559, twisted 88 deg, read from most sides
-as a thin upright sliver, one wing behind the other). The pleats closed because their slots, at a perched bird's size
-on the window, read as enclosed dots of sky; the twist and the arm's raise were searched against the same dots seen
-side on, in 14 seeds of the perch scenes (0 on the test's 6, 2 px in 2 of 1,811 frames on the other 8). No point of
-it hangs below its feet for any perching kind, so the rest rule stands it on top of the ink as before; the settling
-keeps #558's timing (touch, half folded, loose, settled at 0.25, 0.6 and 0.95 s), its two in-between poses on the way
-from the touch to the M, their pleats closing with it. Pinned (test/birds-motion.mjs "the M itself", "reads from every
-side", every perching kind): no drawn vertex off the wing model's own (0 on every settled frame); front on and behind
-both wings show, each 0.25-0.33 of a span across, their middles 0.41 apart (the sliver: 0.055 and 0.10); at every 3
-deg of yaw its mean width (its filled area over its length) at least 0.03 of a span (measured 0.035-0.040, the least
-near side on; the sliver 0.014); and no background pixel enclosed by its facets on any settled frame. Leaving, its
-wings open from the settled M from a quarter into the crouch, and the drawing's depth flattening eases out over 70 %
-of it (it went with the body's blend before; held to the leap, the take-off jumped at 144 Hz and up): at most 6 px of
-sky enclosed at 2x through any leaving frame (bound 8; #564's body blended with the spread wings closed 148).
+taking back the small body and head while perched: "nvm don't use the small body/head bump"; the hub, 2026-12-10: the
+gull readable at the name, by pose alone). A perched bird is the same ink form as in flight: the wing model's own
+vertices for its pose (LB.geom), nothing moved off them, no body and no head. The pose (PERCH.poses.fold, 260) is a gull
+seated: its body near level (pitch 18 deg, its sway 2 deg), the arms swept back and the wrists folded along its back,
+the hands crossed low behind as its tail, the tip's pleats closed: side on long and low, higher at the breast; from
+before or behind a soft M; nothing thin standing up from any side. It was found by search on its silhouette at 24 yaws
+(and 6 deg between them) at both perched sizes, then held by the real sims. Each bird's own rest is its pleats' spread
+alone and a breath that only lifts (a pose of its own on every number had opened sky or thin parts at some yaw). The
+rest rule stands it on the wings' root (230 restSolve, its soft-max 1.4 below the lowest point: nothing more than 2 px
+into the ink by a taller neighbouring glyph), and on a sloped stroke it leans with the ledge (ledgeTilt, 230: the
+stroke's slope at its feet, at most 15 deg, a turn in the window's plane), so its long axis lies along its letter. It
+folds over the flare's last 0.15 s and touches down already seated (the hub's route B, 2026-12-10 19:58Z): no settle on
+the perch, whose in-between shapes (touch, half folded, loose) each broke a bar from some side; it leaves from the seat
+through the take-off's crossfade (wingXF), its depth's flattening held through the crouch (no lean in it) and eased out
+over LVT once in the air. Its stretch reaches its wings out low, never up (raised, they stand as thin strokes). Pinned
+(test/birds-motion.mjs, the hub's three bars, on every perched frame of the perch, drop and click scenes, 16 seeds,
+both sizes, sampled every third frame: over 20,000): no part narrower than 2 CSS px running more than 4 CSS px within
+45 deg of upright (the longest 3.7); its long axis within 25 deg of its ledge (at most 22); side on (within 45 deg),
+no taller than 0.8 of its length (none). Its plant, the M of before (pitched 70 deg, the arms up 45), fails all three.
+No background pixel is enclosed by its facets on any settled frame or any leaving frame; the seal (fs-paper-2's
+1-device-px close) is still needed: off, 2,398 of 75,769 perched and flying frames of 16 seeds show sky it closes, at
+most 3 px (a gull seated at yaw 178), and its test is aimed at the worst place, a gull seated on a name ledge at yaw
+172-190 on the laptop (29 of 80 poses show sky without it, 39 px; none with it; the phone's seated gull seldom opens one
+there, so the guard is the laptop's).
 THE WAY IT FACES: any way round. Each landing picks its heading over the whole circle (touchYaw, 262: in a wind over
 1 m/s two in five within 70 deg of into it; the rest anywhere); on the perch its step turns go through any angle
 (10-40 deg; a hop round 90-180 deg; no clamp to a profile), toward the wind now and then (wantYaw: a bias, never a
@@ -411,7 +433,7 @@ https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf
 to that, and a walk stops that far short of a neighbour ahead: same-row pairs at first light 0.86 of a span apart at
 the 5th percentile, the closest 0.72 (main before #564 0.43; bound 0.7); their drawn silhouettes never touched in 1,831
 same-row samples (at 0.6, 2 % of them drew into each other, by up to 7.5 px).
-Pinned by "the M itself", "reads from every side", "faces any way round", "keep their distance", "a take-off turns out of
+Pinned by "the M itself", "seated on its letter", "faces any way round", "keep their distance", "a take-off turns out of
 its perched facing smoothly", "no sky shows through a perched bird", "little sky shows through the crouch" and the
 stands-on-top tests (nothing below the feet by more than 2 px, nothing over 2 px into the ink).
 
