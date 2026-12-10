@@ -256,8 +256,11 @@ preload put back) and runs bake-stills.js --side on its openings: one sky's side
 and a half), copied under the other five skies' names (the camera and the land are the opening's: one opening's six
 skies measured the same bytes), and each opening's first also drawn under the last sky, which must be the same bytes or
 the bake stops. They go in bake.json like the stills, ride in the same pack under the same key (tools/stills.mjs: every
-still's sidecar or none, checked by the pack, the unpack and the build) and so reach live with their set; the reuse path
-carries the base's. A side pass that fails leaves its job's stills as they are; stills-merge.mjs then leaves out every
+still's sidecar or none, checked by the pack, the unpack and the build) and so reach live with their set. The reuse path
+carries the base's only when the ink birds' files are the same too: #620's sidecar also holds the birds' programs'
+uniforms, which their files set, so when stills-same.mjs finds the same first frames but the birds' files differ (and
+the commit's twin makes sidecars), the bake jobs draw only the sidecars and the up job merges them with the base's
+stills (tools/stills-release.mjs --fetch: the base's set without its sidecars). A side pass that fails leaves its job's stills as they are; stills-merge.mjs then leaves out every
 sidecar with a warning, and the set goes up without them (the world, finding none, flies no birds over the still).
 
 The owner's steps (once; until they are done the build ships without stills, as before):
