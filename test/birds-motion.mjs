@@ -5,6 +5,7 @@
 // land/takeoff, but not only then) and not 100% smooth as intended"). The bounds are per kind, by its wingbeat rate.
 //   node --test test/birds-motion.mjs        CI (tools/checks/35-birds.sh: a process a test); BIRDS_N=8 for more seeds
 import { test } from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeSim, SIZES } from '../tools/birds/sim.mjs';
 import { SCENES } from './birds-scenes.mjs';
@@ -848,18 +849,49 @@ test('144 Hz: an approach begun inside a take-off keeps its attitude eased (ever
   assert.ok(worst.f <= 1, `form jump ${worst.f.toFixed(2)}x its bound at ${worst.at}`);
 });
 
-/* background pixels enclosed by a drawn bird's facets (pixel centres, at 2 device px a CSS px) */
-function enclosed(D, T) {
+/* a drawn bird's facets filled as the pass fills them (240, fs-paper-2; pixel centres, at 2 device px a CSS px): a
+   triangle covers to its edges; with the seal (a perched bird's, seal > 0) a pixel no triangle covers is the bird's where
+   it lies past exactly one edge of each of two triangles, edges the mesh goes on across, each within seal device px
+   (its segment's distance), the ways to their nearest points opposed (dot under OPP) and the two distances together
+   seal or less, the first such edge kept, in the mesh's order, as the shader keeps it. SEAL and OPP are read from the shader itself, so a seal changed or taken out there is changed
+   or taken out here. Returns the grid (1 the bird, 3 sealed), its size, and its triangles' edges (device px) */
+const FS2 = fs.readFileSync(new URL('../src/birds/inkbirds/glsl/fs-paper-2.glsl', import.meta.url), 'utf8');
+const SEAL = +FS2.match(/const float SEAL = ([0-9.e+-]+);/)[1], OPPM = FS2.match(/dot\(n1\.xy, h\.xy\) < ([0-9.e+-]+)/);
+const OPP = OPPM ? +OPPM[1] : Infinity, GAP = /n1\.z \+ h\.z <= seal\) sealed = true/.test(FS2);   // (the rule as the shader has it: no opposition asked, any second edge seals; no gap asked, none bounds it)
+function cover(D, T, seal = 0) {
   const R = 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
   const W = Math.ceil((x1 - x0) * R) + 4, H = Math.ceil((y1 - y0) * R) + 4, g = new Uint8Array(W * H), X = (i) => (D[2 * i] - x0) * R + 2, Y = (i) => (D[2 * i + 1] - y0) * R + 2;
+  const E = new Map(), key = (a, b) => (a < b ? a * 64 + b : b * 64 + a), TR = [];
+  for (let t = 0; t < T.length; t += 3) for (let j = 0; j < 3; j++) { const k = key(T[t + j], T[t + (j + 1) % 3]); E.set(k, (E.get(k) || 0) + 1); }
   for (let t = 0; t < T.length; t += 3) {
-    const ax = X(T[t]), ay = Y(T[t]), bx = X(T[t + 1]), by = Y(T[t + 1]), cx = X(T[t + 2]), cy = Y(T[t + 2]), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-12) continue;
-    for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
-      const px = x + 0.5, py = y + 0.5, l1 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, l2 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d;
-      if (l1 >= 0 && l2 >= 0 && 1 - l1 - l2 >= 0) g[y * W + x] = 1;
-    }
+    const v = [T[t], T[t + 1], T[t + 2]], P = v.map((i) => [X(i), Y(i)]), d = (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[2][0] - P[0][0]) * (P[1][1] - P[0][1]); if (Math.abs(d) < 1e-12) continue;
+    const sg = d > 0 ? 1 : -1, xs = P.map((p) => p[0]), ys = P.map((p) => p[1]);
+    TR.push({ bb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], ed: [0, 1, 2].map((j) => { const a = P[j], b = P[(j + 1) % 3], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { a, b, nx: (b[1] - a[1]) / l * sg, ny: -(b[0] - a[0]) / l * sg, inner: E.get(key(v[j], v[(j + 1) % 3])) > 1 }; }) });
   }
+  const box = (tr, m, f) => { for (let y = Math.max(0, Math.floor(tr.bb[1] - m)); y <= Math.min(H - 1, Math.ceil(tr.bb[3] + m)); y++) for (let x = Math.max(0, Math.floor(tr.bb[0] - m)); x <= Math.min(W - 1, Math.ceil(tr.bb[2] + m)); x++) f(x, y, x + 0.5, y + 0.5); };
+  for (const tr of TR) box(tr, 0, (x, y, px, py) => { if (tr.ed.every((e) => (px - e.a[0]) * e.nx + (py - e.a[1]) * e.ny <= 0)) g[y * W + x] = 1; });
+  if (seal > 0) {
+    const N1 = new Float32Array(3 * W * H), has = new Uint8Array(W * H);
+    for (const tr of TR) box(tr, seal, (x, y, px, py) => {
+      const i = y * W + x; if (g[i]) return;
+      let hit = null;
+      for (const e of tr.ed) {
+        const dk = (px - e.a[0]) * e.nx + (py - e.a[1]) * e.ny; if (dk <= 0) continue;
+        const bx = e.b[0] - e.a[0], by = e.b[1] - e.a[1], h = Math.max(0, Math.min(1, ((px - e.a[0]) * bx + (py - e.a[1]) * by) / (bx * bx + by * by || 1e-9)));
+        const mx = e.a[0] + bx * h - px, my = e.a[1] + by * h - py, d = Math.hypot(mx, my);
+        if (!e.inner || dk > seal || hit || d > seal) return;
+        hit = [mx / Math.max(d, 1e-6), my / Math.max(d, 1e-6), Math.max(d, 1e-6)];
+      }
+      if (!hit) return;
+      if (!has[i]) { has[i] = 1; N1[3 * i] = hit[0]; N1[3 * i + 1] = hit[1]; N1[3 * i + 2] = hit[2]; } else if (N1[3 * i] * hit[0] + N1[3 * i + 1] * hit[1] < OPP && (!GAP || N1[3 * i + 2] + hit[2] <= seal)) g[i] = 3;
+    });
+  }
+  return { g, W, H, TR };
+}
+/* background pixels enclosed by a drawn bird's facets (cover: a perched bird's with the seal) */
+function enclosed(D, T, seal = 0) {
+  const { g, W, H } = cover(D, T, seal);
   const q = [0]; g[0] = 2; while (q.length) { const v = q.pop(), x = v % W, y = (v - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, w = y + dy; if (u >= 0 && u < W && w >= 0 && w < H && !g[w * W + u]) { g[w * W + u] = 2; q.push(w * W + u); } } }
   let holes = 0; for (let i = 0; i < W * H; i++) if (!g[i]) holes++;
   return holes;
@@ -874,7 +906,7 @@ test('no sky shows through a perched bird: no pixel of background enclosed by it
       sim.step(); if (k % 6) continue; const B = sim.B;
       for (const b of B.PERCHED) {
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || sim.t - P.tt < 2 || P.leaving) continue;
-        const holes = enclosed(s.D46, B.LB.flexKind(b.kind).tri);
+        const holes = enclosed(s.D46, B.LB.flexKind(b.kind).tri, s.st === 'perch' ? SEAL : 0);
         n++; if (holes > worst) { worst = holes; at = `${size} ${seed} t ${sim.t.toFixed(2)} yaw ${P.yaw.toFixed(0)}`; }
       }
     }
@@ -882,6 +914,95 @@ test('no sky shows through a perched bird: no pixel of background enclosed by it
   console.log(`# settled perched frames ${n}: enclosed background pixels at most ${worst} (${at})`);
   assert.ok(n > 1000, 'too few settled perched frames');
   assert.equal(worst, 0, `sky through a perched bird: ${worst} enclosed pixels (${at})`);
+});
+
+/* the seal (the hub, 2026-12-10 05:48Z; fs-paper-2): a perched gull or crow set down on a name ledge (perch scene seed 2),
+   its pose then set by hand: yaw, folded or at a point of a stretch (the wings act, 1.4 s) */
+function perchedAt(kind, size) {
+  const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5);
+  const F = sim.flock(sim.ahead(40, 0.6, 6), 'single', kind, 1, sim.heading()), b = F.lead;
+  let P = null; for (let k = 0; k < 500 && !(P && P.kind === 'name'); k++) P = sim.B.pickLedge(b, b.r);
+  assert.ok(P && P.kind === 'name', `${kind} ${size}: no name ledge`); sim.B.startApproach(b, P, 0);
+  for (let k = 0; k < 60 * 60 && !(b.st === 'perch' && sim.t - b.P.tt > 3); k++) sim.step();
+  assert.equal(b.st, 'perch', `${kind} ${size}: not down`); b.P.stay = Infinity;
+  const tri = sim.B.LB.flexKind(kind).tri;
+  return {
+    tri,
+    pose(yaw, ph) {   // (ph null: folded; else the stretch's point, 0-1)
+      const Q = b.P; Q.yaw = Q.yawTo = yaw; Q.walk = null; Q.nextAct = 1e9; Q.act = null;
+      if (ph === null) { for (let k = 0; k < 8; k++) sim.step(); } else { Q.act = { k: 'wings', t0: sim.t - ph * 1.4, T: 1.4 }; sim.step(); }
+      const s = b.s; return s && s.seenF === sim.B.DF() && s.st === 'perch' ? s.D46 : null;
+    },
+  };
+}
+/* (a) the first arrival's crack: its gull at yaw 112 in a stretch (perch 960x600 seed 2, t 23.92 on the first arrival's
+   branch: a 0.15 px seam between the arm tubes, edges 1-5 and 0-17), the pose set here by hand: a pixel centre of sky
+   enclosed without the seal, none with it (the seal off: 1) */
+test('the seal closes the first arrival\'s crack: a gull perched at yaw 112, a stretch at 0.2, shows no sky', () => {
+  const G = perchedAt('gull', '960x600'), D = G.pose(112, 0.2); assert.ok(D, 'not drawn');
+  const off = enclosed(D, G.tri, 0), on = enclosed(D, G.tri, SEAL);
+  console.log(`# yaw 112, stretch 0.2: enclosed sky ${off} px without the seal, ${on} with it (gaps of SEAL ${SEAL} device px or less sealed)`);
+  assert.ok(off > 0, 'the case no longer shows its crack without the seal: find it again');
+  assert.equal(on, 0, `${on} px of sky through the crack`);
+});
+/* (b) over the yaw sweep (every 2 deg; folded and at five points of a stretch; gull and crow; both sizes), every pixel
+   the seal changes goes from sky to bird (the seal only ever adds a pixel no triangle covers), and lies between two
+   parts of the bird: two of its own triangles on opposite sides of the pixel's centre (their nearest points at least 90
+   degrees apart as seen from it) with SEAL device px or less between them through it, so no outline grows (a fold's contour, a corner: both nearest points on one side)
+   and nothing reaches out (the seal past one edge's line drew spikes of 12 CSS px at acute corners). The enclosed sky
+   it closes and the pockets it makes (a real gap's mouth under a pixel closed) are counted */
+function nearest(px, py, tr) {   // (the nearest point of a triangle to a point outside it)
+  let best = null, bd = 1e9;
+  for (const e of tr.ed) {
+    const bx = e.b[0] - e.a[0], by = e.b[1] - e.a[1], h = Math.max(0, Math.min(1, ((px - e.a[0]) * bx + (py - e.a[1]) * by) / (bx * bx + by * by || 1e-9))), x = e.a[0] + bx * h, y = e.a[1] + by * h, d = Math.hypot(px - x, py - y);
+    if (d < bd) { bd = d; best = [x - px, y - py, d]; }
+  }
+  return best;
+}
+test('over every yaw the seal turns only sky to bird, and only between two parts of the bird under a pixel apart', () => {
+  let n = 0, changed = 0, bad = 0, at = '', closed = 0, made = 0;
+  for (const kind of ['gull', 'crow']) for (const size of ['960x600', '390x844']) {
+    const G = perchedAt(kind, size);
+    for (let y = -180; y < 180; y += 2) for (const ph of [null, 0.2, 0.35, 0.5, 0.65, 0.8]) {
+      const D = G.pose(y, ph); if (!D) continue; n++;
+      const { g, W, TR } = cover(D, G.tri, SEAL);
+      for (let i = 0; i < g.length; i++) {
+        if (g[i] !== 3) continue; changed++;
+        const px = i % W + 0.5, py = (i - (i % W)) / W + 0.5, near = TR.map((tr) => nearest(px, py, tr)).filter((v) => v[2] <= SEAL + 1e-9);
+        let ok = false; for (let j = 0; j < near.length && !ok; j++) for (let k = j + 1; k < near.length && !ok; k++) ok = near[j][0] * near[k][0] + near[j][1] * near[k][1] <= 0 && near[j][2] + near[k][2] <= SEAL + 1e-9;
+        if (!ok) { bad++; if (!at) at = `${kind} ${size} yaw ${y} ${ph === null ? 'folded' : 'stretch ' + ph}`; }
+      }
+      const e0 = enclosed(D, G.tri, 0), e1 = enclosed(D, G.tri, SEAL); if (e1 < e0) closed++; if (e1 > e0) made++;
+    }
+  }
+  console.log(`# ${n} perched poses: the seal changes ${changed} px, ${bad} of them not between two parts of the bird${at ? ' (first ' + at + ')' : ''}; enclosed sky less in ${closed} poses, more in ${made}`);
+  assert.ok(n > 4000, 'too few poses');
+  assert.ok(changed > 0, 'the seal changed nothing');
+  assert.equal(bad, 0, `${bad} px the seal adds outside the bird (first ${at})`);
+});
+/* (c) a flying bird is drawn as before: the seal is a perched bird's alone (its instance's aL.y, INST[o+25], 1; every
+   other bird's 0, and with 0 the shader takes main's own path), checked on every instance the draw uploads through the
+   perch scenes, matched to its bird by its box */
+test('only a perched bird is sealed: every other bird\'s instance carries seal 0, so a flying bird is drawn as before', () => {
+  let fly = 0, per = 0, bad = 0, at = '';
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+    let sim = null; const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60;
+    sc.opt.draw = { data(a, n) {
+      if (!sim || !sim.B || !ArrayBuffer.isView(a) || n % 28 || n > a.length || a.length % 28) return;
+      const DF = sim.B.DF(), bx = new Map();
+      for (const b of sim.B.BIRDS) { const s = b.s; if (!s || s.seenF !== DF || !s.D46) continue; let x0 = 1e9, y0 = 1e9; for (let i = 0; i < NV; i++) { x0 = Math.min(x0, s.D46[2 * i]); y0 = Math.min(y0, s.D46[2 * i + 1]); } bx.set(Math.fround(x0) + ',' + Math.fround(y0), s); }
+      for (let o = 0; o < n; o += 28) {
+        const s = bx.get(a[o] + ',' + a[o + 1]); if (!s) continue;
+        const want = s.st === 'perch' ? 1 : 0; if (want) per++; else fly++;
+        if (a[o + 25] !== want) { bad++; if (!at) at = `${size} ${seed} t ${sim.t.toFixed(2)} ${s.st} seal ${a[o + 25]}`; }
+      }
+    } };
+    sim = makeSim(sc.opt); sc.setup(sim);
+    for (let k = 0; k < 30 * 60; k++) sim.step();
+  }
+  console.log(`# instances matched: ${fly} not perched, ${per} perched; wrong seal ${bad}`);
+  assert.ok(fly > 1000 && per > 1000, `too few instances matched (${fly} not perched, ${per} perched)`);
+  assert.equal(bad, 0, `${bad} instances with the wrong seal (first ${at})`);
 });
 
 /* (the hub's audit, 2026-11-30, 5) a bird on the moving pointer leans to its pull: the pointer swung side to side at 0.6 Hz
@@ -931,7 +1052,7 @@ test('leaving, little sky shows through the crouch (at most 8 px at 2x)', () => 
       sim.frame(1 / 60); if (!sim.B) continue; const DF = sim.B.DF();
       for (const b of tags) {
         const s = b.s, P = b.P; if (!s || s.seenF !== DF || b.st !== 'perch' || !P || !P.leaving) continue;
-        const h = enclosed(s.D46, sim.B.LB.flexKind(b.kind).tri); n++; if (h > worst) { worst = h; at = `${cs} ${size} ${seed}, ${(sim.t - P.leaving.t0).toFixed(3)} s into the leave`; }
+        const h = enclosed(s.D46, sim.B.LB.flexKind(b.kind).tri, s.st === 'perch' ? SEAL : 0); n++; if (h > worst) { worst = h; at = `${cs} ${size} ${seed}, ${(sim.t - P.leaving.t0).toFixed(3)} s into the leave`; }
       }
     }
   }

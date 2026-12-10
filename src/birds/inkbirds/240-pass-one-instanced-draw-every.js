@@ -209,7 +209,7 @@
     INST[o + 12] = s.body[0]; INST[o + 13] = s.body[1]; INST[o + 14] = s.body[2]; INST[o + 15] = slack;
     INST[o + 16] = s.cw[0]; INST[o + 17] = s.cw[1]; INST[o + 18] = s.cw[2]; INST[o + 19] = N;
     INST[o + 20] = haloE; INST[o + 21] = 1; INST[o + 22] = gE; INST[o + 23] = gdir;   // ([21], aM.y: the light's scale, 1 for every bird)
-    INST[o + 24] = lod; INST[o + 25] = 0; INST[o + 26] = 0; INST[o + 27] = 0;
+    INST[o + 24] = lod; INST[o + 25] = s.st === 'perch' ? 1 : 0; INST[o + 26] = 0; INST[o + 27] = 0;   // ([25], aL.y: the seal, a perched bird's: fs-paper-2)
   }
 
 

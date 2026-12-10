@@ -19,6 +19,28 @@ void edgeCov(float dk, bool inner, float w, float gw, inout float s, inout float
   if (inner) hard *= dk <= 1e-3 ? 1.0 : 0.0;
   else { s += clamp(0.5 - (dk + gw) / w, 0.0, 1.0); n += 1.0; }
 }
+/* the seal (a perched bird's: vL.y 1; 2026-12-10): two edges of one bird the mesh goes on across, nearly coinciding on
+   the window (the arm tubes end-on, a folded wing's pleats), left a crack between them under a pixel wide, the sky
+   through it at every pixel centre it held (perch 960x600 seed 2, the visit's first arrival at yaw 112 in a stretch: a
+   centre 0.03 px from edge 1-5 and 0.63 px from 0-17). A pixel no triangle covers is the bird's where two such edges lie
+   on opposite sides of it (the ways to their nearest points opposed) and the gap between them through it is SEAL device
+   px or less: between two parts of the bird under a pixel apart. One edge alone never seals, nor two meeting at a tip,
+   so no outline grows (a fold's contour, a corner, a pleat's point; past one edge's line, a triangle at an acute corner
+   reached out as a spike, 12 CSS px). sealHit: the way to the nearest point of the one edge the point lies past (xy) and
+   how far (z), if the mesh goes on across it within seal; else none (z 0) */
+const float SEAL = 1.0;
+vec3 sealHit(vec2 q, vec2 a, vec2 b, vec2 c, float sg, int inn, float seal) {
+  vec3 h = vec3(0.0);
+  for (int j = 0; j < 3; j++) {
+    vec2 p0 = j == 0 ? a : (j == 1 ? b : c), p1 = j == 0 ? b : (j == 1 ? c : a), e = p1 - p0;
+    float l = length(e), dk = l < 1e-5 ? -1e4 : sg * dot(q - p0, vec2(e.y, -e.x)) / l;
+    if (dk <= 0.0) continue;
+    vec2 m = p0 + e * clamp(dot(q - p0, e) / max(dot(e, e), 1e-9), 0.0, 1.0) - q; float d = length(m);
+    if (((inn >> j) & 1) == 0 || dk > seal || h.z > 0.0 || d > seal) return vec3(0.0);
+    h = vec3(m / max(d, 1e-6), max(d, 1e-6));
+  }
+  return h;
+}
 float linZ(float d) { return d >= 1.0 ? 6.0e4 : 2.0 * uProj.z * uProj.w / (uProj.w + uProj.z - (d * 2.0 - 1.0) * (uProj.w - uProj.z)); }
 void main() {
   vec2 q = gl_FragCoord.xy, uv = q / uOut;
@@ -27,8 +49,9 @@ void main() {
      lifted toward the light), as into every silhouette the bloom touches; added light only */
   float g = 0.0;
   if (uBl.w > 0.5) g = smoothstep(uGl.x, uGl.y, dot(texture(uBloom, uv * uBl.xy).rgb, LUM) * uBl.z);
-  float w = max(vK1.w * uLand.z, 0.5), cov = 0.0, fz = -1.0;
-  int ff = -1, fc = -1;
+  float w = max(vK1.w * uLand.z, 0.5), cov = 0.0, fz = -1.0, seal = SEAL * vL.y;
+  int ff = -1, fc = -1, fs = -1;
+  vec3 n1 = vec3(0.0); bool sealed = false;
   for (int i = 0; i < NTRI + UZ; i++) {
     ivec4 T = sl ? TRI1[i] : TRI0[i];
     vec2 a = ptXY(T.x, row), b = ptXY(T.y, row), c = ptXY(T.z, row);
@@ -42,13 +65,17 @@ void main() {
     edgeCov(sg * ed(q, b, c), ((inn >> 1) & 1) == 1, w, gw, s, n, hard);
     edgeCov(sg * ed(q, c, a), ((inn >> 2) & 1) == 1, w, gw, s, n, hard);
     float ci = (n > 0.0 ? clamp(s - (n - 1.0), 0.0, 1.0) : 1.0) * hard;
-    if (ci <= 0.0) continue;
+    if (ci <= 0.0) {
+      if (seal > 0.0 && !sealed) { vec3 h = sealHit(q, a, b, c, sg, inn, seal); if (h.z > 0.0) { if (fs < 0) { n1 = h; fs = T.w & 255; } else if (dot(n1.xy, h.xy) < -0.5 && n1.z + h.z <= seal) sealed = true; } }
+      continue;
+    }
     /* its nearness here: 1/depth, barycentric on the window (exact for a plane seen in perspective) */
     float la = clamp(((b.x - q.x) * (c.y - q.y) - (b.y - q.y) * (c.x - q.x)) / ar, 0.0, 1.0), lb = clamp(((c.x - q.x) * (a.y - q.y) - (c.y - q.y) * (a.x - q.x)) / ar, 0.0, 1.0), lc = max(0.0, 1.0 - la - lb);
     float iz = la * ptZ(T.x, row) + lb * ptZ(T.y, row) + lc * ptZ(T.z, row);
     if (ci >= 0.5 && iz > fz) { fz = iz; ff = T.w & 255; }
     if (ci > cov) { cov = ci; fc = T.w & 255; }
   }
+  if (sealed) { cov = 1.0; if (ff < 0) ff = fs; }
   int facet = ff >= 0 ? ff : fc;
   /* the pen floor along the leading edge's M: a wing seen edge-on is still the tattoo's line (in the one tone) */
   float hw = 0.5 * vK1.z * (1.0 - uGl.z * g);
