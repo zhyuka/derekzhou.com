@@ -388,7 +388,10 @@ CDP's throttle slows the main thread only: on a phone six times slower the audio
 40-50% of real time (each 512-frame output callback, 1.5 ms here, about 9 ms of its 21). In a 390x844 window SwiftShader
 drawing the world's pixels took the machine (the world at 7-9 frames a second, the ticks two to three times dearer by
 contention), which a phone's GPU does not. tools/checks/49-sound-cpu.sh holds it: the audio thread at 15% of real time
-or less and the ticks at 15 ms a second or less, at 4x.
+or less, the ticks at 15 ms a second or less and the middle tick at 10 ms or less, at 4x (the middle tick since
+2026-12-10: the score ticks only 5-8 times in the window on a runner, so a tick 20 ms slower hid under the per-second bar).
+38-sound also holds the sheet read as it arrives: its first decode begins before its last byte has come (about 0.5 s
+against 3.9 s at 10 Mbps), timed on the network alone, since the first-note bar is scaled by a pace a loaded runner stretches.
 
 Round twenty-two (2026-11-13), the same machine and flight: the audio thread 4.2% of real time (0.23 ms of each
 5.3 ms quantum; fewer notes at once and a shorter room more than pay for each held note's own filter), the main
