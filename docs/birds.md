@@ -447,8 +447,7 @@ that...?" The hub's brief from it: the flood is made of the same birds as the wo
 bird ever comes at the screen, none nearer or larger in the window than the world's own birds get; no hero, closers,
 feathers, bodies, heads, fanned tails or feet. src/birds/inkbirds/245-flood.js, src/birds/flood/ (flood.js, its own
 late script: the ink birds hand it one handle, 245-flood.js), src/world/346-work-flood.js). A plain primary click or
-Enter on the Work link, while the world runs, the context is alive and the program birds:flood is linked, warmed and
-its pose table baked (8 rows a frame after the show), is held by the world's one click listener; anything else (a
+Enter on the Work link, while the world runs and the context is alive, is held by the world's one click listener; anything else (a
 modified or middle click, reduced motion, forced colours, no WebGL2, a lost context, a third concurrent flood) goes to
 /work at once, a cut.
   - The press: a pointerdown on Work (onDown, no new listener) crouches the bird(s) on it a few px; nothing is
@@ -470,36 +469,76 @@ modified or middle click, reduced motion, forced colours, no WebGL2, a lost cont
     a closed-form path in metres in the level frame at the click (two cubics in time, C1 lines before, between and
     after), the eye flying on at its own velocity with its heading held, so what is drawn is what the proofs raster.
     The cast is the sky's own (LIFE's kinds: no crows or ibis at night):
-      the flock, one body of one kind (crows or gulls), a blue-noise sheet along the click's side of the view, from
+      the flock, one body of one kind (crows or gulls), a blue-noise sheet along the side away from the link, from
         beyond the cap's depth out some 24-32 m more, held inside the view's height whatever the camera's pitch,
-        its rim densest, crossing at 60-75 deg to the heading, its rim over the click's side at 200-400 ms; a wave
+        its rim densest, crossing at 60-75 deg to the heading toward the link, its rim over its side at 200-400 ms; a wave
         from the rim bird nearest the released bird's way at 650-750 ms, quickening from 8 to 28-40 hops a second
         (doi:10.1038/309344a0), each bird it reaches turning 30-40 deg away and rolling to the bank that shows the
         eye its underside most, never past edge-on; a bird under 45 px of span by the cover glides, its wings spread;
-      the other flock: a skein of 7-11 geese (the beat's wave down each arm), a line of ibis, or one heron, crossing
-        the other way from the far side, beyond the cap's depth.
+      the other flock: a skein of 7-11 geese (the beat's wave down each arm), a line of ibis, or one heron, in over
+        the flock's side and flying with it toward the link, beyond the cap's depth;
+      the flow (step 2: the hub's 2026-12-09 19:51Z, every bird's way converging on the link, no edge a wall; 22:47Z,
+        every bird the M, mostly beating and seen from below; and 2026-12-10 00:21Z, readability over arrival: the
+        flood at the world's own pace, banked only as the world's own turns bank it, it need not reach Work, its densest
+        part at the cut on the link's side): 90-140 ways in (more on a wider window) along the top and both sides, side
+        ways only 10 deg and more above the eye line, weighted toward a band on the link's side 2 deg below to 8 above
+        it (the top's ways 0.3 of that, the far side's 0.25-0.4), a few birds a way (more nearer the link) of the sky's
+        kinds, geese the most (the fastest at their own pace; no ibis, no crows on a wide window, a gull beating on: drawn near and overhead the ibis
+        and a gliding gull's long flat wing read as dashes, BIRDS' measure of 00:51Z). Each bird is at its own depth beyond the cap's distance
+        and two spans more, held past it off the axis (the window stretches a bird by 1 / cos^2); it comes in on the
+        edge itself, its entry held late enough that its sphere was wholly outside at the click (a slow bird comes in
+        later; one that would never cross its edge is not flown). It flies straight, by the eye, for a point on the
+        link's side 5-35 % of the window's width in from the link and 2 deg below to 6 above the eye line, between its
+        kind's cruise and 1.2 times it (FL_PACE), never falling over 20 deg: w = vc + s u, the eye's own velocity in its
+        way, so it neither drifts back out over its edge nor comes nearer as the eye flies on. No steady bank or pitch
+        of its own: its way is straight to the cover. Every flood bird beats 65 % of its bout or more, its glides short.
+        Readable gulls, not scratches (the hub, 2026-12-10 03:25Z: at 1:1 the edges were birds piled on each other, and
+        head-on or tail-on birds drew as X shapes, zigzags and tall upright arcs; fewer birds if need be): the plan makes
+        2.4 times the ways in and keeps, in order (the flock, the skein, then the flow), only a bird whose centre on the
+        window stays 0.95 x the larger span drawn from every bird kept, every 100 ms to the cut (the count follows from
+        it); beside the cap no bird is flown that would draw over 15 px with its longest line within 30 deg of upright
+        (each posed on the wing model's own rows, 16 beat phases and the glide a kind, by its phase, glide and trim, as
+        it is drawn), nor a flow bird flying under 45 deg to the eye's ray for over 50 ms, nor one under 4 deg above the
+        eye line to 1 s or 3 below it after. Bank and the wave's roll are at most 35 deg; the flock flies across at 35-50
+        deg to the eye's heading (square across, its span lay along the ray and its beat drew upright). Past the cover each turns
+        onto the eye's own heading, faster than the eye (at its kind's pace), so it draws away and is never nearer, as
+        Back's ebb flies on; the flock does the same. The flock comes in over the side away from the link, flying
+        toward it, and the skein with it. No bird in the view at the click. The proofs (test/unit/flood.mjs): the flow
+        (no 100 CSS px of an edge, 48 deep, holds over 25 % of the birds in view, in frames with 20 or more; 60 % or
+        more of the moving birds toward the link from 500 ms; by the cut the densest of the window's six parts on the
+        link's side; no 100 CSS px square over 24 birds), the M level (no frame with 10 birds or more over 15 % of
+        their spans within 30 deg of upright), the M drawn (the beat share, the elevation) and readable gulls (12 seeds,
+        the four skies, every 100 ms: a bird nearer another than 0.75 x the larger drawn length at most 2 % of the
+        bird-frames; a flow bird under 45 deg to the eye's ray at most 3 %, and none so two frames running; no upright
+        span over 16 px, at most 5 % upright in all). The flat share itself
+        (height under a quarter of length, against the world's own birds' plus 10 points: the hub's 00:21Z) is
+        measured on the ink birds' drawing, by their pass replaying the flood's hand-off (BIRDS' tool); this raster's
+        stand-in pose judges the flock's and skein's slivers and edge-on, not the flow's.
   - Wings and attitude: the ink birds' kinds' beat rates (+-3 %) at wall time, flap-glide bouts (gulls, crows, ibis),
     every glide with trims (two slow sines: bank SD over 3.2 deg, the arm by the beat's rows). The body lies along its
     way through the air; its bank is the coordinated turn's, read off the way over +-0.15 s (so it never pops where a
     cubic meets a line), plus its own steady bank and pitch (flFace: the least that turn its up 0.62 or more along the
-    ray to it), with the wave's roll the one exception. Every bird is the ink birds' M (its 58 triangles, posed from
-    the kinds' pose table), no body, head, tail, feet or feathers. One flood in four one goose of the skein whiffles
+    ray to it), with the wave's roll the one exception. Every bird is one of the world's birds, drawn by the ink
+    birds' own pass, no body, head, tail, feet or feathers. One flood in four one goose of the skein whiffles
     (FL_WHIFF).
-  - Its light: the ink birds' path line for line (the air, the grade, the night's floor, each facet's +-6 % step: one
-    function, birdTone in grade-glsl.glsl, both passes), at each triangle's nearest corner. No light of the page's,
-    no halos.
-  - The pass: a bird table (17 texels a bird, RGBA32F) and the pose table (46 points x 67 rows x 5 kinds: the beat's
-    64, the glide; the flare's and the brake's rows unused); one instanced draw a plan slot, its birds back to front,
-    174 vertices a bird; no depth buffer. A corner nearer than 6 cm is seen as if 6 cm off along its own offset (no
-    cut at a near plane), a triangle all nearer is none.
+  - The drawing (the hub, 2026-12-09, route B, agreed with the ink birds): the flood draws nothing itself. Each
+    frame it is on, the ink birds' draw calls FM.birds() just before their pass, and the flood hands them its live
+    birds through FLH.extra (246): each where the plan's eye sees it laid on the live camera (so the window shows
+    what the proofs measure, whatever the camera does: the held world, Back's ebb), its velocity turned the same way,
+    the plan's bank and pitch, its beat and glide (a steep glide's wings spread as the M). The ink birds' pass draws them as the world's own birds (the pen along the M, the outline's
+    filter, lodK's tone, the night halo, the wing model's poses), each born and retired out of view; under the
+    governor's top rung it draws the rung's share, nearest first, decided once a bird (246, the hub's 20:35Z).
   - The bars, each a proof in test/unit/flood.mjs (Node raster): the world's scale (12 windows x 8 seeds x 7 pitches:
     no bird's model span or drawn length over the world's largest, from its birth to its retirement; every bird a
-    flock's or the skein's, no flare); the cap's numbers the ink birds' own; the near plane; the kinematics; the
-    tone the ink birds'; no bird a sliver (over 30 px long; a wing's chord is 7.3 % of its span, so a smaller bird face
+    flock's, the skein's or the flow's, no flare); the cap's numbers the ink birds' own; the near plane; the
+    kinematics; no bird a sliver (over 30 px long; a wing's chord is 7.3 % of its span, so a smaller bird face
     on is about 2 px through its wings, as the world's own are); never edge-on (no bird of 12 px span or more under
-    40 % of its planform for more than 100 ms). .github/ci/flood.mjs (check 52) measures the world's scale again in the
-    gates' browser, on the plan the page uploads and the eye of every flood draw, with the no-darker twin, the cut, the
-    flash counter, F2, Back and the fall-throughs.
+    40 % of its planform for more than 100 ms); the flow and the M level (above). The posing for these proofs is
+    tools/birds/flood-pose.js (dev only: the plan's attitude and beat on the wing model's rows, as the flood's own pass
+    once drew it), the stand-in for the ink birds' drawing, whose own tests judge it. .github/ci/flood.mjs (check 52)
+    measures the world's scale again in the gates' browser, on the birds the flood hands the ink birds' pass (read by
+    the gate's own init script, the flood's maker wrapped as the ink birds call it) with the live camera of each
+    hand-off, with the no-darker twin, the cut, the flash counter, F2, Back and the fall-throughs.
   - The clock (346): each flood a slot with its own story time off the frames' timestamps (a gap over 100 ms counted
     as one frame: the story pauses, never jumps), rate 1 on a page's first flood and 1.556 after (the cover at 900
     ms); a second click re-times the rest to land within 350 ms (a monotone warp). The world is held 200 ms before the
