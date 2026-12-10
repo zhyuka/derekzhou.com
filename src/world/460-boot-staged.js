@@ -49,6 +49,7 @@
     else if (LATEB.held) birdsHeld();   // (a held program of a late module (the flood's): after the show, 495)
     if (FLOOD.on || floodTail()) floodFrame(ts);   // (the Work link's flood: its clocks, 346)
     frameBody(ts);
+    if (!shown || PRE.side) preFrame(ts);   // (PRE, 497: the ink birds over the still, after the boot's own work, until the show; once shown, its textures and class go)
     if (FLOOD.on || floodTail()) floodAfter();
     if (REC) recEnd(ts);
   }

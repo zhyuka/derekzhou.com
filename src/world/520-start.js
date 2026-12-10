@@ -188,7 +188,8 @@
   /* (the hold, cold visits) the context made here, as world.js ends and the kits come, when a hold may run: a new
      context starts the GPU process, which the boot's stage A otherwise waits on in resize() (100-130 ms on the 4090,
      cold, world-perf's measure) and reads as a slow CPU. getGL is handed this same context (the boot's attributes) */
-  if (!DEVMODE && document.readyState === 'loading' && holdLink()) { try { canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' }); } catch (e) { /* getGL tries again */ } }
+  preFetch();   // (PRE, 497: the still's sidecar asked for at once; alpha below only where PRE may run)
+  if (!DEVMODE && document.readyState === 'loading' && holdLink()) { try { canvas.getContext('webgl2', { antialias: false, alpha: PRE.want, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' }); } catch (e) { /* getGL tries again */ } }
   planWorker();   // (the first plan, in the worker, from here: the seed is final)
   if (REC) recMark('world.js eval end');
   function loaded() { if (!BIRDF) INKWAIT = false; bootSoon(); }   // ('load' without the ink birds: their file is not coming; the realms' new bird flocks may show)
