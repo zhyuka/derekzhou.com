@@ -15,15 +15,26 @@
        are queued, never waited on); the rest wait for theirs; a broken program's entries are passed over */
     if (EXT.parWK && !sync) return warmStepWK(L, T);
     if (EXT.parAll && !sync) {
-      var left = 0;
+      /* (SPEED, 2026-12-10; the hub) one entry at a time, the next only once the GPU has run the last (a fence, read
+         and never waited on): drawn all in one frame, the table's first draws were about 5.9 s of GPU work queued at
+         once on SwiftShader (world.surface0's 1.7 s the largest), and the birds over the still (PRE, 497), which need
+         only the ink birds' entry (the table's first), waited behind all of it */
+      /* the slice: one entry (the ink birds' alone), doubled while each slice's GPU work is through by the next frame
+         (most entries' first draws are a frame or less), back to one when one is not (a long first draw) */
+      var FQ = WARM.fq || (WARM.fq = []);   // (two slices in flight: the GPU never waits for a frame between them)
+      while (FQ.length && gl.getSyncParameter(FQ[0].f, gl.SYNC_STATUS) === gl.SIGNALED) { var f0 = FQ.shift(); gl.deleteSync(f0.f); WARM.n = FRAMEN - f0.F <= 2 ? Math.min(32, (WARM.n || 1) * 2) : 1; }
+      if (FQ.length >= 2) return false;
+      var left = 0, drew = 0, cap = WARM.bd || (BIRDS && LATEB.P.length) ? WARM.n || 1 : 1;   // (one at a time until the ink birds are warm: a module made late links behind at most one entry)
       for (var q = 0; q < L.length; q++) {
         var x = L[q]; if (x.done) continue;
         if (!x.p || x.p.st !== 3) { if (!(x.p && x.p.late)) left++; continue; }   // (fast500 step 9: a late one's entry: lateWarm)
+        if (drew >= cap || (drew && x.bird !== L[0].bird)) { left++; continue; }
         x.done = true; if (!x.p.ok) continue;
-        warmDraw(x, T);
+        warmDraw(x, T); drew++; if (x.bird) WARM.bd = true;
       }
       warmReset();
-      if (!left) { WARM.i = L.length; WARM.done = true; }
+      if (drew && left) { FQ.push({ f: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), F: FRAMEN }); gl.flush(); }
+      if (!left) { WARM.i = L.length; WARM.done = true; while (FQ.length) gl.deleteSync(FQ.shift().f); }
       return WARM.done;
     }
     while (WARM.i < L.length && (sync || EXT.parAll || (n < WARM_N && clockNow() < deadline))) {
