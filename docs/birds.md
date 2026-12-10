@@ -387,7 +387,7 @@ seated: its body near level (pitch 18 deg, its sway 2 deg), the arms swept back 
 the hands crossed low behind as its tail, the tip's pleats closed: side on long and low, higher at the breast; from
 before or behind a soft M; nothing thin standing up from any side. It was found by search on its silhouette at 24 yaws
 (and 6 deg between them) at both perched sizes, then held by the real sims. Each bird's own rest is its pleats' spread
-alone and a breath that only lifts (a pose of its own on every number had opened sky or thin parts at some yaw). The
+alone and a breath that lifts its hands only (a pose of its own on every number had opened sky or thin parts at some yaw). The
 rest rule stands it on the wings' root (230 restSolve, its soft-max 1.4 below the lowest point: nothing more than 2 px
 into the ink by a taller neighbouring glyph), and on a sloped stroke it leans with the ledge (ledgeTilt, 230: the
 stroke's slope at its feet, at most 15 deg, a turn in the window's plane), so its long axis lies along its letter. It
