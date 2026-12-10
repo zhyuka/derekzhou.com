@@ -15,10 +15,10 @@
 # same programs; a comment naming localStorage no longer fails, a call to it still does
 # plant: {"file": "build/site/hour.js", "find": "(function () {", "with": "(function () { localStorage.getItem('x');", "why": "a call to localStorage"}
 # plant: {"expect": "pass", "file": "build/site/hour.js", "find": "(function () {", "with": "(function () { // localStorage is never read here", "why": "a comment naming localStorage is prose, not code"}
-# plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow(); fetch('/x.json');", "why": "a fetch by the world of anything but the opening still's sidecar"}
-# plant: {"expect": "pass", "file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow();\n  var PRE_SIDE = '/assets/still/'; fetch(PRE_SIDE + 'a.side.json');", "why": "the world's one allowed fetch: the opening still's sidecar, a literal path under /assets/still/ (the owner, 2026-12-09)"}
-# plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow();\n  var PRE_SIDE = 'https://x.example/'; fetch(PRE_SIDE + 'a');", "why": "the sidecar's path not a literal under /assets/still/ on this site"}
-# plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow();\n  var PRE_SIDE = '/assets/still/'; fetch(PRE_SIDE + 'a'); fetch(PRE_SIDE + 'b');", "why": "a second fetch by the world"}
+# plant: {"file": "build/src/world.js", "find": "fetch(PRE_SIDE + name + '.side.json')", "with": "fetch('/x.json')", "why": "a fetch by the world of anything but the opening still's sidecar"}
+# plant: {"expect": "pass", "file": "build/src/world.js", "find": "fetch(PRE_SIDE + name + '.side.json')", "with": "fetch(PRE_SIDE + 'b.side.json')", "why": "the world's one allowed fetch in another form: a literal path under /assets/still/ (the owner, 2026-12-09)"}
+# plant: {"file": "build/src/world.js", "find": "  var PRE_SIDE = '/assets/still/';", "with": "  var PRE_SIDE = 'https://x.example/';", "why": "the sidecar's path not a literal under /assets/still/ on this site"}
+# plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow(); fetch(PRE_SIDE + 'b');", "why": "a second fetch by the world"}
 node tools/checks/nocomments.mjs --self-test build/src/*.js build/site/*.js
 node tools/checks/nocomments.mjs build/site "$RUNNER_TEMP/nc/site"
 node tools/checks/nocomments.mjs build/src "$RUNNER_TEMP/nc/src"

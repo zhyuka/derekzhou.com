@@ -15,6 +15,7 @@
       if (!FORCED && !HOST.bindTextures()) return;
       if (HOST.reduced()) stillSky();
       if (FORCED) { HOST.view(VW); forcedCam(); }
+      if (FM && FM.on() && FM.birds) FM.birds();   // (the flood's birds for this frame, FLH.extra (246): before the pass, so they are drawn in it)
       drawPaper();
       if (FM) { if (FM.on()) FM.draw(); else FM.bake(); }   // (the Work link's flood, over every bird; else its pose table baked 8 rows a frame once linked, after the show: flood.js)
     },
