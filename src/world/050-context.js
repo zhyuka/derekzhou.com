@@ -3,7 +3,8 @@
   var STILLMODE = false;                                    // (the shipped page: no harness drives the time)
   var DEVMODE = false;                                      // (and no dev hooks)
   function getGL() {
-    gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: DEVMODE, powerPreference: 'default' });
+    gl = canvas.getContext('webgl2', { antialias: false, alpha: PRE.want,   // (PRE, 497: transparent until the show where the birds may fly over the still; the composite writes alpha 1 everywhere after it)
+      depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: DEVMODE, powerPreference: 'default' });
     if (!gl) return false;
     initExtensions();
     return true;

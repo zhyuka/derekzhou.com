@@ -62,7 +62,9 @@
     if (DEVMODE && POSE && (CS.x || CS.z)) groundCache(V, CS.x, CS.z, true);   // (world6 step B fix, dev: a pose's own ground before its first height: it read the landing's, and the hard rule lifted the camera 46 times in the film's first 3 s)
     CS.y = (V.g0max !== undefined && !CS.x && !CS.z ? V.g0max : groundAt(V, CS.x, CS.z, true)) + CS.c;
     CS.yawV = CS.psi;
-    if (BIRDS) BIRDS.visit(V.k);
+    var pk = typeof PRE === 'object' && PRE.keep;   // (PRE, 497: the birds that flew over the still fly on: no clearAll at the first visit; the flight sim runs without 497)
+    if (BIRDS && !pk) BIRDS.visit(V.k);
+    if (pk) PRE.keep = false;
     climateLight(V);
     copyState(CS, CSP);   // (the arrival is the previous step too, its heading and tilt included: the first frame, drawn between the two, was turned 4-5 deg toward the fresh state's heading and snapped on the next)
     SIM.junction = true;
