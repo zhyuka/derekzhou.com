@@ -48,12 +48,14 @@
   function inkTops(c) { var I = nameInk()[c], o = []; if (!I) return o; for (var i = 0; i < I.length; i++) if (I[i][1] < PERCH_INK.h && I[i][1] - I[i][0] >= PERCH_INK.room) o.push(I[i][1] - 1); return o; }
   /* the name's ledges (the hub, 2026-12-10 09:44Z): beside its letters only, never over a letter's top, where a perched
      bird turns the letter into another (the Z's top, the only ledge #626 left, read as "Zhou" with a caron; an e's top as
-     e-caron, an o's as o-caron). Two, picked by hand on its ink: the u's tail at its very end (the visit's first arrival's,
-     NAME_FA: there its near wing never meets the u's last stem) and the D's lead-in. Each is the ink's own tops, column
-     to column (NEAR units at most between neighbours: the tails slope to about 35 deg), 3 columns either side of its own.
-     No bird stretches on the name (264): on the D's lead-in its raised wings stand in front of the D's stem. A new drawing
-     of the name needs them picked again: the over-a-letter's-top test (birds-motion) fails the day one stands on a letter */
-  var NAME_PICK = [214, 4], NAME_FA = 0, NEAR = 12, NAME_LEDGES = null;
+     e-caron, an o's as o-caron). One, picked by hand on its ink (the hub, 11:20Z: the D's lead-in tangled with the D's
+     stroke): the u's tail at its very end, the visit's first arrival's (NAME_FA), its own tops column to column (NEAR units
+     at most between neighbours: the tail slopes to about 35 deg), 3 columns either side. The letters are drawn over the
+     birds, so a wingtip or tail tip passing behind the u's last stem shows as behind it: bounded (birds-motion), the gull's
+     body never behind the ink and at most 15 % of its drawn pixels. No bird stretches on the name (264): raised, its wings
+     stand in the strokes. A new drawing of the name needs it picked again: the over-a-letter's-top test fails the day one
+     stands on a letter */
+  var NAME_PICK = [214], NAME_FA = 0, NEAR = 12, NAME_LEDGES = null;
   function nameLedges() {
     if (NAME_LEDGES) return NAME_LEDGES;
     var out = [], sp = PERCH_INK.span;
@@ -61,7 +63,7 @@
       var c = NAME_PICK[p], y0 = inkTops(c)[0], U = [], ok = y0 === y0, y, k;
       for (var d = -1; d <= 1 && ok; d += 2) for (y = y0, k = 1; k <= sp && ok; k++) { y = nearTop(inkTops(c + d * k), y, NEAR); ok = y === y; U[sp + d * k] = y; }
       if (!ok) continue;
-      U[sp] = y0; var V = [];
+      U[sp] = y0; var V = /** @type {any} */ ([]);
       for (k = 0; k <= 2 * sp; k++) V.push((c - sp + k) * PERCH_INK.col + PERCH_INK.col / 2, U[k]);
       V.fa = p === NAME_FA; out.push(V);
     }

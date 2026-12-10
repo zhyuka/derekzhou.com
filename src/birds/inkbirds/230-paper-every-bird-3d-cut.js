@@ -69,7 +69,7 @@
     }
     if (b.st === 'appr' && b.flapA !== undefined && !rest) {   // (down into the approach with strong beats, up into the perch gliding)
       if (b.flapA > 0) { gbeat(kind, AD * f * 1.1, 1.15, s.P22); nob(s, 1); return; }
-      glide22(kind, s.P22); gmix(s.P22, s.P22, PERCH.poses.flare, 0.25 * smoothK(0.45, 1, b.P && b.P.d0 ? 1 - Math.min(1, dist3(b.p, b.P.at) / b.P.d0) : 0)); nob(s, 0); return;
+      glide22(kind, s.P22); gmix(s.P22, s.P22, PERCH.poses.flare, (b.faUp || 0) + (1 - (b.faUp || 0)) * 0.25 * smoothK(0.45, 1, b.P && b.P.d0 ? 1 - Math.min(1, dist3(b.p, b.P.at) / b.P.d0) : 0)); nob(s, 0); return;
     }
     if (b.st === 'land') {   // (the flare: wings up and forward, braking beats, the feet out)
       var u = flareAt(b), GL = glide22(kind, GT2);

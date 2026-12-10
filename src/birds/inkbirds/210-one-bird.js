@@ -153,7 +153,7 @@
     var lo = b.vLo || 0.72 * K.v, hi = b.vHi || 1.45 * K.v, VD = clamp(Math.sqrt(ax * ax + ay * ay + az * az) * (vk || 1), lo, hi);   // (a landing's own range: vLo, vHi)
     /* gliding (the measured schedule's glide), the bird cannot climb: it holds its height at most, a little under */
     if (b.flap === 0 && gamD > -0.02) gamD = Math.min(gamD, -0.02 + 0.04 * Math.max(0, gamD));
-    var e = angDiff(psiD, b.psi), wCmd = clamp(1.1 * e, -K.w * DEG, K.w * DEG), phiT = clamp(Math.atan(b.V * wCmd / G), -K.bank * DEG, K.bank * DEG);
+    var e = angDiff(psiD, b.psi), wCmd = clamp(1.1 * e, -K.w * DEG, K.w * DEG), bk = (b.fa && b.st === 'appr' ? FA_BANK : K.bank) * DEG, phiT = clamp(Math.atan(b.V * wCmd / G), -bk, bk);   // (the visit's first arrival's way in, its bank capped: 264)
     b.phi += easeBy(phiT - b.phi, dt, 0.18, -K.roll * DEG, K.roll * DEG);
     b.psi = angDiff(b.psi + G * Math.tan(b.phi) / Math.max(b.V, 3) * dt, 0);
     b.gam += easeBy(gamD - b.gam, dt, 0.7, -0.5, 0.5);

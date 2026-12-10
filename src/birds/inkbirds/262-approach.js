@@ -13,7 +13,8 @@
     var up = P.rest || 0.42 * perchSpan(b, P.k);   // (CSS px from its foot to its body: the rest rule's, once it is known)
     rayAt(C, PF2[0], PF2[1], P.D, PFQ);   // (the perch's motion is its foot's: the body's rest over it changing (a crouch, a turn) is not the perch moving)
     var et = t - (P.tAt === undefined ? t - dt : P.tAt); P.tAt = t;   // (the time since it was last placed: a step missed counts)
-    if (P.ok && et > 1e-4) { var k = Math.min(1, et / 0.12); for (var i = 0; i < 3; i++) P.v[i] += ((PFQ[i] - P.af[i]) / et - P.v[i]) * k; }
+    if (P.ok && et > 1e-4) { var k = b.fa && b.st === 'appr' ? 1 : Math.min(1, et / 0.12);   // (the visit's first arrival, in at the cut as the eye's motion begins: the perch's motion as it is, not eased up to from rest)
+      for (var i = 0; i < 3; i++) P.v[i] += ((PFQ[i] - P.af[i]) / et - P.v[i]) * k; }
     else camV(P.v);
     P.af.set(PFQ);
     rayAt(C, PF2[0], PF2[1] - up, P.D, P.at); P.ok = true; P.foot.set(PF2);
@@ -154,21 +155,23 @@
       perchFoot(P, PF2); rayAt(C, PF2[0], PF2[1] - P.rest, P.D, P.at);
       rx = b.p[0] - P.at[0] + P.v[0] * dt; ry = b.p[1] - P.at[1] + P.v[1] * dt; rz = b.p[2] - P.at[2] + P.v[2] * dt; d = len3(rx, ry, rz);   // (from the perch a step ago: where the bird is, before this step)
       var wx = b.v[0] - P.v[0], wy = b.v[1] - P.v[1], wz = b.v[2] - P.v[2], wc = -(rx * wx + ry * wy + rz * wz) / (d || 1);
-      b.st = 'land'; b.flareU = 0; P.tl = t - dt; P.ph0 = b.flapA > 0 ? (b.age * ((b.w && b.w.f) || 3) * 1.1) % 1 : 0; P.r0 = [rx, ry, rz]; P.u0 = [wx, wy, wz]; P.T = clamp(2 * d / Math.max(wc, 2), 0.8, 2.6);   // (P.ph0: the flare's braking beat taken on at the approach's own phase, 230)
+      b.st = 'land'; b.flareU = 0; P.tl = t - dt; P.ph0 = b.flapA > 0 ? (b.age * ((b.w && b.w.f) || 3) * 1.1) % 1 : 0; P.r0 = [rx, ry, rz]; P.u0 = [wx, wy, wz]; P.T = clamp(2 * d / Math.max(wc, 2), 0.8, b.fa ? FA_LT : 2.6);   // (P.ph0: the flare's braking beat taken on at the approach's own phase, 230)
       landCurve(b, dt);   // (the curve begun a step back and flown now: the step it switches in is not lost)
       return;
     }
     /* matched to the perch's motion, then closing: aimed at the dipped way's point, at the closing tau asks */
     var s = clamp(1 - d / P.d0, 0, 1), yo = -PDIP_Y * P.d0 * bump(s);
     var ex = rx, ey = ry - yo, ez = rz, el = len3(ex, ey, ez) || 1;
-    AV[0] = P.v[0] - ex / el * vc; AV[1] = P.v[1] - ey / el * vc; AV[2] = P.v[2] - ez / el * vc;
+    var va = vc;
+    if (b.fa && faAim(b, P, C, FAU)) { va = vc / Math.max(-(FAU[0] * ex + FAU[1] * ey + FAU[2] * ez) / el, FA_CL); ex = -FAU[0] * el; ey = -FAU[1] * el; ez = -FAU[2] * el; }   // (the visit's first arrival: its way in a spiral about the eye, 264, closing on the perch as the tau-dot law asks: quicker along it)
+    AV[0] = P.v[0] - ex / el * va; AV[1] = P.v[1] - ey / el * va; AV[2] = P.v[2] - ez / el * va;
     /* its drift across the line to the perch taken out (else, turning only by its bank, it swings past and round) */
     var ux = b.v[0] - P.v[0], uy = b.v[1] - P.v[1], uz = b.v[2] - P.v[2], ue = (ux * ex + uy * ey + uz * ez) / el;
     AV[0] -= PDAMP * (ux - ue * ex / el); AV[1] -= PDAMP * (uy - ue * ey / el); AV[2] -= PDAMP * (uz - ue * ez / el);
     keepInView(b, AV, C);
     /* (no clearOfEye here: the last leg runs between two points at the perch's depth or deeper, so never nearer the eye
        than the perch; on a phone that is nearer than clearOfEye's few spans, and it would push the bird off its landing) */
-    b.flapA = b.flap = s < 0.45 || ry < -1 ? 1 : 0;   // (down with strong beats; up into it gliding; under it, beating: a glide cannot climb)
+    b.flapA = b.flap = (s < 0.45 && !b.fa) || ry < -1 ? 1 : 0;   // (down with strong beats; up into it gliding; under it, beating: a glide cannot climb. The visit's first arrival glides its way in, its M spread: 264)
     flyAV(b, dt);
   }
   /* the last of the landing, in the perch's frame: a curve from where it is, at the speed it has, to rest on the perch
