@@ -125,9 +125,26 @@ function split(list, n) {
   // (2026-11-25) the most kept apart placed first (the longest `# apart:` list), then by cost, longest first: placed by
   // cost alone, 43-dune-census took the second shard free of 35-birds before 24-unit's parts came, and a part shared it
   const ties = (c) => c.apart.length + (c.part !== undefined ? 1 : 0);   // (how kept apart: its list, and its own other parts)
+  const last = (c) => c.alone;   // (the checks run alone: placed last, below)
   for (const c of [...list].sort((a, b) => ties(b) - ties(a) || of(b) - of(a) || (a.slug < b.slug ? -1 : 1))) {
+    if (last(c)) continue;
     let k = -1; for (let j = 0; j < n; j++) if (!on[j].some((d) => clash(c, d)) && (k < 0 || load[j] < load[k])) k = j;
     if (k < 0) { k = 0; for (let j = 1; j < n; j++) if (load[j] < load[k]) k = j; }
+    load[k] += of(c); at.set(c.slug, k); on[k].push(c);
+  }
+  // (CI lane, 2026-12-10, the hub's gate p90) the checks run alone are placed last, longest first, each on the shard with
+  // the least summed seconds among those holding a part of a check main's cache can skip (`# inputs:`, 35-birds), never on
+  // a shard free of one while there is such a shard. A check run alone adds its seconds to its shard's wall after the rest
+  // (the pool runs them one at a time once the others are done). On a PR touching none of those inputs the part is
+  // main's cached pass, so the timed checks wait behind nothing; the two shards free of 35-birds carry such a PR (24-unit,
+  // 50-props), and with 38-sound and three others there they took 399 and 415 s against 195 and 181 without (48635522022,
+  // 48631227033). On main, the shard with the most room. On a birds shard the part fills the runner, so what runs beside
+  // it adds about its own seconds: the summed seconds are the right measure there. Their `# apart:` lists still hold.
+  const all = Array.from({ length: n }, (_, j) => j), room = all.filter((j) => on[j].some((d) => d.inputs.length > 0));
+  for (const c of [...list].filter(last).sort((a, b) => of(b) - of(a) || (a.slug < b.slug ? -1 : 1))) {
+    const js = room.length ? room : all;
+    let k = -1; for (const j of js) if (on[j].every((d) => !clash(c, d)) && (k < 0 || load[j] < load[k])) k = j;
+    if (k < 0) for (const j of js) if (k < 0 || load[j] < load[k]) k = j;
     load[k] += of(c); at.set(c.slug, k); on[k].push(c);
   }
   return { at, load };
