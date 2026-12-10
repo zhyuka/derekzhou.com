@@ -42,6 +42,10 @@
   document.documentElement.setAttribute('data-look', tier == 'hi' && dk ? 'desk' : 'touch');
   var url = '/assets/still/' + DAY[i][0] + '-' + k + '-' + tier + '-' + shape + '.avif', pre = document.querySelector('link.still');
   if (pre) { document.documentElement.style.setProperty('--still', 'url("' + url + '")'); pre.href = url; }   // (no preload: a build with no stills)
+  /* (the owner, 2026-12-10: "Yes go ahead with both") the still's sidecar asked for beside it, the same name, once a visit:
+     the world's one fetch of it (497-pre-birds.js) takes this response. Not where the birds never fly over the still */
+  var side = document.querySelector('link.side');
+  if (pre && side && !mm('(prefers-reduced-motion: reduce)') && !mm('(forced-colors: active)')) side.href = url.replace(/\.avif$/, '.side.json');
   /* (first-paint preview) the hold: the page's first paint waits for the world's first frame (the link rel=expect in
      the head). Where the odds are low it is taken out here, before the body, so the words paint as soon as they can:
      reduced motion (one still frame, today's path), forced colours, no WebGL2, 4 or fewer cores, under 8 GB where the

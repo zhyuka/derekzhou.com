@@ -7,8 +7,9 @@
 //   without PRE (the sidecar refused), twice: the longest gap over the same span of the boot (the same ms from navigation), the longer of the two. With PRE, the longest may be
 //     no more than this + SLACK (250 ms): PRE adds no freeze of its own (the hub, 2026-12-10: the birds held 3.4-4.2 s just after
 //     they began, the canvas shown while the warm table's work was still queued);
-//   a CPU renderer's name (SwiftShader's own): the world keeps the still sky, so PRE never starts and the sidecar is
-//     never asked for (cpuGL, 520's one test).
+//   a CPU renderer's name (SwiftShader's own): the world keeps the still sky, so PRE never starts and the world never
+//     calls its fetch of the sidecar (cpuGL, 520's one test). hour.js's preload may still ask for it once (it cannot
+//     know the renderer; the owner, 2026-12-10: "Yes go ahead with both"), never twice.
 // The show's time with and without PRE is printed, not barred: on SwiftShader the compositor's cost of the translucent
 // canvas; a phone's is out of reach here.
 import { launch } from '../.github/ci/harness.mjs';
@@ -26,7 +27,8 @@ const INIT = (renderer) => `(() => { const S = 12345 >>> 0; crypto.getRandomValu
   const PAR = { COMPLETION_STATUS_KHR: 0x91B1, maxShaderCompilerThreadsKHR() {} }, ge = G.getExtension, gse = G.getSupportedExtensions;
   G.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? PAR : ge.call(this, n); };
   G.getSupportedExtensions = function () { const l = gse.call(this); return l && l.concat(['KHR_parallel_shader_compile']); };` : ''}
-  const T = window.__pg = { pre: 0, on: 0, gaps: [] }; let last = 0;
+  const T = window.__pg = { pre: 0, on: 0, gaps: [], fetched: 0 }; let last = 0;
+  const wf = window.fetch; window.fetch = function (u) { if (/\.side\.json/.test(String(u))) T.fetched++; return wf.apply(this, arguments); };
   const f = (t) => { if (last) T.gaps.push([last, t - last]); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
   new MutationObserver(() => { const c = document.querySelector('canvas.sky'); if (!c) return; const n = performance.now(); if (!T.pre && c.classList.contains('pre')) T.pre = n; if (!T.on && c.classList.contains('on')) T.on = n; }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); })();`;
 
@@ -63,9 +65,10 @@ try {
     sum = `PRE from ${Math.round(a.pre)} ms, gap ${Math.round(gA)} ms with PRE, ${Math.round(gZ)} without (bar ${Math.round(gZ + SLACK)}), show ${Math.round(a.on)} / ${Math.round(z.on)} ms`;
     if (gA > gZ + SLACK) { console.log(`pre-gap: FAIL PRE holds the birds: a ${Math.round(gA)} ms gap, the boot's own longest ${Math.round(gZ)} ms`); fail = 1; }
   }
-  console.log(`pre-gap: a CPU renderer's name: PRE ${c.pre ? 'started' : 'never started'}, the sidecar ${c.asked.length ? 'asked for' : 'never asked for'}`);
-  if (c.pre || c.asked.length) { console.log('pre-gap: FAIL on a CPU renderer the world keeps the still sky: no PRE, no sidecar'); fail = 1; }
+  console.log(`pre-gap: a CPU renderer's name: PRE ${c.pre ? 'started' : 'never started'}, the world's fetch of the sidecar ${c.fetched ? 'called' : 'never called'}, ${c.asked.length} request(s) for it`);
+  if (c.pre || c.fetched || c.asked.length > 1) { console.log('pre-gap: FAIL on a CPU renderer the world keeps the still sky: no PRE, no fetch of the sidecar by the world, at most the preload\'s one request'); fail = 1; }
+  for (const [k, r] of [['with PRE', a], ['without', z]]) if (r.asked.length > (k === 'without' ? 2 : 1)) { console.log(`pre-gap: FAIL ${r.asked.length} requests for the sidecar (${k}): once a visit`); fail = 1; }
   for (const [k, r] of [['with PRE', a], ['without', z], ['CPU', c]]) if (r.errs.length) { console.log(`pre-gap: FAIL page errors (${k}): ${r.errs.slice(0, 2).join(' | ')}`); fail = 1; }
 } finally { await b.close(); }
-if (!fail) console.log('pre-gap: ok: ' + sum + '; no PRE, no sidecar on a CPU renderer');   // (the last line: what a passing check shows)
+if (!fail) console.log('pre-gap: ok: ' + sum + '; no PRE and no fetch by the world on a CPU renderer; the sidecar asked for once');   // (the last line: what a passing check shows)
 process.exit(fail);
