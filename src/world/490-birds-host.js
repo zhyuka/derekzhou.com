@@ -42,6 +42,7 @@
       o.bUx = LASTBL[1]; o.bUy = LASTBL[2]; o.bloom = LASTBL[0];   // (the bloom's uv scale and gain, as the composite used them)
       o.tanX = FR.tanX; o.tanY = FR.tanY; o.near = NEAR; o.far = FAR;
       if (TG) { o.sUx = W / TG.W; o.sUy = H / TG.H; o.hUx = Math.max(1, Math.ceil(W / 2)) / TG.cloud.w; o.hUy = Math.max(1, Math.ceil(H / 2)) / TG.cloud.h; }
+      if (PRE.on) o.sUx = o.sUy = o.hUx = o.hUy = 1;   // (PRE, 497: the sidecar's land covers the whole window, whatever the rung: BIRDS' review, 2026-12-10)
       return o;
     },
     /* the camera as drawn this frame (CAM), and as it is at the end of the last fixed step (for the birds' planning) */
