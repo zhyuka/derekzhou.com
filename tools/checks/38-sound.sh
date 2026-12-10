@@ -2,7 +2,6 @@
 # check: The sound is opt-in, a live score
 # enforces: sound-opt-in
 # alone: it times the score's first notes (want 3 or more by 4 s)
-# apart: 24-unit 50-props (CI lane, 2026-12-10, the hub's gate p90: run alone, its seconds add to its shard's wall after the rest; costs.json's old 35 s put it after 35-birds' longest part on main, 650-695 s. Off the two shards free of 35-birds, which carry a PR touching no bird, onto a birds shard whose part main's cache skips on such a PR)
 # (2026-11-07, the owner: "bring it back, opt-in. using an icon that fits with the rest of the design"; 2026-11-12,
 # "ship it", of the live score that follows the sky) The build (build/site) served on 127.0.0.1 with its own
 # Permissions-Policy and opened in headless Chromium, the autoplay policy a visitor's (tools/sound/page.mjs, about

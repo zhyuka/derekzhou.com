@@ -169,18 +169,18 @@ test('check-shards: 50-props\' parts run the property list once and every twin c
   fs.rmSync(bin, { recursive: true, force: true });
 });
 
-// plant: {"file": "tools/checks/38-sound.sh", "find": "\n# apart: 24-unit 50-props (", "with": "\n# (", "why": "the score's timed run back on a shard free of 35-birds: on the medians since #641 it lands beside 24-unit's or 50-props' part, and a PR touching no bird waits 128 s more"}
-test('check-shards: 38-sound, the longest check run alone, shares no shard with 24-unit or 50-props, the two shards free of 35-birds (the hub\'s gate p90, 2026-12-10)', () => {
+// plant: {"file": "tools/checks/55-pre-gap.sh", "find": "\n# apart: 24-unit 50-props (", "with": "\n# (", "why": "PRE's timed frames back on a shard free of 35-birds: on the medians since #641 they land after 24-unit's and 50-props' parts, and a PR touching no bird waits 107 s more"}
+test('check-shards: 55-pre-gap, run alone, shares no shard with 24-unit or 50-props, the two shards free of 35-birds (the hub\'s gate p90, 2026-12-10)', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
   const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]);
-  assert.match(fs.readFileSync(path.join(ROOT, 'tools/checks/38-sound.sh'), 'utf8'), /^# alone: /m, '38-sound runs alone');
+  assert.match(fs.readFileSync(path.join(ROOT, 'tools/checks/55-pre-gap.sh'), 'utf8'), /^# alone: /m, '55-pre-gap runs alone');
   let seen = 0;
   for (let i = 0; i < n; i++) {
     const on = list('--shard', `${i}/${n}`).map((c) => c.slug), base = (s) => s.replace(/#\d+$/, '');
-    if (!on.includes('38-sound')) continue;
+    if (!on.includes('55-pre-gap')) continue;
     seen++;
     const heavy = on.filter((s) => ['24-unit', '50-props'].includes(base(s)));
-    assert.deepEqual(heavy, [], `shard ${i}: 38-sound, run alone after the rest, beside ${heavy.join(', ')}`);
+    assert.deepEqual(heavy, [], `shard ${i}: 55-pre-gap, run alone after the rest, beside ${heavy.join(', ')}`);
   }
-  assert.equal(seen, 1, '38-sound on one shard');
+  assert.equal(seen, 1, '55-pre-gap on one shard');
 });
