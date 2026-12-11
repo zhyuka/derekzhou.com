@@ -57,11 +57,11 @@ const SLACK = 250;   // (ms over the boot's own longest: PRE's own draw costs Sw
 // first translucent composite about 100 more (measured 2026-12-10: +100 to +183 over 5 runs); the freeze it must catch is 3-4 s)
 /* (SPEED, 2026-12-10, the hub: the first motion barred) when the first motion comes, on the gate's phone line. From the last 25 passing gates'
    lines (2026-12-10): PRE's first bird 2,772 / 3,892 / 4,688 ms (min / median / max), the show with PRE 8,895 / 14,841 / 18,365. PRE_MAX and
-   SHOW_MAX are 1.5 times the medians. LINK_MAX, navigation to the world's first program link (stage C's start; about 155 ms here), catches a
+   SHOW_MAX are 1.5 times the medians. LINK_MAX, navigation to the world's first program link (the boot's start) in the PRE load, catches a
    delay before the boot's work on any runner: a fast runner's PRE would still come in under PRE_MAX. PRE waiting for a later stage (the world
    ready, D) never begins before the show: "no PRE" below. The lag from the warm table's last draw to PRE (the GPU running the table, 4.5 s
    here) is printed, not barred: no runner's figure yet */
-const PRE_MAX = 5840, SHOW_MAX = 22260, LINK_MAX = 1500;
+const PRE_MAX = 5840, SHOW_MAX = 22260, LINK_MAX = 240;   // (LINK_MAX: 1.5 x the median of the gate's runner readings for the PRE load, 2026-12-10/11: 177, 152, 127, 157, 195 ms)
 const QMAX = 1000;   // (ms for the GPU's queue to drain from PRE's first bird (a fence the check sets then): PRE's own first draw and composite, 50-300 ms; with the
 // warm table's draws still queued (the fence plant) seconds: the bar that needs no second boot to compare against)
 const WIN = 1500;   // (ms from PRE's first bird: the span compared, where a freeze of PRE's own falls; a slow runner's boot has long frames of its own elsewhere)
