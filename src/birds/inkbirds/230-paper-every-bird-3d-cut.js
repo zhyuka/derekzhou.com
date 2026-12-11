@@ -192,8 +192,8 @@
        spread on each wing and its own breath's pace. The seat (2026-12-10) keeps only those: each other term of the M's own variation dropped a
        wingtip under its feet or opened a dot of sky, at some yaw; its breath only lifts) */
     for (j = 0; j < 2; j++) s.P22[j * NP + 10] += ks * 10 * nz(b.vK + 204 + 16 * j);
-    var br = 0.6 * (1 + wave(b.vK + 7, AD / (3.1 * (1 + 0.25 * nz(b.vK + 31))))), bh = 0.45 * (1 + wave(b.vK + 19, AD / (2.3 * (1 + 0.25 * nz(b.vK + 37)))));
-    s.P22[0] += br; s.P22[NP] += br; s.P22[4] += bh; s.P22[NP + 4] += bh;
+    var bh = 0.45 * (1 + wave(b.vK + 19, AD / (2.3 * (1 + 0.25 * nz(b.vK + 37)))));   // (its breath lifts the hands only: lifting the arms too deepened the seat's V, and from behind, at the laptop's gull on the name, its point at the feet ran 4.06 px under 2 px wide, the hub's thin bar 4; 3.3 at most so)
+    s.P22[4] += bh; s.P22[NP + 4] += bh;
     var A = P.act;
     if (A) {
       var ua = (TD - A.t0) / A.T, wa = Math.sin(Math.PI * clamp(ua, 0, 1));
@@ -275,6 +275,33 @@
     var P = b.P; perchFoot(P, PFD); if (!(PFD[0] === PFD[0])) return;
     var R = prb(b); perchBasis(C, P.yaw, PERCH.pitch * DEG, 0, R.B, ledgeTilt(P, PFD[0]));
     P.rest = null; P.rest = restSolve(b, C, R, PFD[0], PFD[1], 0, touchGeom(R.kind));
+  }
+  /* (the hub, 2026-12-10 12:00Z: clear of the strokes, read as drawn) a facing on the name it may rest in: its settled form
+     drawn at that yaw on its ledge leaves no point in a stroke above its feet; else the nearest that does, 15 deg a step
+     either way (side on, a gull on the o stood its front 11 px into the h's stroke beside it, 390x844) */
+  function inkPts(b, C, y) {
+    var P = b.P, R = prb(b), nm = nameMap(), I = nameInk(), k2 = (W / 2) / VW.tanX, n = 0, i, m = 0.06 * perchSpan(b, P.k);
+    perchFoot(P, PFD); if (!nm || !(PFD[0] === PFD[0])) return 0;
+    perchBasis(C, y, PERCH.pitch * DEG, 0, R.B, ledgeTilt(P, PFD[0])); restSolve(b, C, R, PFD[0], PFD[1], 0, touchGeom(R.kind));
+    for (i = 0; i < NV; i++) {
+      var X = R.X46[3 * i], Y = R.X46[3 * i + 1], Z = R.X46[3 * i + 2], zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2];
+      var sx = W / 2 + (X * C.r[0] + Y * C.r[1] + Z * C.r[2]) / zc * k2, sy = H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / VW.tanY * (H / 2);
+      if (sy > PFD[1] - 2) continue;
+      for (var e = 0; e < 6; e++) if (inkAt(nm, I, sx + (e % 3 - 1) * m, sy - (e / 3 | 0) * m)) { n++; break; }   // (a margin beside and above each point, never below onto its own stroke: its own pleats' spread and breath, 230 perchPose, are not in the seat)
+    }
+    return n;
+  }
+  function inkAt(nm, I, x, y) {   // (a point of the window in the name's ink)
+    var u = (y - nm[1]) / nm[2], c = I[Math.floor((x - nm[0]) / nm[2] / PERCH_INK.col)], j;
+    if (!c || u < 0 || u >= PERCH_INK.h) return false;
+    for (j = 0; j < c.length; j++) if (u >= c[j][0] && u < c[j][1]) return false;
+    return true;
+  }
+  function roomYaw(b, C, y) {
+    if (!b.P || b.P.kind !== 'name') return y;
+    var best = y, bn = 1e9, k, c, n;
+    for (k = 0; k < 25 && bn; k++) { c = k ? apartYaw(b, restYaw(y + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 15)) : y; n = inkPts(b, C, c); if (n < bn) { bn = n; best = c; } }
+    return best;
   }
   /* a bird on its perch, posed in the camera's frame at the perch's depth, its feet on the ink (on the tip: on the
      tip), solved every frame from where the perch is drawn */
