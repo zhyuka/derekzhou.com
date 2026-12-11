@@ -167,6 +167,19 @@ if (val('--shards')) {
 const t0 = Date.now();
 let results = [];
 
+// the paths a plant may name for a changed path: the path itself and, for a source the build copies or assembles, its
+// build/ outputs (site/ is served as written; src/<section dir> assembles into its script; the build's tools make all)
+const BUILD_TOOL = ['tools/build.mjs', 'tools/minify.mjs', 'tools/parts.mjs', 'tools/glslmin.mjs'];
+function builtTargets(f) {
+  const out = [f], both = (n) => out.push('build/src/' + n, 'build/site/' + n);
+  if (BUILD_TOOL.includes(f)) out.push('build/*');
+  else if (f.startsWith('site/')) out.push('build/' + f);
+  else if (f.startsWith('src/world/')) both('world.js');
+  else if (f.startsWith('src/birds/inkbirds/')) both('inkbirds.js');
+  else if (f.startsWith('src/birds/flood/')) both('flood.js');
+  else { const m = /^src\/(?:birds\/model\/)?([\w.-]+\.js)$/.exec(f); if (m) both(m[1]); }
+  return out;
+}
 if (has('--prove')) {
   // each plant: one file changed (or made) for one check's run, then put back; the check must fail (or, expect "pass",
   // must pass). A check marked self has its own planted failures in its own run
@@ -200,7 +213,13 @@ if (has('--prove')) {
       fresh.set(rel, new Set(now.split(/\r?\n/).filter((l) => l.startsWith(mark)).map((l) => l.slice(mark.length)).filter((l) => !had.has(l))));
     }
     const whole = new Set(all.filter((c) => { const t = 'tools/checks/' + c.file; return (ch.has(t) && !fresh.has(t)) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b)); }).map((c) => c.slug));
-    todo = P.filter((p) => whole.has(p.check) || (ch.has(p.at) && (!fresh.has(p.at) || fresh.get(p.at).has(p.line))));
+    // (CI lane, 2026-12-11, the hub's ruling (c)) and every plant whose target the change touches: the file a plant edits
+    // (its "file"), or the build's copy of a changed source. A plant names the code it breaks; a change to that code can
+    // leave the plant's find string gone or its check passing it, and before this only a change to the check or to the
+    // plant's own line ran it again (#614 and #626 left plants on main that no longer failed their checks). Measured on
+    // the 20 PRs merged before this: 0 to 7 plants more a PR, most of them unit plants of a few seconds.
+    const targets = new Set([...ch].flatMap(builtTargets));
+    todo = P.filter((p) => whole.has(p.check) || (ch.has(p.at) && (!fresh.has(p.at) || fresh.get(p.at).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
     if (fresh.size) console.log(`--base: ${fresh.size} changed file(s) changed only in their plant lines: their ${[...fresh.values()].reduce((n, x) => n + x.size, 0)} new plant(s) run, not the rest`);
     console.log(`--changed: ${ch.size} path(s); ${todo.length} of ${P.length} plants a change there can break` + (whole.size ? ` (every plant of ${[...whole].join(', ')})` : ''));
   }
