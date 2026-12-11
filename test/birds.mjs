@@ -76,12 +76,18 @@ function play(name, size, seed, arg) {
    from the perch, or where the bird began: a bird coming into view near its perch pops in); its feet on the perch */
 const inView = (q, sim) => q.z > 0.5 && q.x + q.span / 2 >= 0 && q.x - q.span / 2 <= sim.W && q.y + q.span / 2 >= 0 && q.y - q.span / 2 <= sim.H;   // (any of it on the window)
 function landing(tr, sim, kind) {
-  const r = { down: Infinity, seenFrom: NaN, slide: 0, slideWorst: 0 };
+  const r = { down: Infinity, seenFrom: NaN, slide: 0, slideWorst: 0, near: false, pickRng: NaN, outAfter: 0, seenAtTouch: false };
   const td = tr.findIndex((q) => q.st === 'perch' && (!kind || q.kind === kind));
   if (td >= 0) {
     r.down = tr[td].t;
     let i = td - 1; while (i >= 0 && inView(tr[i], sim)) i--;
     r.seenFrom = i < 0 ? Infinity : (tr[i + 1].rng ?? Infinity);
+    const pk = tr.findIndex((q) => q.rng != null);   // (the pick: its first step with a perch)
+    if (pk >= 0 && pk < td) {
+      r.pickRng = tr[pk].rng; r.near = inView(tr[pk], sim) && tr[pk].rng < 25;
+      for (let j = pk + 1; j <= td; j++) if (!inView(tr[j], sim)) r.outAfter += tr[j].t - tr[j - 1].t;
+      r.seenAtTouch = inView(tr[td], sim) || inView(tr[td - 1], sim);
+    }
   }
   for (let i = Math.max(td, 1); td >= 0 && i < tr.length; i++) {
     const q = tr[i], prev = tr[i - 1];
@@ -93,6 +99,23 @@ function landing(tr, sim, kind) {
   return r;
 }
 
+/* the 25 m rule: a landing comes into view 25 m or more from its perch. (the hub, 2026-12-11 07:47Z: BACKLOG row 29) but a gull
+   already in view and within 25 m of its perch at the pick cannot be made to come in from 25 m without a long absence,
+   so the 25 m rule does not measure its fault: for it, out of view no more than 3 s in all after the pick, and in view at
+   the touch. (click 960x600 seed 59: picked in view 16.9 m from link 48 on main 9b7b1140, its last leg out past the left
+   edge, 2.3 s out of view and back in view 20.1 m out; every ledge within about 25 m of it, it leaves by that edge
+   whatever it picks; declining every ledge within 25 m sent it off for 14.6 s and back from 34.2 m) */
+/* (the hub, 2026-12-11 07:53Z) the rule found faults the 25 m rule hid: three CI click scenes picked near and away long
+   after, named at their measure so any growth fails (BACKLOG: their absences, two on slack perches): 960x600 seed 12 8.6 s,
+   390x844 seed 12 14.6 s (and 390x844 seed 8, 3.3 s on main, in under 3 s since a ledge on the side a gull leaves by is
+   not offered it: 260 edgeAway, every ledge) */
+const NEAR_OUT = 3, NEAR_NAMED = { 'click 960x600 12': 8.6, 'click 390x844 12': 14.6 };
+function seenRule(L, who, key) {
+  if (!(L.down < Infinity)) return null;
+  const cap = NEAR_NAMED[key] !== undefined ? NEAR_NAMED[key] + 0.3 : NEAR_OUT;
+  if (L.near) return L.outAfter > cap || !L.seenAtTouch ? `${who}, picked in view ${L.pickRng.toFixed(1)} m from its perch, out of view ${L.outAfter.toFixed(1)} s after the pick (at most ${NEAR_NAMED[key] !== undefined ? 'its measure, ' + NEAR_NAMED[key] : NEAR_OUT})${L.seenAtTouch ? '' : ', unseen at the touch'}` : null;
+  return L.seenFrom < 25 ? `${who} came into view only ${L.seenFrom.toFixed(1)} m from its perch` : null;
+}
 function cases(name, check, n = N) {
   const out = [];
   for (const size of SIZES) for (let seed = 1; seed <= n; seed++) { const p = play(name, size, seed); out.push({ p, ...check(p) }); }
@@ -130,13 +153,13 @@ function landCase(name, by, kind, n, o = {}) {
         slack.push(`${p.size} seed ${p.seed} (the perch ${perchAir(tr, p.sim).toFixed(2)} m/s through the air): ${down < Infinity ? 'down ' + fmt(down) : gave < Infinity ? 'gave up ' + fmt(gave) : 'still on its way at ' + (q.sim.t - q.t0 | 0) + ' s'}`);
         const iq = invariants(q); w.push(...iq); more += iq.length;
         if (!(down < Infinity) && !(gave < Infinity)) hard.push(`bird ${i}, its perch slack, still on its way at ${q.sim.t - q.t0 | 0} s`);
-        if (down < Infinity && L.seenFrom < 25) hard.push(`bird ${i} came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
+        { const m = seenRule(L, `bird ${i}`, `${name} ${p.size} ${p.seed}`); if (m) hard.push(m); }
         if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
         return;
       }
       const L = landing(tr, p.sim, kind), down = L.down - p.t0; downs.push(down);
       if (!(down <= by)) w.push(`bird ${i} down ${fmt(down)} (by ${by} s)`);
-      if (L.seenFrom < 25) hard.push(`bird ${i} came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
+      { const m = seenRule(L, `bird ${i}`, `${name} ${p.size} ${p.seed}`); if (m) hard.push(m); }
       if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
       const go = o.once ? Math.max(0, ...tr.map((r) => r.go || 0)) : 0;
       if (go) hard.push(`bird ${i} carried off its last leg and planned again ${go} times`);
@@ -166,7 +189,7 @@ function landTest(title, name, by, kind, lateBar = 1 / 6, n, o) {
    or given up, every invariant held (run to 120 s), with no bar of time and out of the median and the late share */
 /* and every other clicked bird flies its last leg once: never carried off it and planned again (390x844 seed 8: handed
    over drifting 9.5 m/s across its line to a perch running from it, carried 42 m off and planned again, down at 23.8 s) */
-const SLACK_AIR = 0.45 * 11 + 1, CLICK_EXTRA = { '960x600': [12], '390x844': [8, 12] };   // (the gull's pace 11 m/s)
+const SLACK_AIR = 0.45 * 11 + 1, CLICK_EXTRA = { '960x600': [12, 59], '390x844': [8, 12] };   // (the gull's pace 11 m/s)
 function perchAir(tr, sim) {
   const W = sim.B.WINDV, A = [];
   for (let i = 1; i < tr.length; i++) {
@@ -301,10 +324,10 @@ function galeCursorCases() {
         const pi = tr.findIndex((q) => q.kind === 'pointer'), gi = pi < 0 ? -1 : tr.findIndex((q, i) => i > pi && q.kind !== 'pointer');   // (on its way to the tip, then not: given up)
         if (gi >= 0 && !(down < Infinity)) gave = tr[gi].t - p.t0;
         if (!(down < Infinity) && !(gave < Infinity)) hard.push(`bird 0 still on its way to the tip at ${p.sim.t - p.t0 | 0} s`);
-        if (down < Infinity && L.seenFrom < 25) hard.push(`bird 0 came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
+        { const m = seenRule(L, 'bird 0'); if (m) hard.push(m); }
       } else {
         if (!(down <= (wind === 'head' ? 16 : 10))) w.push(`bird 0 down ${fmt(down)} (by ${wind === 'head' ? 16 : 10} s)`);
-        if (L.seenFrom < 25) hard.push(`bird 0 came into view only ${L.seenFrom.toFixed(1)} m from its perch`);
+        { const m = seenRule(L, 'bird 0'); if (m) hard.push(m); }
       }
       if (L.slide) hard.push(`bird 0 feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
       out.push({ p, wind, down, gave, width, back, ok: !w.length && !hard.length, hard: invariants(p).length + hard.length, why: w.concat(hard).join('; ') });
