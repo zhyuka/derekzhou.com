@@ -2,7 +2,7 @@
 // Every check runs on exactly one shard, and the matrix in validate.yml is the n its command names, so no check is
 // skipped and none runs twice.
 // plant: {"file": "tools/check.mjs", "find": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) === SH[0];", "with": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) !== 1;", "why": "a shard that runs another shard's checks too"}
-// plant: {"file": ".github/workflows/validate.yml", "find": "shard: [0, 1, 2, 3, 4, 5, 6, 7]", "with": "shard: [0, 1, 2, 3, 4, 5, 6]", "why": "a matrix one shard short of its command's n: that shard's checks never run"}
+// plant: {"file": ".github/workflows/validate.yml", "find": "shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]", "with": "shard: [0, 1, 2, 3, 4, 5, 6, 7, 8]", "why": "a matrix one shard short of its command's n: that shard's checks never run"}
 // plant: {"file": "tools/checks/lib/birds-parts.mjs", "find": "const k = load.indexOf(Math.min(...load));", "with": "const k = 0;", "why": "every birds test dealt to part 0: five parts run nothing, one runs the whole suite (the gate's pole back at the whole suite's time)"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import { spawnSync } from 'node:child_process';
@@ -145,6 +145,25 @@ test('check-shards: every plant on a source names a file that holds its find str
   }
   assert.ok(n > 300, n + ' plants on a source');
   assert.deepEqual(stale, [], 'stale plants:\n' + stale.join('\n'));
+});
+// plant: {"file": "tools/checks/35-birds.sh", "find": "name the test that catches it\"; exit 0", "with": "the whole suite\"; skip=$np", "why": "a plant whose named test passes searches the whole suite again: 52 min a plant on #671's gate, prove the gate's long pole"}
+test('check-shards: a 35-birds plant whose named test passes with it in is MISSED there, at once, never the whole suite (the hub\'s 15:09Z ask, 2026-12-11)', () => {
+  // a plant line naming a quick test and planting nothing that test sees: the named test passes, so the run ends,
+  // the check passing (prove: MISSED), in seconds; before, the whole suite (about an hour) looked for another catcher
+  // (a stand-in node on PATH runs the first `node --test`, the named test, and only counts any after it: the suite's
+  // hundred-odd tests are never run here, so a run that goes on into them is seen at once, and leaves nothing running)
+  const os = require('node:os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'named-only-')), bin = path.join(tmp, 'bin'), mark = path.join(tmp, 'tests');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'node'), `#!/bin/sh\nif [ "$1" = "--test" ]; then n=$(cat "${mark}" 2>/dev/null || echo 0); echo $((n + 1)) > "${mark}"; if [ "$n" -ge 1 ]; then echo "ok 1 - stand-in"; exit 0; fi; fi\nexec "${process.execPath}" "$@"\n`, { mode: 0o755 });
+  const plant = JSON.stringify({ file: 'docs/world.md', find: 'x', with: 'y', why: 'a plant its named test does not see', test: 'the world left to itself: turns by bank, adds and takes out unseen, stays bounded' });
+  const r = spawnSync('bash', ['-eo', 'pipefail', path.join(ROOT, 'tools/checks/35-birds.sh')], { cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, PATH: bin + ':' + process.env.PATH, CHECK_PLANT_AT: 'tools/checks/35-birds.sh', CHECK_PLANT: plant, RUNNER_TEMP: tmp } });
+  const tests = +(fs.existsSync(mark) ? fs.readFileSync(mark, 'utf8') : 0);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  assert.ok(!r.error, 'ended: ' + (r.error && r.error.code));
+  assert.equal(tests, 1, `one test run, its named test: ${tests} (the rest of the suite would have run)`);
+  assert.equal(r.status, 0, 'the check passes: the plant is MISSED (' + (r.stdout || '').slice(-300) + ')');
+  assert.match(r.stdout, /the plant's own test passed with the plant in \(the world left to itself[^)]*\), so that test does not catch it; a plant's run is its named test alone: name the test that catches it/);
+  assert.doesNotMatch(r.stdout, /^birds: \d+ tests in/m, 'and no other test ran');
 });
 // plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);", "with": "if (SH) todo = todo.filter((p, i) => at[i] === 0);", "why": "every shard runs the same share of the plants: some twice, the rest never"}
 // plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);", "with": "if (SH) todo = todo.filter((p) => inShard(p.check) || (SH[0] === 0 && !rest.some((c) => c.slug === p.check)));", "why": "the plants back on their check's shard: one shard runs a test file's 31 plants alone"}
