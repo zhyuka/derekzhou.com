@@ -1,0 +1,36 @@
+# birds-part-probe.yml (one-off, never merged; CI lane, the hub's 16:43Z order): 35-birds' six parts at main, each as a
+# validate shard runs it but alone on its runner, every test's seconds in its part (TAP duration_ms) printed, and the
+# runner's memory while it runs (vmstat every 5 s: free, swap in and out), for the parts' re-deal. Nothing else runs.
+name: Birds part probe (one-off)
+on:
+  push:
+    branches: [claude/birds-part-probe]
+permissions:
+  contents: read
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    name: 35-birds part ${{ matrix.part }}/6
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The part, its tests' seconds and the runner's memory
+        run: |
+          nproc; free -m; swapon --show || true
+          mkdir -p "$RUNNER_TEMP/b"
+          vmstat -n -S M 5 > "$RUNNER_TEMP/vm.txt" & vm=$!
+          t=$(date +%s)
+          RUNNER_TEMP="$RUNNER_TEMP/b" CHECK_PART=${{ matrix.part }}/6 bash -eo pipefail tools/checks/35-birds.sh > "$RUNNER_TEMP/part.log" 2>&1 && rc=0 || rc=$?
+          w=$(( $(date +%s) - t )); kill $vm || true
+          tail -2 "$RUNNER_TEMP/part.log"; echo "PART ${{ matrix.part }} wall $w s rc $rc"
+          for f in "$RUNNER_TEMP"/b/b*; do n=$(grep -m1 -oE '^ok [0-9]+ - .*|^not ok [0-9]+ - .*' "$f" | sed -E 's/^(not )?ok [0-9]+ - //'); d=$(grep -m1 -oE 'duration_ms: [0-9.]+' "$f" | grep -oE '[0-9.]+'); echo "TEST	$d	$n"; done
+          echo "VM (free MB, swap in, swap out, run queue) every 5 s:"; awk 'NR>2 {printf "%s/%s/%s/%s ", $4, $7, $8, $1} END {print ""}' "$RUNNER_TEMP/vm.txt"
+          awk 'NR>2 {if (min=="" || $4<min) min=$4; si+=$7; so+=$8} END {print "VMSUM min free " min " MB, swap in " si " MB, swap out " so " MB"}' "$RUNNER_TEMP/vm.txt"
