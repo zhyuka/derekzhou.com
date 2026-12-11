@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { makeSim, SIZES } from '../tools/birds/sim.mjs';
-import { SCENES } from './birds-scenes.mjs';
+import { SCENES, CI_SIZES, SIDE_SIZES } from './birds-scenes.mjs';
 
 const NV = 46, SEEDS = +(process.env.BIRDS_N || 4), RATE = { gull: 1.95, crow: 2.45, swallow: 4.8, finch: 3 };
 /* a scene at hz frames a second for secs: the tagged birds' drawn records, frame by frame */
@@ -42,7 +42,7 @@ function seedsOf(cs) { const n = Math.max(SEEDS, 6), out = []; for (let s = 1; s
 /* the worst form and body second differences over the landing scenes, each over its bound (1: at the bound) */
 function jumps(hz, scenes, states) {
   const k60 = (60 / hz) ** 2; let worst = { f: 0 }, worstB = { b: 0 };
-  for (const cs of scenes) for (const size of ['960x600', '390x844']) for (const seed of seedsOf(cs)) for (const F of run(cs, seed, hz, 24, null, size).values())   // (a phone too, the hub's review 3: a snap up after a landing there read 3.9x the bound; with the frame's own pose a landing onto the pointer there holds too)
+  for (const cs of scenes) for (const size of CI_SIZES) for (const seed of seedsOf(cs)) for (const F of run(cs, seed, hz, 24, null, size).values())   // (a phone too, the hub's review 3: a snap up after a landing there read 3.9x the bound; with the frame's own pose a landing onto the pointer there holds too)
     for (let n = 1; n < F.length - 1; n++) {
       const a = F[n - 1], b = F[n], c = F[n + 1]; if (a.k < 10 || b.k !== a.k + 1 || c.k !== b.k + 1 || b.span < 6 || (states && !states.includes(b.st) && !(b.st === 'fly' && states.includes('takeoff') && b.lv <= 2 * hz))) continue;   // ('takeoff': flying, within 2 s of its perch)   // (the first frames: the scene was set up on the step clock)
       const lim = 0.25 * k60 * Math.max(1, ((RATE[b.kind] || 2) / 1.95) ** 2) * 1.2, f = d2(a, b, c) / b.span / lim;
@@ -198,7 +198,7 @@ test('144 Hz: no landing in a gale flips its attitude (drawn form and body withi
    heading on every frame (main, CI's seeds: 0 of 9,760 frames, the worst 77 deg; drawn along the drift, 365, to 180 deg) */
 test('a landing drifting back through a tail wind is drawn facing its heading, not its drift', () => {
   const PFLARE = 0.6; let n = 0, back = 0, worst = 0, at = '';
-  for (const cs of ['gale', 'galeCursor']) for (const size of ['960x600', '390x844']) for (const seed of seedsOf(cs)) {
+  for (const cs of ['gale', 'galeCursor']) for (const size of CI_SIZES) for (const seed of seedsOf(cs)) {
     run(cs, seed, 60, 30, (sim, tags) => {
       const B = sim.B; if (!B) return;
       for (const b of tags) {
@@ -234,7 +234,7 @@ function toWalkable(sim, b) {
 }
 test('144 Hz: a bird walking from one ledge onto the next along the name does not snap', () => {
   const hz = 144, k60 = (60 / hz) ** 2; let walks = 0, cross = 0, worst = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {   // (12 seeds: the name's ledges found fresh, fewer birds on any one letter than on the Z's top alone)
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 12; seed++) {   // (12 seeds: the name's ledges found fresh, fewer birds on any one letter than on the Z's top alone)
     const sc = SCENES.life(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map(); let dir = 1; toWalkable(sim, tags[0]);
     for (let k = 0; k < 60 * hz; k++) {
@@ -267,7 +267,7 @@ test('144 Hz: a bird walking from one ledge onto the next along the name does no
    worst 0.58x on a 4.8 px ledge; the hop's lift in at once, not along its arc, 5.38x) */
 test('144 Hz: a hop-turn on a narrow glyph does not kink (every perched bird turned round)', () => {
   const hz = 144, k60 = (60 / hz) ** 2; let turns = 0, frames = 0, narrow = 0, worst = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 8; seed++) {
     const sc = SCENES.life(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map(), next = new Map();
     for (let k = 0; k < 60 * hz; k++) {
@@ -318,7 +318,7 @@ test('no bird in the air loses a step (a state switch flies the step it switches
 
 test('every landing starts its flare from none (a second landing keeps nothing of the first)', () => {
   let lands = 0, stale = 0, at = '';
-  for (const cs of ['natural', 'cursor', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= SEEDS; seed++) {
+  for (const cs of ['natural', 'cursor', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= SEEDS; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); sc.setup(sim); const was = new Map();
     if (sim.B) for (const b of sim.B.BIRDS) was.set(b, b.st);   // (each bird's state as the watch begins: a landing already under way when it begins (the visit's first arrival, 264, down by 3-4 s, inside a scene's setup) was not begun in it)
@@ -337,7 +337,7 @@ test('every landing starts its flare from none (a second landing keeps nothing o
 
 test('no perched bird stands in the air above the ink (over 1 px for no more than 0.15 s)', () => {
   const FT = [0, 0]; let n = 0, over = 0, runMax = 0, runAt = '', max = -1e9, at = '', sinkMax = -1e9, sinkAt = '';
-  for (const cs of ['drop', 'perch', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+  for (const cs of ['drop', 'perch', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], run = new Map();
     for (let k = 0; k < 26 * 60; k++) {
@@ -381,7 +381,7 @@ test('no perched bird stands in the air above the ink (over 1 px for no more tha
    behind a stroke shows as behind it; its body never, and at most 15 % of it: behindInk, below) */
 test('no bird perched on the name stands under a stroke (its body never behind the ink above its ledge, at most 15 % of it)', () => {
   let n = 0, bad = 0, body = 0, worst = 0, at = '';
-  for (const cs of ['drop', 'perch']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 4; seed++) {
+  for (const cs of ['drop', 'perch']) for (const size of CI_SIZES) for (let seed = 1; seed <= 4; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [];
     for (let k = 0; k < 26 * 60; k++) {
@@ -448,7 +448,7 @@ function behindInk(sim, b) {
    is read as sky. Letters by x in the name's units (LETTERS, below: the letter-first draw's own) */
 const NO_LEDGE = { e: 'the first e: ink in reach 14.7 %', r: 'a sharp shoulder, flanks 42-45 deg', u: 'its tail 21-33 deg, 13.4 % of ink in reach under 22' };
 test('the name\'s letters hold ledges: at least 6 of the 9 at both sizes, the first e, the r and the u without, each for its reason', () => {
-  for (const size of ['960x600', '390x844']) {
+  for (const size of CI_SIZES) {
     const sc = SCENES.perch(2, size); sc.opt.draw = null; const sim = makeSim(sc.opt); sim.run(0.2);
     const B = sim.B, nm = B.nameMap(), xs = B.ledges().filter((q) => q.kind === 'name').map((q) => (q.x - nm[0]) / nm[2]);
     const held = LETTERS.filter(([, a, z]) => xs.some((x) => x >= a && x < z)).map(([n]) => n), without = LETTERS.map(([n]) => n).filter((n) => !held.includes(n));
@@ -466,7 +466,7 @@ test('the name\'s letters hold ledges: at least 6 of the 9 at both sizes, the fi
    never using them. Over a letter's top: reported */
 test('every name ledge holds a perched gull before its strokes (its body never behind the ink, at most 15 % of it), and every walk from it ends on its stroke (each ledge, both sizes, the eye flying and held)', () => {
   let ledges = 0, down = 0, frames = 0, bad = 0, walks = 0, off = 0, over = 0, body = 0, worst = 0; const miss = [], at = [];
-  for (const size of ['960x600', '390x844']) for (const held of [false, true]) {
+  for (const size of CI_SIZES) for (const held of [false, true]) {
     let seed = 1; if (held) { while (seed < 64) { const o = SCENES.perch(seed, size).opt; if (Math.hypot(o.wind[0], o.wind[1]) >= 5) break; seed++; } }
     const probe = SCENES.perch(seed, size); probe.opt.draw = { data: null }; if (held) { probe.opt.speed = 0; probe.opt.yaw = 0; }
     const ps = makeSim(probe.opt); ps.run(0.5); const N = ps.B.ledges().filter((l) => l.kind === 'name').length;
@@ -476,8 +476,14 @@ test('every name ledge holds a perched gull before its strokes (its body never b
       /* (the visit's first arrival, 264, holds the name: its ledges lie within a gull's individual distance of one another,
          so while it comes in or sits there no other gull is given one) sent off once down, and gone, before the ledge is tried */
       for (let k = 0; k < 30 * 60; k++) { const fa = sim.B.PERCHED.filter((q) => q.fa); if (!fa.length) break; for (const q of fa) if (q.st === 'perch' && q.P && !q.P.leaving) sim.B.leave(q, 'startle'); sim.step(); }
-      const F = sim.flock(sim.ahead(45, li % 2 ? 0.7 : -0.7, 6), 'single', 'gull', 1, sim.heading()), b = F.lead;
-      let P = null; for (let k = 0; k < 4000 && !(P && P.li === li); k++) P = sim.B.pickLedge(b, b.r);   // (a letter drawn first, then a ledge on it (260): a ledge of the Z's run is one draw in 45 of the name's, fewer of all)
+      /* (2026-12-11, the tablet) from one side and, should that side's gull be leaving the window by the ledge's half (260
+         edgeAway declines it there: 820x1180's ledges 0, 2, 4 and 17 from +-0.7), from the other */
+      let P = null, b = null;
+      for (const sd of li % 2 ? [0.7, -0.7] : [-0.7, 0.7]) {
+        b = sim.flock(sim.ahead(45, sd, 6), 'single', 'gull', 1, sim.heading()).lead;
+        for (let k = 0; k < 4000 && !(P && P.li === li); k++) P = sim.B.pickLedge(b, b.r);   // (a letter drawn first, then a ledge on it (260): a ledge of the Z's run is one draw in 45 of the name's, fewer of all)
+        if (P && P.li === li) break;
+      }
       if (!P || P.li !== li) { miss.push(`${size}${held ? ' held' : ''} ledge ${li}: never picked`); continue; }
       sim.B.startApproach(b, P, 0); let t0 = -1, k0 = 0;
       for (let k = 0; k < 60 * 60 && !(t0 >= 0 && sim.t - t0 > 15); k++) {
@@ -514,7 +520,7 @@ test('every name ledge holds a perched gull before its strokes (its body never b
    behind it (behindInk); how many stand over a letter's top, reported */
 test('no bird perched on the name stands behind its strokes (its body never, at most 15 % of it): perch, drop, click and natural scenes', () => {
   let frames = 0, over = 0, body = 0, bad = 0, worst = 0; const at = [];
-  for (const cs of ['perch', 'drop', 'click', 'natural']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+  for (const cs of ['perch', 'drop', 'click', 'natural']) for (const size of CI_SIZES) for (let seed = 1; seed <= 3; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 30 * 60; k++) {
       sim.step(); if (k % 6) continue; const B = sim.B; if (!B) continue;
@@ -539,7 +545,7 @@ test('no bird perched on the name stands behind its strokes (its body never, at 
    that keeps a perched gull before their strokes and standing on them). The letters by their extent in the name's own units */
 const LETTERS = [['D', 0, 230], ['e', 230, 300], ['r', 300, 420], ['e2', 420, 500], ['k', 500, 700], ['Z', 700, 950], ['h', 950, 1050], ['o', 1050, 1180], ['u', 1180, 1310]];
 test('the name offers ledges on at least 5 of its letters (both sizes)', () => {
-  for (const size of ['960x600', '390x844']) {
+  for (const size of CI_SIZES) {
     const sc = SCENES.perch(1, size); sc.opt.draw = null; const sim = makeSim(sc.opt); sim.run(0.3); const nm = sim.B.nameMap(), by = {};
     for (const l of sim.B.ledges()) { if (l.kind !== 'name') continue; const x = (l.x - nm[0]) / nm[2], L = LETTERS.find((q) => x >= q[1] && x < q[2]); if (L) by[L[0]] = (by[L[0]] || 0) + 1; }
     const n = Object.keys(by).length;
@@ -558,7 +564,7 @@ test('the name offers ledges on at least 5 of its letters (both sizes)', () => {
    That is the noise 5 % allows for */
 test('the name\'s landings spread over its letters: every letter with a ledge 5 % of them or more (by day, both sizes)', () => {
   const by = {}, held = new Set(); let n = 0;
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 12; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'day';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); const was = new Map();
     for (let k = 0; k < 6 * 60 * 20; k++) {
@@ -586,7 +592,7 @@ test('a bird\'s second landing is as smooth as its first (land, leave, land: eve
     else if (m.st === 'perched' && sim.t - m.t > 3 && b.st === 'perch') { B.leave(b, 'own'); m.st = 'left'; }
     else if (m.st === 'left' && b.st === 'fly') { m.st = 'flying'; m.t = sim.t; }
     else if (m.st === 'flying' && sim.t - m.t > 4 && b.st === 'fly') { const P = B.pickLedge(b, b.r); if (P) { B.startApproach(b, P, 0); m.st = 'again'; } } } };
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= SEEDS; seed++) for (const F of run('perch', seed, 144, 40, again, size).values())
+  for (const size of CI_SIZES) for (let seed = 1; seed <= SEEDS; seed++) for (const F of run('perch', seed, 144, 40, again, size).values())
     for (let n = 1; n < F.length - 1; n++) {
       const a = F[n - 1], b = F[n], c = F[n + 1]; if (b.nth < 2 || b.k !== a.k + 1 || c.k !== b.k + 1 || b.span < 6 || (b.st !== 'land' && b.st !== 'perch')) continue;
       frames++;
@@ -603,7 +609,7 @@ test('a bird\'s second landing is as smooth as its first (land, leave, land: eve
 
 test('a speck moves evenly: its coarse steps are not drawn a share of one step back', () => {
   let sum = 0, n = 0, max = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= SEEDS; seed++) for (const F of run('natural', seed, 60, 30, null, size, true).values())
+  for (const size of CI_SIZES) for (let seed = 1; seed <= SEEDS; seed++) for (const F of run('natural', seed, 60, 30, null, size, true).values())
     for (let i = 1; i < F.length - 1; i++) {
       const a = F[i - 1], b = F[i], c = F[i + 1]; if (b.k !== a.k + 1 || c.k !== b.k + 1 || b.st !== 'fly' || !(b.span > 0 && b.span < 2)) continue;
       const d = Math.hypot(a.hb[0] - 2 * b.hb[0] + c.hb[0], a.hb[1] - 2 * b.hb[1] + c.hb[1]); sum += d; n++;
@@ -641,7 +647,7 @@ test('144 Hz, uneven (frames off by up to 0.5 ms, now and then one dropped): no 
 
 test('a standing bird\'s rest moves a little at a time (no support found or lost all at once)', () => {
   let n = 0, big = 0, max = 0, at = '', maxU = 0, atU = '';
-  for (const cs of ['drop', 'perch', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+  for (const cs of ['drop', 'perch', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], was = new Map();
     for (let k = 0; k < 26 * 60; k++) {
@@ -686,7 +692,7 @@ test('a seeded bird\'s first way over the ground is its next step\'s (the wind i
    in at once: 1.89x, perch 390x844 seed 8, frame 13), on main too; 35-birds.sh's plant takes the turn's handover away */
 test('144 Hz: a bird leaving in the middle of a hop eases its hop down (no drop)', () => {
   let n = 0, worst = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 10; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 10; seed++) {
     const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const [b] = sc.setup(sim); let st = 0, left = -1; const hb = [];
     for (let k = 0; k < 40 * 144; k++) {
@@ -712,7 +718,7 @@ test('144 Hz: a bird leaving in the middle of a hop eases its hop down (no drop)
    turns off its leaves: so here each scene starts a hop-turn of 150 deg over 0.3 s and leaves at its middle */
 test('144 Hz: a bird leaving in the middle of a hop-turn holds its turn (no snap)', () => {
   let n = 0, worst = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const [b] = sc.setup(sim); let st = 0, left = -1; const hb = [];
     for (let k = 0; k < 40 * 144; k++) {
@@ -740,7 +746,7 @@ test('144 Hz: a bird leaving in the middle of a hop-turn holds its turn (no snap
    kept separate); the wings and tail never more than 2 px below the feet on any perched frame (the hub's round 2) */
 test('a perched bird stands on top of its ink: no drawn point far below the ink under it', () => {
   let n = 0, worst = -1e9, at = '', over = 0, worstW = -1e9, atW = '';
-  for (const cs of ['drop', 'perch', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+  for (const cs of ['drop', 'perch', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 26 * 60; k++) {
@@ -777,7 +783,7 @@ const perchKinds = (sim) => Object.keys(sim.B.KINDS).filter((k) => sim.B.KINDS[k
    (LB.geom of the pose it holds), none moved off the M (the body and head bump of #559-#564 moved 34 of them) */
 test('a perched bird is the M itself: every drawn vertex the wing model\'s own for its pose (no body, no head)', () => {
   let n = 0, worst = 0, at = ''; const T = new Float64Array(3 * NV);
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 3; seed++) {
     const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 20 * 60; k++) {
       sim.step(); if (k % 4) continue; const B = sim.B;
@@ -830,7 +836,7 @@ function silBars(P, T, sub = 3) {
 }
 test('a perched bird reads as a bird seated on its letter: no thin upright part, its long axis along its ledge, low side on (every perched frame, 16 seeds)', () => {
   let n = 0, thin = 0, axis = 0, tall = 0; const W = { thin: [0, ''], axis: [0, ''], hl: [0, ''] };
-  for (const cs of ['perch', 'drop', 'click']) for (const size of ['390x844', '960x600']) for (let seed = 1; seed <= 16; seed++) {
+  for (const cs of ['perch', 'drop', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 16; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 30 * 60; k++) {
       sim.step(); if (k % 3) continue; const B = sim.B;
@@ -859,7 +865,7 @@ test('a perched bird reads as a bird seated on its letter: no thin upright part,
    its ledge and a thin part up to 9.3 px), elsewhere it stretches; every frame of it under the bars as any perched frame */
 test('the stretch never breaks the seated bars: asked to stretch at every 10 deg of yaw, on the name and on a link, it waits while it faces end-on', () => {
   let asked = 0, stretched = 0, waited = 0, n = 0, bad = 0; const W = { thin: [0, ''], axis: [0, ''], hl: [0, ''] }, miss = [];
-  for (const size of ['390x844', '960x600']) for (const where of ['name', 'link']) for (let yaw = 0; yaw < 360; yaw += 10) {
+  for (const size of CI_SIZES) for (const where of ['name', 'link']) for (let yaw = 0; yaw < 360; yaw += 10) {
     const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5);
     const F = sim.flock(sim.ahead(40, 0.6, 6), 'single', 'gull', 1, sim.heading()), b = F.lead;
     let P = null; for (let k = 0; k < 4000 && !(P && P.kind === where); k++) P = sim.B.pickLedge(b, b.r);
@@ -947,7 +953,7 @@ test('perched birds keep their distance: same-row pairs 0.7 of a span apart at t
    into the cloud, which they no longer do (passingFlock); seeds 9 and 10 put the sample back over its ten. */
 test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60 s frame)', () => {
   let n = 0, worst = 0, at = '';
-  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 10; seed++) {
+  for (const cs of ['perch', 'drop']) for (const size of CI_SIZES) for (let seed = 1; seed <= 10; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map();
     for (let k = 0; k < 40 * 60; k++) {
       sim.frame(1 / 60); if (!sim.B) continue; const C = sim.C, DF = sim.B.DF();
@@ -975,7 +981,7 @@ test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60
    20 deg, up to 34). Each settled bird sent off 3 s after it settles, so every scene takes off within its 24 s */
 test('a take-off starts level, at its take-off speed and not diving (never its approach\'s state)', () => {
   let n = 0, worst = { phi: 0, v: 9, gam: 9 }, at = { phi: '', v: '', gam: '' };
-  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+  for (const cs of ['perch', 'drop', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; const sim = makeSim(sc.opt); sc.setup(sim); const M = new Map();
     for (let k = 0; k < 24 * 60; k++) {
       sim.step(); const B = sim.B; if (!B) continue;
@@ -1003,7 +1009,7 @@ test('a take-off starts level, at its take-off speed and not diving (never its a
    above fly). Here each bird is sent on an approach 0.2 s after every take-off, and scored until it lands */
 test('144 Hz: an approach begun inside a take-off keeps its attitude eased (every frame within the form bound)', () => {
   const k60 = (60 / 144) ** 2; let worst = { f: 0 }, frames = 0, sent = 0;
-  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 4; seed++) {
+  for (const cs of ['perch', 'drop']) for (const size of CI_SIZES) for (let seed = 1; seed <= 4; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim); const M = new Map();
     for (let k = 0; k < 24 * 144; k++) {
       sim.frame(1 / 144); const B = sim.B; if (!B) continue; const DF = B.DF();
@@ -1077,7 +1083,7 @@ function enclosed(D, T, seal = 0) {
    scenes, its facets filled as drawn (pixel centres, at 2 device px a CSS px), no background pixel enclosed by bird */
 test('no sky shows through a perched bird: no pixel of background enclosed by its facets', () => {
   let n = 0, worst = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 26 * 60; k++) {
       sim.step(); if (k % 6) continue; const B = sim.B;
@@ -1126,7 +1132,7 @@ function perchedAt(kind, size) {
    the laptop's), none with it on either (the seal off: as without). (Before: the first arrival's crack in a
    stretch at yaw 110-114, which the seated form no longer opens) */
 test('the seal closes the seated gull\'s seams: seated at yaw 172-190, no sky shows', () => {
-  for (const size of ['960x600', '390x844']) {
+  for (const size of CI_SIZES) {
     const G = perchedAt('gull', size); let n = 0, cases = 0, off = 0, on = 0, at = '';
     for (let y = 172; y <= 190; y += 2) for (let k = 0; k < 8; k++) {
       const D = G.pose(y, null); if (!D) continue; n++;
@@ -1155,7 +1161,7 @@ function nearest(px, py, tr) {   // (the nearest point of a triangle to a point 
 }
 test('over every yaw the seal turns only sky to bird, and only between two parts of the bird under a pixel apart', () => {
   let n = 0, changed = 0, bad = 0, at = '', closed = 0, made = 0;
-  for (const kind of ['gull', 'crow']) for (const size of ['960x600', '390x844']) {
+  for (const kind of ['gull', 'crow']) for (const size of CI_SIZES) {
     const G = perchedAt(kind, size);
     for (let y = -180; y < 180; y += 2) for (const ph of [null, 0.2, 0.35, 0.5, 0.65, 0.8]) {
       const D = G.pose(y, ph); if (!D) continue; n++;
@@ -1179,7 +1185,7 @@ test('over every yaw the seal turns only sky to bird, and only between two parts
    perch scenes, matched to its bird by its box */
 test('only a perched bird is sealed: every other bird\'s instance carries seal 0, so a flying bird is drawn as before', () => {
   let fly = 0, per = 0, bad = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 3; seed++) {
     let sim = null; const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60;
     sc.opt.draw = { data(a, n) {
       if (!sim || !sim.B || !ArrayBuffer.isView(a) || n % 28 || n > a.length || a.length % 28) return;
@@ -1240,7 +1246,7 @@ test('a bird on the moving pointer leans to its pull (within 30% of atan(a/g)), 
    wings closed a loop of 148, the pre-#559 fold 53) */
 test('leaving, little sky shows through the crouch (at most 8 px at 2x)', () => {
   let n = 0, worst = 0, at = '';
-  for (const cs of ['perch', 'drop']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+  for (const cs of ['perch', 'drop']) for (const size of CI_SIZES) for (let seed = 1; seed <= 8; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [];
     for (let k = 0; k < 40 * 60; k++) {
       sim.frame(1 / 60); if (!sim.B) continue; const DF = sim.B.DF();
@@ -1264,7 +1270,7 @@ test('leaving, little sky shows through the crouch (at most 8 px at 2x)', () => 
    ink of the name within 2 px of where it stands (measured: 0 of 412; unplanned, 2,029 of 2,216 end past the ink) */
 test('every walk planned along the name ends on its stroke (ink at its own height under its last step)', () => {
   let asked = 0, walks = 0, off = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 8; seed++) {
     const sc = SCENES.life(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null;
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || []; toWalkable(sim, tags[0]);
     for (let k = 0; k < 60 * 20; k++) {
@@ -1295,8 +1301,8 @@ test('every walk planned along the name ends on its stroke (ink at its own heigh
    it lets go past 2 g, as the hub's audit asked; at 90 px/s about 1 g, and it rides) */
 test('144 Hz: a bird riding a moving pointer moves smoothly with it (posed at the frame\'s time)', () => {
   const hz = 144, V = 90, k60 = (60 / hz) ** 2; let worst = 0, at = '', frames = 0, rides = 0;
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
-    const sc = SCENES.cursor(seed, size), Z = size === '390x844' ? [390, 844] : [960, 600];
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 12; seed++) {
+    const sc = SCENES.cursor(seed, size), Z = size.split('x').map(Number);
     const slow = sc.opt.pointer; let t0 = -1, p0 = null;
     sc.opt.pointer = (t) => {   // (slow until the bird is on it, then round a circle at V px/s, through where it is: no jump)
       if (t0 < 0) return slow(t);
@@ -1328,7 +1334,7 @@ test('144 Hz: a bird riding a moving pointer moves smoothly with it (posed at th
 test('a rouse on the name is slow and small (at most 4 Hz, within a stroke of where it stood)', () => {
   const sh = (f, i) => [f.D[2 * i] - f.hb[0], f.D[2 * i + 1] - f.hb[1]], hz = 60;
   let n = 0, worstA = { r: 0 }, worstF = { f: 0 };
-  for (const size of ['960x600', '390x844']) {
+  for (const size of CI_SIZES) {
     const bx = SIZES[size].boxes, stroke = 24 / 314 * (bx[3] - bx[1]);
     for (let seed = 1; seed <= Math.max(SEEDS, 6); seed++) {
       const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
@@ -1362,7 +1368,7 @@ test('a rouse on the name is slow and small (at most 4 Hz, within a stroke of wh
    and swung, 85x on main with it taken out, 0.24 with it */
 test('240 Hz: a landing whose perched yaw is opposite its heading turns one way round (no mirrored frame)', () => {
   const HZ = 240, k60 = (60 / HZ) ** 2; let worst = 0, at = '', n = 0;
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) for (const off of [0, 2, -2]) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 8; seed++) for (const off of [0, 2, -2]) {
     const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const [b] = sc.setup(sim); let set = false; const F = [];
     for (let k = 0; k < 24 * HZ; k++) {
@@ -1405,7 +1411,7 @@ function turnTime(b) {
    floor of 40 reached flocks and the mechanism's bars kept */
 test('the flood\'s call: a reached flock turns after its own latency and is on B within its turn time; the rest unchanged; the same call, the same bytes', () => {
   let flocks = 0, late = 0, worstR = 0, lat = [], sameFail = '', twinFail = '', at = '';
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 20; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 20; seed++) {
     const sim = callScene(seed, size, 60, true), twin = callScene(seed, size, 60, false), again = callScene(seed, size, 60, true), B = sim.B, n = B.CALL.n, t0 = sim.t, S = new Map();
     for (let k = 0; k < 40 * 60; k++) {
       sim.frame(1 / 60); twin.frame(1 / 60); again.frame(1 / 60);
@@ -1442,7 +1448,7 @@ test('the flood\'s call: a reached flock turns after its own latency and is on B
 });
 test('144 Hz: the flood\'s call turns every reached bird within the form bound', () => {
   const HZ = 144, k60 = (60 / HZ) ** 2; let worst = 0, at = '', frames = 0;
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 3; seed++) {
     const sim = callScene(seed, size, HZ, true), B = sim.B, n = B.CALL.n, tr = new Map();
     for (let k = 0; k < 6 * HZ; k++) {
       sim.frame(1 / HZ); const DF = B.DF();
@@ -1473,12 +1479,14 @@ test('144 Hz: the flood\'s call turns every reached bird within the form bound',
    the eye still, perch 960x600 seeds 1-8): those scenes' perches move with the eye, so none landed at a still perch in a side
    wind, and main 8bbc408d's +6.5 seed 3 flared at 35 % unseen (on main 4acfc55a, after #657, 84 % at worst) */
 const FLARE_MIN = 0.40;
+/* (the hub, 2026-12-11 12:14Z) the narrow phone's side-wind landing at its measure on main d7f353eb (test/birds-wind.mjs FLARE_NAMED) */
+const FLARE_NAMED = { 'perch 360x640 3 side wind 6.5': 0.36, 'perch 360x640 3 side wind -6.5': 0.37 };
 const triArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
 test('a landing opens its wings: in its first 0.3 s at least 40% of its gliding area', () => {
-  let n = 0, worst = 1e9, at = ''; const least = [];
+  let n = 0, worst = 1e9, at = ''; const least = [], named = [];
   const runs = [];
-  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) runs.push([cs, size, seed, 0]);
-  for (const w of [6.5, -6.5]) for (let seed = 1; seed <= 8; seed++) runs.push(['perch', '960x600', seed, w]);   // (the side-wind sweep's)
+  for (const cs of ['perch', 'drop', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) runs.push([cs, size, seed, 0]);
+  for (const size of SIDE_SIZES) for (const w of [6.5, -6.5]) for (let seed = 1; seed <= 8; seed++) runs.push(['perch', size, seed, w]);   // (the side-wind sweep's, on its windows)
   for (const [cs, size, seed, w] of runs) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const WV = [0, 0];
     if (w) { sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.wind = WV; }
@@ -1492,7 +1500,7 @@ test('a landing opens its wings: in its first 0.3 s at least 40% of its gliding 
         else if (b.st === 'land') {
           let L = land.get(b);
           if (!L) { const h = glide.get(b); if (!h || h.length < 3) continue; const v = h.map((q) => q[1]).sort((p, q) => p - q); land.set(b, L = { t0: sim.t, ref: v[v.length >> 1], min: 1e9 }); n++; }
-          if (sim.t - L.t0 <= 0.3) { const r = A / L.ref; L.min = Math.min(L.min, r); if (r < worst) { worst = r; at = `${cs} ${size} ${seed}${w ? ` side wind ${w}` : ''} t ${sim.t.toFixed(2)}, ${((sim.t - L.t0) * 1000).toFixed(0)} ms in, ${b.kind}`; } }
+          if (sim.t - L.t0 <= 0.3) { const r = A / L.ref, key = `${cs} ${size} ${seed}${w ? ` side wind ${w}` : ''}`; L.min = Math.min(L.min, r); if (FLARE_NAMED[key] !== undefined) { if (r < FLARE_NAMED[key] - 0.005) named.push(`${key} ${(100 * r).toFixed(0)}% (its measure ${100 * FLARE_NAMED[key]}%)`); } else if (r < worst) { worst = r; at = `${cs} ${size} ${seed}${w ? ` side wind ${w}` : ''} t ${sim.t.toFixed(2)}, ${((sim.t - L.t0) * 1000).toFixed(0)} ms in, ${b.kind}`; } }
           else if (!L.done) { L.done = true; least.push(L.min); }
         }
       }
@@ -1502,6 +1510,7 @@ test('a landing opens its wings: in its first 0.3 s at least 40% of its gliding 
   console.log(`# landings ${n}: the first 0.3 s's drawn area against gliding at the same distance at least ${(100 * worst).toFixed(0)}% (${at}); the median landing's least ${(100 * least[least.length >> 1]).toFixed(0)}%`);
   assert.ok(n >= 20, `too few landings (${n})`);
   assert.ok(worst >= FLARE_MIN, `a landing drawn at ${(100 * worst).toFixed(0)}% of its gliding area (${at}; at least ${100 * FLARE_MIN}%)`);
+  assert.equal(named.length, 0, `named landings under their measure: ${named.join('; ')}`);
 });
 
 /* (the hub's by-eye review, 2026-12-02, 3b) no two perched neighbours as one stamp: two birds within 2 spans of each other
@@ -1513,8 +1522,8 @@ const POSE_SAME = 0.02, YAW_SAME = 10;
 test('perched neighbours never stand as one stamp: never the same pose and yaw in one frame', () => {
   let looks = 0, pairs = 0, same = 0, at = '', near = 1e9;
   const runs = [];
-  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 4; seed++) runs.push([SCENES[cs](seed, size), 30, `${cs} ${size} ${seed}`]);
-  for (const sky of ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'aurora']) for (const size of ['960x600', '390x844']) { const sc = SCENES.natural(1, size); sc.opt.sky = sky; sc.opt.yaw = 0; sc.opt.speed = 12; runs.push([sc, 300, `natural ${sky} ${size}`]); }
+  for (const cs of ['perch', 'drop', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 4; seed++) runs.push([SCENES[cs](seed, size), 30, `${cs} ${size} ${seed}`]);
+  for (const sky of ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'aurora']) for (const size of CI_SIZES) { const sc = SCENES.natural(1, size); sc.opt.sky = sky; sc.opt.yaw = 0; sc.opt.speed = 12; runs.push([sc, 300, `natural ${sky} ${size}`]); }
   for (const [sc, secs, name] of runs) {
     sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; sim.t < secs; k++) {
@@ -1624,7 +1633,7 @@ function fedRun(size, seed, hz, feed, near, rung) {
 }
 function fedTest(hz) {   // (each a test of its own below: tools/checks/35-birds.sh finds a test by its plain name)
   let n = 0, wf = { f: 0 }, wb = { b: 0 }, over = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (const seed of [1, 2, 3]) for (const near of [false, true]) {
+  for (const size of CI_SIZES) for (const seed of [1, 2, 3]) for (const near of [false, true]) {
     const R = fedRun(size, seed, hz, true, near); n += R.drawn;
     if (R.wf.f > wf.f) wf = R.wf; if (R.wb.b > wb.b) wb = R.wb;
     if (R.big > R.cap) { over++; at = `${size} ${seed} ${R.big.toFixed(1)} px over ${R.cap.toFixed(1)}`; }
@@ -1638,7 +1647,7 @@ function fedTest(hz) {   // (each a test of its own below: tools/checks/35-birds
 test('60 Hz: the flood\'s birds, drawn by this pass, move within the world\'s bounds and none is larger than the perched gull', () => fedTest(60));
 test('144 Hz: the flood\'s birds, drawn by this pass, move within the world\'s bounds and none is larger than the perched gull', () => fedTest(144));
 test('the world\'s own birds are drawn the same with the flood\'s birds fed, and the fed are let go once they stop', () => {
-  for (const size of ['960x600', '390x844']) {
+  for (const size of CI_SIZES) {
     const a = fedRun(size, 3, 60, false), b = fedRun(size, 3, 60, true);
     assert.ok(b.drawn > 1000, `${size}: only ${b.drawn} fed bird-frames drawn`);
     assert.equal(b.world, a.world, `${size}: the world's own birds drawn otherwise with the flood's fed`);
@@ -1659,7 +1668,7 @@ test('under the governor\'s top rung the flood\'s birds drawn are the rung\'s sh
    governor stepping down a rung mid-flood (here at 2 s, to 0.6, the flood's 20 born one every 0.25 s, so 12 come after
    it) lets no drawn bird go while it is still fed, and every bird fed is drawn, the newcomers too */
 test('a rung step mid-flood lets no drawn bird go', () => {
-  for (const size of ['960x600', '390x844']) {
+  for (const size of CI_SIZES) {
     const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.speed = 0; sc.opt.yaw = 0;
     const sim = makeSim(sc.opt); sc.setup(sim); const L = fedFlock(20); let tm = sim.t, t0 = -1, path = null, prev = new Set(), lost = 0, short = 0, at = '';
     for (let k = 0; k < 10 * 60; k++) {
@@ -1683,7 +1692,7 @@ test('a rung step mid-flood lets no drawn bird go', () => {
    at a patch's edge, and they were drawn at once at 34-39 px) */
 test('no bird is drawn inside a cloud, nor out of one but through its surface', () => {
   let n = 0, inside = 0, out = 0, at = '';
-  for (const size of ['960x600', '390x844']) for (const [cs, seed] of [['sink', 1], ['sink', 2], ['sink', 3], ['sink', 4], ['life', 5]]) {
+  for (const size of CI_SIZES) for (const [cs, seed] of [['sink', 1], ['sink', 2], ['sink', 3], ['sink', 4], ['life', 5]]) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt), tags = sc.setup(sim) || [], was = new Map();
     for (let k = 0; k < 60 * 60; k++) {

@@ -392,7 +392,9 @@ THE SIM (2026-11-06, the owner: "stop relying on films that take forever to test
 real module headless in Node on a stub host, over the world's recorded ground (test/golden/ground/, world seed 11,
 +-1500 m about the landing; tools/checks/37-ground-fresh.sh reads the same probe under SwiftShader and fails a
 recording off today's world by more than 5 cm; BIRDS_GROUND=stub for the old low hills): a camera flying its heading, the words' boxes as the served page lays
-them out at 960x600 and 390x844, a scripted pointer, clicks and drags, the 50 ms clock. test/birds.mjs measures it
+them out at 960x600, 390x844, 820x1180, 360x640 and 2560x1440 (CI flies the first four, and the first arrival and
+the side-wind sweep on the last too: test/birds-scenes.mjs CI_SIZES, FA_SIZES, SIDE_SIZES; the hub, 2026-12-11), a
+scripted pointer, clicks and drags, laid out on each window's own size, the 50 ms clock. test/birds.mjs measures it
 over random scenes against the research's numbers (CI: about 30 s; BIRDS_N=16 BIRDS_LONG=1 for the full run), and
 `node tools/birds/sim.mjs --case C --size S --seed N --svg F` replays one scene with its paths in the perch's frame.
 Its timings are the page's: the module runs on a plain global (vm DONT_CONTEXTIFY), never a contextified sandbox,

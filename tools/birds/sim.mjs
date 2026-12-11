@@ -24,10 +24,16 @@ export const DT = 0.05;
 export const GUST_L = 22, GUST_FINE = 25.9;
 export const gustFine = (U) => GUST_L * U / GUST_FINE;
 /* the words' boxes (CSS px: name ink, line, credit, link, link, link) and the name's viewBox (x, y, scale) as the served page
-   lays them out, measured in Chromium (2026-11-06; the links again 2026-11-30: Work, Email, LinkedIn on main's inset); the perches' tables (255-perch-ink.js) are in the name's units */
+   lays them out, measured in Chromium (2026-11-06; the links again 2026-11-30: Work, Email, LinkedIn on main's inset); the perches' tables (255-perch-ink.js) are in the name's units.
+   (the hub, 2026-12-11 12:14Z: CI's scenes on a tablet, a narrow phone and a wide window too) 820x1180, 360x640 and
+   2560x1440 measured the same way (scripts off, the fonts blocking, as tools/still-words.mjs does: it gives the two above
+   exactly) on main d7f353eb */
 export const SIZES = {
   '960x600': { W: 960, H: 600, boxes: [279.25, 120.24, 680.69, 214.56, 278, 247.84, 660.5, 326.88, 278, 358.88, 682, 378.38, 38.39, 550.2, 72.09, 571.2, 96.09, 550.2, 131.3, 571.2, 155.3, 550.2, 209.59, 571.2], nvb: [278.018, 119.016, 0.30837] },
   '390x844': { W: 390, H: 844, boxes: [25.05, 253.41, 364.89, 333.25, 24, 366.34, 366, 445.37, 24, 477.37, 366, 496.87, 24, 803, 57.7, 824, 81.7, 803, 116.91, 824, 140.91, 803, 195.2, 824], nvb: [24.014, 252.37, 0.261047] },
+  '820x1180': { W: 820, H: 1180, boxes: [209.25, 402.84, 610.69, 497.16, 208, 530.45, 590.5, 609.48, 208, 641.48, 612, 660.98, 32.8, 1134.41, 66.5, 1155.41, 90.5, 1134.41, 125.7, 1155.41, 149.7, 1134.41, 204, 1155.41], nvb: [208.018, 401.619, 0.30837] },
+  '360x640': { W: 360, H: 640, boxes: [24.96, 158.99, 335, 231.83, 24, 264.83, 336, 343.86, 24, 375.86, 336, 395.36, 24, 599, 57.7, 620, 81.7, 599, 116.91, 620, 140.91, 599, 195.2, 620], nvb: [24.007, 158.044, 0.238157] },
+  '2560x1440': { W: 2560, H: 1440, boxes: [1079.25, 512.24, 1480.69, 606.55, 1078, 639.84, 1460.5, 718.87, 1078, 750.87, 1482, 770.37, 48, 1379, 81.7, 1400, 105.7, 1379, 140.91, 1400, 164.91, 1379, 219.2, 1400], nvb: [1078.018, 511.013, 0.30837] },
 };
 const G = 9.81;
 /* the page's own frustum for a window of this shape (src/world/386-frustum-resize.js frustumFor, FOV_LONG 72 deg across the

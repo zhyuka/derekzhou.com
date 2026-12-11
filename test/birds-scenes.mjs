@@ -12,6 +12,12 @@ function air(r, size) {
 }
 const side = (r) => (r() < 0.5 ? -1 : 1);
 
+/* the windows CI flies its scenes in (the hub, 2026-12-11 12:14Z): the laptop and the phone, and a tablet and a narrow
+   phone (820x1180, 360x640: their faults the first two could not see); the first arrival and the side-wind sweep on a wide
+   window too (2560x1440). sim.mjs's SIZES holds each one's page */
+export const CI_SIZES = ['960x600', '390x844', '820x1180', '360x640'];
+export const FA_SIZES = [...CI_SIZES, '2560x1440'];
+export const SIDE_SIZES = ['960x600', '820x1180', '360x640', '2560x1440'];
 export const SCENES = {
   /* one gull beside the camera's way, sent to a letter: down by 15 s */
   perch: (seed, size) => {
@@ -61,7 +67,7 @@ export const SCENES = {
   },
   /* the pointer resting, then moving at 28 px/s: a gull comes to its tip and rides it, by 10 s */
   cursor: (seed, size) => {
-    const r = rand(seed), opt = air(r, size), Z = size === '390x844' ? [390, 844] : [960, 600];
+    const r = rand(seed), opt = air(r, size), Z = size.split('x').map(Number);   // (the window's own: a pointer and a click on the tablet, the narrow phone and the wide window lay out on them, not on 960x600's)
     const x0 = mix(r, 0.3, 0.8) * Z[0], y0 = mix(r, 0.15, 0.4) * Z[1], a = mix(r, 0, 2 * Math.PI), go = mix(r, 1, 3);
     opt.pointer = (t) => { const k = Math.max(0, t - go) * 28; return { x: Math.min(Z[0] - 40, Math.max(40, x0 + k * Math.cos(a))), y: Math.min(Z[1] - 40, Math.max(40, y0 + k * Math.sin(a))) }; };
     const d = mix(r, 35, 80), xs = side(r) * mix(r, 0.5, 1.2), up = mix(r, 4, 14);
@@ -69,7 +75,7 @@ export const SCENES = {
   },
   /* a click on the sky: its bird, sent to a letter at 3 s: down by 20 s from then */
   click: (seed, size) => {
-    const r = rand(seed), opt = air(r, size), Z = size === '390x844' ? [390, 844] : [960, 600];
+    const r = rand(seed), opt = air(r, size), Z = size.split('x').map(Number);   // (the window's own: a pointer and a click on the tablet, the narrow phone and the wide window lay out on them, not on 960x600's)
     opt.clicks = [{ t: 0.3, x: mix(r, 0.15, 0.85) * Z[0], y: mix(r, 0.1, 0.4) * Z[1] }];
     return { opt, secs: 26, setup: (sim) => { sim.run(0.5); const b = sim.B.BIRDS[sim.B.BIRDS.length - 1]; sim.run(2.5); sim.land(b, 0); return [b]; } };
   },
