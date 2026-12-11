@@ -77,6 +77,49 @@ test('check-shards: every plant a change selects runs on exactly one shard, deal
   const per = Array.from({ length: n }, (_, i) => dry('--shard', `${i}/${n}`).length), most = Math.ceil(all.length / n);
   assert.ok(Math.max(...per) <= most, `the plants dealt out evenly, not by check: ${per.join(', ')} (at most ${most} a shard)`);
 });
+// plant: {"file": "tools/check.mjs", "find": " || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));", "with": ");", "why": "the gap back: a change to a plant's own target runs it no more (#614, #626 left plants on main that no longer failed)"}
+// plant: {"file": "tools/check.mjs", "find": "  else if (f.startsWith('site/')) out.push('build/' + f);\n", "with": "", "why": "a change to a page or script served as written runs none of the plants on its built copy (build/site/hour.js)"}
+test('check-shards: a change to the file a plant edits, or to the source of the built file it edits, runs that plant (the hub\'s ruling (c), 2026-12-11)', () => {
+  const os = require('node:os'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'targets-'));
+  const dry = (paths) => {
+    const f = path.join(d, 'changed.txt'); fs.writeFileSync(f, paths.join('\n') + '\n');
+    const r = spawnSync(process.execPath, [CHECK, '--prove', '--changed', f, '--dry'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 << 20 });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.split('\n').filter((l) => l.startsWith('would  '));
+  };
+  const has = (w, check, why) => w.some((l) => l.startsWith('would  ' + check.padEnd(20) + ' ' + why));
+  // a world section a unit plant edits (its line in test/unit/virga.mjs, not in the change)
+  assert.ok(has(dry(['src/world/213-virga.js']), '24-unit', 'the strand blown by the wind itself'), 'a source a unit plant edits');
+  // a bird's script a 35-birds plant edits
+  assert.ok(has(dry(['src/birds/inkbirds/262-approach.js']), '35-birds', 'a bird never gives up its way in'), "a bird's script a birds plant edits");
+  // served as written: site/hour.js, whose plants edit build/site/hour.js
+  const hour = dry(['site/hour.js']);
+  assert.ok(has(hour, '21-absences', 'a call to localStorage'), "site/hour.js: the plants on its built copy (build/site/hour.js)");
+  assert.ok(hour.every((l) => !/^would  35-birds /.test(l)), 'and not every check\'s: ' + hour.length);
+  // an assembled script: a world section, whose built world.js some plants edit; the build's tools, every built file's
+  const worldPlants = dry(['src/world/286-hard-rule.js']).length, tool = dry(['tools/minify.mjs']).length;
+  assert.ok(worldPlants >= 1 && tool >= hour.length, `a section's plants (${worldPlants}), the minifier's every built file's (${tool})`);
+  assert.equal(dry(['docs/world.md']).length, 0, 'a doc no plant edits runs none');
+  fs.rmSync(d, { recursive: true, force: true });
+});
+// plant: {"file": "test/unit/virga.mjs", "find": "\"find\": \"var LATE_HELD = [", "with": "\"find\": \"var LATE_HELD_GONE = [", "why": "a plant whose find string its target no longer holds: prove fails on it the day a change selects it (handoff, virga and a birds plant sat so on main, 2026-12-11)"}
+test('check-shards: every plant on a source names a file that holds its find string (the hub\'s ruling (c), 2026-12-11)', () => {
+  // (a plant on a build output is read after the build, by prove; one that makes its file has no find)
+  const holders = [...fs.readdirSync(path.join(ROOT, 'tools/checks')).filter((f) => f.endsWith('.sh')).map((f) => ['tools/checks/' + f, '# plant: ']),
+    ...fs.readdirSync(path.join(ROOT, 'test/unit')).filter((f) => f.endsWith('.mjs')).map((f) => ['test/unit/' + f, '// plant: ']),
+    ...fs.readdirSync(path.join(ROOT, 'test')).filter((f) => f.endsWith('.mjs')).map((f) => ['test/' + f, '// plant: '])];
+  const stale = []; let n = 0;
+  for (const [h, mark] of holders) for (const l of fs.readFileSync(path.join(ROOT, h), 'utf8').split(/\r?\n/).filter((x) => x.startsWith(mark))) {
+    let p; try { p = JSON.parse(l.slice(mark.length)); } catch (e) { stale.push(`${h}: a plant line that is not JSON`); continue; }
+    if (!p.file || p.file.startsWith('build/') || p.find === undefined) continue;
+    n++;
+    const t = path.join(ROOT, p.file);
+    if (!fs.existsSync(t)) stale.push(`${h}: ${p.file} is gone (${(p.why || '').slice(0, 60)})`);
+    else if (!fs.readFileSync(t, 'utf8').includes(p.find)) stale.push(`${h}: ${p.file} no longer holds its find (${(p.why || '').slice(0, 60)})`);
+  }
+  assert.ok(n > 300, n + ' plants on a source');
+  assert.deepEqual(stale, [], 'stale plants:\n' + stale.join('\n'));
+});
 // plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => i % SH[1] === SH[0]);", "with": "if (SH) todo = todo.filter((p, i) => i % SH[1] === 0);", "why": "every shard runs the same share of the plants: some twice, the rest never"}
 // plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => i % SH[1] === SH[0]);", "with": "if (SH) todo = todo.filter((p) => inShard(p.check) || (SH[0] === 0 && !rest.some((c) => c.slug === p.check)));", "why": "the plants back on their check's shard: one shard runs a test file's 31 plants alone"}
 
