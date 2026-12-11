@@ -140,12 +140,36 @@ Object.assign(MAIN_WING, {
   '820x1180 6.5 1': 5.1, '820x1180 6.5 2': 9.7, '820x1180 6.5 3': 9.2, '820x1180 6.5 4': 6.8, '820x1180 6.5 5': 17.7, '820x1180 6.5 6': 21.7, '820x1180 6.5 7': 7.6, '820x1180 6.5 8': 12.9, '820x1180 -6.5 1': 35.3, '820x1180 -6.5 2': 16.5, '820x1180 -6.5 3': 44.3, '820x1180 -6.5 4': 21.4, '820x1180 -6.5 5': 20.7, '820x1180 -6.5 6': 3.6, '820x1180 -6.5 7': 38.7, '820x1180 -6.5 8': 25.9, '360x640 6.5 1': 33, '360x640 6.5 2': 20.7, '360x640 6.5 3': 15.2, '360x640 6.5 4': 13.6, '360x640 6.5 5': 21, '360x640 6.5 6': 42.7, '360x640 6.5 7': 13.2, '360x640 6.5 8': 15.5, '360x640 -6.5 1': 27.5, '360x640 -6.5 2': 23.7, '360x640 -6.5 3': 37.6, '360x640 -6.5 4': 36.9, '360x640 -6.5 5': 24.2, '360x640 -6.5 6': 7.7, '360x640 -6.5 7': 36, '360x640 -6.5 8': 30.5, '2560x1440 6.5 1': 22.5, '2560x1440 6.5 2': 2.2, '2560x1440 6.5 3': 8.8, '2560x1440 6.5 4': 2.7, '2560x1440 6.5 5': 10.2, '2560x1440 6.5 6': 6.8, '2560x1440 6.5 7': 28, '2560x1440 6.5 8': 17.9, '2560x1440 -6.5 1': 64.4, '2560x1440 -6.5 2': 40.1, '2560x1440 -6.5 3': 51.2, '2560x1440 -6.5 4': 19.9, '2560x1440 -6.5 5': 7, '2560x1440 -6.5 6': 25.4, '2560x1440 -6.5 7': 59.8, '2560x1440 -6.5 8': 5.3 });
 Object.assign(BEFORE_NAMED, {
   '820x1180 6.5 1': 24.4, '820x1180 6.5 3': 6.6, '820x1180 6.5 4': 29.3, '820x1180 6.5 5': 18, '820x1180 6.5 7': 23.7, '360x640 -6.5 6': 13.9, '2560x1440 6.5 1': 15.7, '2560x1440 6.5 2': 18.1, '2560x1440 6.5 3': 1.6, '2560x1440 -6.5 3': 26.4, '2560x1440 6.5 4': 15, '2560x1440 6.5 5': 15, '2560x1440 6.5 6': 23.6, '2560x1440 6.5 7': 15.3, '2560x1440 -6.5 2': 25.4, '2560x1440 -6.5 4': 16.9, '2560x1440 -6.5 5': 22.3 });
+/* (the hub, 2026-12-11 18:53Z) the stroke: the fault as drawn, a gull drawn as a thin upright line. Of the drawing's points in
+   the window (a part past its edge is never seen), the long axis (their principal axis) 16 px or more, within 45 deg of
+   upright, and the drawing across it under 0.2 of that: the stroke's length, else 0. The bar on the side-wind sweep, run by
+   run: before the flare (its last 2 s) and in the 1 s after a re-entry, no stroke but those named at their measure (STROKE).
+   The 30 deg wings-off-the-ray bar was its proxy and stays as the report; it passed strokes of 60 px and more (2560x1440
+   -6.5 seed 8, its wings 39 deg off the ray: 110 px, its flat pair banked 25-36 deg in its approach turn) */
+function strokePx(D, W, H) {
+  const X = [], Y = []; for (let j = 0; j < D.length / 2; j++) { const x = D[2 * j], y = D[2 * j + 1]; if (x >= 0 && x <= W && y >= 0 && y <= H) { X.push(x); Y.push(y); } }
+  const n = X.length; if (n < 3) return 0; let mx = 0, my = 0; for (let j = 0; j < n; j++) { mx += X[j]; my += Y[j]; } mx /= n; my /= n;
+  let sxx = 0, syy = 0, sxy = 0; for (let j = 0; j < n; j++) { const x = X[j] - mx, y = Y[j] - my; sxx += x * x; syy += y * y; sxy += x * y; }
+  const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ca = Math.cos(a), sa = Math.sin(a); let l0 = Infinity, l1 = -Infinity, h0 = Infinity, h1 = -Infinity;
+  for (let j = 0; j < n; j++) { const x = X[j] - mx, y = Y[j] - my, u = x * ca + y * sa, v = -x * sa + y * ca; l0 = Math.min(l0, u); l1 = Math.max(l1, u); h0 = Math.min(h0, v); h1 = Math.max(h1, v); }
+  const L = l1 - l0; return L >= 16 && Math.abs(sa) >= Math.SQRT1_2 && (h1 - h0) < 0.2 * L ? L : 0;
+}
+/* at their measure with 230's bank drawn shallower near the ray (on main f2777232, before it: 960x600 +6.5 seed 5 26.6 px before
+   its flare, seed 7 31.9; 820x1180 +6.5 seed 3 56.9, seed 5 38.2 and 32.5 back in view; 360x640 +6.5 seed 1 24.3 back in
+   view; 2560x1440 +6.5 seed 3 42.2, -6.5 seeds 2, 4 and 6 86.2, 73.6 and 89.0). The rest, the banked flat pair across the
+   view in an approach turn (the hub's (p2)), at their measure on main */
+const STROKE = {   // [before the flare, after a re-entry] px
+  '6.5 7': [31, 0], '-6.5 6': [57.5, 0], '-6.5 8': [30, 18.2], '820x1180 6.5 3': [55.5, 42.6],
+  '820x1180 6.5 7': [34.9, 0], '820x1180 6.5 8': [59.7, 0], '820x1180 -6.5 2': [58.5, 0], '820x1180 -6.5 5': [50.5, 0],
+  '820x1180 -6.5 6': [56.5, 0], '820x1180 -6.5 8': [73.5, 0], '360x640 6.5 1': [31.8, 20], '360x640 6.5 5': [0, 31],
+  '360x640 -6.5 6': [21.7, 0], '2560x1440 6.5 1': [54.4, 0], '2560x1440 6.5 2': [76.6, 0], '2560x1440 6.5 5': [80.2, 0],
+  '2560x1440 -6.5 2': [55.9, 0], '2560x1440 -6.5 6': [78.5, 0], '2560x1440 -6.5 8': [110.2, 0] };
 function uprightPx(D) { let best = 0, bx = 0; const n = D.length / 2; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } } return bx <= best * 0.5 ? best : 0; }
 const wingArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
 test('a side-wind landing at a still perch: never carried off and planned again, no give-up, in by 17.8 s at the median, kept 14 m off the eye, into the wind, its wings open in the flare, and run by run no more upright or out of view than main', () => {
-  const A = {}, az = (size) => A[size] = A[size] || { D: [], bad: [], carried: 0, regated: 0, gaveUp: 0, unseen: 0, n: 0, nearest: 1e9, headMin: 1, flareMin: 1e9, beforeMin: 90 };
+  const A = {}, az = (size) => A[size] = A[size] || { D: [], bad: [], carried: 0, regated: 0, gaveUp: 0, unseen: 0, n: 0, nearest: 1e9, headMin: 1, flareMin: 1e9, beforeMin: 90, strokes: [] };
   sideWind((sim, b, WV, w, seed, size) => {
-    const a = az(size), bad = a.bad, key = sideKey(size, w, seed); let flareT = null, hadP = !!b.P, seen = false, gone = false, reT = null, go = 0, after = false, out = 0, reUp = 0, L = null; const h = [], glide = [], hw = []; let pp = b.p.slice();
+    const a = az(size), bad = a.bad, key = sideKey(size, w, seed); let flareT = null, strokes = [], hadP = !!b.P, seen = false, gone = false, reT = null, go = 0, after = false, out = 0, reUp = 0, L = null; const h = [], glide = [], hw = []; let pp = b.p.slice();
     while (sim.t < 90) {
       pp = b.p.slice(); sim.frame(1 / 60); const P = b.P, B = sim.B, s = b.s, on = s && s.seenF === B.DF(), act = ['appr', 'round', 'land'].includes(b.st);
       if (after) { after = false; if (b.st === 'appr') { a.regated++; bad.push(`planned again after a carry-off: ${key}`); } }   // (the once rule: round, never in again from where it was carried)
@@ -158,6 +182,7 @@ test('a side-wind landing at a still perch: never carried off and planned again,
       if (reT !== null && on && sim.t - reT <= 1) reUp = Math.max(reUp, uprightPx(s.D46));
       const ax = b.v[0] - WV[0], az = b.v[2] - WV[1], head = -(ax * sim.C.r[0] + az * sim.C.r[2]) * Math.sign(w) / (Math.hypot(ax, az) || 1);
       if (on) h.push([sim.t, uprightPx(s.D46), head]);
+      if (on) strokes.push([sim.t, strokePx(s.D46, sim.W, sim.H), reT !== null && sim.t - reT <= 1]);
       { const rx = b.p[0] - sim.C.pos[0], ry = b.p[1] - sim.C.pos[1], rz = b.p[2] - sim.C.pos[2]; hw.push([sim.t, 90 - Math.acos(Math.min(1, Math.abs(ax * rx + az * rz) / ((Math.hypot(ax, az) * Math.hypot(rx, ry, rz)) || 1))) * 180 / Math.PI]); }   // (its wings' line off the eye's ray: square to its heading through the air)
       if (on && (b.st === 'fly' || b.st === 'appr') && !s.flapW) { glide.push([sim.t, wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2]); while (glide.length && sim.t - glide[0][0] > 2) glide.shift(); }
       if (b.st === 'land' && flareT === null) flareT = sim.t;
@@ -168,6 +193,10 @@ test('a side-wind landing at a still perch: never carried off and planned again,
         const wl = hw.filter((q) => q[0] > sim.t - 2).map((q) => q[1]).sort((p, q) => p - q), wing = wl[wl.length >> 1], mw = MAIN_WING[key];
         const bl = hw.filter((q) => flareT !== null && q[0] < flareT && q[0] > flareT - 2).map((q) => q[1]).sort((p, q) => p - q), before = bl[bl.length >> 1], bn = BEFORE_NAMED[key] !== undefined ? BEFORE_NAMED[key] - 0.5 : BEFORE_FLARE;
         a.beforeMin = Math.min(a.beforeMin, before);
+        const stB = Math.max(0, ...strokes.filter((q) => flareT !== null && q[0] < flareT && q[0] > flareT - 2).map((q) => q[1])), stR = Math.max(0, ...strokes.filter((q) => q[2]).map((q) => q[1])), sk = STROKE[key] || [0, 0];
+        if (stB || stR) a.strokes.push(`${key} ${stB.toFixed(1)}/${stR.toFixed(1)}`);
+        if (stB > sk[0] + 0.5) bad.push(`${key}: a stroke ${stB.toFixed(1)} px in the 2 s before its flare (${sk[0] ? 'its measure ' + sk[0] : 'none'})`);
+        if (stR > sk[1] + 0.5) bad.push(`${key}: a stroke ${stR.toFixed(1)} px back in view (${sk[1] ? 'its measure ' + sk[1] : 'none'})`);
         if (!(before >= bn)) bad.push(`${key}: its wings ${before.toFixed(1)} deg off the eye's ray over the 2 s before its flare (bar ${BEFORE_NAMED[key] !== undefined ? 'its measure, ' + BEFORE_NAMED[key] : BEFORE_FLARE})`);
         if (mw !== undefined && wing < Math.min(mw - 15, 30)) bad.push(`${key}: its wings ${wing.toFixed(1)} deg off the eye's ray in its last 2 s (main ${mw}): edge on`);
         if (hd < (HEAD_NAMED[key] !== undefined ? HEAD_NAMED[key] - 0.01 : 0.5)) bad.push(`its headwind under half its air speed in its last 2 s: ${key} (${hd.toFixed(2)})`);
@@ -183,6 +212,7 @@ test('a side-wind landing at a still perch: never carried off and planned again,
   for (const [size, a] of Object.entries(A)) {
     const { D, bad, carried, regated, gaveUp, unseen, n, nearest, headMin, flareMin, beforeMin } = a, fl = FLARE_NAMED[size] !== undefined ? FLARE_NAMED[size] - 0.005 : 0.40;
     D.sort((p, q) => p - q); const med = D[D.length >> 1];
+  console.log(`# ${size}: strokes, before the flare / back in view, px: ${a.strokes.join(', ') || 'none'}`);
   console.log(`# ${size}: side-wind landings at still perches: ${n} down (median ${med.toFixed(1)} s), carried off ${carried}, planned again after it ${regated}, gave up ${gaveUp}, out of view after first seen ${unseen.toFixed(1)} s, nearest to the eye ${nearest.toFixed(1)} m, headwind share at least ${headMin.toFixed(2)}, the flare's open wings at least ${(100 * flareMin).toFixed(0)} %, the wings before the flare at least ${beforeMin.toFixed(1)} deg off the eye's ray${bad.length ? ': ' + bad.join('; ') : ''}`);
     assert.ok(n >= 16, `${size}: only ${n} landings`);
     assert.equal(regated, 0, `${size}: ${regated} planned again after a carry-off (the once rule)`);
