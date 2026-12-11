@@ -200,12 +200,20 @@ table (the owner: "it shouldnt be any set value"; the hub, 2026-12-10
 12:00Z): the ink tops chained column to column, 3 columns each side,
 kept where the ink in a perched gull's reach above the feet (72 of the
 name's units to each side, 120 up) is at most 1.5 % of it and the ledge
-slopes 15 deg or less: 13 ledges on 5 letters at both sizes (the second
-e, the k, the Z's top, the h, the o), none under a stroke, inside a
-counter or under a crossbar. A landing on the name draws its letter first,
+slopes 15 deg or less: 18 ledges on 6 letters at both sizes (the D's swash,
+the second e, the k, the Z's top, the h, the o), none under a stroke,
+inside a counter or under a crossbar. Above the name's box is open sky,
+so ink that reaches the box's top (the D) is read as a top with room
+over it. The first e, the r and the u hold none, each named in the test
+with its reason: the first e has 14.7 % of its ink in a seated gull's
+reach; the r's shoulder is sharp, its flanks 42-45 deg; the u's tail
+slopes 21-33 deg, and where it is under 22 deg its own arm puts 13.4 %
+of the ink in reach. A landing on the name draws its letter first,
 each letter with a ledge alike, then a ledge on it (the hub, 13:08Z: by
-ledge alone the Z's top, 9 of the 13, took most of them); measured, every
-letter 10 % of the name's landings or more. A bird on the name rests at a
+ledge alone the Z's top, 9 of the 13, took most of them); measured where
+it is made, every letter 10 % of 1,000 draws or more (test/unit/letters.mjs),
+and in flight every letter 5 % of the name's landings or more (about 120 a
+run: an even letter's share wanders 8-14 % by chance, the hub, 2026-12-11). A bird on the name rests at a
 facing whose settled form, drawn there, leaves no point in a stroke
 beside or above it (0.06 of a span about each point; else the nearest
 facing that does, 15 deg a step either way) and never turns into one
@@ -226,7 +234,46 @@ before: 56%), 2.35 arrivals a minute (0.85), the longest empty spell's
 median 61 s (173); first light 27% (53%), 2.34 (0.92); afterglow, blue
 hour and moonlit as before. What still empties it is supply: flocks come
 in only from the edge of sight (km off), so a sky whose near flocks have
-all turned away waits for them. It first matches the perch's motion, then closes on it, down a
+all turned away waits for them. The visit's first arrival is placed (the
+hub, 2026-12-09: "make it instant"; firstArrival, 264, from the seed at
+the cut): a gull (at afterglow and blue hour a crow coming in to roost: the hub, 2026-12-11 00:10Z; a gull there took
+the dusk roost's places, 3 crows on the name by dusk in 2 of 12 nights, from 6), a pair one visit in four, just beyond the window's edge
+(in a side wind its downwind one, else the one nearer its letter), a
+little over the letter and 12 m behind its perch, closing on it, its last
+leg begun at once, so it is in view within a fraction of a second and
+down on a letter by 3-4 s at the perched gull's size; after it the turns
+are the memoryless ones above. It has its own stream and flock keys (the
+sky's other draws as they were), and none comes under reduced motion or
+forced colours. Measured (test/birds.mjs, 7 skies x 6 visits a window): a
+bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
+and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
+42 (median 3.35 s on the phone, 3.10 s on the laptop), on a letter of the
+name (never the credit or a link: pickLedge's kind; any letter but the D,
+whose swash lies under the box's top: on a held eye its way in is drawn
+upright, 17 px on the laptop where a pair's second crosses the name with its
+bank held to 10 deg, 42-46 px on the phone where its short way dives 17-18
+deg; the hub, 2026-12-11 02:01Z: the D's ledges stay for every later
+landing), perched at the
+name's size, 70 px on the phone and 92 px on the laptop. Before the
+world's show (the birds over the opening's still) the eye is held still,
+and a perch that stands still in light air is slower than a gull's
+slowest flight, so under the landing's rule it could not be held and the
+gull flew on (12 of 30 visits landed): the first arrival alone comes
+down on such a perch as onto a post, flaring (P.still, 262). With the eye
+held, 42 of 42 a window moving by 2 s and down by 4 s (median 2.75 s on
+the phone, 3.05 s on the laptop). In a wind toward the eye on the phone,
+the eye held, every usual way in turned its heading through the air across
+the view, its wings' line down the ray (seeds 4 and 6 had no first arrival
+on any sky): where no draw has a way in from just past the edge, it comes
+from farther out (FA_OX: 0.15, 0.3, 0.5 of the width), where the way out
+from nearer has its room (the hub, 2026-12-10 23:13Z: the readable bars
+whole; the test holds moving by 2 s in 95 % of runs and down by 4 s in
+every one). Its raised glide mixes toward a pose of its own
+(PERCH.poses.raise, the flare before #650): toward today's flare, its arms
+20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
+now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),
+28.0 and 27.8 % held (49.8, 34.8), every frame 48 deg or more off the
+eye's ray and no upright line over 16 px. It first matches the perch's motion, then closes on it, down a
 little (its low point 61 % of the way in, 3.2 % of the way below) and
 up into it, its closing at a constant tau-dot (0.72), its wings braking
 in the flare, its feet out at the end; from the touch its feet are the
@@ -316,7 +363,18 @@ side wind (goalVel, 210): into the wind a flock or a commuting kind slows over t
 pace (before: air speed rose 0.82 m/s a m/s of headwind). A lone bird that perches, or one with a landing in hand or
 begun in the last 30 s, works the view and keeps its pace over the ground. The body is drawn along its way through the air (230), so it crabs. In a side wind
 over 1 m/s a landing on the letters comes in against it (to the pointer's moving tip, however it can): its gate on the perch's downwind side (gateFor), straight in only from that
-side (approachStep); it touches facing any way round, two in five within 70 deg of into the wind (touchYaw), and never hops round of its own
+side (approachStep), and to a still perch never while its heading through the air runs with the wind: past the perch to
+its downwind side so, it turns into the wind where it is and away from the eye (on the far side of its perch), that time not
+counted against its time to the gate, and once turned it is gated only at its gate point (withWind; carried off a still
+perch, it goes round once, never a loop behind the eye and a third way in: BACKLOG row 28, perch 960x600 seed 5 at +6.5, down
+at 23.8 s, from 55.4; the side-wind sweep against main 8bbc408d: 0 carried off, from 2, out of view 17.2 s, from 50.2,
+the flare's open wings 84 % at worst, from 35 %; run by run no more upright or out of view than main but for one named in
+test/birds-wind.mjs);
+its stop itself faces the wind (its way over the ground braked to 0 over 2.0-2.6 s, its way through the air turns to
+the wind, square across the view, its wings along the eye's ray), so the readable bar is the 2 s before the flare: wings
+30 deg or more off the eye's ray on every side-wind run (+6.5 seed 5 named at 24.1), and the flare's 40 % test has the
+side-wind scenes;
+it touches facing any way round, two in five within 70 deg of into the wind (touchYaw), and never hops round of its own
 in its first 2 s down (264). test/birds-wind.mjs: 93 % of landings against the wind (before 54 %), none turned round within
 2 s of the touch (before 4 of 13).
 THE SKY'S DAY (physics: birds/day; this world keeps only white-word skies, no day: afterglow, blue hour, night, first
@@ -426,11 +484,16 @@ at dusk and leave as one at first light, on the sky's state, never a timer:
   with a rare rouse (every 12-30 s at most, no walks);
 - first light after the night: the crouch runs down the row (left to right)
   within 0.25-0.7 s and they leave as one loose flock (each joining the
-  first up); one bold bird now and then stays on; some mornings they leave
-  in pairs over 10-30 s instead.
+  first up); one bold bird now and then stays on; a row of more than 3
+  leaves in pairs over 10-30 s instead a quarter of the time (264
+  morningPairs, RO_PAIRS).
 test/birds.mjs scripts afterglow, blue hour, night and first light at both
 sizes (12 nights) and pins: no own-wish leave from dusk to dawn, no group
-over 3, the crows on the name at dawn, and each morning's departure as one.
+over 3, the crows on the name at dawn (39 with the dusk's first arrival a
+crow), and every morning not drawn as pairs leaving as one (8 of 8; the
+hub, 2026-12-11 00:10Z: the old "all but one" counted the eligible rows,
+not the departure). The pairs share is bounded where it is drawn
+(test/unit/roost.mjs, 1,000 eligible rows: 22.4 %, bar 30 %).
 
 THE SCORE'S READ (delight 2, 266-feed.js). WORLD.birds.feed(o) fills the
 caller's own arrays and changes nothing in the world (test/birds.mjs: two runs,

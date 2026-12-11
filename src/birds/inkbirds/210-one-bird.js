@@ -153,7 +153,7 @@
     var lo = b.vLo || 0.72 * K.v, hi = b.vHi || 1.45 * K.v, VD = clamp(Math.sqrt(ax * ax + ay * ay + az * az) * (vk || 1), lo, hi);   // (a landing's own range: vLo, vHi)
     /* gliding (the measured schedule's glide), the bird cannot climb: it holds its height at most, a little under */
     if (b.flap === 0 && gamD > -0.02) gamD = Math.min(gamD, -0.02 + 0.04 * Math.max(0, gamD));
-    var e = angDiff(psiD, b.psi), wCmd = clamp(1.1 * e, -K.w * DEG, K.w * DEG), phiT = clamp(Math.atan(b.V * wCmd / G), -K.bank * DEG, K.bank * DEG);
+    var e = angDiff(psiD, b.psi), wCmd = clamp(1.1 * e, -K.w * DEG, K.w * DEG), bk = (b.fa && b.st === 'appr' ? FA_BANK : K.bank) * DEG, phiT = clamp(Math.atan(b.V * wCmd / G), -bk, bk);   // (the visit's first arrival's way in, its bank capped: 264)
     b.phi += easeBy(phiT - b.phi, dt, 0.18, -K.roll * DEG, K.roll * DEG);
     b.psi = angDiff(b.psi + G * Math.tan(b.phi) / Math.max(b.V, 3) * dt, 0);
     b.gam += easeBy(gamD - b.gam, dt, 0.7, -0.5, 0.5);
@@ -283,7 +283,10 @@
      the climb that wanted vertical speed dy needs (m/s) */
   function floorUp(b, dy, v, top) {
     var x = b.p[0], z = b.p[2], fl = Math.min(Math.max(lvGround(x, z), lvGround(x + b.v[0] * 2, z + b.v[2] * 2)) + CLEAR + b.sz, top);
-    return b.p[1] < fl + 10 ? Math.max(dy, clamp(0.4 * (fl + 10 - b.p[1]), 0, v * 0.35)) : dy;
+    if (!(b.p[1] < fl + 10)) return dy;
+    var up = clamp(0.4 * (fl + 10 - b.p[1]), 0, v * 0.35);
+    if (b.p[1] < fl && up > dy) b.flap = 1;   // (2026-12-10) under its floor it beats its way up: a glide cannot climb (a gull off a page perch near the land glided on as the land rose under it, 11.6 m over it: natural 390x844 seed 14 with the first arrival)
+    return Math.max(dy, up);
   }
   /* the leader's wanted velocity for its goal (m/s over the ground, the wind in it) */
   var WV = [0, 0, 0], SOAR_K = { gull: 1 }, SOAR_W = [0.12, 0.35];   // (soaring from 0.35 m/s of lift (its glide sinks about 0.2: gulls slope-soar dunes in a 4 m/s wind), on till under 0.12: its glide sinks about 0.2, so at the top of its band it sinks back into the stronger lift)

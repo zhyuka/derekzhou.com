@@ -22,7 +22,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
    its bank; added or taken out only where it cannot be seen) */
 function play(name, size, seed, arg) {
   const sc = SCENES[name](seed, size, arg), sim = makeSim(sc.opt), tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
-  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map();
+  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
   let clicks = 0;
   let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
@@ -41,9 +41,15 @@ function play(name, size, seed, arg) {
          0-6 m over it, one 10.5 m over it climbing off a link that had come down to 10.7) */
       const g = groundAt(b.p[0], b.p[2]), P = b.P, pa = P && P.at && P.ok ? P.at[1] : null;
       if (pa !== null && (b.st in FLY || b.st === 'perch' || b.st === 'land')) offPerch.set(b, pa);
+      /* (the hub, 2026-12-11 00:43Z) and a bird climbing off a perch it sat on keeps that perch's allowance until it first
+         clears the land and 12 m, though it is sent to another perch on the way: the lower of the two. Natural 390x844
+         seed 14: a gull on a link riding with the eye, the land rising under it from 16.4 to 11.0 m, off it at 72.3 s
+         climbing at its cap, sent to a link 33 m up at 72.8 s, 11.75 and 11.88 m over the land the next two steps */
+      if (b.st === 'perch' && pa !== null) sat.set(b, pa); else if (sat.has(b) && b.p[1] >= g + 12) sat.delete(b);
       if (b.st in FLY) {
         let line = g + 12, py = pa;
         if (py === null && offPerch.has(b)) { if (b.p[1] >= g + 12) offPerch.delete(b); else py = offPerch.get(b); }
+        if (sat.has(b)) py = py === null ? sat.get(b) : Math.min(py, sat.get(b));
         if (py !== null) { line = Math.min(line, py - PERCH_M); if (b.p[1] < g + 12) bad.lowPerch = Math.min(bad.lowPerch, b.p[1] - py); }   // (how far under its perch, where only the perch let it be that low)
         if (b.p[1] < line && !(seaW(b.p[0], b.p[2]) && b.F && b.F.goal && b.F.goal.k === 'sink')) { bad.low++; bad.lowWorst = Math.min(bad.lowWorst, b.p[1] - g); }
       }
@@ -499,7 +505,7 @@ test('a flock beyond sight sleeps, and wakes the same birds when the eye comes t
    a crow on the name never leaves of its own wish; at first light the row leaves as one, the crouch running down it
    within 0.7 s (pairs mornings and the bold one apart). Sky by state: afterglow 90 s, blue hour 90 s, night 120 s, first light */
 test('a roost on the name: dusk in, night held, first light out as one', () => {
-  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0; const fills = [];
+  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0, paired = 0, elig = 0, pairsQuick = 0; const fills = [];
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'afterglow';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim);
@@ -517,14 +523,25 @@ test('a roost on the name: dusk in, night held, first light out as one', () => {
       for (const b of sim.B ? sim.B.PERCHED : []) if (left.has(b) && b.st !== 'perch' ? false : left.has(b) && !(b.P && b.P.leaving)) { back++; left.delete(b); }   // (one that left the roost at first light, down on the words again within a minute)
     }
     if (fill >= 0) fills.push(fill);
-    if (wake.length >= 2) { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7).length; if (n >= 0.8 * wake.length) quick++; }
+    if (wake.length >= 2) {
+      const pr = sim.B.RO.pairs; if (sim.B.RO.elig) elig++;
+      if (pr) paired++; else { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7).length; if (n >= 0.8 * wake.length) quick++; }
+    }
   }
-  console.log(`# roost: 3 crows on the name by ${fills.map((f) => f.toFixed(0)).join(', ')} s (of 12 dusks: ${fills.length}); crows on it at first light ${onAtDawn}; own-wish leaves from dusk to dawn ${held}; back on the words within a minute of leaving at dawn ${back}; arrival groups over 3: ${groupsOver}; mornings with 2+ leaving ${mornings}, of them as one (80 % within 0.7 s) ${quick}`);
+  console.log(`# roost: 3 crows on the name by ${fills.map((f) => f.toFixed(0)).join(', ')} s (of 12 dusks: ${fills.length}); crows on it at first light ${onAtDawn}; own-wish leaves from dusk to dawn ${held}; back on the words within a minute of leaving at dawn ${back}; arrival groups over 3: ${groupsOver}; mornings with 2+ leaving ${mornings + paired}, ${paired} drawn as pairs (of ${elig} eligible), of the rest as one (80 % within 0.7 s) ${quick}`);
   assert.equal(held, 0, 'a crow on the name left of its own wish between dusk and dawn');
   assert.equal(groupsOver, 0, 'more than 3 crows came down in one group');
   assert.equal(back, 0, `${back} crows that left the roost at first light came down on the words again within a minute`);
   assert.ok(onAtDawn >= 20, `only ${onAtDawn} crows on the name at first light over 12 nights`);
-  assert.ok(mornings >= 6 && quick >= mornings - 1, `${quick} of ${mornings} mornings left as one`);
+  /* (the hub, 2026-12-11 00:10Z, the bar moved on its word) a pairs morning is the morning's own draw (264 roostWake: a
+     row of more than 3, a quarter of the time, leaves in pairs over 10-30 s): every other morning leaves as one, and pairs
+     mornings are at most 30 % of those eligible (bounded in test/unit/roost.mjs). The old bar, "all but one as one" over every morning, held only while few
+     rows passed 3 crows; with the dusk's first arrival a crow coming in to roost, more rows are eligible, and seed 6 drew
+     its pairs morning at both sizes (one draw), 8 of 10 then as one: the bar measured how many rows were eligible, not
+     whether the departure was the design's. The share itself is bounded where it is drawn, over 1,000 eligible rows
+     (test/unit/roost.mjs: 30 % at most; the hub, 00:15Z): a dozen nights hold too few to bound it */
+  assert.ok(mornings + paired >= 6, `only ${mornings + paired} mornings with two or more leaving`);
+  assert.equal(quick, mornings, `${quick} of ${mornings} mornings (not drawn as pairs) left as one`);
 });
 
 /* (the owner, 2026-11-28: "why so few birds perching ... isn't it supposed to be random") by day the name holds birds
@@ -551,6 +568,92 @@ test('by day the name holds birds most of the time, arrivals at random, now and 
     assert.ok(arrivals >= 2 * mins, `${sky}: ${(arrivals / mins).toFixed(2)} arrivals a minute (2 wanted)`);
     assert.ok(together >= 20, `${sky}: only ${together} arrivals within 3 s of another`);
     assert.ok(most <= 8, `${sky}: ${most} birds on the name at once (8 at most)`);
+  }
+});
+
+/* (the hub, 2026-12-09: "make it instant") the visit's first arrival on the name: a gull (now and then two) in from a
+   window edge at the cut, so a bird of 12 px or more is moving in view by 2 s, and down on a letter by 4 s at the perched
+   gull's size, on every sky, phone and laptop; entering across the edge, never appearing mid-window. (The hub, 2026-12-10
+   23:13Z: in a wind toward the eye on the narrow window, the eye held, a way in that keeps the readable bars may enter from
+   farther out, later: moving in view by 2 s in 95 % of runs at least, down by 4 s in every run; no readable bar waived) */
+test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held', () => {
+  const SKY = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'], SEEDS = 6, o = {};
+  /* each window twice: the eye flying as the world's, and held still (before the world's show, the birds over the opening's
+     still: the camera fixed, the eye's speed 0) */
+  for (const size of SIZES) for (const held of [false, true]) {
+    let moving = 0, down = 0, runs = 0, mid = 0, at = '', lo = Infinity, hi = 0; const tl = [];
+    for (const sky of SKY) for (let seed = 1; seed <= SEEDS; seed++) {
+      const sc = SCENES.natural(seed, size); sc.opt.sky = sky; sc.opt.draw = null; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
+      const sim = makeSim(sc.opt); sc.setup(sim); runs++;
+      let tMove = Infinity, tDown = Infinity; const first = new Set();
+      while (sim.t < 5 && tDown === Infinity) {
+        sim.step(); const B = sim.B, f = (sim.W / 2) / B.VW.tanX;
+        for (const b of B.BIRDS) {
+          if (b.st === 'perch' && b.P && b.P.kind === 'name' && tDown === Infinity) { tDown = sim.t; const w = B.perchSpan(b, b.P.k); lo = Math.min(lo, w); hi = Math.max(hi, w); }
+          if (b.st === 'perch') continue;
+          const q = B.projReal(b.p[0], b.p[1], b.p[2], sim.C, o); if (!(q.z > 0.5 && q.x > 0 && q.x < sim.W && q.y > 0 && q.y < sim.H)) continue;
+          const px = b.sz / B.MODEL_K * f / q.z;
+          if ((b.st === 'appr' || b.st === 'land') && !first.has(b)) { first.add(b); if (q.x > 0.1 * sim.W && q.x < 0.9 * sim.W) { mid++; at = `${sky} ${seed} t ${sim.t.toFixed(2)} x ${q.x.toFixed(0)}`; } }   // (only the first arrival comes to a perch in a visit's first 5 s: PFIRST)
+          if (tMove === Infinity && px >= 12) tMove = sim.t;
+        }
+      }
+      if (tMove <= 2) moving++; if (tDown <= 4) down++; tl.push(tDown);
+    }
+    tl.sort((a, c) => a - c);
+    console.log(`# ${size}${held ? ', the eye held' : ''}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by 4 s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
+    assert.ok(moving >= 0.95 * runs, `${size}${held ? ' held' : ''}: a moving bird by 2 s in only ${moving}/${runs}`);
+    assert.equal(down, runs, `${size}${held ? ' held' : ''}: down by 4 s in only ${down}/${runs} (every run)`);
+    assert.equal(mid, 0, `${size}${held ? ' held' : ''}: the first arrival first seen mid-window (${at})`);
+  }
+});
+
+/* (the hub, 2026-12-10 09:28Z and 09:48Z) readable gulls: the visit's first arrival, from its first drawn frame (12 px or
+   more) to its landing's start, by the flood's own measures (test/unit/flood.mjs readable gulls (b), (c)): (1) its way, as
+   the eye sees it (less the eye's own motion), 45 deg or more off the eye's ray, never down it; (2) no drawn line over 16 px
+   within 30 deg of upright (the longest line between any two of its 46 points); (3) no flatter (its height across its long
+   axis under a quarter of its length) than the world's own gulls in flight, drawn and measured the same way in the same
+   runs; and its landing on a flying eye (tail-on, accepted) no flatter than the world's own landings there. Phone and
+   laptop, the eye flying and held, 16 seeds of 30 s */
+function flatQ(D) {
+  const n = D.length / 2; let mx = 0, my = 0; for (let j = 0; j < n; j++) { mx += D[2 * j]; my += D[2 * j + 1]; } mx /= n; my /= n;
+  let sxx = 0, syy = 0, sxy = 0; for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my; sxx += x * x; syy += y * y; sxy += x * y; }
+  const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ca = Math.cos(a), sa = Math.sin(a); let l0 = Infinity, l1 = -Infinity, h0 = Infinity, h1 = -Infinity;
+  for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my, u = x * ca + y * sa, v = -x * sa + y * ca; l0 = Math.min(l0, u); l1 = Math.max(l1, u); h0 = Math.min(h0, v); h1 = Math.max(h1, v); }
+  return (h1 - h0) / Math.max(l1 - l0, 1e-6);
+}
+function uprightPx(D) {
+  let best = 0, bx = 0; const n = D.length / 2;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } }
+  return bx <= best * 0.5 ? best : 0;
+}
+test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s ray, no upright line over 16 px, no flatter than the world\'s gulls (its landing on a flying eye than the world\'s landings), phone and laptop, the eye flying and held', () => {
+  for (const size of SIZES) for (const held of [false, true]) {
+    const c = { faE: [0, 0], faL: [0, 0], wF: [0, 0], wL: [0, 0] }; let ray = 0, up = 0, worstRay = 90, worstUp = 0, at = '';
+    for (let seed = 1; seed <= 16; seed++) {
+      const sc = SCENES.natural(seed, size); sc.opt.sky = 'fair'; sc.opt.draw = { data: null }; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
+      const sim = makeSim(sc.opt); sc.setup(sim); let pc = null;
+      while (sim.t < 30) {
+        sim.step(); const B = sim.B, C = sim.C; if (!B) continue;
+        const dt = B.STEP_DT(), cv = pc ? [0, 1, 2].map((i) => (C.pos[i] - pc[i]) / dt) : [0, 0, 0]; pc = C.pos.slice(); const DF = B.DF();
+        for (const b of B.BIRDS) {
+          const s = b.s; if (b.kind !== 'gull' || !s || s.seenF !== DF || !s.D46 || s.spanPx < 12) continue;
+          const k = b.fa ? (b.st === 'appr' ? 'faE' : b.st === 'land' ? 'faL' : null) : (b.st === 'fly' ? 'wF' : b.st === 'land' ? 'wL' : null); if (!k) continue;
+          c[k][0]++; if (flatQ(s.D46) < 0.25) c[k][1]++;
+          if (k !== 'faE') continue;
+          const v = [0, 1, 2].map((i) => b.v[i] - cv[i]), q = [0, 1, 2].map((i) => b.p[i] - C.pos[i]);
+          const a = Math.acos(Math.min(1, Math.abs(v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) / ((Math.hypot(...v) * Math.hypot(...q)) || 1))) * 180 / Math.PI, u = uprightPx(s.D46);
+          if (a < worstRay) worstRay = a; if (a < 45) { ray++; at = `seed ${seed} t ${sim.t.toFixed(2)} ${a.toFixed(0)} deg`; }
+          if (u > worstUp) worstUp = u; if (u > 16) { up++; at = `seed ${seed} t ${sim.t.toFixed(2)} upright ${u.toFixed(0)} px`; }
+        }
+      }
+    }
+    const sh = (k) => c[k][1] / Math.max(c[k][0], 1), pc2 = (k) => `${(100 * sh(k)).toFixed(1)} % of ${c[k][0]}`;
+    console.log(`# ${size}${held ? ', the eye held' : ''}: the first arrival's entry, ${c.faE[0]} frames: its least angle to the ray ${worstRay.toFixed(0)} deg (under 45: ${ray}), its tallest upright line ${worstUp.toFixed(0)} px (over 16: ${up}); flat ${pc2('faE')} against the world's gulls in flight ${pc2('wF')}; its landing flat ${pc2('faL')} against the world's landings ${pc2('wL')}`);
+    assert.ok(c.faE[0] >= 100 && c.wF[0] >= 300, `${size}${held ? ' held' : ''}: too few frames (${c.faE[0]} of its entry, ${c.wF[0]} of the world's gulls)`);
+    assert.equal(ray, 0, `${size}${held ? ' held' : ''}: the first arrival's entry within 45 deg of the eye's ray in ${ray} frames (${at})`);
+    assert.equal(up, 0, `${size}${held ? ' held' : ''}: the first arrival's entry drawn upright over 16 px in ${up} frames (${at})`);
+    assert.ok(sh('faE') <= sh('wF'), `${size}${held ? ' held' : ''}: the first arrival's entry flat in ${pc2('faE')}, the world's gulls in flight in ${pc2('wF')}`);
+    if (!held) { assert.ok(c.wL[0] >= 100, `${size}: too few frames of the world's landings (${c.wL[0]})`); assert.ok(sh('faL') <= sh('wL'), `${size}: the first arrival's landing flat in ${pc2('faL')}, the world's landings on a flying eye in ${pc2('wL')}`); }
   }
 });
 
@@ -816,9 +919,17 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
 });
 /* (comfort moves) once a landing a rouse, soon after it; once it has stayed 20 s one wing-stretch, never sooner
    nor by a roosting crow, nor on the name (the hub, 2026-12-10 09:44Z and 13:08Z: comfort moves stay on the links; raised
-   or shaken out on the name its wings stand in the strokes); never two of either in one stay. Natural scenes in four skies */
+   or shaken out on the name its wings stand in the strokes); never two of either in one stay. Natural scenes in four skies.
+   (the hub, 2026-12-11 01:13Z) A bird does not stretch while it faces within 35 deg of end-on (264 STRETCH_END, #652): it
+   stretches once it has turned, or not that stay. So a long stay counts toward the 95 % only if the bird faced off end-on
+   at some moment past 20 s, the stretch's own eligibility; the stays end-on throughout are logged with their yaws, and at
+   most half of all long stays may be (more, and the facing draw is wrong, not the stretch). Traced at #635's 329458cb: 53
+   of 58 long stays stretched, the 5 others end-on on every frame past 20 s (day s1 66.9 s at yaw -4 to 14 and 25.8 s at
+   -156, day s2 33.6 s at 162 to 197 and 22.6 s at -180, moonlit s1 47.2 s at -157 to -174); every stay that faced off
+   end-on stretched, 53 of 53 */
+const STRETCH_END = 35, endOn = (y) => { const e = ((y % 180) + 180) % 180; return Math.min(e, 180 - e) < STRETCH_END; };
 test('comfort moves: one rouse each landing, one stretch on a long stay, never more', () => {
-  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0, nameW = 0, nameR = 0;
+  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0, nameW = 0, nameR = 0, eligible = 0, eligStretched = 0; const endOnStays = [];
   for (const sky of ['afterglow', 'bluehour', 'day', 'moonlit']) for (let seed = 1; seed <= 3; seed++) {
     const sc = SCENES.natural(seed, '960x600'); sc.opt.sky = sky; sc.opt.dt = 1 / 20; sc.opt.draw = null;
     const sim = makeSim(sc.opt); sc.setup(sim); const per = new Map();
@@ -828,6 +939,7 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
         const P = b.P; if (b.st !== 'perch' || !P) continue;
         let c = per.get(P); if (!c) per.set(P, c = { r: new Set(), w: new Set(), tt: P.tt, last: t, early: 0, name: P.kind === 'name', roost: b.kind === 'crow' && P.kind !== 'pointer' && ['moon', 'glow', 'blue'].includes(sim.B.skyCls()) });
         c.last = t; const A = P.act; if (A) (A.k === 'rouse' ? c.r : c.w).add(A); if (A && A.k === 'wings' && A.t0 - P.tt < 20) c.early++;
+        if (t - c.tt > 20) { if (!endOn(P.yaw)) c.off = true; c.yaw0 = c.yaw0 === undefined ? P.yaw : c.yaw0; c.yaw1 = P.yaw; }
         if (A && A.k === 'wings' && sim.B.skyCls && b.kind === 'crow' && ['moon', 'glow', 'blue'].includes(sim.B.skyCls()) && P.kind !== 'pointer') roostW++;
       }
     }
@@ -835,7 +947,7 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
       if (c.last - c.tt < 3.2) continue;   // (a stay over 3.2 s: its rouse is due 1-2.5 s down and lasts 0.8 s, unless a startle or a leave came first)
       if (c.name) { if (c.w.size) nameW++; if (c.r.size) nameR++; continue; }
       stays++; rouses += c.r.size; if (!c.r.size) noRouse++; if (c.r.size > 1 || c.w.size > 1) twice++;
-      if (c.early) shortW++; if (c.last - c.tt > 21.6 && !c.roost) longStays++; if (c.w.size) stretched++;
+      if (c.early) shortW++; if (c.last - c.tt > 21.6 && !c.roost) { longStays++; if (c.off) { eligible++; if (c.w.size) eligStretched++; } else endOnStays.push(`${(c.last - c.tt).toFixed(1)} s at yaw ${Math.round(c.yaw0)} to ${Math.round(c.yaw1)}`); } if (c.w.size) stretched++;
     }
   }
   console.log(`# comfort moves: ${stays} stays over 3.2 s, ${rouses} rouses (${noRouse} stays without one); ${stretched} stretches over ${longStays} stays over 21.6 s (roosts and the name aside); twice in a stay ${twice}, a stretch before 20 s down ${shortW}, by a roosting crow ${roostW}; on the name (not counted above) ${nameW} stretches, ${nameR} rouses`);
@@ -843,7 +955,9 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
   assert.ok(noRouse <= 0.1 * stays, `${noRouse} of ${stays} stays had no rouse`);
   assert.equal(twice, 0, 'a stay with two rouses or two stretches');
   assert.equal(shortW, 0, 'a stretch before 20 s on the perch');
-  assert.ok(stretched >= 0.95 * longStays, `only ${stretched} stretches over ${longStays} stays over 21.6 s (roosts aside)`);
+  console.log(`# comfort moves: ${eligStretched} stretches over ${eligible} long stays that faced off end-on past 20 s; ${endOnStays.length} of ${longStays} end-on throughout${endOnStays.length ? ': ' + endOnStays.join('; ') : ''}`);
+  assert.ok(eligStretched >= 0.95 * eligible, `only ${eligStretched} stretches over ${eligible} stays over 21.6 s that faced off end-on past 20 s (roosts aside)`);
+  assert.ok(endOnStays.length <= 0.5 * longStays, `${endOnStays.length} of ${longStays} long stays end-on throughout: the facing draw starves the stretch`);
   assert.equal(roostW, 0, 'a roosting crow stretched');
   assert.equal(nameW, 0, 'a bird on the name stretched');
   assert.equal(nameR, 0, 'a bird on the name roused');

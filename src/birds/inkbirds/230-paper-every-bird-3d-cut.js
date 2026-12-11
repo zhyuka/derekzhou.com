@@ -69,7 +69,7 @@
     }
     if (b.st === 'appr' && b.flapA !== undefined && !rest) {   // (down into the approach with strong beats, up into the perch gliding)
       if (b.flapA > 0) { gbeat(kind, AD * f * 1.1, 1.15, s.P22); nob(s, 1); return; }
-      glide22(kind, s.P22); gmix(s.P22, s.P22, PERCH.poses.flare, 0.25 * smoothK(0.45, 1, b.P && b.P.d0 ? 1 - Math.min(1, dist3(b.p, b.P.at) / b.P.d0) : 0)); nob(s, 0); return;
+      glide22(kind, s.P22); gmix(s.P22, s.P22, PERCH.poses.raise, (b.faUp || 0) + (1 - (b.faUp || 0)) * 0.25 * smoothK(0.45, 1, b.P && b.P.d0 ? 1 - Math.min(1, dist3(b.p, b.P.at) / b.P.d0) : 0)); nob(s, 0); return;
     }
     if (b.st === 'land') {   // (the flare: wings open and a little forward, braking with the hands, the feet out)
       var u = flareAt(b), GL = glide22(kind, GT2);
@@ -254,7 +254,7 @@
         var ax = Math.abs(sx - fxp) - 0.18 * sp, base = syy - (ax > 0 ? 3 * ax : 0), we = inkAdd(lg.pts, sx, base, fw, 0);
         if (we > 1e-3) nbAdd(P, sx, base, fw, Math.min(1, we / fw));
       }
-      var err = SMS > 0 ? SMX + Math.log(SMS) - 1.4 : low - fyp;   // (its feet set 1.4 into the soft max, not 1.6: seated, its tail reaches past a short ledge over the next letter, 2 px taller on a link, and 0.2 px kept it from crossing that letter's top; never air under its feet: 1.02 px into the ink at most)
+      var err = SMS > 0 ? SMX + Math.log(SMS) - 1.2 : low - fyp;   // (its feet set 1.2 into the soft max (1.6, then 1.4): seated, its tail reaches past a short ledge over the next glyph, 2 px taller on a link; at 1.4 a gull on a link 7 px wide (390x844, the perch scene's seed 3 with the D's ledges) stood 2.11 px under its neighbour's top on 566 frames; at 1.2, 2.02 px on 2; never air under its feet: over 1 px on 0 frames)
       up += err; if (Math.abs(err) < 0.05) break;
     }
     return up;

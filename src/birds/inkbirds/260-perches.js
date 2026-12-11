@@ -13,7 +13,7 @@
   var PERCH = (function () {   /* the perched shape (the hub, 2026-12-10 16:16Z: the gull readable at the name; the owner, 2026-12-01: no body, no head bump): seated, its body near level (pitch, 18 deg: with its sway, 2 deg, never so low that a dot of sky opens under its back), the arms swept back and the wrists folded along its back, the hands crossed low behind as its tail: from the side long and low, higher at the breast; from before or behind a soft M; nothing thin standing up at any yaw, its long axis along its ledge, no dot of sky enclosed, nothing more than 1.5 px under its feet (the wings' root it stands on: 230 restSolve) for any perching kind. Found by search on its silhouette at 24 yaws and both perched sizes. It folds its wings over the flare's last 0.15 s and touches down already seated (230 poseFly; the hub, 2026-12-10 19:58Z): no settle on the perch, whose in-between shapes broke the bars one way or another; it leaves from the seat through the take-off's crossfade (230 wingXF). Its stretch reaches its wings out low, never up: raised, they stand as thin strokes from some side. (Before: his M pitched up 70 deg, a thin upright spike side on, read as an accent on the letter) */
     function side(a) { var p = FP.pose(); for (var i = 0; i < 11; i++) { p[i] = a[i]; p[11 + i] = a[i]; } return p; }
     var fold = side([64.8, -71.7, 68, 0.47, 50.8, -59.3, 29.5, 20.7, 0, 0, -6.1]);
-    var P = { flare: side([20, 15, 30, 1, -8, 12, 25, 10, 0, 0, 25]), fold: fold,
+    var P = { flare: side([20, 15, 30, 1, -8, 12, 25, 10, 0, 0, 25]), raise: side([55, 26, 26, 1, -16, 6, 10, 14, 0, 0, 12]) /* (the first arrival's raised glide, 230: the flare before #650; mixed toward today's flare, its arms 20 deg up, the entry drew flat, 100 % of its frames on a flying laptop) */, fold: fold,
       stretch: side([53.2, -6.8, 46.6, 0.35, 9.9, -47.8, -43.6, -24.8, 0, 0, -3.6]) };
     return { poses: P, scale: 4.2, el: 4, pitch: 18 };
   })();
@@ -45,7 +45,7 @@
     if (!NAME_INK) { var p = []; NAME_INK = PERCH_INK.name.split('|').map(function (c) { if (c) p = c.split(',').map(function (d, i) { return (p[i] || 0) + +d; }); var o = []; for (var i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; }); }
     return NAME_INK;
   }
-  function inkTops(c) { var I = nameInk()[c], o = []; if (!I) return o; for (var i = 0; i < I.length; i++) if (I[i][1] < PERCH_INK.h && I[i][1] - I[i][0] >= PERCH_INK.room) o.push(I[i][1] - 1); return o; }
+  function inkTops(c) { var I = nameInk()[c], o = []; if (!I) return o; for (var i = 0; i < I.length; i++) if (I[i][1] < PERCH_INK.h && (I[i][1] - I[i][0] >= PERCH_INK.room || I[i][0] <= 0)) o.push(I[i][1] - 1); return o; }   // (sky from the name box's top is open sky, however near: the D's swash, clipped by the box (the hub, 2026-12-11 00:10Z))
   /* the name's ledges, chosen fresh on every letter they can be (the owner, 2026-11-06: "it shouldnt be any set value"):
      each column's ink tops (sky over them, PERCH_INK.room), chained column to column (NEAR units at most between
      neighbours), 3 columns either side, wherever a perched gull's feet stand on the ink and it stands before the strokes.
@@ -58,7 +58,9 @@
      sizes, the eye flying and held): those cut had 10.7 % of ink in reach and up (a wing 15-52 % behind the strokes); the
      o's first ledge, 1.7 %, hung a folded wing 8.6 px into the join of the h and the o, so the line is drawn under it. So
      read: 13 ledges on 5 letters (the second e, the k's ascender, the Z's top, the h's ascender, the o), the most of a
-     gull behind the ink 7.0 %; the D, the first e, the r and the u hold none */
+     gull behind the ink 7.0 %, and with the box's top read as sky (2026-12-11) 5 more on the D's swash; the first e (14.7 %
+     of ink in reach: the D's loop and its own), the r (its shoulder sharp, 17-23 units a column; its flanks 42-45 deg) and
+     the u (its tail 21-33 deg, and where it is under 22 deg 13.4 % of ink in reach: its own arm) hold none */
   var NEAR = 12, REACH = [72, 120], REACH_INK = 0.015, SLOPE = 15, LETTER_GAP = 18, NAME_LEDGES = null;
   function nameLedges() {
     if (NAME_LEDGES) return NAME_LEDGES;
@@ -101,7 +103,7 @@
         if (!Up || Math.abs(U[2 * sp] - Up[2 * sp]) > LETTER_GAP || Math.abs(U[2 * sp + 1] - Up[2 * sp + 1]) > LETTER_GAP) PW.nameG.push([]);   // (a run of ledges side by side along one stroke: one letter's)
         PW.nameG[PW.nameG.length - 1].push(out.length);
         for (k = 0; k < U.length; k += 2) pts.push([nm[0] + U[k] * nm[2], nm[1] + U[k + 1] * nm[2]]);
-        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1 });
+        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1, top: U[2 * sp + 1] + 1 < PERCH_INK.room });   // (top: under the box's top, less than PERCH_INK.room of sky in it: held by inkTops' open sky alone, the D's swash; 264's first arrival takes none)
       }
     }
     for (var L = 0; L < PERCH_INK.links.length; L++) {
@@ -184,7 +186,7 @@
      a perched life set (one shape for every perch, so their steps stay optimised) */
   function perchRec(kind, li, x, fy, k) {
     return { kind: kind, lk: kind, li: li, x: x, fy: fy, k: k, foot: new Float64Array(2), at: new Float64Array(3), af: new Float64Array(3), v: new Float64Array(3), ok: false,
-      t0: 0, tries: 0, d0: 0, tau0: 0, go: 0, still: false, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
+      t0: 0, tries: 0, hold: 0, turned: false, viaGate: false, d0: 0, tau0: 0, go: 0, still: false, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
       tt: 0, yaw: 0, yaw0: 0, yawT: 0, yawTo: undefined, yawD: 0, hopTurn: false, pitch: 0, stay: 0, wake: 0, wakeNew: false, nextAct: 0, act: null, rz: 0, sw: 0, walk: null,
       swing: 0, swingV: 0, swingP: 0, hop: 0, leaving: null, startleT: undefined, landYaw: false, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
   }
