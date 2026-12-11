@@ -109,10 +109,11 @@ function landing(tr, sim, kind) {
    after, named at their measure so any growth fails (BACKLOG: their absences, two on slack perches): 960x600 seed 12 8.6 s,
    390x844 seed 12 14.6 s (and 390x844 seed 8, 3.3 s on main, in under 3 s since a ledge on the side a gull leaves by is
    not offered it: 260 edgeAway, every ledge). 960x600 seed 12 since in view from the pick to the touch, down 13.9 s: a
-   slack perch's gate beside it (262 slackPerch, the hub 10:18Z). 390x844 seed 12 stays named (the hub, 10:18Z): the
-   clicked gull is 5 px from the window's right edge flying out, out of view 5.9 s on its own way before any gate
-   matters, and at its perch's 33 m the phone's window is +-9 m, too narrow for a gate beside it */
-const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 14.6 };
+   slack perch's gate beside it (262 slackPerch, the hub 10:18Z). 390x844 seed 12 stays named, at its new measure (the
+   hub, 10:44Z): the click's own momentum carries the gull, 5 px from the window's right edge flying out, out of that
+   edge 3.25-9.65 s, before any gate matters; then its gate beside the perch (SLACK_GATE 9 m: the phone's window is
+   +-9 m at the perch's 33 m), down 16.7 s against 29.2, its gate at most 41.2 m out against 83 */
+const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 6.4 };
 function seenRule(L, who, key) {
   if (!(L.down < Infinity)) return null;
   const cap = NEAR_NAMED[key] !== undefined ? NEAR_NAMED[key] + 0.3 : NEAR_OUT;
