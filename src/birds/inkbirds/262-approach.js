@@ -67,9 +67,22 @@
     for (k = 0; k < 12; k++) {
       var hk = Math.ceil(k / 2), a = a0 + (k % 2 ? 1 : -1) * hk * Math.PI / 6;
       var gx = clamp(P.foot[0] + Math.cos(a) * L, 0.1 * W, 0.9 * W), gy = clamp(P.foot[1] + Math.sin(a) * L, 0.08 * H, 0.9 * H);
-      for (dz = 4; dz < 60; dz += 2) { rayAt(C, gx, gy, P.D + dz, GQ); if (dist3(GQ, GA) >= PGATE) break; }
-      var sc = dz + 2 * hk + 60 * Math.max(0, gy - P.foot[1]) / H + (Math.abs(wr) > 1 && Math.cos(a) * Math.sign(wr) < 0.5 ? 100 : 0);   // (from under it costs: it would climb at its slowest)   // (and in a side wind, from any but the downwind side, the gate's way well out along the wind, not over or under the perch: the last leg runs into the wind, physics: birds/wind; landings on ledges fail in wind from behind, doi:10.7554/eLife.43842)
-      if (sc < bs) { bs = sc; best = [gx, gy, P.D + dz]; }
+      for (var side = 1; side >= (P.viaGate && Math.abs(wr) > 1 && stillPerch(P) ? -1 : 1); side -= 2) {   // (beyond the perch; and after its turn into the wind, nearer than it too: a gull coming from nearer the eye need not pass its perch and turn back)
+      var pg = P.viaGate && Math.abs(wr) > 1 && stillPerch(P) ? GATE_FAR * PGATE : PGATE;   // (after its turn into the wind, a longer last leg: the turn from its gate onto the leg done before its flare's last 2 s)
+      for (dz = 4; dz < 90; dz += 2) { rayAt(C, gx, gy, P.D + side * dz, GQ); if (dist3(GQ, GA) >= pg || (side < 0 && P.D - dz < GATE_NEAR)) break; }
+      if (side < 0 && (dist3(GQ, GA) < pg || P.D - dz < GATE_NEAR)) continue;
+      var sc = dz + 2 * hk + 60 * Math.max(0, gy - P.foot[1]) / H + (Math.abs(wr) > 1 && Math.cos(a) * Math.sign(wr) < 0.5 ? 100 : 0);
+      if (Math.abs(wr) > 1 && stillPerch(P)) {   // (the slant: in a side wind its way through the air on the last leg at least GATE_SLANT off square to the eye's ray, so its wings are seen spread, never along the ray)
+        var lx = GA[0] - GQ[0], lz = GA[2] - GQ[2], ll = Math.hypot(lx, lz) || 1, ax = lx / ll * GATE_LEGV - WINDV[0], az = lz / ll * GATE_LEGV - WINDV[2], mx = (GA[0] + GQ[0]) / 2 - C.pos[0], mz = (GA[2] + GQ[2]) / 2 - C.pos[2];
+        var wg = Math.asin(Math.min(1, Math.abs(ax * mx + az * mz) / ((Math.hypot(ax, az) * Math.hypot(mx, mz)) || 1)));
+        if (wg < GATE_SLANT) sc += 40 + 100 * (GATE_SLANT - wg);
+        if (P.viaGate) {   // (after its turn into the wind: a gate on its way to the perch, not past it, so it comes through the gate already headed in and never turns about there across the eye's ray)
+          var bx = GQ[0] - b.p[0], bz = GQ[2] - b.p[2], bl = Math.hypot(bx, bz) || 1;
+          sc += GATE_ON * Math.acos(clamp((bx * lx + bz * lz) / (bl * ll), -1, 1));
+        }
+      }   // (from under it costs: it would climb at its slowest)   // (and in a side wind, from any but the downwind side, the gate's way well out along the wind, not over or under the perch: the last leg runs into the wind, physics: birds/wind; landings on ledges fail in wind from behind, doi:10.7554/eLife.43842)
+      if (sc < bs) { bs = sc; best = [gx, gy, P.D + side * dz]; }
+      }
     }
     return best;
   }
@@ -102,7 +115,7 @@
   function flyAV(b, dt, eye) { if (eye) clearOfEye(b, AV); AV[1] = floorUp(b, AV[1], b.K.v, b.P.at[1]); flyTo(b, dt, AV[0], AV[1], AV[2]); }   // (flown at AV: kept off the eye, eye set, and over the floor)
   /* a still perch (under 1 m/s over the ground: a ledge with the eye still); and to one in a side wind, its heading through
      the air with the wind (over GATE_WITH of its air speed along it) */
-  var GATE_WITH = 0.5, GATE_UP = 2, GATE_DEEP = 4;
+  var GATE_WITH = 0.5, GATE_UP = 2, GATE_DEEP = 4, GATE_SLANT = 35 * DEG, GATE_LEGV = 8, GATE_ON = 30, GATE_NEAR = 15, GATE_FAR = 1.5;
   function stillPerch(P) { return len3(P.v[0], 0, P.v[2]) < 1; }
   function withWind(b, P, C, wr) { if (Math.abs(wr) <= 1 || !stillPerch(P)) return false; var ar = (b.v[0] - WINDV[0]) * C.r[0] + (b.v[2] - WINDV[2]) * C.r[2]; return ar * Math.sign(wr) > GATE_WITH * b.V; }
   function approachStep(b, dt, C) {
@@ -140,7 +153,7 @@
       var ww = withWind(b, P, C, wr), held = gOk && ww, turn = ww && (rx * C.r[0] + rz * C.r[2]) * Math.sign(wr) > 0 && d < PGATE + 20;   // (turn: past the perch to its downwind side with the wind, turning about into it)
       if (gOk && !held) { P.gated = true; P.d0 = 0; }
       else {
-        if (turn) { P.hold += dt; P.gbT = t; P.turned = true; } else if (P.turned) { P.turned = false; regate(P); P.viaGate = true; }   // (turned into the wind: its gate chosen again from where the turn left it, its time from now and the turn still not counted: the turn's time taken off it again, -6.5 seed 7 down at 27.2 s, at 49.1)
+        if (turn) { P.hold += dt; P.gbT = t; P.turned = true; } else if (P.turned) { P.turned = false; P.viaGate = true; regate(P); }   // (turned into the wind: its gate chosen again from where the turn left it, its time from now and the turn still not counted: the turn's time taken off it again, -6.5 seed 7 down at 27.2 s, at 49.1)
         if (!P.gT) { P.gT = Math.max(14, 6 + d / 8); P.gb = gd; P.pb = d; P.gbT = t; }   // (its time to the gate, by how far it began)
         if (gd < P.gb - 1) { P.gb = gd; P.gbT = t; }   // (the nearest it has come to the gate, and when)
         /* (the hub, 2026-12-09) or to its perch, from the farthest it has drawn off since it last gained: a clicked bird flying
