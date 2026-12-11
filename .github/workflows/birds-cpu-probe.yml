@@ -1,0 +1,24 @@
+# birds-cpu-probe.yml (one-off, never merged; CI lane, the hub's 16:43Z order): each 35-birds test's CPU seconds at
+# main 768cef14, 4 at a time a runner, one part a runner (.github/ci/birds-cpu-probe.mjs). Nothing else runs.
+name: Birds CPU probe (one-off)
+on:
+  push:
+    branches: [claude/birds-cpu-probe]
+permissions:
+  contents: read
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    name: 35-birds CPU part ${{ matrix.part }}/6
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: nproc; node .github/ci/birds-cpu-probe.mjs ${{ matrix.part }}/6
