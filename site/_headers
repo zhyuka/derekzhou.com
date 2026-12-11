@@ -26,7 +26,7 @@
 # went out ahead of the fonts and the hour on a slow link (first paint near
 # 550 ms in half the visits); requested from the page they come after.
 /
-  Cache-Control: max-age=0, must-revalidate
+  Cache-Control: max-age=0, must-revalidate, no-transform
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
   Link: </style.css>; rel=preload; as=style
   Link: </assets/fonts/Geist-400-500.sub4.woff2>; rel=preload; as=font; crossorigin
@@ -34,17 +34,17 @@
   Link: </hour.js>; rel=preload; as=script
 
 /index.html
-  Cache-Control: max-age=0, must-revalidate
+  Cache-Control: max-age=0, must-revalidate, no-transform
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
 
 /404.html
-  Cache-Control: max-age=0, must-revalidate
+  Cache-Control: max-age=0, must-revalidate, no-transform
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
 
 # /work (2026-11-30): the paper page. Its own block: 404's policy plus frame-ancestors 'none' (no worker, no
 # 'self' in connect-src: it fetches nothing); the stylesheet and the Geist cut early-hinted, as the home page's.
 /work
-  Cache-Control: max-age=0, must-revalidate
+  Cache-Control: max-age=0, must-revalidate, no-transform
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
   Link: </style.css>; rel=preload; as=style
   Link: </assets/fonts/Geist-400-500.sub4.woff2>; rel=preload; as=font; crossorigin
