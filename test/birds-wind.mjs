@@ -101,12 +101,17 @@ const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], m
   '6.5 1': [42.7, 0, 7.9], '6.5 2': [28.2, 0, 0], '6.5 3': [0, 58.7, 7.9], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 88.5, 16.2], '6.5 6': [0, 0, 0], '6.5 7': [0, 0, 0], '6.5 8': [42.4, 0, 0],
   '-6.5 1': [0, 0, 0], '-6.5 2': [0, 0, 0], '-6.5 3': [33.5, 0, 0], '-6.5 4': [25.1, 0, 0], '-6.5 5': [23.7, 0, 0], '-6.5 6': [0, 0, 0], '-6.5 7': [31.1, 32.0, 11.0], '-6.5 8': [139.6, 69.4, 7.2] };   // (the three, at their measure)
 const NAMED = { '6.5 5': [32.4, null, null] };   // (the one, at its measure)
+/* (the hub, 2026-12-11 03:50Z) and its wings' line off the eye's ray, the median over its last 2 s to the touch (the land
+   state in it): square across the ray a gull's wings lie along it, drawn edge on, small (a mitten or a Y); toward or away
+   from the eye at a slant its M spreads. No more than 15 deg below main's, or 30 deg or more. Main 8bbc408d below, deg */
+const MAIN_WING = { '6.5 1': 14.7, '6.5 2': 14.2, '6.5 3': 13.8, '6.5 4': 11.4, '6.5 5': 10.4, '6.5 6': 23.4, '6.5 7': 13.7, '6.5 8': 14.8,
+  '-6.5 1': 49.5, '-6.5 2': 24.1, '-6.5 3': 51.6, '-6.5 4': 27.5, '-6.5 5': 22.0, '-6.5 6': 7.3, '-6.5 7': 53.5, '-6.5 8': 9.1 };
 function uprightPx(D) { let best = 0, bx = 0; const n = D.length / 2; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } } return bx <= best * 0.5 ? best : 0; }
 const wingArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
 test('a side-wind landing at a still perch: never carried off and planned again, no give-up, in by 17.8 s at the median, kept 14 m off the eye, into the wind, its wings open in the flare, and run by run no more upright or out of view than main', () => {
   const D = [], bad = []; let carried = 0, regated = 0, gaveUp = 0, unseen = 0, n = 0, nearest = 1e9, headMin = 1, flareMin = 1e9;
   sideWind((sim, b, WV, w, seed) => {
-    const key = `${w} ${seed}`; let hadP = !!b.P, seen = false, gone = false, reT = null, go = 0, after = false, out = 0, reUp = 0, L = null; const h = [], glide = []; let pp = b.p.slice();
+    const key = `${w} ${seed}`; let hadP = !!b.P, seen = false, gone = false, reT = null, go = 0, after = false, out = 0, reUp = 0, L = null; const h = [], glide = [], hw = []; let pp = b.p.slice();
     while (sim.t < 90) {
       pp = b.p.slice(); sim.frame(1 / 60); const P = b.P, B = sim.B, s = b.s, on = s && s.seenF === B.DF(), act = ['appr', 'round', 'land'].includes(b.st);
       if (after) { after = false; if (b.st === 'appr') { regated++; bad.push(`planned again after a carry-off: ${key}`); } }   // (the once rule: round, never in again from where it was carried)
@@ -119,11 +124,14 @@ test('a side-wind landing at a still perch: never carried off and planned again,
       if (reT !== null && on && sim.t - reT <= 1) reUp = Math.max(reUp, uprightPx(s.D46));
       const ax = b.v[0] - WV[0], az = b.v[2] - WV[1], head = -(ax * sim.C.r[0] + az * sim.C.r[2]) * Math.sign(w) / (Math.hypot(ax, az) || 1);
       if (on) h.push([sim.t, uprightPx(s.D46), head]);
+      { const rx = b.p[0] - sim.C.pos[0], ry = b.p[1] - sim.C.pos[1], rz = b.p[2] - sim.C.pos[2]; hw.push([sim.t, 90 - Math.acos(Math.min(1, Math.abs(ax * rx + az * rz) / ((Math.hypot(ax, az) * Math.hypot(rx, ry, rz)) || 1))) * 180 / Math.PI]); }   // (its wings' line off the eye's ray: square to its heading through the air)
       if (on && (b.st === 'fly' || b.st === 'appr') && !s.flapW) { glide.push([sim.t, wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2]); while (glide.length && sim.t - glide[0][0] > 2) glide.shift(); }
       if (b.st === 'land' && on) { const A = wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2; if (!L && glide.length >= 3) { const v = glide.map((q) => q[1]).sort((p, q) => p - q); L = { t0: sim.t, ref: v[v.length >> 1], min: 1e9 }; } if (L && sim.t - L.t0 <= 0.3) L.min = Math.min(L.min, A / L.ref); }
       if (b.st === 'perch') {
         n++; D.push(sim.t); unseen += out; const last = h.filter((q) => q[0] > sim.t - 2), up = Math.max(0, ...last.map((q) => q[1])), hd = Math.min(...last.map((q) => q[2])), g = Math.hypot(b.p[0] - pp[0], b.p[2] - pp[2]) * 60;
         headMin = Math.min(headMin, hd); if (L) flareMin = Math.min(flareMin, L.min);
+        const wl = hw.filter((q) => q[0] > sim.t - 2).map((q) => q[1]).sort((p, q) => p - q), wing = wl[wl.length >> 1], mw = MAIN_WING[key];
+        if (mw !== undefined && wing < Math.min(mw - 15, 30)) bad.push(`${key}: its wings ${wing.toFixed(1)} deg off the eye's ray in its last 2 s (main ${mw}): edge on`);
         if (hd < 0.5) bad.push(`its headwind under half its air speed in its last 2 s: ${key} (${hd.toFixed(2)})`);
         if (g >= 1.5) bad.push(`${g.toFixed(2)} m/s over the ground at the touch: ${key}`);
         const m = MAIN[key] || [0, 0, 0], nm = NAMED[key] || [], cap = (k, x) => (nm[k] !== undefined && nm[k] !== null ? nm[k] : m[k]) + x;
