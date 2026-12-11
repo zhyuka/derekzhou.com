@@ -248,7 +248,12 @@ forced colours. Measured (test/birds.mjs, 7 skies x 6 visits a window): a
 bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
 and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
 42 (median 3.35 s on the phone, 3.10 s on the laptop), on a letter of the
-name (never the credit or a link: pickLedge's kind), perched at the
+name (never the credit or a link: pickLedge's kind; any letter but the D,
+whose swash lies under the box's top: on a held eye its way in is drawn
+upright, 17 px on the laptop where a pair's second crosses the name with its
+bank held to 10 deg, 42-46 px on the phone where its short way dives 17-18
+deg; the hub, 2026-12-11 02:01Z: the D's ledges stay for every later
+landing), perched at the
 name's size, 70 px on the phone and 92 px on the laptop. Before the
 world's show (the birds over the opening's still) the eye is held still,
 and a perch that stands still in light air is slower than a gull's

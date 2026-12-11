@@ -299,14 +299,20 @@
     for (var i = 0; i < M.length; i++) {
       /* (the hub, 2026-12-10 13:08Z: a ledge chosen fresh, the letter first) up to FA_TRIES draws, the first with a way in
          that keeps its wings off the ray (on a narrow phone, or in a wind toward the eye, a letter may have none from either
-         edge: then the next draw's), else the best of them */
+         edge: then the next draw's), else the best of them. (the hub, 2026-12-11 02:01Z) Any letter but the D: its ledges
+         lie under the name box's top (260 top), and its way in is drawn upright on a held eye. On 960x600 (seed 1) a pair's
+         second crossed the name to it with its bank held to FA_BANK, flew straighter than its spiral, and came square to the
+         ray: 0.8 deg off it 13 m from its perch, drawn 17 px upright. On 390x844 (seeds 1, 5 and 6) the D lies by the edge it
+         comes in from, and its short way dives 17-18 deg to the swash, drawn 42-46 px upright from its first frame. Without
+         it: 42/42 down by 4 s on every window, the eye flying and held, no upright line, least angle to the ray 48-57 deg. The
+         D's ledges stay for every later landing (18-21 % of them) */
       var b = M[i], P = null, bw = -9;
       /* (the hub, 2026-12-10 23:13Z) where no draw has a way in from just past the edge, from farther out (FA_OX, of the
          width): a wind toward the eye on a phone held still turned every usual way's heading through the air across the
          view, its wings' line down the ray, and the narrow window left no room for the way out from nearer (seeds 4 and 6:
          no first arrival on any sky); from farther out that way has its room, its wings off the ray, readable as any */
       for (var go = 0; go < FA_OX.length && !P; go++) for (var tr = 0; tr < FA_TRIES && bw < 0; tr++) {
-        var Pt = pickLedge(b, r, 'name'); if (!Pt || !(perchFoot(Pt, ft)[0] === ft[0])) continue;   // (a ledge of the name, chosen fresh as any bird's: 260)
+        var Pt = pickLedge(b, r, 'name'); if (!Pt || ledges()[Pt.li].top || !(perchFoot(Pt, ft)[0] === ft[0])) continue;   // (a ledge of the name, chosen fresh as any bird's: 260)
         if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : Pt.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
         var w = faSolve(b, Pt, C, i, sd, vx, vz, FA_OX[go]); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); }
       }

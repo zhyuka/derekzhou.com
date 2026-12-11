@@ -103,7 +103,7 @@
         if (!Up || Math.abs(U[2 * sp] - Up[2 * sp]) > LETTER_GAP || Math.abs(U[2 * sp + 1] - Up[2 * sp + 1]) > LETTER_GAP) PW.nameG.push([]);   // (a run of ledges side by side along one stroke: one letter's)
         PW.nameG[PW.nameG.length - 1].push(out.length);
         for (k = 0; k < U.length; k += 2) pts.push([nm[0] + U[k] * nm[2], nm[1] + U[k + 1] * nm[2]]);
-        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1 });
+        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1, top: U[2 * sp + 1] + 1 < PERCH_INK.room });   // (top: under the box's top, less than PERCH_INK.room of sky in it: held by inkTops' open sky alone, the D's swash; 264's first arrival takes none)
       }
     }
     for (var L = 0; L < PERCH_INK.links.length; L++) {
