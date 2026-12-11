@@ -58,8 +58,8 @@
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
     if (!P.act && !P.walk && t - P.yawT >= P.yawD) {
-      if (P.rz && t >= P.rz) { P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }
-      else if (!P.sw && !roost && t - P.tt > 20) { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }
+      if (P.rz && t >= P.rz) { if (P.kind !== 'name') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }   // (never on the name, nor a stretch: raised or shaken out there its wings stand in the letters' strokes, the hub, 2026-12-10 09:44Z, 13:08Z)
+      else if (!endOn(P.yaw) && !P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (nor while it faces within STRETCH_END of end-on: it stretches once it has turned, or not that stay)
     }
     if (t >= P.nextAct && !P.act && !P.walk) {
       var off = angDiff(wantYaw(b) * DEG, P.yaw * DEG) / DEG, u = r(), to = null;
@@ -67,7 +67,7 @@
          toward its wanted facing, or a step of its own either way */
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
       else if (u < 0.7) { to = P.yaw + (u < 0.4 && Math.abs(off) > 30 ? (off > 0 ? 1 : -1) : r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
-      if (to !== null) { P.yaw0 = P.yaw; P.yawTo = apartYaw(b, restYaw(to, to - P.yaw)); P.yawT = t; }
+      if (to !== null) { to = apartYaw(b, restYaw(to, to - P.yaw)); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { P.yaw0 = P.yaw; P.yawTo = to; P.yawT = t; } }   // (on the name, never a turn into the strokes beside it: 230 inkPts)
       else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k); P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * ps, t, 0.7 * ps); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
@@ -106,7 +106,7 @@
   function leavingStep(b, dt, C) {
     var P = b.P, L = P.leaving, u = t - L.t0;
     if (!perchWorld(b, C, dt)) { toAir(b, L.J); return; }
-    if (u < L.tc) { cp3(b.p, P.at); cp3(b.v, P.v); P.crouch = Math.sin(0.5 * Math.PI * u / L.tc); return; }
+    if (u < L.tc) { cp3(b.p, P.at); cp3(b.v, P.v); return; }
     /* the leap: off the perch at its own push, the way it faces and up (toward the eye, half as much: never at it) */
     var hs = Math.sin(P.yaw * DEG) * 0.65, hc = Math.cos(P.yaw * DEG) * 0.65, up = 0.75; if (hc < 0) hc *= 0.5;
     if (L.why === 'press') { hs *= 0.4; hc *= 0.4; up = 1; }   // (the Work click's bird: a spring straight up off the word, clear of the fingertip in 100 ms: the hub, 2026-12-02)
@@ -124,7 +124,7 @@
     var st = b.st; b.st = 'fly'; b.vLo = b.vHi = 0;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2], hz = Math.sqrt(ax * ax + az * az);
     b.psi = Math.atan2(ax, az);
-    if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; }   // (its attitude eased out of the perched one: 230 poseFly)
+    if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; b.lvL = ledgeTilt(P, P.x); }   // (its attitude eased out of the perched one: 230 poseFly)
     b.V = Math.max(0.75 * b.K.v, Math.sqrt(ax * ax + b.v[1] * b.v[1] + az * az)); b.gam = clamp(Math.atan2(b.v[1], Math.max(hz, 0.5)), -b.K.dive * DEG, b.K.climb * DEG); b.phi = 0;
     b.burst = leapt ? { t0: t, n: 3 + Math.floor(b.r() * 3) } : null;
     if (J && J.lead) {   /* to the flock: a place at its end, flown into */
@@ -234,6 +234,11 @@
        B, BIRDS' own (BIRDS.call: 212's birdsCall, #584); the link's centre and the front's speed in CSS px */
     if (psiB !== undefined) birdsCall(psiB, lk.x, lk.y, v);
   }
+  /* (the hub, 2026-12-10 23:13Z) no stretch facing end-on: from behind or before, within this of the eye's line through it,
+     the stretched wings stand as an upright Y (a stretch forced at every 10 deg: the long axis up to 90 deg off its ledge,
+     a thin part up to 9.3 px on a phone's link, against the three bars' 25 deg and 4 px), and so it waits until it has turned */
+  var STRETCH_END = 35;
+  function endOn(y) { var e = ((y % 180) + 180) % 180; return Math.min(e, 180 - e) < STRETCH_END; }
   function perchStep(b, dt, C) {
     if (b.st === 'appr') approachStep(b, dt, C);
     else if (b.st === 'round') roundStep(b, dt, C);

@@ -80,6 +80,8 @@ await page.addInitScript(() => {
   window.AudioContext.prototype = A.prototype;
   const con = AudioNode.prototype.connect;   // (whatever reaches the speakers, the analyser hears too)
   AudioNode.prototype.connect = function (n) { if (window.__ctx && n === window.__ctx.destination && this !== window.__an) con.call(this, window.__an); return con.apply(this, arguments); };
+  const dec = BaseAudioContext.prototype.decodeAudioData;   // (the sheet's first decode: a part as it arrives, or (the sheet read whole) once all of it has come)
+  BaseAudioContext.prototype.decodeAudioData = function () { if (!T.dec) T.dec = ms(); return dec.apply(this, arguments); };
   const go = AudioBufferSourceNode.prototype.start;   // (a note: a source on the sheet, whole or a first part; its start in ms on the page's clock)
   AudioBufferSourceNode.prototype.start = function (w) { const c = window.__ctx; if (c && this.buffer && this.buffer.duration > 20) { const t = ms() + Math.max(0, ((w || 0) - c.currentTime) * 1000); if (!(T.note <= t)) T.note = t; } return go.apply(this, arguments); };
   const make = A.prototype.createBufferSource;
@@ -122,11 +124,12 @@ const factor = cal ? cal / CAL_REF : 1, BAR = Math.round(FIRST * factor);
 await page.click('#sound');
 const pressed = Date.now();   // (throttled, the checks below wait for the first sound, up to a minute: a slow sheet's)
 await page.waitForFunction(() => window.__T['heard-40'], null, { timeout: NET.length ? 60000 : 4000 }).catch(() => {});
-const when = await page.evaluate(() => { const T = window.__T, o = {}; for (const k of ['note', 'heard-60', 'heard-40']) o[k] = T[k] ? Math.round(T[k] - T.press) : null; return o; });
+const when = await page.evaluate(() => { const T = window.__T, o = {}; for (const k of ['note', 'heard-60', 'heard-40', 'dec']) o[k] = T[k] ? Math.round(T[k] - T.press) : null; return o; });
 await page.waitForTimeout(Math.max(0, 4000 - (Date.now() - pressed)));
 const on = await state();
 await page.waitForTimeout(12000);
 const later = await state();
+when.last = await page.evaluate(() => { const e = performance.getEntriesByType('resource').filter((r) => /\/assets\/sound\//.test(r.name))[0]; return e && e.responseEnd ? Math.round(e.responseEnd - window.__T.press) : null; });   // (the sheet's last byte: by now (16 s on) it has come, 4.5 MB at 10 Mbps)
 if (on.made !== 1) bad.push(`the press made ${on.made} audio contexts (want 1)`);
 if (on.session !== 'playback') bad.push(`the press set the audio session to ${on.session} (want playback: heard with the ringer off)`);
 if (audio.length !== 1) bad.push(`the press requested ${audio.length} files (want 1, the sheet of notes): ${audio.join(', ')}`);
@@ -135,6 +138,11 @@ if (on.pressed !== 'true' || on.state !== 'running') bad.push(`after the press t
 if (!(on.notes >= 3 && on.looping >= 3)) bad.push(`the score started ${on.notes} notes, ${on.looping} sustained and playing (want 3 or more: the first voices and the deep end)`);
 if (!(later.notes > on.notes)) bad.push(`no new notes between 4 s and 16 s after the press (${on.notes}, then ${later.notes}): the score stopped planning`);
 if (FIRST && !(when.note <= BAR)) bad.push(`the first note began ${when.note ?? 'never'}${when.note ? ' ms' : ''} after the press (want ${BAR} ms or sooner: ${FIRST} x ${factor.toFixed(2)}, this runner's pace${NET.length === 2 ? ` at ${NET[0]} Mbps, ${NET[1]} ms` : ''})`);
+/* (SPEED, 2026-12-10, from #646's proof) the sheet read as it arrives, timed on the network alone: its first decode begins
+   before its last byte has come (clean, about 2.5 s before it at 10 Mbps: the first part's bytes, then the rest of 4.5 MB),
+   and read whole it can begin only after. The runner's pace does not enter it; the first-note bar above, scaled by the
+   pace, stretched to 30-53 times on two loaded runners, and the late decode hid under it */
+if (FIRST && NET.length === 2 && !(when.dec !== null && when.last !== null && when.dec < when.last)) bad.push(`the sheet's first decode began at ${when.dec ?? 'never'}${when.dec !== null ? ' ms' : ''}, its last byte at ${when.last ?? '-'} ms after the press (want the decode first: the sheet read as it arrives)`);
 if (errs.length) bad.push('the page threw: ' + errs.join(' | '));
 
 await page.click('#sound');
@@ -149,7 +157,7 @@ if (again.pressed !== 'true' || again.state !== 'running') bad.push(`after the t
 if (again.made !== 1 || audio.length !== 1) bad.push(`the third press made or fetched more (contexts ${again.made}, requests ${audio.length}; want 1 each)`);
 
 console.log(`before: ${before.made} contexts, ${before.shown ? 'shown' : 'hidden'}, pressed ${before.pressed}, score ${before.score ? 'registered' : 'missing'}`);
-console.log(`first sound${NET.length === 2 ? ` (${NET[0]} Mbps, ${NET[1]} ms${WORLD ? ', the world running' : ''})` : WORLD ? ' (the world running)' : ''}: the first note begins ${when.note ?? '-'} ms after the press; heard over -60 dBFS at ${when['heard-60'] ?? '-'} ms, over -40 at ${when['heard-40'] ?? '-'} ms${cal ? `; the runner's pace ${cal.toFixed(1)} ms (reference ${CAL_REF}, factor ${factor.toFixed(2)}, the bar ${BAR} ms)` : ''}`);
+console.log(`first sound${NET.length === 2 ? ` (${NET[0]} Mbps, ${NET[1]} ms${WORLD ? ', the world running' : ''})` : WORLD ? ' (the world running)' : ''}: the first note begins ${when.note ?? '-'} ms after the press (the sheet's first decode at ${when.dec ?? '-'}, its last byte at ${when.last ?? '-'}); heard over -60 dBFS at ${when['heard-60'] ?? '-'} ms, over -40 at ${when['heard-40'] ?? '-'} ms${cal ? `; the runner's pace ${cal.toFixed(1)} ms (reference ${CAL_REF}, factor ${factor.toFixed(2)}, the bar ${BAR} ms)` : ''}`);
 console.log(`press: session ${on.session}, ${on.made} context ${on.state} at ${on.rate} Hz, ${audio.length} request(s); ${on.notes} notes started by 4 s (${on.looping} sustained), ${later.notes} by 16 s; second: ${off.pressed}, ${off.state}; third: ${again.pressed}, ${again.state}`);
 await browser.close(); srv.close();
 for (const b of bad) console.log('::error::' + b);
