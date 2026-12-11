@@ -20,8 +20,12 @@ test('the name\'s letter draw: every letter with a ledge 10 % of 1,000 draws or 
     const held = new Set(B.ledges().filter((l) => l.kind === 'name').map((l) => letterOf(l.x)));
     const b = B.BIRDS[0]; assert.ok(b, 'no bird to draw for');
     let x = 0x2545f491; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };   // (xorshift32: a stream of its own)
-    const by = {}, N = 1000; let none = 0;
+    /* (the draw on an empty name: the visit's first arrival has two gulls coming in by now, and each keeps its distance,
+       0.7 of a 92 px span on 960x600, so between them every ledge but the D's is taken; the spacing is perchTaken's, not
+       the draw's, and test/birds-motion.mjs measures it in flight) */
+    const PD = B.PERCHED.splice(0), by = {}, N = 1000; let none = 0;
     for (let i = 0; i < N; i++) { const P = B.pickLedge(b, r, 'name'); if (!P) { none++; continue; } const k = letterOf(P.x); by[k] = (by[k] || 0) + 1; }
+    B.PERCHED.push(...PD);
     const n = N - none;
     console.log(`# ${size}: ${n} of ${N} draws found a ledge; by letter ${[...held].map((k) => `${k} ${by[k] || 0} (${(100 * (by[k] || 0) / n).toFixed(1)} %)`).join(', ')}`);
     assert.ok(n >= 0.9 * N, `only ${n} of ${N} draws found a ledge on the name`);
