@@ -133,9 +133,11 @@
      beside it at its own depth, SLACK_GATE m or more off and within 30 deg of level, on the window: the last leg runs with the perch at its own pace
      through the air and closes from the side (the near shortcut kept: without it gale seed 3's tail-wind gull, gated at a
      side gate by the window's edge, ran out of view 17 m from the eye and was never down). Where none fits (a phone: +-9 m
-     of window at a perch 33 m out), the gate beyond it, as before */
+     of window at a perch 33 m out), the gate beyond it, as before. A ledge's only: the pointer's tip, its pace changing
+     with the hand, crossed the line and back, its gate switched beside and beyond, and a gull in a gale was turned
+     through its form's bound (144 Hz, galeCursor 960x600 seed 2: 1.20x) */
   var SLACK_GATE = 12;
-  function slackPerch(b, P) { return !stillPerch(P) && airNeed(P.v) < airLo(b) + 1; }
+  function slackPerch(b, P) { return P.li >= 0 && !stillPerch(P) && airNeed(P.v) < airLo(b) + 1; }
   function withWind(b, P, C, wr) { if (Math.abs(wr) <= 1 || !stillPerch(P)) return false; var ar = (b.v[0] - WINDV[0]) * C.r[0] + (b.v[2] - WINDV[2]) * C.r[2]; return ar * Math.sign(wr) > GATE_WITH * b.V; }
   function approachStep(b, dt, C) {
     var P = b.P;
