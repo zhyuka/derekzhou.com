@@ -2,7 +2,7 @@
 // Every check runs on exactly one shard, and the matrix in validate.yml is the n its command names, so no check is
 // skipped and none runs twice.
 // plant: {"file": "tools/check.mjs", "find": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) === SH[0];", "with": "const inShard = (slug) => !SH || split(rest, SH[1]).at.get(slug) !== 1;", "why": "a shard that runs another shard's checks too"}
-// plant: {"file": ".github/workflows/validate.yml", "find": "shard: [0, 1, 2, 3, 4, 5, 6, 7]", "with": "shard: [0, 1, 2, 3, 4, 5, 6]", "why": "a matrix one shard short of its command's n: that shard's checks never run"}
+// plant: {"file": ".github/workflows/validate.yml", "find": "shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]", "with": "shard: [0, 1, 2, 3, 4, 5, 6, 7, 8]", "why": "a matrix one shard short of its command's n: that shard's checks never run"}
 // plant: {"file": "tools/checks/lib/birds-parts.mjs", "find": "const k = load.indexOf(Math.min(...load));", "with": "const k = 0;", "why": "every birds test dealt to part 0: five parts run nothing, one runs the whole suite (the gate's pole back at the whole suite's time)"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import { spawnSync } from 'node:child_process';
