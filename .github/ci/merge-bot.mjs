@@ -47,6 +47,15 @@ async function gh(method, p, body, token = process.env.GITHUB_TOKEN) {
   return { status: r.status, json: j };
 }
 const act = async (what, f) => { if (DRY) { say('(dry) ' + what); return { status: 0 }; } return f(); };
+// (CI lane, 2026-12-11, the hub's ruling (e)) a gate whose verdict check GitHub left at in_progress after its run completed
+// (bot-rules.mjs gateRunOf, conclusion 'stuck'): its verdict job runs once more, which records a fresh check (#641's, on
+// 2026-12-10, cleared so); on a later attempt it stays red, said so, for the owner. Never green, never a revert.
+async function rerunStuck(run, who) {
+  if ((run.run_attempt || 1) >= 2) { say(`::warning::${who}: ${run.stuck}; its gate has been re-run already: red, the owner looks`); return; }
+  const r = await act(`re-run the stuck verdict job ${run.verdictJob} (${run.id})`, () => gh('POST', `/actions/jobs/${run.verdictJob}/rerun`, {}, process.env.MERGE_TOKEN));
+  if (DRY || r.status === 201) say(`::warning::${who}: ${run.stuck}: its verdict job runs once more`);
+  else say(`::warning::${who}: ${run.stuck}, and its verdict job could not be re-run (${r.status}: ${r.json?.message || ''}; MERGE_TOKEN needs Actions: write): red, the owner looks`);
+}
 const label = async (n, name, color, description) => act(`label #${n} ${name}`, async () => {
   await gh('POST', '/labels', { name, color, description });
   await gh('POST', `/issues/${n}/labels`, { labels: [name] });
@@ -84,6 +93,7 @@ if (!main) { say('cannot read main'); process.exit(1); }
 const mrun = await gateRun(main);
 const redIssues = ((await gh('GET', '/issues?state=open&labels=main-red&per_page=20')).json || []).filter((i) => !i.pull_request);
 if (!mrun || mrun.status !== 'completed') say(`main ${main.slice(0, 10)}: its gate is ${mrun ? mrun.status : 'not started'}`);
+else if (mrun.conclusion === 'stuck') await rerunStuck(mrun, `main ${main.slice(0, 10)}`);   // (red with its reason: no PR blamed, nothing reverted)
 else if (mrun.conclusion === 'success') {
   say(`main ${main.slice(0, 10)}: green`);
   for (const i of redIssues) await act(`close issue #${i.number}`, async () => {
@@ -200,6 +210,7 @@ for (const pr of prs) {
   const art = run && run.status === 'completed' && run.conclusion === 'success' ? await verdictArtifact(run, 3) : undefined;
   const v = art ? await verdict(run, art) : null;
   const ga = gateAnswer({ run, sha, listed: art === undefined ? undefined : !!art, v });
+  if (run && run.conclusion === 'stuck') await rerunStuck(run, `#${n}`);
   if (!ga.go) { note(ga.why); continue; }
   const lone = unreviewedLands(v);   // (only a served build byte for byte the base's lands with no review: bot-rules.mjs)
   if (!lone.ok && !approved) { note(lone.why); continue; }
