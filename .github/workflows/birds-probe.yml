@@ -1,0 +1,34 @@
+# birds-probe.yml (one-off, never merged; the hub's 14:09Z ask, CI lane): the per-test seconds of 35-birds on hosted
+# runners with #671's sizes (this branch is #671's head), one part a runner as a validate shard runs it, its tests' TAP
+# kept (each test's duration_ms), for tools/checks/birds-seconds.json and the parts' re-deal. Nothing else runs.
+name: Birds seconds probe (one-off)
+on:
+  push:
+    branches: [claude/birds-seconds-probe]
+permissions:
+  contents: read
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    name: 35-birds part ${{ matrix.part }}/6
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The part, its tests' TAP kept
+        run: |
+          mkdir -p "$RUNNER_TEMP/b" out
+          t=$(date +%s)
+          RUNNER_TEMP="$RUNNER_TEMP/b" CHECK_PART=${{ matrix.part }}/6 bash -eo pipefail tools/checks/35-birds.sh > out/part${{ matrix.part }}.log 2>&1 && echo "exit 0" >> out/part${{ matrix.part }}.log || echo "exit $?" >> out/part${{ matrix.part }}.log
+          echo "wall $(( $(date +%s) - t )) s" >> out/part${{ matrix.part }}.log
+          tail -3 out/part${{ matrix.part }}.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'birds-part-${{ matrix.part }}', path: out/, retention-days: 7 }
