@@ -367,8 +367,9 @@ side (approachStep), and to a still perch never while its heading through the ai
 its downwind side so, it turns into the wind where it is and away from the eye (on the far side of its perch), that time not
 counted against its time to the gate, and once turned it is gated only at its gate point (withWind; carried off a still
 perch, it goes round once, never a loop behind the eye and a third way in: BACKLOG row 28, perch 960x600 seed 5 at +6.5, down
-at 23.8 s, from 55.4; the side-wind sweep 0 carried off, from 3, out of view 25.6 s, from 48.6, and no way in nearer the
-eye than 24 m, from 7.4; run by run no more upright or out of view than main but for three named in test/birds-wind.mjs);
+at 23.8 s, from 55.4; the side-wind sweep against main 8bbc408d: 0 carried off, from 2, out of view 17.2 s, from 50.2,
+the flare's open wings 84 % at worst, from 35 %; run by run no more upright or out of view than main but for one named in
+test/birds-wind.mjs);
 it touches facing any way round, two in five within 70 deg of into the wind (touchYaw), and never hops round of its own
 in its first 2 s down (264). test/birds-wind.mjs: 93 % of landings against the wind (before 54 %), none turned round within
 2 s of the touch (before 4 of 13).

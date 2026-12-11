@@ -87,21 +87,20 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
    the eye and a third way in, down at 55.4 s. Now (262 withWind) it turns into the wind where it is and away from the eye,
    that time not counted against its time to the gate, and after the turn it is gated only at its gate point; carried off
    a still perch, it goes round once. The sweep (winds +-6.5 and +-3, seeds 1-8, 90 s; the 3 m/s runs give no ledge from
-   the start, as on main), against main 009302ba: carried off 0 (main 3), give-ups 0 (0), median down 14.8 s (14.8), out of
-   view after first seen 25.6 s (48.6), nearest to the eye on any way in 24.0 m (7.4: +6.5 seed 1 back in view at 617 px),
-   re-entries 3 (5), the flare's open wings 81 % at worst (52 %), the headwind share over the last 2 s 0.64 at worst (0.67),
-   at the touch 0.03 m/s over the ground. Into the wind is the heading through the air: its headwind share at least half its
-   air speed. Run by run, no worse than main (MAIN below: the longest upright line in its last 2 s, in the 1 s after it
-   comes back into view, and its time out of view), but for three, named at their measure so any growth past them fails:
-   +6.5 seed 5's last 2 s, 31.7 px against 0 (one frame, the flare's braking beat 0.5 s before the touch, its wings 14 deg off
-   the eye's ray; its last leg 44-19 deg off it); -6.5 seed 7's, 36.1 px against 34.8 (a landing main never made: carried off
-   there, it came in again); +6.5 seed 3 out of view 9.4 s against 7.7 (the same leg, 1.7 s longer as it turns away from the
-   eye beyond the window's edge; down at 43.4 s, main 28.3) */
+   the start, as on main), against main 8bbc408d (#654's letters in): carried off 0 (main 2), give-ups 0 (0), median down
+   14.9 s (14.9), out of view after first seen 17.2 s (50.2), nearest to the eye on any way in 23.2 m (23.2), re-entries 3
+   (5), the flare's open wings 84 % at worst (35 %: +6.5 seed 3 on main), the headwind share over the last 2 s 0.62 at worst
+   (0.66), at the touch 0.03 m/s over the ground; on main 009302ba, before #654, its seed 1 came back into view 7.4 m from
+   the eye at 617 px. Into the wind is the heading through the air: its headwind share at least half its air speed. Run by
+   run, no worse than main (MAIN below: the longest upright line in its last 2 s, in the 1 s after it comes back into view,
+   and its time out of view), but for one, named at its measure so any growth past it fails: +6.5 seed 5's last 2 s, 32.4 px
+   against 0 (one frame, the flare's braking beat 0.5 s before the touch, its wings 14 deg off the eye's ray; its last leg
+   44-19 deg off it; down at 23.8 s, main 55.4) */
 const AVOID_M = 14;   // (210 AVOID: no bird lets the eye pass nearer)
-const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], main 009302ba
-  '6.5 1': [45.9, 149.3, 5.8], '6.5 2': [28.1, 0, 0], '6.5 3': [0, 67.5, 7.7], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 86.9, 16.3], '6.5 6': [0, 0, 0], '6.5 7': [16.8, 0, 0], '6.5 8': [0, 0, 0],
-  '-6.5 1': [0, 0, 0], '-6.5 2': [0, 0, 0], '-6.5 3': [32.8, 0, 0], '-6.5 4': [24.7, 0, 0], '-6.5 5': [23.6, 0, 0], '-6.5 6': [14.6, 0, 0], '-6.5 7': [34.8, 29.2, 11.4], '-6.5 8': [95.6, 63.2, 7.4] };
-const NAMED = { '6.5 5': [31.7, null, null], '-6.5 7': [36.1, null, null], '6.5 3': [null, null, 9.4] };   // (the three, at their measure)
+const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], main 8bbc408d
+  '6.5 1': [42.7, 0, 7.9], '6.5 2': [28.2, 0, 0], '6.5 3': [0, 58.7, 7.9], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 88.5, 16.2], '6.5 6': [0, 0, 0], '6.5 7': [0, 0, 0], '6.5 8': [42.4, 0, 0],
+  '-6.5 1': [0, 0, 0], '-6.5 2': [0, 0, 0], '-6.5 3': [33.5, 0, 0], '-6.5 4': [25.1, 0, 0], '-6.5 5': [23.7, 0, 0], '-6.5 6': [0, 0, 0], '-6.5 7': [31.1, 32.0, 11.0], '-6.5 8': [139.6, 69.4, 7.2] };   // (the three, at their measure)
+const NAMED = { '6.5 5': [32.4, null, null] };   // (the one, at its measure)
 function uprightPx(D) { let best = 0, bx = 0; const n = D.length / 2; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } } return bx <= best * 0.5 ? best : 0; }
 const wingArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
 test('a side-wind landing at a still perch: never carried off and planned again, no give-up, in by 17.8 s at the median, kept 14 m off the eye, into the wind, its wings open in the flare, and run by run no more upright or out of view than main', () => {
@@ -141,8 +140,8 @@ test('a side-wind landing at a still perch: never carried off and planned again,
   assert.equal(regated, 0, `${regated} planned again after a carry-off (the once rule)`);
   assert.equal(carried, 0, `${carried} carried off their last leg`);
   assert.equal(gaveUp, 0, `${gaveUp} gave up`);
-  assert.ok(med <= 17.8, `the median landing at ${med.toFixed(1)} s (main 14.8 s, at most 3 s more)`);
-  assert.ok(unseen <= 48.6, `${unseen.toFixed(1)} s out of view after first seen (main 48.6 s)`);
+  assert.ok(med <= 17.8, `the median landing at ${med.toFixed(1)} s (main 14.9 s; the hub's 17.8)`);
+  assert.ok(unseen <= 50.2, `${unseen.toFixed(1)} s out of view after first seen (main 50.2 s)`);
   assert.ok(nearest >= AVOID_M, `a bird on its way in ${nearest.toFixed(1)} m from the eye (AVOID ${AVOID_M} m)`);
   assert.ok(flareMin >= 0.40, `a flare at ${(100 * flareMin).toFixed(0)} % of its gliding area`);
   assert.equal(bad.length, 0, bad.join('; '));
