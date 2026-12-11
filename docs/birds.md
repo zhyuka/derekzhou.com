@@ -398,7 +398,9 @@ over random scenes against the research's numbers (CI: about 30 s; BIRDS_N=16 BI
 Its timings are the page's: the module runs on a plain global (vm DONT_CONTEXTIFY), never a contextified sandbox,
 whose interceptors made every global read (Math's) some 60 times slower and the birds look 6 times dearer than they
 are (2026-11-12: 0.058 ms a frame, step and draw, not 0.35; test/birds.mjs prints it against the slow phone's 1 ms).
-What it pins: a landing comes in by a gate in view (wide of the perch, beyond it, a last leg of 30 m in view), closes
+What it pins: a landing comes in by a gate in view (wide of the perch, beyond it, a last leg of 30 m in view; a link on
+the half of the window a gull is leaving by, its way as the turning eye will see it out past the margin within 1 s, is not
+offered to it: 260 edgeAway, BACKLOG row 31, perch 960x600 seed 15's 32 links back in view 5-25 m out on main), closes
 by a closed-loop tau-dot law (the closing a constant tau-dot gives at the range left), takes out its drift across
 the line, and ends on a curve to rest in the perch's frame (its place and motion at both ends: no jump, no
 overshoot); a bird ahead lets the perch come to it (never flying against the camera's way); feet fixed on the

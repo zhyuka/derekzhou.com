@@ -209,6 +209,32 @@ test('a gull sent to a link by the phone\'s left edge from ahead of the eye is d
   assert.ok(n >= 6, `too few links by the edge (${n})`);
   assert.equal(bad.length, 0, bad.join('; '));
 });
+/* (BACKLOG row 31, the hub, 2026-12-11 06:16Z) a link on the half of the window a gull is leaving by is not offered to it
+   (260 edgeAway): perch 960x600 seed 15, the eye turning 2.9 deg/s, its gull drifting left off the window: on main 32 of the
+   45 links, sent to, ran their gated last leg out past the left edge and came back into view in the landing, 5-25 m from
+   the perch (link 18, 40 px from the edge: 7.0 m). A gate on the window's open side kept it in view only after a long
+   absence (down 14 s later, out of view 12 s more); a keep-in-view looking further ahead, the eye's turn counted, changed
+   none. Every link still offered: down, in view from 25 m or more; and links on the half it is leaving by are not */
+test('a link on the half of the window a gull is leaving by is not offered; every link offered is down, in view from 25 m or more (perch 960x600 seed 15)', () => {
+  const size = '960x600', bad = []; let n = 0, declined = 0;
+  const L0 = (() => { const sc = SCENES.perch(15, size), sim = makeSim(sc.opt); sim.run(0.5); return sim.B.ledges(); })();
+  for (let li = 0; li < L0.length; li++) {
+    if (L0[li].kind !== 'link') continue;
+    const sc = SCENES.perch(15, size), sim = makeSim(sc.opt);
+    sim.land = (b, delay) => {
+      let P = null;
+      for (let k = 1; k < 3000 && !(P && P.li === li); k++) { let a = (k * 2654435761) >>> 0; P = sim.B.pickLedge(b, () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296)); }
+      if (!P || P.li !== li) return false; sim.B.startApproach(b, P, delay || 0); return true;
+    };
+    const tag = sc.setup(sim), b = tag[0], tr = []; if (!b || !b.P || b.P.li !== li) { declined++; if (L0[li].x > size.split('x')[0] / 2) bad.push(`ledge ${li} (x ${L0[li].x.toFixed(0)}): declined on the half it is not leaving by`); continue; }
+    sim.run(sc.secs, () => { tr.push(sim.rec(b)); if (b.st === 'perch') return false; });
+    n++; const L = landing(tr, sim);
+    if (!(L.down < Infinity) || L.seenFrom < 25) bad.push(`ledge ${li} (x ${L0[li].x.toFixed(0)}): ${L.down < Infinity ? 'in view from ' + L.seenFrom.toFixed(1) + ' m' : 'never down'}`);
+  }
+  console.log(`# perch 960x600 seed 15's links: ${n} offered, every one down and in view from 25 m: ${n - bad.length}; ${declined} declined (the half it is leaving by)` + (bad.length ? ' (' + bad.join('; ') + ')' : ''));
+  assert.ok(n >= 5, `too few links offered (${n})`);
+  assert.equal(bad.length, 0, bad.join('; '));
+});
 /* (2026-12-10) a gull off its perch joining a flock that stepped off view this step (a coarse step, its held headings
    unseen): the join marks the flock in view for the next step, and the turn is not measured over the coarse one (it was
    counted a turn unbanked, gale 390x844 seed 16). Kept off for its step instead, the gull that joined it was drawn in
