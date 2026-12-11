@@ -178,10 +178,13 @@ a sky (CHECK_PLANT_AT), its long stays as ever. A plant may name the test
 that catches it ("test": its exact name, in one of the five files): its
 run runs that test alone first (check.mjs hands the check the plant,
 CHECK_PLANT) and is caught there in seconds, not the whole suite's
-minutes; the whole suite runs only when that test passes or the plant
-names none, so a MISSED is as sure as before. Prove prints the test that
-caught each plant ("by ..."), so a plant without a name can be given one;
-a name no file holds fails 35-birds (CI lane, 2026-12-10).
+minutes. If that test passes with the plant in, the plant is MISSED: its
+named test does not catch it, and the run ends there (2026-12-11: before,
+it searched the whole suite for another catcher, 52 min a plant on #671's
+gate). A plant expected to pass, or one with no name, runs the whole
+suite. Prove prints the test that caught each plant ("by ..."), so a
+plant without a name can be given one; a name no file holds fails
+35-birds (CI lane, 2026-12-10).
 Under forced colours (the world not drawn, the camera held) a bird may
 come and go beyond the view's side. No bird fades: the only change of
 its ink with distance is the world's own air, in metres, the same on
