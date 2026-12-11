@@ -438,6 +438,24 @@ function behindInk(sim, b) {
   const body = [0, 1, 2, 3].map((i) => P[i]); if (s.body) body.push(pr(s.body[0], s.body[1], s.body[2]));
   return { share: ink / Math.max(n, 1), body: body.some((p) => inInk(p[0], p[1])) };
 }
+/* (the hub, 2026-12-11 00:10Z, on the owner's "why doesn it perch on other letters too ... it shouldnt be any set value")
+   the name's letters that hold a ledge, both sizes: at least 6 of the 9, the ones without named with the finder's reason
+   (260 nameLedges' own tests, 2026-12-11): the first e, 14.7 % of ink in a seated gull's reach (the D's loop and its
+   own); the r, its shoulder sharp (the chain 17-23 units a column) and its flanks 42-45 deg; the u, its tail 21-33 deg
+   and, where under 22 deg, 13.4 % of ink in reach (its own arm). The D holds its swash's top since the name box's top
+   is read as sky. Letters by x in the name's units (LETTERS, below: the letter-first draw's own) */
+const NO_LEDGE = { e: 'the first e: ink in reach 14.7 %', r: 'a sharp shoulder, flanks 42-45 deg', u: 'its tail 21-33 deg, 13.4 % of ink in reach under 22' };
+test('the name\'s letters hold ledges: at least 6 of the 9 at both sizes, the first e, the r and the u without, each for its reason', () => {
+  for (const size of ['960x600', '390x844']) {
+    const sc = SCENES.perch(2, size); sc.opt.draw = null; const sim = makeSim(sc.opt); sim.run(0.2);
+    const B = sim.B, nm = B.nameMap(), xs = B.ledges().filter((q) => q.kind === 'name').map((q) => (q.x - nm[0]) / nm[2]);
+    const held = LETTERS.filter(([, a, z]) => xs.some((x) => x >= a && x < z)).map(([n]) => n), without = LETTERS.map(([n]) => n).filter((n) => !held.includes(n));
+    console.log(`# ${size}: ${xs.length} name ledges on ${held.length} letters (${held.join(', ')}); without: ${without.map((n) => n + (NO_LEDGE[n] ? ' (' + NO_LEDGE[n] + ')' : ' (no reason named)')).join('; ')}`);
+    assert.ok(held.length >= 6, `${size}: ledges on only ${held.length} of the 9 letters`);
+    assert.deepEqual(without.filter((n) => !NO_LEDGE[n]), [], `${size}: a letter without a ledge and no reason named`);
+  }
+});
+
 /* (the hub, 2026-12-10) every name ledge, not only those the scenes' draws happen to use: a gull sent to each in turn, at
    both sizes, the eye flying and held (held: a scene whose wind is 5 m/s or more, so a perch standing still can be held),
    perched 15 s: its body never behind the ink and at most 15 % of it (behindInk), and every walk planned from it (each way,

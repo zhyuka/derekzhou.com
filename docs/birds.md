@@ -200,9 +200,15 @@ table (the owner: "it shouldnt be any set value"; the hub, 2026-12-10
 12:00Z): the ink tops chained column to column, 3 columns each side,
 kept where the ink in a perched gull's reach above the feet (72 of the
 name's units to each side, 120 up) is at most 1.5 % of it and the ledge
-slopes 15 deg or less: 13 ledges on 5 letters at both sizes (the second
-e, the k, the Z's top, the h, the o), none under a stroke, inside a
-counter or under a crossbar. A landing on the name draws its letter first,
+slopes 15 deg or less: 18 ledges on 6 letters at both sizes (the D's swash,
+the second e, the k, the Z's top, the h, the o), none under a stroke,
+inside a counter or under a crossbar. Above the name's box is open sky,
+so ink that reaches the box's top (the D) is read as a top with room
+over it. The first e, the r and the u hold none, each named in the test
+with its reason: the first e has 14.7 % of its ink in a seated gull's
+reach; the r's shoulder is sharp, its flanks 42-45 deg; the u's tail
+slopes 21-33 deg, and where it is under 22 deg its own arm puts 13.4 %
+of the ink in reach. A landing on the name draws its letter first,
 each letter with a ledge alike, then a ledge on it (the hub, 13:08Z: by
 ledge alone the Z's top, 9 of the 13, took most of them); measured, every
 letter 10 % of the name's landings or more. A bird on the name rests at a
