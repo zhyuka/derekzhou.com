@@ -844,6 +844,41 @@ test('a perched bird reads as a bird seated on its letter: no thin upright part,
   assert.equal(tall, 0, `${tall} perched frames side on taller than 0.8 of their length (${W.hl[0].toFixed(2)}, ${W.hl[1]})`);
 });
 
+/* (the hub, 2026-12-10 23:13Z) the stretch never breaks the three bars: a gull seated on a name ledge and on a link, at every
+   10 deg of yaw, both sizes, asked to stretch (20 s down, no stretch yet, its turns held): on the name never (the letters'
+   own rule), on a link facing within 35 deg of end-on it waits (264 endOn: from behind or before, the stretched wings stood as an upright Y, the long axis up to 90 deg off
+   its ledge and a thin part up to 9.3 px), elsewhere it stretches; every frame of it under the bars as any perched frame */
+test('the stretch never breaks the seated bars: asked to stretch at every 10 deg of yaw, on the name and on a link, it waits while it faces end-on', () => {
+  let asked = 0, stretched = 0, waited = 0, n = 0, bad = 0; const W = { thin: [0, ''], axis: [0, ''], hl: [0, ''] }, miss = [];
+  for (const size of ['390x844', '960x600']) for (const where of ['name', 'link']) for (let yaw = 0; yaw < 360; yaw += 10) {
+    const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5);
+    const F = sim.flock(sim.ahead(40, 0.6, 6), 'single', 'gull', 1, sim.heading()), b = F.lead;
+    let P = null; for (let k = 0; k < 4000 && !(P && P.kind === where); k++) P = sim.B.pickLedge(b, b.r);
+    assert.ok(P && P.kind === where, `${size}: no ${where} ledge`);
+    sim.B.startApproach(b, P, 0); sim.step(); for (let i = 0; i < 3; i++) b.p[i] = P.at[i]; sim.B.touchDown(b, sim.C);
+    for (let k = 0; k < 60; k++) { b.P.act = null; b.P.walk = null; b.P.nextAct = 1e9; b.P.rz = 0; sim.step(); }
+    assert.equal(b.st, 'perch', `${size} ${where}: not seated`); const Q = b.P; Q.stay = Infinity;
+    Q.yaw = Q.yaw0 = Q.yawTo = yaw; Q.yawT = sim.t - 1; Q.yawD = 0; Q.tt = sim.t - 21; Q.sw = 0; Q.act = null; Q.walk = null; Q.nextAct = 1e9; asked++;
+    const e = ((yaw % 180) + 180) % 180, end = Math.min(e, 180 - e) < 35; let did = false;
+    for (let k = 0; k < 2 * 60; k++) {
+      Q.nextAct = 1e9; sim.step(); const B = sim.B, s = b.s; if (Q.act && Q.act.k === 'wings') did = true;
+      if (!s || b.st !== 'perch' || s.seenF !== B.DF() || !(s.spanPx > 4)) continue;
+      const pts = []; for (let i = 0; i < NV; i++) pts.push([s.D46[2 * i], s.D46[2 * i + 1]]);
+      const r = silBars(pts, B.LB.flexKind(b.kind).tri); if (!r) continue; n++;
+      const L = B.ledges()[Q.li], slope = L ? Math.atan(L.slope || 0) * 180 / Math.PI : 0, ax = Math.abs(((r.axis + slope) % 180 + 270) % 180 - 90), so = Math.abs((((yaw % 180) + 180) % 180) - 90) <= 45;
+      const at = `${size} ${where} yaw ${yaw}${Q.act ? ' (' + Q.act.k + ' ' + ((sim.t - Q.act.t0) / Q.act.T).toFixed(2) + ')' : ''}`;
+      if (r.thin > 4 || ax > 25 || (so && r.hl > 0.8)) bad++;
+      if (r.thin > W.thin[0]) W.thin = [r.thin, at]; if (ax > W.axis[0]) W.axis = [ax, at]; if (so && r.hl > W.hl[0]) W.hl = [r.hl, at];
+    }
+    const want = where !== 'name' && !end;   // (never on the name: the hub, 2026-12-10 09:44Z)
+    if (did) stretched++; if (did && !want) miss.push(`${size} ${where} yaw ${yaw}: stretched ${where === 'name' ? 'on the name' : 'facing end-on'}`); if (want && !did) miss.push(`${size} ${where} yaw ${yaw}: never stretched`); if (!did && end) waited++;
+  }
+  console.log(`# asked ${asked}: stretched ${stretched}, waited end-on ${waited}; frames ${n}: over a bar ${bad} (the longest thin part ${W.thin[0].toFixed(1)} px, ${W.thin[1]}; the long axis ${W.axis[0].toFixed(0)} deg off its ledge, ${W.axis[1]}; side on ${W.hl[0].toFixed(2)} of its length, ${W.hl[1]})`);
+  assert.deepEqual(miss, [], miss.slice(0, 4).join('; '));
+  assert.ok(stretched >= 2 * 22 && n > 4 * 36 * 60, `too few stretches or frames (${stretched}, ${n})`);
+  assert.equal(bad, 0, `${bad} frames over a bar (thin ${W.thin[0].toFixed(1)} px ${W.thin[1]}; axis ${W.axis[0].toFixed(0)} deg ${W.axis[1]}; side on ${W.hl[0].toFixed(2)} ${W.hl[1]})`);
+});
+
 /* (the owner, 2026-11-30: "why r they always either facing left/right? Shouldn't they be 360°"; the hub, 2026-12-01: side
    on, the settled M is a small sliver, so it never rests within 20 deg of side on) the way a perched bird faces, over the
    whole circle: 1,000 landings or more in the perch scene's winds (2-6 m/s), each touch's yaw and every perched step's,

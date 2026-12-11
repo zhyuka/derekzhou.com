@@ -379,7 +379,7 @@ stroke's slope at its feet, at most 15 deg, a turn in the window's plane), so it
 folds over the flare's last 0.15 s and touches down already seated (the hub's route B, 2026-12-10 19:58Z): no settle on
 the perch, whose in-between shapes (touch, half folded, loose) each broke a bar from some side; it leaves from the seat
 through the take-off's crossfade (wingXF), its depth's flattening held through the crouch (no lean in it) and eased out
-over LVT once in the air. Its stretch reaches its wings out low, never up (raised, they stand as thin strokes). Pinned
+over LVT once in the air. Its stretch reaches its wings out low, never up (raised, they stand as thin strokes), and never while it faces within 35 deg of end-on (264 endOn; the hub, 2026-12-10 23:13Z): from behind or before, the stretched wings stood as an upright Y, the long axis up to 90 deg off its ledge and a thin part up to 9.3 px on a phone's link; it stretches once it has turned, or not that stay. Pinned by "the stretch never breaks the seated bars": asked to stretch at every 10 deg, on the name and on a link, both sizes, every frame under the three bars (on the name never, the letters' rule; on links 44 stretches, 56 waits end-on; thin 2.7 px at most, axis 23 deg, side on 0.51). Pinned
 (test/birds-motion.mjs, the hub's three bars, on every perched frame of the perch, drop and click scenes, 16 seeds,
 both sizes, sampled every third frame: over 20,000): no part narrower than 2 CSS px running more than 4 CSS px within
 45 deg of upright (the longest 3.7); its long axis within 25 deg of its ledge (at most 22); side on (within 45 deg),
