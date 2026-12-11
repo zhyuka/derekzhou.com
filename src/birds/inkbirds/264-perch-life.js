@@ -264,7 +264,32 @@
       }
       for (var k = 0; k < 3; k++) FAQ[k] = A[k] + (FAQ[k] - A[k]) * (PLAND_D + FA_BL) / (d || 1);   // (then where it eases into the line to the perch)
     }
+    if (lo < 9) lo = Math.min(lo, faFly(b, P, C, x, y, D, A, vx, vz));   // (and as it will fly it, its turn held by its bank)
     FAHI = hi; return lo < FA_WR[0] ? lo - FA_WR[0] - 10 : -Math.max(hi - FA_WR[1], 0);   // (too near the ray it stands upright, a bar: never while another way keeps off it; too far off, it draws flat, a share)
+  }
+  /* the least of its wings' line off the eye's ray as it will fly its way in: from the edge point, its heading through the
+     air turning toward faAim's at the rate its bank allows (210: under FA_BANK on its way in, G tan(bank) / V), on to where
+     its landing takes over (PLAND_D). The spiral's heading alone, at the two points faWing reads, does not see the leg that
+     a bank held to 10 deg flies straighter, its range all but held, its heading crossing square to the ray, its wings along
+     it (#654: the second of a pair in from the right over the name to the D's swash, 960x600, the eye held, seed 1: 22.8 deg
+     off the ray where it entered and where it began to ease in as faWing read them, 0.8 deg 13 m from its perch as flown,
+     drawn upright, 17 px) */
+  var FFQ = [0, 0, 0], FFB = { p: FFQ, fa: true }, FA_FDT = 0.1;
+  function faFly(b, P, C, x, y, D, A, vx, vz) {
+    rayAt(C, x, y, D, FFQ); FB.at = A; if (!faAim(FFB, FB, C, FAU)) return 9;
+    var d = len3(A[0] - FFQ[0], A[1] - FFQ[1], A[2] - FFQ[2]), vc = FA_VC * closeOn(b, P, FFQ[0] - A[0], FFQ[1] - A[1], FFQ[2] - A[2], d, Math.max(d, 8));
+    var ax = vx + FAU[0] * vc - WINDV[0], az = vz + FAU[2] * vc - WINDV[2], psi = Math.atan2(ax, az), lo = 9;
+    for (var k = 0; k < 60 && d > PLAND_D + 0.05; k++) {
+      if (!faAim(FFB, FB, C, FAU)) break;
+      var v1 = closeOn(b, P, FFQ[0] - A[0], FFQ[1] - A[1], FFQ[2] - A[2], d, Math.max(d, 8)), vu = v1 * (1 + (FA_VC - 1) * Math.max(0, 1 - k * FA_FDT));   // (its entry's pace eased to the leg's over a second)
+      var dx = vx + FAU[0] * vu - WINDV[0], dz = vz + FAU[2] * vu - WINDV[2], sp = len3(dx, 0, dz) || 1, w = G * Math.tan(FA_BANK * DEG) / Math.max(sp, 3);
+      psi = angDiff(psi + clamp(angDiff(Math.atan2(dx, dz), psi), -w * FA_FDT, w * FA_FDT), 0);
+      var hx = Math.sin(psi), hz = Math.cos(psi), rx = FFQ[0] - C.pos[0], rz = FFQ[2] - C.pos[2];
+      lo = Math.min(lo, Math.PI / 2 - Math.acos(Math.min(1, Math.abs(hx * rx + hz * rz) / (len3(rx, 0, rz) || 1))));
+      FFQ[0] += (hx * sp + WINDV[0] - vx) * FA_FDT; FFQ[1] += FAU[1] * vu * FA_FDT; FFQ[2] += (hz * sp + WINDV[2] - vz) * FA_FDT;   // (as the eye sees it: the perch moves with the eye)
+      d = len3(A[0] - FFQ[0], A[1] - FFQ[1], A[2] - FFQ[2]);
+    }
+    return lo;
   }
   /* the window height at the edge x, depth D, of the world height y (above the window: its top edge) */
   function edgeY(C, x, D, y) { var nx = (2 * x / W - 1) * VW.tanX, ny = ((y - C.pos[1]) / D - C.f[1] - C.r[1] * nx) / (C.u[1] || 1); return Math.max(H / 2 * (1 - ny / VW.tanY), -FA_OUT * H); }
