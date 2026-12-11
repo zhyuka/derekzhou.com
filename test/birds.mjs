@@ -22,7 +22,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
    its bank; added or taken out only where it cannot be seen) */
 function play(name, size, seed, arg) {
   const sc = SCENES[name](seed, size, arg), sim = makeSim(sc.opt), tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
-  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map();
+  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
   let clicks = 0;
   let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
@@ -41,9 +41,15 @@ function play(name, size, seed, arg) {
          0-6 m over it, one 10.5 m over it climbing off a link that had come down to 10.7) */
       const g = groundAt(b.p[0], b.p[2]), P = b.P, pa = P && P.at && P.ok ? P.at[1] : null;
       if (pa !== null && (b.st in FLY || b.st === 'perch' || b.st === 'land')) offPerch.set(b, pa);
+      /* (the hub, 2026-12-11 00:43Z) and a bird climbing off a perch it sat on keeps that perch's allowance until it first
+         clears the land and 12 m, though it is sent to another perch on the way: the lower of the two. Natural 390x844
+         seed 14: a gull on a link riding with the eye, the land rising under it from 16.4 to 11.0 m, off it at 72.3 s
+         climbing at its cap, sent to a link 33 m up at 72.8 s, 11.75 and 11.88 m over the land the next two steps */
+      if (b.st === 'perch' && pa !== null) sat.set(b, pa); else if (sat.has(b) && b.p[1] >= g + 12) sat.delete(b);
       if (b.st in FLY) {
         let line = g + 12, py = pa;
         if (py === null && offPerch.has(b)) { if (b.p[1] >= g + 12) offPerch.delete(b); else py = offPerch.get(b); }
+        if (sat.has(b)) py = py === null ? sat.get(b) : Math.min(py, sat.get(b));
         if (py !== null) { line = Math.min(line, py - PERCH_M); if (b.p[1] < g + 12) bad.lowPerch = Math.min(bad.lowPerch, b.p[1] - py); }   // (how far under its perch, where only the perch let it be that low)
         if (b.p[1] < line && !(seaW(b.p[0], b.p[2]) && b.F && b.F.goal && b.F.goal.k === 'sink')) { bad.low++; bad.lowWorst = Math.min(bad.lowWorst, b.p[1] - g); }
       }
