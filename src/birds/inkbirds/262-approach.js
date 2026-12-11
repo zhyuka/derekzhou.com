@@ -115,6 +115,10 @@
   /* (2026-12-10) to a still perch, the last leg never begun flying away from it: let in at 11 m/s away (no check of its motion
      for a still perch), a gull turned about over 35 m, swung across to the perch's upwind side and came back into its flare
      with the side wind (6 of 52 landings on links so on main); a moving perch's last leg takes its own drift (below) */
+  /* (the hub, 2026-12-11 14:45Z) not moving away from it, on the range and over the ground: a deep link far below a gull read
+     as closing while it sank toward the perch's height and ran from it over the ground at 10 m/s (1920x1080 +6.5 seed 1,
+     2560x1440 -6.5 seed 7: closing -1.8 and -2.9 m/s on the range, gated 27 m off, its turn back at its bank cap 2.5 s, the
+     range past the carry-off line: round, down at 23.4 and 30.9 s; now 14.2 and 19.4 s) */
   var GATE_AWAY = 3;   // m/s
   function projB(b, C) { return projReal(b.p[0], b.p[1], b.p[2], C, GP); }   // (the bird on the window)
   function onWindow(b, C) { var q = projB(b, C); return q.z > 0.5 && q.x > 0 && q.x < W && q.y > 0 && q.y < H; }
@@ -160,7 +164,7 @@
          42 m off), taken out: since #626's closeMax (no turn about at its slowest ahead of a perch coming at it) the last leg
          absorbs the cross drift, so the bound only delayed (32 clicked gulls set to drift 9.5 m/s across their line, handed
          over without it at 8.1-11.1 m/s: none planned again, each down as soon or sooner) and nothing could catch its plant */
-      var gOk = (gd < 8 || (!P.viaGate && dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1 && (cn > -GATE_AWAY || len3(P.v[0], 0, P.v[2]) >= 1);
+      var gOk = (gd < 8 || (!P.viaGate && dw && d < PGATE + 8 && inCone(b, P, C, d < PGATE - 4))) && cn <= 1.25 * closeOn(b, P, rx, ry, rz, d, d) + 1 && (cn > -GATE_AWAY && -(rx * ux + rz * uz) / (len3(rx, 0, rz) || 1) > -GATE_AWAY || len3(P.v[0], 0, P.v[2]) >= 1);   // (and over the ground: see GATE_AWAY)
       /* (BACKLOG row 28, the hub, 2026-12-11 02:33Z) and to a still perch in a side wind, never while its heading through the
          air runs with the wind: there the gate read its place as into the wind (4 m to the perch's downwind side) but not its
          heading, and the last leg had to turn about into the wind, carried off as it turned (perch 960x600 seed 5, wind +6.5,
