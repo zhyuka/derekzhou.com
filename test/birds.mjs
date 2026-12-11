@@ -706,14 +706,18 @@ function flatQ(D) {
   for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my, u = x * ca + y * sa, v = -x * sa + y * ca; l0 = Math.min(l0, u); l1 = Math.max(l1, u); h0 = Math.min(h0, v); h1 = Math.max(h1, v); }
   return (h1 - h0) / Math.max(l1 - l0, 1e-6);
 }
-function uprightPx(D) {
+function uprightPx(D, W = Infinity, H = Infinity) {   // (the hub, 2026-12-11 17:57Z: only what lies in the window, each line clipped to it: a part drawn past the edge is never seen)
   let best = 0, bx = 0; const n = D.length / 2;
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } }
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const x0 = D[2 * i], y0 = D[2 * i + 1], dx = D[2 * j] - x0, dy = D[2 * j + 1] - y0; let t0 = 0, t1 = 1;
+    for (const [p, q] of [[-dx, x0], [dx, W - x0], [-dy, y0], [dy, H - y0]]) { if (p === 0) { if (q < 0) { t0 = 1; t1 = 0; } continue; } const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); }
+    if (t1 <= t0) continue; const l = (t1 - t0) * Math.hypot(dx, dy); if (l > best) { best = l; bx = (t1 - t0) * Math.abs(dx); }
+  }
   return bx <= best * 0.5 ? best : 0;
 }
 /* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the narrow phone's seed 5, 43 deg to the ray in its first
    frame (0.10 s); the wide window held, seed 1, drawn upright 21 px at 3.25 s */
-const READ_NAMED = { '360x640': { ray: 1 }, '2560x1440 held': { up: 1 } };
+const READ_NAMED = { '360x640': { ray: 1 }, '2560x1440 held': { up: 1 }, '960x600 held': { up: 1 }, '820x1180 held': { up: 2 } };   // (the eye held, as the window clips it: 960x600 one frame, seed 12 at 0.05 s, 17 px; 820x1180 two, seed 9 at 0.05 s, 22-32 px: entering at the edge, the visible part a vertical piece of the wing)
 test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s ray, no upright line over 16 px, no flatter than the world\'s gulls (its landing on a flying eye than the world\'s landings), phone and laptop, the eye flying and held', () => {
   for (const size of FA_SIZES) for (const held of [false, true]) {
     const c = { faE: [0, 0], faL: [0, 0], wF: [0, 0], wL: [0, 0] }; let ray = 0, up = 0, worstRay = 90, worstUp = 0, at = '';
@@ -729,7 +733,7 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
           c[k][0]++; if (flatQ(s.D46) < 0.25) c[k][1]++;
           if (k !== 'faE') continue;
           const v = [0, 1, 2].map((i) => b.v[i] - cv[i]), q = [0, 1, 2].map((i) => b.p[i] - C.pos[i]);
-          const a = Math.acos(Math.min(1, Math.abs(v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) / ((Math.hypot(...v) * Math.hypot(...q)) || 1))) * 180 / Math.PI, u = uprightPx(s.D46);
+          const a = Math.acos(Math.min(1, Math.abs(v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) / ((Math.hypot(...v) * Math.hypot(...q)) || 1))) * 180 / Math.PI, u = uprightPx(s.D46, sim.W, sim.H);
           if (a < worstRay) worstRay = a; if (a < 45) { ray++; at = `seed ${seed} t ${sim.t.toFixed(2)} ${a.toFixed(0)} deg`; }
           if (u > worstUp) worstUp = u; if (u > 16) { up++; at = `seed ${seed} t ${sim.t.toFixed(2)} upright ${u.toFixed(0)} px`; }
         }
@@ -765,13 +769,18 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
    within 45 deg of it, approach and round) took seed 5's slash out but sent it the long way round (back in view at 51 s,
    not 16.5), and left seed 1's (at 15 deg, its wings 18-25 deg off the ray still drew 34-49 px on 59-82): the ray, not
    the bank, carries it. The fix is the first arrival's band (264 FA_WR, FA_RAY) on every approach: BACKLOG, parked */
+/* (the hub, 2026-12-11 17:57Z) uprightPx counts only the drawing in the window. At that measure on main f2777232 five named
+   landings hold no upright line past the bar and are named no more (side +6.5 seed 5's re-entry 0.43 -> 0 s; click 390x844
+   seed 1's 0.67 -> 0.10; side 360x640 +6.5 seed 5's 0.47 -> 0.08; perch 360x640 seed 10's 0.60 -> 0; side 2560x1440 -6.5
+   seed 8's 0.23 -> 0), and two re-entries are named at their new measure (side 820x1180 +6.5 seed 3's 1.02 -> 0.78 s, side
+   360x640 +6.5 seed 3's 0.52 -> 0.20) */
 const UP_SH = 0.6, UP_PX = 16, UP_T = 0.2;
-const UP_NAMED = { 'side 6.5 5': [0, 0.433], 'click 390x844 1': [0.083, 0.667],
+const UP_NAMED = {
   /* (the hub, 2026-12-11 12:14Z) the tablet, the narrow phone and the wide window at their measure on main d7f353eb (BACKLOG:
      the side-wind upright and re-entries on tablets and wide windows) */
-  'side 820x1180 6.5 1': [0.283, 0], 'side 820x1180 6.5 3': [1.633, 1.017], 'click 820x1180 1': [0, 1.017],
-  'side 360x640 6.5 1': [0, 0.233], 'side 360x640 6.5 3': [0.3, 0.517], 'side 360x640 6.5 5': [0.183, 0.467], 'perch 360x640 10': [0, 0.6],
-  'side 2560x1440 -6.5 8': [0, 0.233] };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
+  'side 820x1180 6.5 1': [0.283, 0], 'side 820x1180 6.5 3': [1.633, 0.783], 'click 820x1180 1': [0, 1.017],
+  'side 360x640 6.5 1': [0, 0.233], 'side 360x640 6.5 3': [0.3, 0.2],
+  };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
 test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {
   const bad = [], seen = []; let n = 0, worst = [0, ''];
   const watch = (key, sc, wind) => {
@@ -786,7 +795,7 @@ test('a landing is never held upright: a line over 0.6 of its drawn span and ove
         const d = b.s, on = d && d.seenF === sim.B.DF(), act = b.st === 'appr' || b.st === 'round' || b.st === 'land';
         if (act) {
           if (on) { if (s.gone) { s.reT = sim.t; s.gone = false; } s.seen = true; } else if (s.seen) s.gone = true;
-          if (on) { const u = uprightPx(d.D46), up = u > UP_PX && u > UP_SH * sim.rec(b).span; s.h.push([sim.t, up]); if (up && s.reT !== null && sim.t - s.reT <= 1) s.re += 1 / 60; }
+          if (on) { const u = uprightPx(d.D46, sim.W, sim.H), up = u > UP_PX && u > UP_SH * sim.rec(b).span; s.h.push([sim.t, up]); if (up && s.reT !== null && sim.t - s.reT <= 1) s.re += 1 / 60; }
         } else {
           if (b.st === 'perch' && s.h.length) { n++; last = Math.max(last, s.h.filter((q) => q[0] > sim.t - 2 && q[1]).length / 60); re = Math.max(re, s.re); }
           S.set(b, fresh());

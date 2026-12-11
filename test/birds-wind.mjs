@@ -111,10 +111,16 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
    headwind under half the air speed in the last 2 s (the narrow phone's +6.5 seed 1, the wide window's -6.5 seeds 1, 3),
    and the narrow phone's least flare */
 const CARRIED_NAMED = {}, HEAD_NAMED = { '360x640 6.5 1': 0.47 }, FLARE_NAMED = { '360x640': 0.36 };   // (the wide window's carry-off and headwind runs gone with 262's gate over the ground)
+/* (the hub, 2026-12-11 17:57Z) the upright line measured as a visitor sees it: only the drawing in the window, each line
+   clipped to it (uprightPx's W, H). A gull is drawn a little past the edge, and two re-entries the sweep named never had
+   a pixel in the window (960x600 -6.5 seed 8, 69.4 px: x -85..-23). So clipped, at their measure on main f2777232: -6.5
+   seed 8's last 2 s 85.5 -> 56.3 px and re-entry 69.4 -> 0; +6.5 seed 5's re-entry 61.4 -> 5.7; 360x640 +6.5 seed 5's
+   55.0 -> 32.1, +6.5 seed 3's 18.0 -> 16.9, -6.5 seed 7's 11.3 -> 10.3; and three from 0, a gull cut by the window's edge
+   whose visible part stands as a short vertical piece: -6.5 seed 7's 5.8, 360x640 -6.5 seeds 2 and 6's 12.9 and 8.1 */
 const AVOID_M = 14;   // (210 AVOID: no bird lets the eye pass nearer)
 const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], main 8bbc408d
-  '6.5 1': [42.7, 0, 7.9], '6.5 2': [28.2, 0, 0], '6.5 3': [0, 58.7, 7.9], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 88.5, 16.2], '6.5 6': [0, 0, 0], '6.5 7': [0, 0, 0], '6.5 8': [42.4, 0, 0],
-  '-6.5 1': [0, 0, 0], '-6.5 2': [0, 0, 0], '-6.5 3': [33.5, 0, 0], '-6.5 4': [25.1, 0, 0], '-6.5 5': [23.7, 0, 0], '-6.5 6': [0, 0, 0], '-6.5 7': [31.1, 32.0, 11.0], '-6.5 8': [139.6, 69.4, 7.2] };   // (the three, at their measure)
+  '6.5 1': [42.7, 0, 7.9], '6.5 2': [28.2, 0, 0], '6.5 3': [0, 58.7, 7.9], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 5.7, 16.2], '6.5 6': [0, 0, 0], '6.5 7': [0, 0, 0], '6.5 8': [42.4, 0, 0],
+  '-6.5 1': [0, 0, 0], '-6.5 2': [0, 0, 0], '-6.5 3': [33.5, 0, 0], '-6.5 4': [25.1, 0, 0], '-6.5 5': [23.7, 0, 0], '-6.5 6': [0, 0, 0], '-6.5 7': [31.1, 5.8, 11.0], '-6.5 8': [56.3, 0, 7.2] };   // (the three, at their measure)
 const NAMED = { '6.5 5': [32.4, null, null] };   // (the one, at its measure)
 /* (the hub, 2026-12-11 03:50Z) and its wings' line off the eye's ray, the median over its last 2 s to the touch (the land
    state in it): square across the ray a gull's wings lie along it, drawn edge on, small (a mitten or a Y); toward or away
@@ -135,7 +141,7 @@ const MAIN_WING = { '6.5 1': 14.7, '6.5 2': 14.2, '6.5 3': 13.8, '6.5 4': 11.4, 
    main d7f353eb, so any growth fails (BACKLOG: the side-wind edge-on and upright on tablets and wide windows; the
    carry-offs at 1920x1080 and 2560x1440) */
 Object.assign(MAIN, {
-  '820x1180 6.5 1': [53.6, 0, 0], '820x1180 6.5 2': [25.8, 0, 0], '820x1180 6.5 3': [57.2, 43, 11.3], '820x1180 6.5 4': [26.1, 0, 0], '820x1180 6.5 5': [19.2, 28.6, 13.6], '820x1180 6.5 7': [51.5, 0, 0], '820x1180 6.5 8': [40.9, 0, 0], '820x1180 -6.5 3': [55.3, 0, 0], '820x1180 -6.5 4': [22, 0, 0], '820x1180 -6.5 5': [21.8, 0, 0], '820x1180 -6.5 6': [11.7, 0, 0], '820x1180 -6.5 7': [53.7, 0, 0], '820x1180 -6.5 8': [0, 0, 10.7], '360x640 6.5 1': [43.5, 24.3, 14.6], '360x640 6.5 2': [22.4, 0, 0], '360x640 6.5 3': [36.8, 18, 12.2], '360x640 6.5 4': [22.4, 0, 0], '360x640 6.5 5': [15.3, 55, 6.4], '360x640 6.5 7': [36, 0, 0], '360x640 6.5 8': [36.4, 0, 0], '360x640 -6.5 1': [41, 0, 0], '360x640 -6.5 2': [0, 0, 2.2], '360x640 -6.5 3': [41.7, 0, 0], '360x640 -6.5 4': [20.3, 0, 0], '360x640 -6.5 5': [18.5, 0, 0], '360x640 -6.5 6': [19.3, 0, 0.4], '360x640 -6.5 7': [39.9, 11.3, 2.4], '360x640 -6.5 8': [0, 10.8, 11.2], '2560x1440 6.5 1': [48.8, 0, 0], '2560x1440 6.5 2': [32.9, 0, 0], '2560x1440 6.5 4': [32.8, 0, 0], '2560x1440 6.5 6': [13.5, 0, 0], '2560x1440 -6.5 2': [20, 0, 0], '2560x1440 -6.5 3': [42.8, 0, 0], '2560x1440 -6.5 4': [28.3, 0, 0], '2560x1440 -6.5 5': [28, 0, 0], '2560x1440 -6.5 6': [31.3, 0, 0], '2560x1440 -6.5 7': [41.8, 0, 0], '2560x1440 -6.5 8': [39.2, 0, 0] });
+  '820x1180 6.5 1': [53.6, 0, 0], '820x1180 6.5 2': [25.8, 0, 0], '820x1180 6.5 3': [57.2, 43, 11.3], '820x1180 6.5 4': [26.1, 0, 0], '820x1180 6.5 5': [19.2, 28.6, 13.6], '820x1180 6.5 7': [51.5, 0, 0], '820x1180 6.5 8': [40.9, 0, 0], '820x1180 -6.5 3': [55.3, 0, 0], '820x1180 -6.5 4': [22, 0, 0], '820x1180 -6.5 5': [21.8, 0, 0], '820x1180 -6.5 6': [11.7, 0, 0], '820x1180 -6.5 7': [53.7, 0, 0], '820x1180 -6.5 8': [0, 0, 10.7], '360x640 6.5 1': [43.5, 24.3, 14.6], '360x640 6.5 2': [22.4, 0, 0], '360x640 6.5 3': [36.8, 16.9, 12.2], '360x640 6.5 4': [22.4, 0, 0], '360x640 6.5 5': [15.3, 32.1, 6.4], '360x640 6.5 7': [36, 0, 0], '360x640 6.5 8': [36.4, 0, 0], '360x640 -6.5 1': [41, 0, 0], '360x640 -6.5 2': [0, 12.9, 2.2], '360x640 -6.5 3': [41.7, 0, 0], '360x640 -6.5 4': [20.3, 0, 0], '360x640 -6.5 5': [18.5, 0, 0], '360x640 -6.5 6': [19.3, 8.1, 0.4], '360x640 -6.5 7': [39.9, 10.3, 2.4], '360x640 -6.5 8': [0, 10.8, 11.2], '2560x1440 6.5 1': [48.8, 0, 0], '2560x1440 6.5 2': [32.9, 0, 0], '2560x1440 6.5 4': [32.8, 0, 0], '2560x1440 6.5 6': [13.5, 0, 0], '2560x1440 -6.5 2': [20, 0, 0], '2560x1440 -6.5 3': [42.8, 0, 0], '2560x1440 -6.5 4': [28.3, 0, 0], '2560x1440 -6.5 5': [28, 0, 0], '2560x1440 -6.5 6': [31.3, 0, 0], '2560x1440 -6.5 7': [41.8, 0, 0], '2560x1440 -6.5 8': [39.2, 0, 0] });
 Object.assign(MAIN_WING, {
   '820x1180 6.5 1': 5.1, '820x1180 6.5 2': 9.7, '820x1180 6.5 3': 9.2, '820x1180 6.5 4': 6.8, '820x1180 6.5 5': 17.7, '820x1180 6.5 6': 21.7, '820x1180 6.5 7': 7.6, '820x1180 6.5 8': 12.9, '820x1180 -6.5 1': 35.3, '820x1180 -6.5 2': 16.5, '820x1180 -6.5 3': 44.3, '820x1180 -6.5 4': 21.4, '820x1180 -6.5 5': 20.7, '820x1180 -6.5 6': 3.6, '820x1180 -6.5 7': 38.7, '820x1180 -6.5 8': 25.9, '360x640 6.5 1': 33, '360x640 6.5 2': 20.7, '360x640 6.5 3': 15.2, '360x640 6.5 4': 13.6, '360x640 6.5 5': 21, '360x640 6.5 6': 42.7, '360x640 6.5 7': 13.2, '360x640 6.5 8': 15.5, '360x640 -6.5 1': 27.5, '360x640 -6.5 2': 23.7, '360x640 -6.5 3': 37.6, '360x640 -6.5 4': 36.9, '360x640 -6.5 5': 24.2, '360x640 -6.5 6': 7.7, '360x640 -6.5 7': 36, '360x640 -6.5 8': 30.5, '2560x1440 6.5 1': 22.5, '2560x1440 6.5 2': 2.2, '2560x1440 6.5 3': 8.8, '2560x1440 6.5 4': 2.7, '2560x1440 6.5 5': 10.2, '2560x1440 6.5 6': 6.8, '2560x1440 6.5 7': 28, '2560x1440 6.5 8': 17.9, '2560x1440 -6.5 1': 64.4, '2560x1440 -6.5 2': 40.1, '2560x1440 -6.5 3': 51.2, '2560x1440 -6.5 4': 19.9, '2560x1440 -6.5 5': 7, '2560x1440 -6.5 6': 25.4, '2560x1440 -6.5 7': 59.8, '2560x1440 -6.5 8': 5.3 });
 Object.assign(BEFORE_NAMED, {
@@ -164,7 +170,15 @@ const STROKE = {   // [before the flare, after a re-entry] px
   '820x1180 -6.5 6': [56.5, 0], '820x1180 -6.5 8': [73.5, 0], '360x640 6.5 1': [31.8, 20], '360x640 6.5 5': [0, 31],
   '360x640 -6.5 6': [21.7, 0], '2560x1440 6.5 1': [54.4, 0], '2560x1440 6.5 2': [76.6, 0], '2560x1440 6.5 5': [80.2, 0],
   '2560x1440 -6.5 2': [55.9, 0], '2560x1440 -6.5 6': [78.5, 0], '2560x1440 -6.5 8': [110.2, 0] };
-function uprightPx(D) { let best = 0, bx = 0; const n = D.length / 2; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } } return bx <= best * 0.5 ? best : 0; }
+function uprightPx(D, W = Infinity, H = Infinity) {   // (the hub, 2026-12-11 17:57Z: only what lies in the window, each line clipped to it: a part drawn past the edge is never seen)
+  let best = 0, bx = 0; const n = D.length / 2;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const x0 = D[2 * i], y0 = D[2 * i + 1], dx = D[2 * j] - x0, dy = D[2 * j + 1] - y0; let t0 = 0, t1 = 1;
+    for (const [p, q] of [[-dx, x0], [dx, W - x0], [-dy, y0], [dy, H - y0]]) { if (p === 0) { if (q < 0) { t0 = 1; t1 = 0; } continue; } const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); }
+    if (t1 <= t0) continue; const l = (t1 - t0) * Math.hypot(dx, dy); if (l > best) { best = l; bx = (t1 - t0) * Math.abs(dx); }
+  }
+  return bx <= best * 0.5 ? best : 0;
+}
 const wingArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
 test('a side-wind landing at a still perch: never carried off and planned again, no give-up, in by 17.8 s at the median, kept 14 m off the eye, into the wind, its wings open in the flare, and run by run no more upright or out of view than main', () => {
   const A = {}, az = (size) => A[size] = A[size] || { D: [], bad: [], carried: 0, regated: 0, gaveUp: 0, unseen: 0, n: 0, nearest: 1e9, headMin: 1, flareMin: 1e9, beforeMin: 90, strokes: [] };
@@ -179,9 +193,9 @@ test('a side-wind landing at a still perch: never carried off and planned again,
       const rng = Math.hypot(b.p[0] - sim.C.pos[0], b.p[1] - sim.C.pos[1], b.p[2] - sim.C.pos[2]);
       if (act && on) a.nearest = Math.min(a.nearest, rng);
       if (on) { if (gone) { reT = sim.t; gone = false; } seen = true; } else if (seen && act) { out += 1 / 60; gone = true; }
-      if (reT !== null && on && sim.t - reT <= 1) reUp = Math.max(reUp, uprightPx(s.D46));
+      if (reT !== null && on && sim.t - reT <= 1) reUp = Math.max(reUp, uprightPx(s.D46, sim.W, sim.H));
       const ax = b.v[0] - WV[0], az = b.v[2] - WV[1], head = -(ax * sim.C.r[0] + az * sim.C.r[2]) * Math.sign(w) / (Math.hypot(ax, az) || 1);
-      if (on) h.push([sim.t, uprightPx(s.D46), head]);
+      if (on) h.push([sim.t, uprightPx(s.D46, sim.W, sim.H), head]);
       if (on) strokes.push([sim.t, strokePx(s.D46, sim.W, sim.H), reT !== null && sim.t - reT <= 1]);
       { const rx = b.p[0] - sim.C.pos[0], ry = b.p[1] - sim.C.pos[1], rz = b.p[2] - sim.C.pos[2]; hw.push([sim.t, 90 - Math.acos(Math.min(1, Math.abs(ax * rx + az * rz) / ((Math.hypot(ax, az) * Math.hypot(rx, ry, rz)) || 1))) * 180 / Math.PI]); }   // (its wings' line off the eye's ray: square to its heading through the air)
       if (on && (b.st === 'fly' || b.st === 'appr') && !s.flapW) { glide.push([sim.t, wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2]); while (glide.length && sim.t - glide[0][0] > 2) glide.shift(); }
