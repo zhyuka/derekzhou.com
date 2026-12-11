@@ -126,10 +126,11 @@ the print block): the one exception to the light words, the name and the
 line print black, the credit #555, the name 16rem wide.
 
 /work (2026-11-30, the owner: "add a \"Work\" text link thing to left of Email and create a /work page
-where clicking/navigating to work page makes the screen fill up w birds until full page is white"): the
-paper the flood leaves. The sky becomes the ink and the birds the ground: no new colour. The page is
+where clicking/navigating to work page makes the screen fill up w birds until full page is white"): on
+paper. The sky becomes the ink and the birds the ground: no new colour. The page is
 #fdfcf7 (the words' own light), its words #173a63 (the top of the day's still sky) and its dimmed words
 #544460 (the same sky lower down): 11.2 : 1 and 8.6 : 1, the ring the ink, the selection the ink under
 the paper. color-scheme light and no dark mode; it scrolls. The light words hold over every sky; /work
-is the one page with none, so its words are ink, as print sets black on white. Version 1 (PR 1) is the
-paper alone: the Work link is a plain link; the flood that fills the screen with birds comes in its own PR.
+is the one page with none, so its words are ink, as print sets black on white. The Work link is a plain
+link to it. The flood that filled the screen with birds on the way there (2026-11-30 to 2026-12-11) was
+removed at the owner's word, 2026-12-11: "Remove swoop stuff completely E2E".

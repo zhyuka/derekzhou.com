@@ -51,7 +51,7 @@ aria-pressed (see docs/sound.md).
 
 ## /work (2026-11-30)
 
-site/work.html, served at /work: the paper the flood leaves (docs/design.md). It says
+site/work.html, served at /work: on paper (docs/design.md). It says
 exactly its words, held by CI step "The page says what it says": the lettered name as
 its home link, the h1 "Work", its entries, and the footer's Email and LinkedIn (no Work
 link, no sound icon). Its first section, "Now", holds one entry, the credit row word for

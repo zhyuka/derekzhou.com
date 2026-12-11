@@ -18,11 +18,10 @@ site/realm-dunes.js       The dunes' kit: the sand province's land, rock, landma
 site/realm-above.js       The cloud sea's kit: its surface, towers, canyons, floating isles and light (built)
 site/plan.js              The plan's worker: the visit's first plan, made off the main thread (the world's own code; docs/world.md) (built)
 site/inkbirds.js          The ink birds: the living sky, every flock on its own business in the world (docs/birds.md) (built)
-site/flood.js             The Work link's flood, its own late script after inkbirds.js, made through the ink birds' one handle (docs/birds.md, THE FLOOD) (built)
 site/sound.js             The sound icon's switch: silent until pressed (docs/sound.md) (built)
 site/score.js             The score the sound icon plays, following the sky (docs/sound.md) (built)
 site/404.html                Custom 404 page (the hour's still sky, no world, no birds)
-site/work.html               /work (2026-11-30): the paper the flood leaves, ink on #fdfcf7; site.js alone, no hour, world or birds
+site/work.html               /work (2026-11-30): on paper, ink on #fdfcf7; site.js alone, no hour, world or birds
                              (served at /work; /work.html and /work/ 308 to it: Pages' own pretty URLs)
 site/assets/favicon.svg      Adaptive circle favicon (dark in light mode, inverse in dark)
 site/assets/favicon.png      PNG fallback favicon (32x32)
@@ -42,16 +41,13 @@ src/                         The scripts the site serves minified, as written (t
                              the realms, the ink birds, the sound icon's switch and its score): the realms,
                              sound.js and score.js whole under their served names, the world and the ink
                              birds in sections (src/world/, src/birds/inkbirds/; the world's read-only feed
-                             for the score is src/world/512-score-feed.js); the flood in sections too
-                             (src/birds/flood/: its plan, 010-plan.js, the one part tools/birds/flood-lib.mjs runs in Node)
+                             for the score is src/world/512-score-feed.js)
 src/work/projects.json       /work's projects, the one source (never served; npm run work writes them into site/work.html: docs/content.md)
 src/birds/model/             The ink birds' wing model, six scripts served as written (copied by the build):
                              facetform.js (the tattoo's M as a faceted solid; generated), facetpose.js (the
                              faceted M posed), wingmodel.js (the measured wingbeat driving the M's rig),
                              model.js (the measured per-kind wingbeat data; generated), labbird.js (the
                              wingbeat flying the M, flap and glide), birdwing.js (the wing made to fly in the world)
-tools/birds/flood-frames.mjs The flood's plan rasterised in Node to contact sheets at any story ms (dev only; flood-lib.mjs: its loader, view, rasteriser, PNG)
-tools/birds/flood-pose.js   The flood's pose mirror (dev only: the pose table and floodAt, read into the plan's scope by flood-lib.mjs: the proofs' and frames' posing; the ink birds' pass draws the birds)
 tools/birds/form/mkform.py   Generates src/birds/model/facetform.js (python3 -I; CI makes it again and compares)
 tools/birds/model/           Generates src/birds/model/model.js: make.py runs build_model.py (with linkage.py)
                              on data/ and settings.json, then solve.js on the form; model_full.json keeps every
@@ -79,7 +75,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              test/unit/letters.mjs (the name's letter draw: each letter with a ledge alike),
                              test/unit/kit.mjs (WORLD.kit: exactly the helpers the realms call, pinned),
                              test/unit/glory.mjs (the glory and the fogbow on the moonlit cloud sea),
-                             test/unit/fork-guard.mjs (no PC job a fork's PR can start), test/unit/flood-ci.mjs (the flood check's paper: one step per channel, not two, not a hole; the cover and Back count by it), test/unit/check-shards.mjs (every check on exactly one of validate's shards), test/unit/check-cache.mjs (a check's declared inputs: its key, main's pass reused, no stray read), test/unit/flight.mjs (the heading and the bank), test/unit/flood.mjs (the flood's lattice: the flare gulls' rows proved per window, no pixel centre under 1 device px inside a bird), test/unit/flight-sim.mjs (the flight flown whole: the slip's plans, its chatter, the hard rules), test/unit/framing.mjs (the camera's framing),
+                             test/unit/fork-guard.mjs (no PC job a fork's PR can start), test/unit/check-shards.mjs (every check on exactly one of validate's shards), test/unit/check-cache.mjs (a check's declared inputs: its key, main's pass reused, no stray read), test/unit/flight.mjs (the heading and the bank), test/unit/flight-sim.mjs (the flight flown whole: the slip's plans, its chatter, the hard rules), test/unit/framing.mjs (the camera's framing),
                              test/unit/glslmin.mjs (the shaders' minifier), test/unit/governor.mjs (the render scale's
                              governor), test/unit/ground.mjs (the recorded ground's measure), test/unit/handoff.mjs (the gate's hand-off, run artifacts pinned by manifest), test/unit/height.mjs (the camera's height over the recorded ground), test/unit/held.mjs (the
                              held world), test/unit/maps.mjs (the maps, the director, the plan's worker),
@@ -201,10 +197,7 @@ package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; n
 .github/workflows/validate.yml  CI checks: tools/check.mjs on eight runners (--shard i/8), every check a file of tools/checks/
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
-.github/ci/flood.mjs         The Work link's flood in the gates' browser (gate.yml's flood job, its three passes on three runners by --part, on Mesa's llvmpipe by --gl): no pixel darker than the twin, the
-                             cover all paper, no flash, the fall-throughs, a lost context, Back's ebb
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
-.github/ci/flood-paper.mjs   The flood's paper (#fdfcf7) and the bound flood.mjs counts a pixel as it by: one step per channel (the hub's ruling, 2026-12-09)
 tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel):
                              tools/checks/00-assemble.sh, tools/checks/01-build.sh (the build every check reads),
                              tools/checks/10-dup-names.sh, tools/checks/11-required-files.sh, tools/checks/12-secrets.sh,
@@ -233,7 +226,6 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/sound/cpu.mjs)
                              tools/checks/50-props.sh (the ink birds' renamed properties cross no script boundary: tools/props.mjs; the shipped birds the source's, frame for frame: tools/birds/twin.mjs; two parts, the twin's cases halved)
                              tools/checks/51-footer.sh (the footer: Work, Email, LinkedIn and the sound icon on six windows: tools/footer.mjs)
-                             tools/checks/52-flood.sh (the flood's shape: one pageshow, one link click(), never location. or history.)
                              tools/checks/53-work.sh (/work's projects whole, and the page's projects exactly src/work/projects.json's render: tools/work.mjs)
                              tools/checks/54-pre-veil.sh (over the still before the show, the birds alone: a --side twin, one sidecar baked, tools/pre-veil.mjs)
                              tools/checks/55-pre-gap.sh (PRE on the real clock: no freeze over the boot's own longest frame, never on a CPU renderer: tools/pre-gap.mjs)
