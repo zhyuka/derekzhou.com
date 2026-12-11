@@ -42,6 +42,8 @@
   document.documentElement.setAttribute('data-look', tier == 'hi' && dk ? 'desk' : 'touch');
   var url = '/assets/still/' + DAY[i][0] + '-' + k + '-' + tier + '-' + shape + '.avif', pre = document.querySelector('link.still');
   if (pre) { document.documentElement.style.setProperty('--still', 'url("' + url + '")'); pre.href = url; }   // (no preload: a build with no stills)
+  var still = mm('(prefers-reduced-motion: reduce)') || mm('(forced-colors: active)'), side = /** @type {HTMLLinkElement | null} */ (document.querySelector('link.side'));
+  if (pre && side && !still) side.href = url.replace(/\.avif$/, '.side.json');   // (its sidecar: the world's one fetch takes it)
   /* (first-paint preview) the hold: the page's first paint waits for the world's first frame (the link rel=expect in
      the head). Where the odds are low it is taken out here, before the body, so the words paint as soon as they can:
      reduced motion (one still frame, today's path), forced colours, no WebGL2, 4 or fewer cores, under 8 GB where the
@@ -51,8 +53,8 @@
      rule). */
   var hold = document.querySelector('link[rel="expect"][blocking="render"]');
   if (hold) {
-    var nav = navigator, ua = nav.userAgent || '', mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
-    if (mq('(prefers-reduced-motion: reduce)') || mq('(forced-colors: active)') || typeof WebGL2RenderingContext === 'undefined' ||
+    var nav = navigator, ua = nav.userAgent || '';
+    if (still || typeof WebGL2RenderingContext === 'undefined' ||
       (nav.hardwareConcurrency || 0) <= 4 || (nav.deviceMemory && nav.deviceMemory < 8) || document.visibilityState === 'hidden' ||
       /Firefox\/|Android|iPhone|iPad|iPod/.test(ua) || (/AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua) && !(/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) <= 1))) hold.remove();
   }

@@ -383,7 +383,7 @@
     {
       "id": "absence-network-sound-cursor",
       "area": "absences",
-      "rule": "No URL hook (location., URLSearchParams), network call or eval, but one: no sound until the visitor presses the sound icon, and then sound.js alone makes the one audio context, inside that press, and fetches the one sheet of notes (a literal path under /assets/sound/, from 'self'), once, for the score (score.js) to play; the score makes no context and fetches nothing; nothing of it is fetched or made before. And one more: the world fetches the opening still's sidecar (its camera and where it is sky, so the ink birds fly over the still before the show, behind its land), a literal path under /assets/still/, from 'self', once, before the show; under reduced motion it fetches nothing. No worker but the plan's, started by its literal name; no module or audio worklet; no cursor: rule (OS cursors only). The site's own code is blind: no telemetry, beacon or store (Cloudflare Web Analytics, injected by Cloudflare, is the one exception). Following the Work link's own href by its click(), once, at the paper, is not a URL hook.",
+      "rule": "No URL hook (location., URLSearchParams), network call or eval, but one: no sound until the visitor presses the sound icon, and then sound.js alone makes the one audio context, inside that press, and fetches the one sheet of notes (a literal path under /assets/sound/, from 'self'), once, for the score (score.js) to play; the score makes no context and fetches nothing; nothing of it is fetched or made before. And one more: the world fetches the opening still's sidecar (its camera and where it is sky, so the ink birds fly over the still before the show, behind its land), a literal path under /assets/still/, from 'self', once, before the show; under reduced motion it fetches nothing. hour.js asks for that same sidecar beside the still, a preload of the still's own path with .side.json for .avif (link.side, the one href it sets but the still's), once a visit, and the world's one fetch takes that response: one request for it a visit; under reduced motion or forced colours neither asks. No worker but the plan's, started by its literal name; no module or audio worklet; no cursor: rule (OS cursors only). The site's own code is blind: no telemetry, beacon or store (Cloudflare Web Analytics, injected by Cloudflare, is the one exception). Following the Work link's own href by its click(), once, at the paper, is not a URL hook.",
       "source": [
         {
           "quote": "yes we need analytics",
@@ -404,6 +404,12 @@
           "date": "2026-12-09",
           "doc": "docs/security.md",
           "via": "the owner's answer to the hub: one small file per opening picture (6.7 KB, from his own site, once a visit) so the birds over the still stay behind the hills, where the rules allowed the site's code one download (the sound's notes)"
+        },
+        {
+          "quote": "Yes go ahead with both",
+          "date": "2026-12-10",
+          "doc": "docs/security.md",
+          "via": "the owner's answer to the hub: hour.js preloads the opening still's sidecar beside the still, the same file, once a visit, about 0.2 s sooner; and (2026-12-11, \"1. Yes\") the hub, not the session refused it, writes this rule's wording"
         }
       ],
       "enforced_by": [

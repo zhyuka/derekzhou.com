@@ -56,7 +56,7 @@ const K = 1024;
 const BUDGET = {
   '/': 6 * K,                      // 4,650 (the document; Cloudflare sends it at about Brotli 4: ~5.6 KB)
   '/style.css': 3 * K,             // 2,151 (served comment-free since #135; 4,995 with its notes)
-  '/hour.js': 2 * K,               // 1,262
+  '/hour.js': 2.5 * K,             // 1,262; 2,125 with the still's sidecar's preload (the owner, 2026-12-10: "Yes go ahead with both")
   '/site.js': 1 * K,               // 134
   '/sound.js': 1.5 * K,            // 922 (2,240 before Brotli) (the sound icon's switch, 2026-11-07). Its sheet of notes,
                                    // /assets/sound/notes-N.mp3, has no line on purpose: it is fetched only at the press, so a cold visit

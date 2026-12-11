@@ -143,7 +143,7 @@ export function place(out, stills) {   // the set into a build, at assets/still/
 // tools/build.mjs takes it out of a build with no stills, before the world key is read; the bake must render the page
 // WITH it (bake-stills.js checks the page asked for each still by name), so the PC's stills job puts it back in the
 // twin it bakes (tools/stills-twin.mjs). One pattern for both.
-export const PRELOAD = /\n[ \t]*<!-- The opening's still[\s\S]*?-->\n[ \t]*<link rel="preload" as="image" class="still" fetchpriority="high">/;
+export const PRELOAD = /\n[ \t]*<!-- The opening's still[\s\S]*?-->\n[ \t]*<link rel="preload" as="image" class="still" fetchpriority="high">(?:\n[ \t]*<link rel="preload" as="fetch" class="side" crossorigin="anonymous">)?/;   // (and its sidecar's, 2026-12-10)
 export function withPreload(src, built) {   // built's index.html with src's (site/index.html's) preload block back in
   if (/<link rel="preload" as="image" class="still"/.test(built)) return built;
   const m = PRELOAD.exec(src);

@@ -9,8 +9,8 @@
 # build with one sidecar baked (as 54-pre-veil), then tools/pre-gap.mjs: three loads of the gates' phone on SwiftShader,
 # real fences. With PRE, the longest gap between frames over the 1.5 s from its first bird is no more than the no-PRE
 # boot's longest over the same span of the boot + 250 ms (tools/pre-gap.mjs SLACK; the span placed as far after its warm table's
-# last draw as PRE's first bird was after the PRE boot's: the two boots are not aligned in time, #648's gate); under a CPU renderer's name PRE never starts and the sidecar is never
-# asked for (cpuGL). The first motion barred (the hub, 2026-12-10): PRE's first bird by 5,840 ms and the show with PRE by 22,260 ms
+# last draw as PRE's first bird was after the PRE boot's: the two boots are not aligned in time, #648's gate); under a CPU renderer's name PRE never starts and the world never fetches
+# the sidecar (hour.js's preload may ask once: never twice; cpuGL). The first motion barred (the hub, 2026-12-10): PRE's first bird by 5,840 ms and the show with PRE by 22,260 ms
 # after navigation (1.5 x the medians of 25 gates), the world's first program link in the PRE load, the browser's first, by 657 ms (its runner median, 157, + 500) (tools/pre-gap.mjs PRE_MAX, SHOW_MAX, LINK_MAX). playwright-core pinned as W7's.
 set -e
 if [ -z "${PW_CORE:-}" ]; then
