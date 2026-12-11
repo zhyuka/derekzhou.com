@@ -79,3 +79,71 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
   for (const [k, e] of Object.entries(by)) assert.ok(e[1] >= 0.9 * e[0], `on ${k} ledges only ${e[1]} of ${e[0]} came in against the wind`);
   assert.equal(turned, 0, `${turned} birds turned round within 2 s of the touch`);
 });
+
+/* (BACKLOG row 28, the hub, 2026-12-11 02:33Z, 02:44Z, 02:56Z, 03:03Z and 03:11Z) a side-wind landing at a still perch is
+   never carried off its last leg and planned again. The gate read its place as into the wind (4 m to the perch's downwind
+   side) but not its heading: perch 960x600 seed 5, wind +6.5, the eye still, gated at 31.1 s flying with the wind (within
+   7 deg of downwind, 5.9 m/s through the air, 12.4 m/s over the ground), carried 15 m off as it turned about, a loop behind
+   the eye and a third way in, down at 55.4 s. Now (262 withWind) it turns into the wind where it is and away from the eye,
+   that time not counted against its time to the gate, and after the turn it is gated only at its gate point; carried off
+   a still perch, it goes round once. The sweep (winds +-6.5 and +-3, seeds 1-8, 90 s; the 3 m/s runs give no ledge from
+   the start, as on main), against main 009302ba: carried off 0 (main 3), give-ups 0 (0), median down 14.8 s (14.8), out of
+   view after first seen 25.6 s (48.6), nearest to the eye on any way in 24.0 m (7.4: +6.5 seed 1 back in view at 617 px),
+   re-entries 3 (5), the flare's open wings 81 % at worst (52 %), the headwind share over the last 2 s 0.64 at worst (0.67),
+   at the touch 0.03 m/s over the ground. Into the wind is the heading through the air: its headwind share at least half its
+   air speed. Run by run, no worse than main (MAIN below: the longest upright line in its last 2 s, in the 1 s after it
+   comes back into view, and its time out of view), but for three, named at their measure so any growth past them fails:
+   +6.5 seed 5's last 2 s, 31.7 px against 0 (one frame, the flare's braking beat 0.5 s before the touch, its wings 14 deg off
+   the eye's ray; its last leg 44-19 deg off it); -6.5 seed 7's, 36.1 px against 34.8 (a landing main never made: carried off
+   there, it came in again); +6.5 seed 3 out of view 9.4 s against 7.7 (the same leg, 1.7 s longer as it turns away from the
+   eye beyond the window's edge; down at 43.4 s, main 28.3) */
+const AVOID_M = 14;   // (210 AVOID: no bird lets the eye pass nearer)
+const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], main 009302ba
+  '6.5 1': [45.9, 149.3, 5.8], '6.5 2': [28.1, 0, 0], '6.5 3': [0, 67.5, 7.7], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 86.9, 16.3], '6.5 6': [0, 0, 0], '6.5 7': [16.8, 0, 0], '6.5 8': [0, 0, 0],
+  '-6.5 1': [0, 0, 0], '-6.5 2': [0, 0, 0], '-6.5 3': [32.8, 0, 0], '-6.5 4': [24.7, 0, 0], '-6.5 5': [23.6, 0, 0], '-6.5 6': [14.6, 0, 0], '-6.5 7': [34.8, 29.2, 11.4], '-6.5 8': [95.6, 63.2, 7.4] };
+const NAMED = { '6.5 5': [31.7, null, null], '-6.5 7': [36.1, null, null], '6.5 3': [null, null, 9.4] };   // (the three, at their measure)
+function uprightPx(D) { let best = 0, bx = 0; const n = D.length / 2; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } } return bx <= best * 0.5 ? best : 0; }
+const wingArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
+test('a side-wind landing at a still perch: never carried off and planned again, no give-up, in by 17.8 s at the median, kept 14 m off the eye, into the wind, its wings open in the flare, and run by run no more upright or out of view than main', () => {
+  const D = [], bad = []; let carried = 0, regated = 0, gaveUp = 0, unseen = 0, n = 0, nearest = 1e9, headMin = 1, flareMin = 1e9;
+  sideWind((sim, b, WV, w, seed) => {
+    const key = `${w} ${seed}`; let hadP = !!b.P, seen = false, gone = false, reT = null, go = 0, after = false, out = 0, reUp = 0, L = null; const h = [], glide = []; let pp = b.p.slice();
+    while (sim.t < 90) {
+      pp = b.p.slice(); sim.frame(1 / 60); const P = b.P, B = sim.B, s = b.s, on = s && s.seenF === B.DF(), act = ['appr', 'round', 'land'].includes(b.st);
+      if (after) { after = false; if (b.st === 'appr') { regated++; bad.push(`planned again after a carry-off: ${key}`); } }   // (the once rule: round, never in again from where it was carried)
+      if (P && P.go > go) { go = P.go; carried++; after = true; bad.push(`carried off: ${key} at ${sim.t.toFixed(1)} s`); }
+      if (hadP && !P && b.st !== 'perch' && sim.t > 1) { gaveUp++; bad.push(`gave up: ${key} at ${sim.t.toFixed(1)} s`); }
+      hadP = !!P;
+      const rng = Math.hypot(b.p[0] - sim.C.pos[0], b.p[1] - sim.C.pos[1], b.p[2] - sim.C.pos[2]);
+      if (act && on) nearest = Math.min(nearest, rng);
+      if (on) { if (gone) { reT = sim.t; gone = false; } seen = true; } else if (seen && act) { out += 1 / 60; gone = true; }
+      if (reT !== null && on && sim.t - reT <= 1) reUp = Math.max(reUp, uprightPx(s.D46));
+      const ax = b.v[0] - WV[0], az = b.v[2] - WV[1], head = -(ax * sim.C.r[0] + az * sim.C.r[2]) * Math.sign(w) / (Math.hypot(ax, az) || 1);
+      if (on) h.push([sim.t, uprightPx(s.D46), head]);
+      if (on && (b.st === 'fly' || b.st === 'appr') && !s.flapW) { glide.push([sim.t, wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2]); while (glide.length && sim.t - glide[0][0] > 2) glide.shift(); }
+      if (b.st === 'land' && on) { const A = wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2; if (!L && glide.length >= 3) { const v = glide.map((q) => q[1]).sort((p, q) => p - q); L = { t0: sim.t, ref: v[v.length >> 1], min: 1e9 }; } if (L && sim.t - L.t0 <= 0.3) L.min = Math.min(L.min, A / L.ref); }
+      if (b.st === 'perch') {
+        n++; D.push(sim.t); unseen += out; const last = h.filter((q) => q[0] > sim.t - 2), up = Math.max(0, ...last.map((q) => q[1])), hd = Math.min(...last.map((q) => q[2])), g = Math.hypot(b.p[0] - pp[0], b.p[2] - pp[2]) * 60;
+        headMin = Math.min(headMin, hd); if (L) flareMin = Math.min(flareMin, L.min);
+        if (hd < 0.5) bad.push(`its headwind under half its air speed in its last 2 s: ${key} (${hd.toFixed(2)})`);
+        if (g >= 1.5) bad.push(`${g.toFixed(2)} m/s over the ground at the touch: ${key}`);
+        const m = MAIN[key] || [0, 0, 0], nm = NAMED[key] || [], cap = (k, x) => (nm[k] !== undefined && nm[k] !== null ? nm[k] : m[k]) + x;
+        if (up > cap(0, 0.5)) bad.push(`${key}: its last 2 s upright ${up.toFixed(1)} px (main ${m[0]})`);
+        if (reUp > cap(1, 0.5)) bad.push(`${key}: back in view upright ${reUp.toFixed(1)} px (main ${m[1]})`);
+        if (out > cap(2, 0.3)) bad.push(`${key}: out of view ${out.toFixed(1)} s (main ${m[2]})`);
+        break;
+      }
+    }
+  });
+  D.sort((a, c) => a - c); const med = D[D.length >> 1];
+  console.log(`# side-wind landings at still perches: ${n} down (median ${med.toFixed(1)} s), carried off ${carried}, planned again after it ${regated}, gave up ${gaveUp}, out of view after first seen ${unseen.toFixed(1)} s, nearest to the eye ${nearest.toFixed(1)} m, headwind share at least ${headMin.toFixed(2)}, the flare's open wings at least ${(100 * flareMin).toFixed(0)} %${bad.length ? ': ' + bad.join('; ') : ''}`);
+  assert.ok(n >= 16, `only ${n} landings`);
+  assert.equal(regated, 0, `${regated} planned again after a carry-off (the once rule)`);
+  assert.equal(carried, 0, `${carried} carried off their last leg`);
+  assert.equal(gaveUp, 0, `${gaveUp} gave up`);
+  assert.ok(med <= 17.8, `the median landing at ${med.toFixed(1)} s (main 14.8 s, at most 3 s more)`);
+  assert.ok(unseen <= 48.6, `${unseen.toFixed(1)} s out of view after first seen (main 48.6 s)`);
+  assert.ok(nearest >= AVOID_M, `a bird on its way in ${nearest.toFixed(1)} m from the eye (AVOID ${AVOID_M} m)`);
+  assert.ok(flareMin >= 0.40, `a flare at ${(100 * flareMin).toFixed(0)} % of its gliding area`);
+  assert.equal(bad.length, 0, bad.join('; '));
+});

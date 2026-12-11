@@ -350,7 +350,13 @@ side wind (goalVel, 210): into the wind a flock or a commuting kind slows over t
 pace (before: air speed rose 0.82 m/s a m/s of headwind). A lone bird that perches, or one with a landing in hand or
 begun in the last 30 s, works the view and keeps its pace over the ground. The body is drawn along its way through the air (230), so it crabs. In a side wind
 over 1 m/s a landing on the letters comes in against it (to the pointer's moving tip, however it can): its gate on the perch's downwind side (gateFor), straight in only from that
-side (approachStep); it touches facing any way round, two in five within 70 deg of into the wind (touchYaw), and never hops round of its own
+side (approachStep), and to a still perch never while its heading through the air runs with the wind: past the perch to
+its downwind side so, it turns into the wind where it is and away from the eye (on the far side of its perch), that time not
+counted against its time to the gate, and once turned it is gated only at its gate point (withWind; carried off a still
+perch, it goes round once, never a loop behind the eye and a third way in: BACKLOG row 28, perch 960x600 seed 5 at +6.5, down
+at 23.8 s, from 55.4; the side-wind sweep 0 carried off, from 3, out of view 25.6 s, from 48.6, and no way in nearer the
+eye than 24 m, from 7.4; run by run no more upright or out of view than main but for three named in test/birds-wind.mjs);
+it touches facing any way round, two in five within 70 deg of into the wind (touchYaw), and never hops round of its own
 in its first 2 s down (264). test/birds-wind.mjs: 93 % of landings against the wind (before 54 %), none turned round within
 2 s of the touch (before 4 of 13).
 THE SKY'S DAY (physics: birds/day; this world keeps only white-word skies, no day: afterglow, blue hour, night, first
