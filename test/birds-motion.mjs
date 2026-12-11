@@ -1469,12 +1469,20 @@ test('144 Hz: the flood\'s call turns every reached bird within the form bound',
 /* (the hub, 2026-12-10 16:16Z and 16:48Z) back to 40 %: the flare opens its wings (arms 20 deg, spread full, braking with
    the hands) and beats no more once it begins (the approach's stroke finished over 0.2 s): measured 43 % at worst (drop
    960x600 seed 4), the median landing's least 92 %; a beat carried through the flare drew a landing on the name at 32 % */
+/* (the hub, 2026-12-11 05:49Z) and in a side wind at a still perch (the side-wind sweep: +-6.5 m/s along the camera's right,
+   the eye still, perch 960x600 seeds 1-8): those scenes' perches move with the eye, so none landed at a still perch in a side
+   wind, and main 8bbc408d's +6.5 seed 3 flared at 35 % unseen (on main 4acfc55a, after #657, 84 % at worst) */
 const FLARE_MIN = 0.40;
 const triArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
 test('a landing opens its wings: in its first 0.3 s at least 40% of its gliding area', () => {
   let n = 0, worst = 1e9, at = ''; const least = [];
-  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
-    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
+  const runs = [];
+  for (const cs of ['perch', 'drop', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) runs.push([cs, size, seed, 0]);
+  for (const w of [6.5, -6.5]) for (let seed = 1; seed <= 8; seed++) runs.push(['perch', '960x600', seed, w]);   // (the side-wind sweep's)
+  for (const [cs, size, seed, w] of runs) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const WV = [0, 0];
+    if (w) { sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.wind = WV; }
+    const sim = makeSim(sc.opt); if (w) { WV[0] = w * sim.C.r[0]; WV[1] = w * sim.C.r[2]; } sc.setup(sim);
     const glide = new Map(), land = new Map();
     for (let k = 0; k < 30 * 60; k++) {
       sim.frame(1 / 60); const B = sim.B; if (!B) continue; const DF = B.DF();
@@ -1484,7 +1492,7 @@ test('a landing opens its wings: in its first 0.3 s at least 40% of its gliding 
         else if (b.st === 'land') {
           let L = land.get(b);
           if (!L) { const h = glide.get(b); if (!h || h.length < 3) continue; const v = h.map((q) => q[1]).sort((p, q) => p - q); land.set(b, L = { t0: sim.t, ref: v[v.length >> 1], min: 1e9 }); n++; }
-          if (sim.t - L.t0 <= 0.3) { const r = A / L.ref; L.min = Math.min(L.min, r); if (r < worst) { worst = r; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}, ${((sim.t - L.t0) * 1000).toFixed(0)} ms in, ${b.kind}`; } }
+          if (sim.t - L.t0 <= 0.3) { const r = A / L.ref; L.min = Math.min(L.min, r); if (r < worst) { worst = r; at = `${cs} ${size} ${seed}${w ? ` side wind ${w}` : ''} t ${sim.t.toFixed(2)}, ${((sim.t - L.t0) * 1000).toFixed(0)} ms in, ${b.kind}`; } }
           else if (!L.done) { L.done = true; least.push(L.min); }
         }
       }

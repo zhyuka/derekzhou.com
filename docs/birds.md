@@ -370,6 +370,10 @@ perch, it goes round once, never a loop behind the eye and a third way in: BACKL
 at 23.8 s, from 55.4; the side-wind sweep against main 8bbc408d: 0 carried off, from 2, out of view 17.2 s, from 50.2,
 the flare's open wings 84 % at worst, from 35 %; run by run no more upright or out of view than main but for one named in
 test/birds-wind.mjs);
+its stop itself faces the wind (its way over the ground braked to 0 over 2.0-2.6 s, its way through the air turns to
+the wind, square across the view, its wings along the eye's ray), so the readable bar is the 2 s before the flare: wings
+30 deg or more off the eye's ray on every side-wind run (+6.5 seed 5 named at 24.1), and the flare's 40 % test has the
+side-wind scenes;
 it touches facing any way round, two in five within 70 deg of into the wind (touchYaw), and never hops round of its own
 in its first 2 s down (264). test/birds-wind.mjs: 93 % of landings against the wind (before 54 %), none turned round within
 2 s of the touch (before 4 of 13).
