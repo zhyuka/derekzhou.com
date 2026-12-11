@@ -65,7 +65,14 @@ export function newestArtifact(list) {
 // its id (current too), counts only if it is gate.yml's on this very commit (a PR's own workflow could name a job
 // verdict), and the check's answer only if it belongs to the run's current attempt (else the run's own state). The runs index stays only as the fallback for a commit with no such check yet. get(path) -> the JSON.
 export const GATE_JOB = 'verdict';
-export async function gateRunOf(sha, get) {
+// (CI lane, 2026-12-11, the hub's ruling (e)) A verdict check GitHub leaves at in_progress after its run has completed:
+// #641's read in_progress, a conclusion and completed_at already on it, from 17:16 to 18:59Z while its run read
+// completed/success, and the bot, trusting the check, waited the whole time. Past STUCK_MIN minutes after the run
+// (fetched by its id, current) completed, such a check is no longer waited on: the gate reads completed, conclusion
+// 'stuck', with its reason. Never green (only a verdict job's own success is), never a hang; not a failure either, so
+// main's red path neither blames a PR nor reverts it for a stuck record (merge-bot.mjs re-runs the verdict job once).
+export const STUCK_MIN = 10;
+export async function gateRunOf(sha, get, now = Date.now()) {
   const cs = ((await get(`/commits/${sha}/check-runs?check_name=${GATE_JOB}&per_page=100`))?.check_runs || [])
     .filter((c) => c && c.name === GATE_JOB && /\/actions\/runs\/\d+/.test(c.details_url || ''))
     .sort((a, b) => (b.id || 0) - (a.id || 0));   // (newest first by id, which only grows: a re-run's check not started yet still ranks first)
@@ -76,7 +83,11 @@ export async function gateRunOf(sha, get) {
       // each attempt): after a re-run of failed jobs, until attempt 2's verdict job starts, the newest check is attempt
       // 1's failure, and read as the run's it would revert main as red twice while attempt 2 still runs (the hub's review
       // of #590); else the run's own state
-      if (Date.parse(c.started_at) >= Date.parse(run.run_started_at)) return { ...run, status: c.status === 'completed' ? 'completed' : c.status, conclusion: c.status !== 'completed' ? null : c.conclusion === 'skipped' ? 'cancelled' : c.conclusion, from: 'checks' };   // (the verdict job's own answer: skipped is a run a newer push cancelled)
+      if (Date.parse(c.started_at) >= Date.parse(run.run_started_at)) {
+        const ended = run.status === 'completed' ? Date.parse(run.updated_at || '') : NaN, late = (now - ended) / 60000;
+        if (c.status !== 'completed' && late > STUCK_MIN) return { ...run, status: 'completed', conclusion: 'stuck', verdictJob: c.id, from: 'checks', stuck: `its verdict check ${c.id} still reads ${c.status} ${Math.round(late)} min after its run completed (${run.conclusion}): GitHub's record is stuck, red until its verdict job answers again` };
+        return { ...run, status: c.status === 'completed' ? 'completed' : c.status, conclusion: c.status !== 'completed' ? null : c.conclusion === 'skipped' ? 'cancelled' : c.conclusion, from: 'checks' };   // (the verdict job's own answer: skipped is a run a newer push cancelled)
+      }
       return { ...run, from: 'run' };
     }
   }
@@ -88,6 +99,7 @@ export function gateAnswer({ run, sha, listed, v }) {
   const at = sha.slice(0, 10);
   if (!run) return { why: `no gate run for ${at} yet: waits for the next pass` };
   if (run.status !== 'completed') return { why: `its gate is ${run.status} on ${at}: waits for it` };
+  if (run.conclusion === 'stuck') return { why: `${run.stuck} on ${at}: skipped` };
   if (run.conclusion === 'cancelled') return { why: 'its gate was cancelled (a newer push): skipped' };
   if (run.conclusion === 'success' && listed === false) return { why: `its gate is green on ${at} but its verdict is not listed yet: waits for the next pass` };
   if (!v || !v.gate_ok || v.sha !== sha) return { why: `the gate is not green on ${at} (${run.conclusion}${v ? ', gate_ok ' + v.gate_ok : ', no verdict'}): skipped` };
