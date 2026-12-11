@@ -234,7 +234,41 @@ before: 56%), 2.35 arrivals a minute (0.85), the longest empty spell's
 median 61 s (173); first light 27% (53%), 2.34 (0.92); afterglow, blue
 hour and moonlit as before. What still empties it is supply: flocks come
 in only from the edge of sight (km off), so a sky whose near flocks have
-all turned away waits for them. It first matches the perch's motion, then closes on it, down a
+all turned away waits for them. The visit's first arrival is placed (the
+hub, 2026-12-09: "make it instant"; firstArrival, 264, from the seed at
+the cut): a gull (at afterglow and blue hour a crow coming in to roost: the hub, 2026-12-11 00:10Z; a gull there took
+the dusk roost's places, 3 crows on the name by dusk in 2 of 12 nights, from 6), a pair one visit in four, just beyond the window's edge
+(in a side wind its downwind one, else the one nearer its letter), a
+little over the letter and 12 m behind its perch, closing on it, its last
+leg begun at once, so it is in view within a fraction of a second and
+down on a letter by 3-4 s at the perched gull's size; after it the turns
+are the memoryless ones above. It has its own stream and flock keys (the
+sky's other draws as they were), and none comes under reduced motion or
+forced colours. Measured (test/birds.mjs, 7 skies x 6 visits a window): a
+bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
+and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
+42 (median 3.35 s on the phone, 3.10 s on the laptop), on a letter of the
+name (never the credit or a link: pickLedge's kind), perched at the
+name's size, 70 px on the phone and 92 px on the laptop. Before the
+world's show (the birds over the opening's still) the eye is held still,
+and a perch that stands still in light air is slower than a gull's
+slowest flight, so under the landing's rule it could not be held and the
+gull flew on (12 of 30 visits landed): the first arrival alone comes
+down on such a perch as onto a post, flaring (P.still, 262). With the eye
+held, 42 of 42 a window moving by 2 s and down by 4 s (median 2.75 s on
+the phone, 3.05 s on the laptop). In a wind toward the eye on the phone,
+the eye held, every usual way in turned its heading through the air across
+the view, its wings' line down the ray (seeds 4 and 6 had no first arrival
+on any sky): where no draw has a way in from just past the edge, it comes
+from farther out (FA_OX: 0.15, 0.3, 0.5 of the width), where the way out
+from nearer has its room (the hub, 2026-12-10 23:13Z: the readable bars
+whole; the test holds moving by 2 s in 95 % of runs and down by 4 s in
+every one). Its raised glide mixes toward a pose of its own
+(PERCH.poses.raise, the flare before #650): toward today's flare, its arms
+20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
+now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),
+28.0 and 27.8 % held (49.8, 34.8), every frame 48 deg or more off the
+eye's ray and no upright line over 16 px. It first matches the perch's motion, then closes on it, down a
 little (its low point 61 % of the way in, 3.2 % of the way below) and
 up into it, its closing at a constant tau-dot (0.72), its wings braking
 in the flare, its feet out at the end; from the touch its feet are the
@@ -434,11 +468,16 @@ at dusk and leave as one at first light, on the sky's state, never a timer:
   with a rare rouse (every 12-30 s at most, no walks);
 - first light after the night: the crouch runs down the row (left to right)
   within 0.25-0.7 s and they leave as one loose flock (each joining the
-  first up); one bold bird now and then stays on; some mornings they leave
-  in pairs over 10-30 s instead.
+  first up); one bold bird now and then stays on; a row of more than 3
+  leaves in pairs over 10-30 s instead a quarter of the time (264
+  morningPairs, RO_PAIRS).
 test/birds.mjs scripts afterglow, blue hour, night and first light at both
 sizes (12 nights) and pins: no own-wish leave from dusk to dawn, no group
-over 3, the crows on the name at dawn, and each morning's departure as one.
+over 3, the crows on the name at dawn (39 with the dusk's first arrival a
+crow), and every morning not drawn as pairs leaving as one (8 of 8; the
+hub, 2026-12-11 00:10Z: the old "all but one" counted the eligible rows,
+not the departure). The pairs share is bounded where it is drawn
+(test/unit/roost.mjs, 1,000 eligible rows: 22.4 %, bar 30 %).
 
 THE SCORE'S READ (delight 2, 266-feed.js). WORLD.birds.feed(o) fills the
 caller's own arrays and changes nothing in the world (test/birds.mjs: two runs,
