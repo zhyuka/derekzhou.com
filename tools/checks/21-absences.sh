@@ -19,6 +19,9 @@
 # plant: {"expect": "pass", "file": "build/src/world.js", "find": "fetch(PRE_SIDE + name + '.side.json')", "with": "fetch(PRE_SIDE + 'b.side.json')", "why": "the world's one allowed fetch in another form: a literal path under /assets/still/ (the owner, 2026-12-09)"}
 # plant: {"file": "build/src/world.js", "find": "  var PRE_SIDE = '/assets/still/';", "with": "  var PRE_SIDE = 'https://x.example/';", "why": "the sidecar's path not a literal under /assets/still/ on this site"}
 # plant: {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow(); fetch(PRE_SIDE + 'b');", "why": "a second fetch by the world"}
+# plant: {"file": "build/site/hour.js", "find": "url.replace(/\\.avif$/, '.side.json')", "with": "url.replace(/\\.avif$/, '.x.json')", "why": "hour.js's preload of another path than the still's sidecar"}
+# plant: {"file": "build/site/hour.js", "find": "url.replace(/\\.avif$/, '.side.json')", "with": "url.replace(/\\.avif$/, SIDE_EXT)", "why": "hour.js's sidecar path not a literal"}
+# plant: {"file": "build/site/hour.js", "find": "pre.href = url;", "with": "pre.href = url; document.querySelector('link.side').href = '/assets/still/b.side.json';", "why": "a second request by hour.js: another href set"}
 node tools/checks/nocomments.mjs --self-test build/src/*.js build/site/*.js
 node tools/checks/nocomments.mjs build/site "$RUNNER_TEMP/nc/site"
 node tools/checks/nocomments.mjs build/src "$RUNNER_TEMP/nc/src"
@@ -157,6 +160,19 @@ if [ "$WF" -gt 1 ] || { [ "$WF" = 1 ] && { [ "$(grep -o 'fetch(PRE_SIDE + ' $WOR
      || [ "$(grep -cE "^  var PRE_SIDE = '/assets/still/';" $WORLD)" != 1 ] || [ "$(grep -o 'PRE_SIDE = ' $WORLD | wc -l)" != 1 ]; }; } \
   || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $WORLD; then
   echo "::error::the world fetches nothing but the opening still's sidecar (one fetch(PRE_SIDE + ...), PRE_SIDE the literal '/assets/still/')"
+  fail=1
+fi
+# and hour.js's one preload beside the still (the owner, 2026-12-10: "Yes go ahead with both"): the still's sidecar, the
+# still's own path with .side.json for .avif, set once on link.side, which the world's one fetch takes (one request a
+# visit; 55-pre-gap counts it). hour.js sets two hrefs and only these two: the still's and that one; the page's link.side,
+# where a build keeps it, is a preload as fetch with no href of its own
+HREFS=$( (grep -oE '\.href *=[^=]' $HOUR || true) | wc -l)
+if [ "$HREFS" != 2 ] || [ "$(grep -c 'pre.href = url;' $HOUR)" != 1 ] \
+  || [ "$(grep -oF "side.href = url.replace(/\\.avif\$/, '.side.json');" $HOUR | wc -l)" != 1 ] \
+  || [ "$(grep -o "querySelector('link.side')" $HOUR | wc -l)" != 1 ] \
+  || [ "$(grep -c 'class="side"' index.html)" -gt 1 ] \
+  || { grep -q 'class="side"' index.html && ! grep -qE '^  <link rel="preload" as="fetch" class="side" crossorigin="anonymous">$' index.html; }; then
+  echo "::error::hour.js asks for nothing but the still and its sidecar (link.side's href, the still's path with .side.json, once; no href of its own in the page)"
   fail=1
 fi
 if grep -nE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $NOFETCH \
