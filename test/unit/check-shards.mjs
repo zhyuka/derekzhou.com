@@ -11,11 +11,16 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const CHECK = path.join(ROOT, 'tools/check.mjs');
-const list = (...a) => {
-  const r = spawnSync(process.execPath, [CHECK, '--list', ...a], { cwd: ROOT, encoding: 'utf8' });
+const list = (...a) => listAt(process.env.GITHUB_REF, ...a);
+// (the hub's ruling (a), 2026-12-11) the split reads GITHUB_REF: main's gate places the checks run alone apart from a
+// branch's, so the tests that pin the split pin both
+const REFS = ['refs/heads/main', 'refs/heads/claude/check-shards'];
+function listAt(ref, ...a) {
+  const env = Object.assign({}, process.env); if (ref) env.GITHUB_REF = ref; else delete env.GITHUB_REF;
+  const r = spawnSync(process.execPath, [CHECK, '--list', ...a], { cwd: ROOT, encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.split('\n').filter(Boolean).map((l) => ({ slug: l.slice(0, 20).trim(), kind: l.slice(20, 29).trim() }));
-};
+}
 
 test('check-shards: validate.yml\'s matrix is the n its command names, each shard once', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -28,14 +33,17 @@ test('check-shards: validate.yml\'s matrix is the n its command names, each shar
   for (const n of ns) assert.deepEqual(shards, Array.from({ length: n }, (_, i) => i), `the matrix is 0..${n - 1}`);
 });
 
-test('check-shards: every check that runs on a push is on exactly one shard', () => {
+test('check-shards: every check that runs on a push is on exactly one shard, on main\'s gate and on a branch\'s', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
   const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]);
-  const want = list().filter((c) => c.kind !== 'build' && c.kind !== 'schedule').map((c) => c.slug).sort();
-  const got = [];
-  for (let i = 0; i < n; i++) got.push(...list('--shard', `${i}/${n}`).map((c) => c.slug));
-  assert.deepEqual(got.sort(), want, 'each check once over the shards');
-  assert.ok(want.length > 20);
+  for (const ref of REFS) {
+    const want = listAt(ref).filter((c) => c.kind !== 'build' && c.kind !== 'schedule').map((c) => c.slug).sort();
+    const got = [];
+    for (let i = 0; i < n; i++) got.push(...listAt(ref, '--shard', `${i}/${n}`).map((c) => c.slug));
+    assert.deepEqual(got.sort(), want, `each check once over the shards (${ref})`);
+    assert.ok(want.length > 20);
+  }
+  assert.deepEqual(listAt(REFS[0]).map((c) => c.slug).sort(), listAt(REFS[1]).map((c) => c.slug).sort(), 'the same checks on main\'s gate as on a branch\'s');
 });
 
 test('check-shards: a bad --shard is refused', () => {
@@ -61,16 +69,86 @@ test('check-shards: every plant a change selects runs on exactly one shard, deal
     if (!a.length) assert.equal(w.length, +head.match(/; (\d+) of \d+ plants/)[1], 'every plant it selected listed (none lost): ' + tail);
     return w;
   };
-  const all = dry(), got = [];
-  for (let i = 0; i < n; i++) got.push(...dry('--shard', `${i}/${n}`));
+  const all = dry(), shard = Array.from({ length: n }, (_, i) => dry('--shard', `${i}/${n}`));
   assert.ok(all.some((l) => /^would  35-birds /.test(l)), 'the birds check has plants (a parted check)');
   assert.ok(all.some((l) => /^would  15-security-txt /.test(l)), 'a weekly check has plants (in no shard\'s split)');
-  assert.deepEqual(got.sort(), all.sort(), 'each plant once over the shards');
-  const per = Array.from({ length: n }, (_, i) => dry('--shard', `${i}/${n}`).length), most = Math.ceil(all.length / n);
-  assert.ok(Math.max(...per) <= most, `the plants dealt out evenly, not by check: ${per.join(', ')} (at most ${most} a shard)`);
+  assert.deepEqual(shard.flat().sort(), [...all].sort(), 'each plant once over the shards');
+  // (CI lane, 2026-12-11, the hub's 15:09Z ask) dealt by cost, not in turn: the whole list's plants and costs dealt again
+  // here, longest first, each to the shard with the least so far (ties: the earlier plant, the lower shard), are each
+  // shard's list, and no shard ends more than one plant's cost over another
+  const cost = (l) => { const m = /  \[(\d+(?:\.\d)?) s\]$/.exec(l); assert.ok(m, 'a plant listed with its cost: ' + l.slice(0, 120)); return +m[1]; };
+  const order = all.map((l, i) => i).sort((a, b) => cost(all[b]) - cost(all[a]) || a - b), load = Array(n).fill(0), want = Array.from({ length: n }, () => []);
+  for (const i of order) { const k = load.indexOf(Math.min(...load)); load[k] += cost(all[i]); want[k].push(i); }
+  for (let k = 0; k < n; k++) assert.deepEqual(shard[k], want[k].sort((a, b) => a - b).map((i) => all[i]), `shard ${k}/${n}: the plants a longest-first deal by cost gives it`);
+  const sum = shard.map((w) => w.reduce((t, l) => t + cost(l), 0)), big = Math.max(...all.map(cost));
+  assert.ok(Math.max(...sum) - Math.min(...sum) <= big + 1e-6, `the plants dealt out by cost: ${sum.map((x) => x.toFixed(0)).join(', ')} s (at most ${big} s apart)`);
 });
-// plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => i % SH[1] === SH[0]);", "with": "if (SH) todo = todo.filter((p, i) => i % SH[1] === 0);", "why": "every shard runs the same share of the plants: some twice, the rest never"}
-// plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => i % SH[1] === SH[0]);", "with": "if (SH) todo = todo.filter((p) => inShard(p.check) || (SH[0] === 0 && !rest.some((c) => c.slug === p.check)));", "why": "the plants back on their check's shard: one shard runs a test file's 31 plants alone"}
+// plant: {"file": "tools/check.mjs", "find": "const order = list.map((p, i) => i).sort((a, b) => plantCost(list[b]) - plantCost(list[a]) || a - b);", "with": "const order = list.map((p, i) => i);", "why": "the plants dealt in their listed order to the least-loaded shard, not longest first: the last long birds plants land on shards already full"}
+// plant: {"file": "tools/check.mjs", "find": "  else if (p.check === '35-birds' && p.test) s = typeof alone[p.test] === 'number' ? alone[p.test] : (typeof part[p.test] === 'number' ? part[p.test] : 30) * 0.12;\n", "with": "", "why": "a birds plant costed as its check whole: every one the same 2,231 s, so the deal is by count again"}
+test('check-shards: a birds plant costs its named test\'s measured seconds as a plant\'s run, and the table holds most of the tests the plants name (the hub\'s 15:09Z ask, 2026-12-11)', () => {
+  const t = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/checks/prove-seconds.json'), 'utf8')).tests;
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'plants-')), 'changed.txt');
+  fs.writeFileSync(f, 'tools/checks/35-birds.sh\n');
+  const r = spawnSync(process.execPath, [CHECK, '--prove', '--changed', f, '--dry'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 << 20 });
+  assert.equal(r.status, 0, r.stderr);
+  const P = fs.readFileSync(path.join(ROOT, 'tools/checks/35-birds.sh'), 'utf8').split('\n').filter((l) => l.startsWith('# plant: ')).map((l) => JSON.parse(l.slice(9)));
+  const w = r.stdout.split('\n').filter((l) => l.startsWith('would  35-birds '));
+  assert.equal(w.length, P.length, 'every birds plant listed');
+  let seen = 0;
+  for (const p of P) {
+    const l = w.find((x) => x.startsWith('would  ' + '35-birds'.padEnd(20) + ' ' + p.why + '  [')); assert.ok(l, 'listed: ' + p.why);
+    const c = +/\[(\d+(?:\.\d)?) s\]$/.exec(l)[1];
+    if (typeof t[p.test] === 'number') { seen++; assert.equal(c, Math.round(t[p.test] * 10) / 10, `${p.why}: its named test's ${t[p.test]} s`); }
+    else assert.ok(c < 200, `${p.why}: a test not measured costs its part's seconds x 0.12 (${c} s)`);
+  }
+  assert.ok(seen >= P.length * 3 / 4, `${P.length - seen} of ${P.length} birds plants name a test not in prove-seconds.json: refresh it from a prove's result lines`);
+});
+// plant: {"file": "tools/check.mjs", "find": " || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));", "with": ");", "why": "the gap back: a change to a plant's own target runs it no more (#614, #626 left plants on main that no longer failed)"}
+// plant: {"file": "tools/check.mjs", "find": "  else if (f.startsWith('site/')) out.push('build/' + f);\n", "with": "", "why": "a change to a page or script served as written runs none of the plants on its built copy (build/site/hour.js)"}
+test('check-shards: a change to the file a plant edits, or to the source of the built file it edits, runs that plant (the hub\'s ruling (c), 2026-12-11)', () => {
+  const os = require('node:os'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'targets-'));
+  const dry = (paths) => {
+    const f = path.join(d, 'changed.txt'); fs.writeFileSync(f, paths.join('\n') + '\n');
+    const r = spawnSync(process.execPath, [CHECK, '--prove', '--changed', f, '--dry'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 << 20 });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.split('\n').filter((l) => l.startsWith('would  '));
+  };
+  const has = (w, check, why) => w.some((l) => l.startsWith('would  ' + check.padEnd(20) + ' ' + why));
+  // a world section a unit plant edits (its line in test/unit/virga.mjs, not in the change)
+  assert.ok(has(dry(['src/world/213-virga.js']), '24-unit', 'the strand blown by the wind itself'), 'a source a unit plant edits');
+  // a bird's script a 35-birds plant edits
+  assert.ok(has(dry(['src/birds/inkbirds/262-approach.js']), '35-birds', 'a bird never gives up its way in'), "a bird's script a birds plant edits");
+  // served as written: site/hour.js, whose plants edit build/site/hour.js
+  const hour = dry(['site/hour.js']);
+  assert.ok(has(hour, '21-absences', 'a call to localStorage'), "site/hour.js: the plants on its built copy (build/site/hour.js)");
+  assert.ok(hour.every((l) => !/^would  35-birds /.test(l)), 'and not every check\'s: ' + hour.length);
+  // an assembled script: a world section, whose built world.js some plants edit; the build's tools, every built file's
+  const worldPlants = dry(['src/world/286-hard-rule.js']).length, tool = dry(['tools/minify.mjs']).length;
+  assert.ok(worldPlants >= 1 && tool >= hour.length, `a section's plants (${worldPlants}), the minifier's every built file's (${tool})`);
+  assert.equal(dry(['docs/world.md']).length, 0, 'a doc no plant edits runs none');
+  fs.rmSync(d, { recursive: true, force: true });
+});
+// plant: {"file": "test/unit/virga.mjs", "find": "\"find\": \"var LATE_HELD = [", "with": "\"find\": \"var LATE_HELD_GONE = [", "why": "a plant whose find string its target no longer holds: prove fails on it the day a change selects it (handoff, virga and a birds plant sat so on main, 2026-12-11)"}
+test('check-shards: every plant on a source names a file that holds its find string (the hub\'s ruling (c), 2026-12-11)', () => {
+  // (a plant on a build output is read after the build, by prove; one that makes its file has no find)
+  const holders = [...fs.readdirSync(path.join(ROOT, 'tools/checks')).filter((f) => f.endsWith('.sh')).map((f) => ['tools/checks/' + f, '# plant: ']),
+    ...fs.readdirSync(path.join(ROOT, 'test/unit')).filter((f) => f.endsWith('.mjs')).map((f) => ['test/unit/' + f, '// plant: ']),
+    ...fs.readdirSync(path.join(ROOT, 'test')).filter((f) => f.endsWith('.mjs')).map((f) => ['test/' + f, '// plant: '])];
+  const stale = []; let n = 0;
+  for (const [h, mark] of holders) for (const l of fs.readFileSync(path.join(ROOT, h), 'utf8').split(/\r?\n/).filter((x) => x.startsWith(mark))) {
+    let p; try { p = JSON.parse(l.slice(mark.length)); } catch (e) { stale.push(`${h}: a plant line that is not JSON`); continue; }
+    if (!p.file || p.file.startsWith('build/') || p.find === undefined) continue;
+    n++;
+    const t = path.join(ROOT, p.file);
+    if (!fs.existsSync(t)) stale.push(`${h}: ${p.file} is gone (${(p.why || '').slice(0, 60)})`);
+    else if (!fs.readFileSync(t, 'utf8').includes(p.find)) stale.push(`${h}: ${p.file} no longer holds its find (${(p.why || '').slice(0, 60)})`);
+  }
+  assert.ok(n > 300, n + ' plants on a source');
+  assert.deepEqual(stale, [], 'stale plants:\n' + stale.join('\n'));
+});
+// plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);", "with": "if (SH) todo = todo.filter((p, i) => at[i] === 0);", "why": "every shard runs the same share of the plants: some twice, the rest never"}
+// plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);", "with": "if (SH) todo = todo.filter((p) => inShard(p.check) || (SH[0] === 0 && !rest.some((c) => c.slug === p.check)));", "why": "the plants back on their check's shard: one shard runs a test file's 31 plants alone"}
+// plant: {"file": "tools/check.mjs", "find": "if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);", "with": "if (SH) todo = todo.filter((p, i) => i % SH[1] === SH[0]);", "why": "the plants dealt in turn again, by count: #671's five prove shards 407-966 s of birds plants, not 618 s each"}
 
 // plant: {"file": "tools/check.mjs", "find": "sort((a, b) => ties(b) - ties(a) || of(b) - of(a)", "with": "sort((a, b) => of(b) - of(a)", "why": "placed by cost alone: the ground sweeps take the shards free of birds before 24-unit's parts, and a part falls back beside 35-birds"}
 // plant: {"file": "tools/check.mjs", "find": "if (!on[j].some((d) => clash(c, d)) && (k < 0 || load[j] < load[k])) k = j;", "with": "if (k < 0 || load[j] < load[k]) k = j;", "why": "the apart header ignored: 24-unit's parts beside 35-birds' 20 processes again (119 s, not 22)"}
@@ -169,9 +247,10 @@ test('check-shards: 50-props\' parts run the property list once and every twin c
   fs.rmSync(bin, { recursive: true, force: true });
 });
 
-// plant: {"file": "tools/check.mjs", "find": "const js = room.length ? room : all;", "with": "const js = all;", "why": "the checks run alone placed last on the least-loaded shard of all: they land on the two shards free of 35-birds, and a PR touching no bird waits behind them (399 and 415 s against 195 and 181)"}
+// plant: {"file": "tools/check.mjs", "find": "const pick = onMain ? free : room,", "with": "const pick = room,", "why": "the old placement back on main: the checks run alone after a birds part again, 38-sound after 35-birds#0, main's static pole 678-730 s"}
+// plant: {"file": "tools/check.mjs", "find": "js = pick.length ? pick : all;", "with": "js = all;", "why": "the checks run alone placed last on the least-loaded shard of all: on a branch they land on the two shards free of 35-birds, and a PR touching no bird waits behind them (399 and 415 s against 195 and 181)"}
 // plant: {"file": "tools/check.mjs", "find": "const last = (c) => c.alone;", "with": "const last = () => false;", "why": "the old placement back: the checks run alone placed with the rest by cost, 38-sound after 35-birds#4 again, or onto a shard free of 35-birds"}
-test('check-shards: the checks run alone are placed last, longest first, each on the birds shard with the least summed seconds, never on a shard free of 35-birds (the hub, 2026-12-10)', () => {
+test('check-shards: the checks run alone are placed last, longest first, each on the shard with the least summed seconds: on a branch a birds shard, on main a shard free of 35-birds (the hub, 2026-12-10 and 12-11)', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
   const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]), dir = path.join(ROOT, 'tools/checks');
   const cost = JSON.parse(fs.readFileSync(path.join(dir, 'costs.json'), 'utf8')), of = (s) => (typeof cost[s] === 'number' ? cost[s] : 10);
@@ -180,16 +259,25 @@ test('check-shards: the checks run alone are placed last, longest first, each on
   const alone = sh.filter((f) => /^# alone: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
   const cached = sh.filter((f) => /^# inputs: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
   assert.ok(alone.length >= 4 && cached.includes('35-birds'), 'the checks run alone, and 35-birds the cached one');
-  const shards = Array.from({ length: n }, (_, i) => list('--shard', `${i}/${n}`).map((c) => c.slug)), base = (s) => s.replace(/#\d+$/, '');
-  const room = shards.map((on, i) => (on.some((s) => cached.includes(base(s))) ? i : -1)).filter((i) => i >= 0);
-  assert.ok(room.length >= 1 && room.length < n, `the birds shards ${room.join(', ')} of ${n}`);
-  // each shard's seconds before the checks run alone, then those checks replayed as the split places them
-  const load = shards.map((on) => on.filter((s) => !alone.includes(s)).reduce((t, s) => t + of(s), 0));
-  for (const a of [...alone].sort((p, q) => of(q) - of(p) || (p < q ? -1 : 1))) {
-    let k = -1; for (const j of room) if (k < 0 || load[j] < load[k]) k = j;
-    const at = shards.findIndex((on) => on.includes(a));
-    assert.ok(room.includes(at), `${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
-    assert.equal(at, k, `${a} on shard ${at}, not the birds shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
-    load[k] += of(a);
+  const base = (s) => s.replace(/#\d+$/, ''), split = {};
+  for (const ref of REFS) {
+    const main = ref === 'refs/heads/main', shards = Array.from({ length: n }, (_, i) => listAt(ref, '--shard', `${i}/${n}`).map((c) => c.slug));
+    split[ref] = shards;
+    const room = shards.map((on, i) => (on.some((s) => cached.includes(base(s))) ? i : -1)).filter((i) => i >= 0);
+    const free = shards.map((_, i) => i).filter((i) => !room.includes(i)), want = main ? free : room;
+    assert.ok(room.length >= 1 && free.length >= 1, `the birds shards ${room.join(', ')} of ${n}`);
+    // each shard's seconds before the checks run alone, then those checks replayed as the split places them
+    const load = shards.map((on) => on.filter((s) => !alone.includes(s)).reduce((t, s) => t + of(s), 0));
+    for (const a of [...alone].sort((p, q) => of(q) - of(p) || (p < q ? -1 : 1))) {
+      let k = -1; for (const j of want) if (k < 0 || load[j] < load[k]) k = j;
+      const at = shards.findIndex((on) => on.includes(a));
+      assert.ok(want.includes(at), main ? `main: ${a}, run alone, on shard ${at}, a birds shard: it waits behind a birds part there, and main's pole is that pair` : `branch: ${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
+      assert.equal(at, k, `${ref}: ${a} on shard ${at}, not the shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
+      load[k] += of(a);
+    }
   }
+  // only the checks run alone move between main's split and a branch's
+  const where = (shards) => new Map(shards.flatMap((on, i) => on.map((s) => [s, i])));
+  const m = where(split[REFS[0]]), b = where(split[REFS[1]]);
+  for (const [s, i] of m) if (!alone.includes(s)) assert.equal(b.get(s), i, `${s} on shard ${i} on main, ${b.get(s)} on a branch: only the checks run alone may move`);
 });

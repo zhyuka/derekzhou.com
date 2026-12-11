@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      bake: ${{ steps.need.outputs.bake }}   # (true: this world has no set: the bake jobs make it)
+      bake: ${{ steps.yield.outputs.bake || steps.need.outputs.bake }}   # (true: this world has no set: the bake jobs make it; false: main moved on while it yielded)
       sides: ${{ steps.need.outputs.sides }}   # (true: the base's stills again, this world's sidecars baked: the birds differ)
       key: ${{ steps.need.outputs.key }}
       served_sha: ${{ steps.pin.outputs.served_sha }}   # (the bake and up jobs read the builds pinned to it)
@@ -140,6 +140,43 @@ jobs:
           echo "bake=true" >> "$GITHUB_OUTPUT"
           curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"pending\",\"context\":\"stills\",\"description\":\"baking this world's stills on hosted runners (SwiftShader)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null
           echo "no set for $k: status stills pending, baking"
+
+      # (CI lane, 2026-12-11, the hub's ruling (b): main's validate never waits behind a Stills bake; the bake runs after)
+      # The account's 20 hosted runners are shared. Over 37 main gates since 12-10, main's validate jobs waited a median
+      # of 3 s, p90 175 s, at most 675 s; of the 12,879 job-seconds waited (waits over 30 s), branch gates held the runners
+      # for 85%, main's own other jobs 8% and bakes 7%; and of the bake jobs running through those waits, 55% had started
+      # while that main gate was already queued or running. So the bake matrix is made only once no validate job of a main
+      # Gate is queued: GitHub starts queued jobs in the order they were made, so a bake made first took the slots main's
+      # validate was waiting for. A gate run itself queued (its jobs not made yet) counts too. If main moved on meanwhile,
+      # this tip's bake is not wanted (only main's tip bakes: live moves to the tip) and nothing bakes. 30 min at most,
+      # then the bake starts anyway, said so. A bake already running when a main gate comes still finishes (a bake that
+      # stops would lose its work); its 8-runner cap stays.
+      - name: The bake waits while a main Gate's validate is queued
+        id: yield
+        if: steps.need.outputs.bake == 'true' && inputs.measure != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          api() { curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/$1"; }
+          end=$(( $(date +%s) + 1800 )); waited=0
+          while :; do
+            q=0
+            for st in queued in_progress; do
+              for r in $(api "actions/workflows/gate.yml/runs?branch=main&event=push&status=$st&per_page=20" | jq -r '.workflow_runs[].id' || true); do
+                if [ "$st" = queued ]; then q=$((q + 1)); continue; fi
+                n=$(api "actions/runs/$r/jobs?per_page=100" | jq '[.jobs[] | select((.name | startswith("static / validate (")) and (.status == "queued" or .status == "waiting" or .status == "pending"))] | length' || echo 0)
+                q=$((q + n))
+              done
+            done
+            if [ "$q" -eq 0 ]; then echo "no validate job of a main Gate queued (waited ${waited} s): the bake starts"; break; fi
+            if [ "$(date +%s)" -ge "$end" ]; then echo "::warning::a main Gate's validate still queued after 30 min: the bake starts anyway"; break; fi
+            echo "$q of a main Gate's validate jobs (or runs) queued: the bake waits"; sleep 20; waited=$((waited + 20))
+          done
+          tip=$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" || true)
+          if [ "$waited" -gt 0 ] && [ -n "$tip" ] && [ "$tip" != "$SHA" ]; then
+            echo "main moved on to $tip while the bake waited: the tip's own run bakes"; echo "bake=false" >> "$GITHUB_OUTPUT"
+            curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"failure\",\"context\":\"stills\",\"description\":\"not baked: main moved on while the bake waited for its gate (the tip's own run bakes)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null || true
+          fi
 
   # The bake (load-perf, 2026-11-26; 2026-11-30, the hub: main to live under 30 min): the whole set, 2,304 stills, on
   # GitHub's hosted runners, by Mesa's llvmpipe (bake-stills.js --soft --mesa: a headed Chromium on xvfb, ANGLE's GL

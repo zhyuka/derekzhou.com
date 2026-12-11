@@ -304,10 +304,13 @@ test('deploy gate: to unbaked, live goes to the newest tip the walk stops on tha
 
 // plant: {"file": ".github/ci/bot-rules.mjs", "find": "  if (cs[0]) {", "with": "  if (false) {", "why": "the gate read from the runs index alone again: a Gate that has finished, its index lagging, reads as no gate run (#585)"}
 // plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (run && run.head_sha === sha && /(^|\\/)\\.github\\/workflows\\/gate\\.yml$/.test(run.path || ''))", "with": "if (run && run.head_sha === sha)", "why": "any workflow's job named verdict taken for the Gate's"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (Date.parse(c.started_at) >= Date.parse(run.run_started_at)) return", "with": "if (true) return", "why": "a verdict check of an earlier attempt taken for a re-run's answer: main reverted as red twice while attempt 2 runs (the hub's review of #590)"}
+// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (Date.parse(c.started_at) >= Date.parse(run.run_started_at)) {", "with": "if (true) {", "why": "a verdict check of an earlier attempt taken for a re-run's answer: main reverted as red twice while attempt 2 runs (the hub's review of #590)"}
 // plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (run.conclusion === 'success' && listed === false) return", "with": "if (false) return", "why": "a green gate whose verdict is not listed yet skipped as not green, silently"}
+// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (c.status !== 'completed' && late > STUCK_MIN) return", "with": "if (false) return", "why": "a verdict check stuck at in_progress waited on for ever: #641's 1 h 43 min, the bot answering 'waits for it' every tick"}
+// plant: {"file": ".github/ci/bot-rules.mjs", "find": "conclusion: 'stuck', verdictJob: c.id,", "with": "conclusion: 'success', verdictJob: c.id,", "why": "a stuck verdict read as green: a PR lands on a check that never answered"}
+// plant: {"file": ".github/ci/merge-bot.mjs", "find": "else if (mrun.conclusion === 'stuck') await rerunStuck(mrun, `main ${main.slice(0, 10)}`);", "with": "", "why": "main's stuck gate down the red path: a PR labelled broke-main and a main-red issue for a stuck record"}
 test('merge bot: a PR\'s gate is read from its verdict check, current at once, not the runs index, which can lag (#585, 2026-12-03)', async () => {
-  const { gateRunOf, gateAnswer, GATE_JOB } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
+  const { gateRunOf, gateAnswer, GATE_JOB, STUCK_MIN } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
   const S = (c) => c.repeat(40), sha = S('a'), R = (id) => `https://github.com/o/r/actions/runs/${id}/job/9`;
   const check = (id, status, conclusion, started) => ({ id, name: GATE_JOB, status, conclusion, started_at: started, details_url: R(id) });
   const world = (checks, runs, index) => async (p) => {
@@ -347,6 +350,23 @@ test('merge bot: a PR\'s gate is read from its verdict check, current at once, n
   const queued = await gateRunOf(sha, world([check(10, 'completed', 'failure', '2026-12-03T00:30:00Z'), check(12, 'queued', null, null)], { 10: { ...a2, id: 10 }, 12: { ...a2, id: 12 } }, []));
   assert.equal(queued.id, 12, "a newer check not started yet ranks first (by id), not behind the older attempt's");
   assert.equal(queued.status, 'in_progress', 'and, not started, the run answers');
+  // (the hub's ruling (e), 2026-12-11) #641: its verdict check read in_progress from 17:16 to 18:59Z while its run, by id,
+  // read completed/success. Within STUCK_MIN minutes it is waited on; past them the gate is red with its reason, never green
+  const done = gate(60, sha, undefined, { status: 'completed', conclusion: 'success', updated_at: '2026-12-03T00:20:00Z' }), at = (m) => Date.parse('2026-12-03T00:20:00Z') + m * 60000;
+  const soon = await gateRunOf(sha, world([check(60, 'in_progress', 'success', '2026-12-03T00:10:00Z')], { 60: done }, []), at(STUCK_MIN - 1));
+  assert.deepEqual([soon.status, soon.conclusion], ['in_progress', null], 'a check a few minutes behind its run: waited on, as before');
+  const stuck = await gateRunOf(sha, world([check(60, 'in_progress', 'success', '2026-12-03T00:10:00Z')], { 60: done }, []), at(STUCK_MIN + 1));
+  assert.deepEqual([stuck.status, stuck.conclusion, stuck.verdictJob], ['completed', 'stuck', 60], 'past STUCK_MIN: the gate has ended, stuck, with the job to re-run');
+  assert.match(stuck.stuck, /verdict check 60 still reads in_progress 11 min after its run completed \(success\): GitHub's record is stuck/);
+  const sa = gateAnswer({ run: stuck, sha, listed: true, v: { gate_ok: true, sha } });
+  assert.ok(!sa.go, 'never green, whatever its run or its verdict artifact says'); assert.match(sa.why, /GitHub's record is stuck/);
+  assert.equal((await gateRunOf(sha, world([check(61, 'in_progress', null, '2026-12-03T00:10:00Z')], { 61: gate(61) }, []), at(600))).status, 'in_progress', 'a run still going: its verdict job waited on however long');
+  // main's gate stuck: red with its reason, the verdict job run once more; no PR blamed, nothing reverted (that path is a failure's)
+  const bot = fs.readFileSync(path.join(ROOT, '.github/ci/merge-bot.mjs'), 'utf8');
+  assert.match(bot, /else if \(mrun\.conclusion === 'stuck'\) await rerunStuck\(mrun, [^\n]*\n\s*else if \(mrun\.conclusion === 'success'\)/, "main's stuck gate taken before the red path");
+  assert.match(bot, /if \(mrun && mrun\.status === 'completed' && mrun\.conclusion === 'failure'\) \{/, 'the revert path a failure\'s alone');
+  assert.match(bot, /gh\('POST', `\/actions\/jobs\/\$\{run\.verdictJob\}\/rerun`/, 'the verdict job re-run');
+  assert.match(bot, /if \(\(run\.run_attempt \|\| 1\) >= 2\) \{ say\(/, 'once: a later attempt stays red, for the owner');
   // its verdict artifact can lag the run as well: a green gate with none listed waits, said so; no run at all waits too
   assert.match(gateAnswer({ run: g, sha, listed: false, v: null }).why, /verdict is not listed yet: waits for the next pass/);
   assert.match(gateAnswer({ run: null, sha }).why, /no gate run for aaaaaaaaaa yet: waits for the next pass/);
