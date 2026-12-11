@@ -76,6 +76,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              varyings centroid: the coast's gap never read off its triangle), test/unit/drag.mjs (the drag),
                              test/unit/drift.mjs (the clouds' drift with the wind: cloudPos, the air cells, their readers),
                              test/unit/lenticular.mjs (terrain-held clouds: the lenses over the far ridges),
+                             test/unit/letters.mjs (the name's letter draw: each letter with a ledge alike),
                              test/unit/kit.mjs (WORLD.kit: exactly the helpers the realms call, pinned),
                              test/unit/glory.mjs (the glory and the fogbow on the moonlit cloud sea),
                              test/unit/fork-guard.mjs (no PC job a fork's PR can start), test/unit/flood-ci.mjs (the flood check's paper: one step per channel, not two, not a hole; the cover and Back count by it), test/unit/check-shards.mjs (every check on exactly one of validate's shards), test/unit/check-cache.mjs (a check's declared inputs: its key, main's pass reused, no stray read), test/unit/flight.mjs (the heading and the bank), test/unit/flood.mjs (the flood's lattice: the flare gulls' rows proved per window, no pixel centre under 1 device px inside a bird), test/unit/flight-sim.mjs (the flight flown whole: the slip's plans, its chatter, the hard rules), test/unit/framing.mjs (the camera's framing),

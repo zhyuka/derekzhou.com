@@ -45,7 +45,7 @@
     if (!NAME_INK) { var p = []; NAME_INK = PERCH_INK.name.split('|').map(function (c) { if (c) p = c.split(',').map(function (d, i) { return (p[i] || 0) + +d; }); var o = []; for (var i = 0; i < p.length; i += 2) o.push([p[i], p[i + 1]]); return o; }); }
     return NAME_INK;
   }
-  function inkTops(c) { var I = nameInk()[c], o = []; if (!I) return o; for (var i = 0; i < I.length; i++) if (I[i][1] < PERCH_INK.h && I[i][1] - I[i][0] >= PERCH_INK.room) o.push(I[i][1] - 1); return o; }
+  function inkTops(c) { var I = nameInk()[c], o = []; if (!I) return o; for (var i = 0; i < I.length; i++) if (I[i][1] < PERCH_INK.h && (I[i][1] - I[i][0] >= PERCH_INK.room || I[i][0] <= 0)) o.push(I[i][1] - 1); return o; }   // (sky from the name box's top is open sky, however near: the D's swash, clipped by the box (the hub, 2026-12-11 00:10Z))
   /* the name's ledges, chosen fresh on every letter they can be (the owner, 2026-11-06: "it shouldnt be any set value"):
      each column's ink tops (sky over them, PERCH_INK.room), chained column to column (NEAR units at most between
      neighbours), 3 columns either side, wherever a perched gull's feet stand on the ink and it stands before the strokes.
@@ -58,7 +58,9 @@
      sizes, the eye flying and held): those cut had 10.7 % of ink in reach and up (a wing 15-52 % behind the strokes); the
      o's first ledge, 1.7 %, hung a folded wing 8.6 px into the join of the h and the o, so the line is drawn under it. So
      read: 13 ledges on 5 letters (the second e, the k's ascender, the Z's top, the h's ascender, the o), the most of a
-     gull behind the ink 7.0 %; the D, the first e, the r and the u hold none */
+     gull behind the ink 7.0 %, and with the box's top read as sky (2026-12-11) 5 more on the D's swash; the first e (14.7 %
+     of ink in reach: the D's loop and its own), the r (its shoulder sharp, 17-23 units a column; its flanks 42-45 deg) and
+     the u (its tail 21-33 deg, and where it is under 22 deg 13.4 % of ink in reach: its own arm) hold none */
   var NEAR = 12, REACH = [72, 120], REACH_INK = 0.015, SLOPE = 15, LETTER_GAP = 18, NAME_LEDGES = null;
   function nameLedges() {
     if (NAME_LEDGES) return NAME_LEDGES;
@@ -101,7 +103,7 @@
         if (!Up || Math.abs(U[2 * sp] - Up[2 * sp]) > LETTER_GAP || Math.abs(U[2 * sp + 1] - Up[2 * sp + 1]) > LETTER_GAP) PW.nameG.push([]);   // (a run of ledges side by side along one stroke: one letter's)
         PW.nameG[PW.nameG.length - 1].push(out.length);
         for (k = 0; k < U.length; k += 2) pts.push([nm[0] + U[k] * nm[2], nm[1] + U[k + 1] * nm[2]]);
-        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1 });
+        out.push({ kind: 'name', pts: pts, x: pts[sp][0], y: pts[sp][1], slope: (pts[2 * sp][1] - pts[0][1]) / Math.max(1e-6, pts[2 * sp][0] - pts[0][0]), k: 1, top: U[2 * sp + 1] + 1 < PERCH_INK.room });   // (top: under the box's top, less than PERCH_INK.room of sky in it: held by inkTops' open sky alone, the D's swash; 264's first arrival takes none)
       }
     }
     for (var L = 0; L < PERCH_INK.links.length; L++) {

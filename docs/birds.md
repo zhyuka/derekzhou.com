@@ -200,12 +200,20 @@ table (the owner: "it shouldnt be any set value"; the hub, 2026-12-10
 12:00Z): the ink tops chained column to column, 3 columns each side,
 kept where the ink in a perched gull's reach above the feet (72 of the
 name's units to each side, 120 up) is at most 1.5 % of it and the ledge
-slopes 15 deg or less: 13 ledges on 5 letters at both sizes (the second
-e, the k, the Z's top, the h, the o), none under a stroke, inside a
-counter or under a crossbar. A landing on the name draws its letter first,
+slopes 15 deg or less: 18 ledges on 6 letters at both sizes (the D's swash,
+the second e, the k, the Z's top, the h, the o), none under a stroke,
+inside a counter or under a crossbar. Above the name's box is open sky,
+so ink that reaches the box's top (the D) is read as a top with room
+over it. The first e, the r and the u hold none, each named in the test
+with its reason: the first e has 14.7 % of its ink in a seated gull's
+reach; the r's shoulder is sharp, its flanks 42-45 deg; the u's tail
+slopes 21-33 deg, and where it is under 22 deg its own arm puts 13.4 %
+of the ink in reach. A landing on the name draws its letter first,
 each letter with a ledge alike, then a ledge on it (the hub, 13:08Z: by
-ledge alone the Z's top, 9 of the 13, took most of them); measured, every
-letter 10 % of the name's landings or more. A bird on the name rests at a
+ledge alone the Z's top, 9 of the 13, took most of them); measured where
+it is made, every letter 10 % of 1,000 draws or more (test/unit/letters.mjs),
+and in flight every letter 5 % of the name's landings or more (about 120 a
+run: an even letter's share wanders 8-14 % by chance, the hub, 2026-12-11). A bird on the name rests at a
 facing whose settled form, drawn there, leaves no point in a stroke
 beside or above it (0.06 of a span about each point; else the nearest
 facing that does, 15 deg a step either way) and never turns into one
@@ -240,7 +248,12 @@ forced colours. Measured (test/birds.mjs, 7 skies x 6 visits a window): a
 bird of 12 px or more moving in view by 2 s in 42 of 42 visits at 390x844
 and at 960x600 (main: 1 in 20 on a phone by day), down by 4 s in 42 of
 42 (median 3.35 s on the phone, 3.10 s on the laptop), on a letter of the
-name (never the credit or a link: pickLedge's kind), perched at the
+name (never the credit or a link: pickLedge's kind; any letter but the D,
+whose swash lies under the box's top: on a held eye its way in is drawn
+upright, 17 px on the laptop where a pair's second crosses the name with its
+bank held to 10 deg, 42-46 px on the phone where its short way dives 17-18
+deg; the hub, 2026-12-11 02:01Z: the D's ledges stay for every later
+landing), perched at the
 name's size, 70 px on the phone and 92 px on the laptop. Before the
 world's show (the birds over the opening's still) the eye is held still,
 and a perch that stands still in light air is slower than a gull's

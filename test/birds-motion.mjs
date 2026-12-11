@@ -440,6 +440,24 @@ function behindInk(sim, b) {
   const body = [0, 1, 2, 3].map((i) => P[i]); if (s.body) body.push(pr(s.body[0], s.body[1], s.body[2]));
   return { share: ink / Math.max(n, 1), body: body.some((p) => inInk(p[0], p[1])) };
 }
+/* (the hub, 2026-12-11 00:10Z, on the owner's "why doesn it perch on other letters too ... it shouldnt be any set value")
+   the name's letters that hold a ledge, both sizes: at least 6 of the 9, the ones without named with the finder's reason
+   (260 nameLedges' own tests, 2026-12-11): the first e, 14.7 % of ink in a seated gull's reach (the D's loop and its
+   own); the r, its shoulder sharp (the chain 17-23 units a column) and its flanks 42-45 deg; the u, its tail 21-33 deg
+   and, where under 22 deg, 13.4 % of ink in reach (its own arm). The D holds its swash's top since the name box's top
+   is read as sky. Letters by x in the name's units (LETTERS, below: the letter-first draw's own) */
+const NO_LEDGE = { e: 'the first e: ink in reach 14.7 %', r: 'a sharp shoulder, flanks 42-45 deg', u: 'its tail 21-33 deg, 13.4 % of ink in reach under 22' };
+test('the name\'s letters hold ledges: at least 6 of the 9 at both sizes, the first e, the r and the u without, each for its reason', () => {
+  for (const size of ['960x600', '390x844']) {
+    const sc = SCENES.perch(2, size); sc.opt.draw = null; const sim = makeSim(sc.opt); sim.run(0.2);
+    const B = sim.B, nm = B.nameMap(), xs = B.ledges().filter((q) => q.kind === 'name').map((q) => (q.x - nm[0]) / nm[2]);
+    const held = LETTERS.filter(([, a, z]) => xs.some((x) => x >= a && x < z)).map(([n]) => n), without = LETTERS.map(([n]) => n).filter((n) => !held.includes(n));
+    console.log(`# ${size}: ${xs.length} name ledges on ${held.length} letters (${held.join(', ')}); without: ${without.map((n) => n + (NO_LEDGE[n] ? ' (' + NO_LEDGE[n] + ')' : ' (no reason named)')).join('; ')}`);
+    assert.ok(held.length >= 6, `${size}: ledges on only ${held.length} of the 9 letters`);
+    assert.deepEqual(without.filter((n) => !NO_LEDGE[n]), [], `${size}: a letter without a ledge and no reason named`);
+  }
+});
+
 /* (the hub, 2026-12-10) every name ledge, not only those the scenes' draws happen to use: a gull sent to each in turn, at
    both sizes, the eye flying and held (held: a scene whose wind is 5 m/s or more, so a perch standing still can be held),
    perched 15 s: its body never behind the ink and at most 15 % of it (behindInk), and every walk planned from it (each way,
@@ -533,8 +551,12 @@ test('the name offers ledges on at least 5 of its letters (both sizes)', () => {
 /* (the hub, 2026-12-10 13:08Z) the name's landings spread over its letters: a letter first, each that holds a ledge alike,
    then a ledge on it (260 pickLedge), so the Z's top (9 of 13 ledges) does not take most of them. By day, where the name
    holds birds (the natural scene in the day sky, 6 minutes, seeds 1-12, both sizes; the scenes' own 30 s land a gull on it a
-   few times), every letter with a ledge gets at least 10 % of the name's landings */
-test('the name\'s landings spread over its letters: every letter with a ledge 10 % of them or more (by day, both sizes)', () => {
+   few times), every letter with a ledge gets at least 5 % of the name's landings: a floor for a letter the flight starves.
+   The draw itself is bounded where it is made (test/unit/letters.mjs: each letter 10 % of 1,000 draws or more, an even share
+   of six 16.7 %). The bar was 10 % here with five letters; with six, these ~120 landings put an even letter under it by
+   chance (the hub, 2026-12-11 01:11Z): the h 9.9 % (seeds 1-12), 8.0 % (13-24) and 14.1 % (25-36), the k 8.7 % (25-36).
+   That is the noise 5 % allows for */
+test('the name\'s landings spread over its letters: every letter with a ledge 5 % of them or more (by day, both sizes)', () => {
   const by = {}, held = new Set(); let n = 0;
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'day';
@@ -548,7 +570,7 @@ test('the name\'s landings spread over its letters: every letter with a ledge 10
   }
   console.log(`# the name's landings by day: ${n}; by letter ${[...held].map((k) => `${k} ${by[k] || 0} (${(100 * (by[k] || 0) / n).toFixed(0)} %)`).join(', ')}`);
   assert.ok(n >= 100, `only ${n} landings on the name`);
-  for (const k of held) assert.ok((by[k] || 0) >= 0.1 * n, `the ${k} took ${by[k] || 0} of ${n} of the name's landings (under 10 %)`);
+  for (const k of held) assert.ok((by[k] || 0) >= 0.05 * n, `the ${k} took ${by[k] || 0} of ${n} of the name's landings (under 5 %)`);
 });
 
 /* (what it guards: a second landing drawn as smoothly as a first, at 144 Hz, where a snap of a few px is over its bound.
