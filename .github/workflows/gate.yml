@@ -47,7 +47,6 @@ jobs:
       base: ${{ steps.base.outputs.base }}
       areas: ${{ steps.areas.outputs.areas }}
       site_changed: ${{ steps.areas.outputs.site_changed }}
-      flood_changed: ${{ steps.floodsrc.outputs.flood_changed }}
       run_t1: ${{ steps.areas.outputs.run_t1 }}
       dom_changed: ${{ steps.areas.outputs.dom_changed }}   # (the page outside the canvas changed)
       served_sha: ${{ steps.handoff.outputs.sha }}   # (the hand-off's manifest, sha256: T1 and the Stills job read the builds pinned to it)
@@ -134,13 +133,6 @@ jobs:
       - name: What the change touches
         id: areas
         run: node .github/ci/areas.mjs ${{ steps.base.outputs.base }} "$GITHUB_SHA" --served "$RUNNER_TEMP/served"
-      # (CI lane, 2026-12-09) the flood check's own code changed: its legs run on this gate too, the site changed or not, so a
-      # change to the check is proved by running it in CI (#603 and #606 changed it with the served site unchanged, unrun)
-      - name: Whether the flood check's own files changed
-        id: floodsrc
-        run: |
-          if git diff --quiet ${{ steps.base.outputs.base }} "$GITHUB_SHA" -- .github/ci/flood.mjs .github/ci/harness.mjs .github/ci/serve.mjs tools/birds/flood-lib.mjs; then c=false; else c=true; fi
-          echo "flood_changed=$c"; echo "flood_changed=$c" >> "$GITHUB_OUTPUT"
       # (2026-11-23) the two builds go to the later jobs as this run's artifact gate-served, kept a day. The repository
       # is public, so Actions storage is not metered (the 2026-11-15 quota, which moved the hand-off onto the PC's disk,
       # was the private repository's). An artifact is scoped to its run: another run's code cannot rewrite it, as it
@@ -403,49 +395,8 @@ jobs:
           [ "$n" = 3 ] || { echo "::error::$n of 3 paint runners reported"; exit 1; }
           node tools/paint-trend.mjs --judge "$RUNNER_TEMP"/paint/s*.json --json "$RUNNER_TEMP/paint.json"
 
-  flood:
-    # (work-flood, #565's PR 2) the Work link's flood in the gates' browser on the head's build: no pixel darker than
-    # the no-flood twin before the hold, every pixel the paper from the cover frame to /work, no flash, the
-    # fall-throughs not held, a lost context cut to /work (.github/ci/flood.mjs)
-    needs: plan
-    if: always() && needs.plan.result == 'success' && (needs.plan.outputs.site_changed == 'true' || needs.plan.outputs.flood_changed == 'true') && needs.plan.outputs.has_pr != 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 55   # (37 min on c82ac57; the near birds' bodies and feathers took the window's pass from 25 to 31 min on SwiftShader, 2026-12-02)
-    # (CI lane, 2026-12-09, the hub's gate wall time) its three passes on three runners side by side (flood.mjs --part): in
-    # one job they ran one after another, 29-37 min, the gate's long pole on every visible change (14 of the last 20 gates):
-    # the window's pass about 16 min, Back about 7, the fall-throughs and a lost context about 6. A leg's failure fails the
-    # job (needs.flood.result); the others still finish (fail-fast off).
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [window, back, fall]
-    name: flood (${{ matrix.part }})
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: ./.github/actions/playwright
-        with:
-          full: 'true'   # (Back's run needs the full Chromium: the headless shell keeps no back-forward cache)
-      - uses: actions/download-artifact@v4
-        with: { name: gate-served, path: '${{ runner.temp }}/handoff/gate' }
-      - name: The two builds (the plan's hand-off, checked against its manifest, pinned to the plan's output)
-        env:
-          HANDOFF_SHA: ${{ needs.plan.outputs.served_sha }}
-          HANDOFF_ROOT: ${{ runner.temp }}/handoff
-        run: node .github/ci/handoff.mjs get served "$RUNNER_TEMP/served" --pinned
-      - name: "The repository's packages (the window's flat share: the ink birds' pass assembled in Node, tools/parts.mjs's acorn)"
-        if: matrix.part == 'window'
-        run: npm ci --no-audit --no-fund --ignore-scripts
-      - name: The flood whitens (test/unit/flood.mjs; .github/ci/flood.mjs)
-        # (CI lane, 2026-12-09, the hub's gate wall time) on Mesa's llvmpipe, headed on a virtual display, as the stills bake
-        # (flood.mjs --gl llvmpipe: both browsers, the flood page's and its twins', on the one renderer, each read before
-        # any page); SwiftShader took the window's pass 16 min
-        run: xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node .github/ci/flood.mjs "$RUNNER_TEMP/served/head" --vp 390x844x1 --part ${{ matrix.part }} --gl llvmpipe   # (one phone window, this leg's pass)
-
   verdict:
-    needs: [static, plan, t1, looks, paint, flood]
+    needs: [static, plan, t1, looks, paint]
     if: ${{ !cancelled() }}   # (a run a newer push cancelled has no verdict: it is not red, it is superseded)
     runs-on: ubuntu-latest
     timeout-minutes: 5

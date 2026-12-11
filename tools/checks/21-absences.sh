@@ -28,7 +28,7 @@ node tools/checks/nocomments.mjs build/src "$RUNNER_TEMP/nc/src"
 cd "$RUNNER_TEMP/nc/site"
 # (the world's five scripts as written, ../src/ (src/ assembled): site/ serves them minified, and "The minified scripts are
 # exactly what the script makes" proves site/'s are tools/minify.mjs's build of these; the rules read text)
-WORLD=../src/world.js; INK="../src/inkbirds.js ../src/flood.js"
+WORLD=../src/world.js; INK="../src/inkbirds.js"
 REALMS=$(ls ../src/realm-*.js | tr '\n' ' '); HOUR=hour.js; CSS=style.css
 WING=$(ls facetform.js facetpose.js wingmodel.js model.js labbird.js birdwing.js | tr '\n' ' ')   # (the ink birds' wing model, round 3: served as written, not minified)
 PLANW=$(ls plan.js 2>/dev/null | head -1)   # (fast500 step 11: the plan's worker, held to the same absences)

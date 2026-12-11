@@ -56,13 +56,13 @@ html = {p: read(p) for p in ('index.html', '404.html', 'work.html')}
 headers = read('_headers') or ''
 files = sorted(os.listdir(root))
 jsfiles = sorted(os.listdir(JS))
-def scripts(fs): return [f for f in fs if re.fullmatch(r'(world[\w-]*|realm-[\w]+|inkbirds|flood)(?:\.v\d+)?\.js', f)]
+def scripts(fs): return [f for f in fs if re.fullmatch(r'(world[\w-]*|realm-[\w]+|inkbirds)(?:\.v\d+)?\.js', f)]
 if JS != root and scripts(files) != scripts(jsfiles):
     fail('0 sources', f'the world\'s scripts served ({", ".join(scripts(files))}) are not those written in {JS}/ ({", ".join(scripts(jsfiles))})')
 world = [f for f in jsfiles if re.fullmatch(r'world[\w-]*(?:\.v\d+)?\.js', f)]
 kit = [f for f in jsfiles if re.fullmatch(r'realm-kit(?:\.v\d+)?\.js', f)]
 realms = [f for f in jsfiles if re.fullmatch(r'realm-(?!kit)[\w]+(?:\.v\d+)?\.js', f)]
-ink = [f for f in jsfiles if re.fullmatch(r'(inkbirds|flood)(?:\.v\d+)?\.js', f)]   # (flood.js: the ink birds' flood, its own late script)
+ink = [f for f in jsfiles if re.fullmatch(r'inkbirds(?:\.v\d+)?\.js', f)]
 WING = ('facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing')   # (round 3: the ink birds' wing model)
 wing = [f for f in files if re.fullmatch(r'(%s)(?:\.v\d+)?\.js' % '|'.join(WING), f)]   # (the wing model: served as written, src/birds/model/'s; not minified)
 gen = [f for f in files if re.fullmatch(r'(gen|plan)(?:\.v\d+)?\.js', f)]   # (fast500 step 11: plan.vN.js, the plan's worker)   # (a worker file: served as written, site/'s)
@@ -161,8 +161,7 @@ def lines(s, pat): return [(i + 1, l.strip()[:100]) for i, l in enumerate((s or 
 def strip_comments(s):
     s = re.sub(r'/\*[\s\S]*?\*/', lambda m: '\n' * m.group(0).count('\n'), s or '')
     return re.sub(r'(?m)(^|[^:\'"\\])//.*$', r'\1', s)
-ALLOWED = {'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'pointerout', 'click', 'dragstart', 'resize', 'scroll', 'change', 'webglcontextlost', 'webglcontextrestored', 'load',
-           'pageshow'}   # (work-flood: the one pageshow listener, acting only when persisted, that takes a flooded page's paper away: 346)
+ALLOWED = {'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'pointerout', 'click', 'dragstart', 'resize', 'scroll', 'change', 'webglcontextlost', 'webglcontextrestored', 'load'}
 for f in world + kit + realms + wing + ink:
     s = src[f] or ''; c = strip_comments(s)
     for pat, what in [(r'createElement|innerHTML|appendChild|insertAdjacentHTML|document\.write', 'DOM building'),
@@ -233,7 +232,7 @@ COMP_UNIFORMS = {'uScene', 'uCloud', 'uBloom', 'uShaft', 'uLinD', 'uDepth', 'uSc
                  'uCeil'}   # (the time of day: the light ceiling on the skies with light words, the world's own light, the same everywhere on the window: no words input)
 KEEP_OFF = r'\b(uInkKeep|uMask\w*|uKeep\w*|uWords|inkKeep|FS_INKKEEP|drawInkKeep|KEEPDIRTY)\b|[\'"]inkkeep[\'"]|engine\.inkkeep'
 KEEP_OUT = r'\b(clearOfWords\w*|stepBack|clearStage|gapWords|wordsGap|gAvoid|gInkHit|holdHarms|heldCourse|HOLD_K|SB_HOLD|SWEPT)\b'
-INK_SAMPLERS = {'uDepth', 'uCloud', 'uHz', 'uBloom', 'uPts'}   # (the flood's own uPose and uBird gone with its pass: its birds are drawn by the ink birds', 246)
+INK_SAMPLERS = {'uDepth', 'uCloud', 'uHz', 'uBloom', 'uPts'}
 for f in kit + realms + ink + world:
     for ln, t in lines(strip_comments(src[f]), KEEP_OFF): fail('7 no-mask', f'{f}:{ln} names a words\' keep-off or mask (the owner, 2026-11-05: no masking boxes behind the text): {t}')
 for f in ink:
@@ -242,7 +241,7 @@ for f in ink:
     found = set()
     for d in re.findall(r'uniform\s+(?:highp\s+|mediump\s+|lowp\s+)?sampler\w*\s+([^;]+);', c):
         for v in d.split(','): found.add(v.strip())
-    if not found and re.search(r'gl_Position|#version', c): fail('7 no-mask', f'{f}: the ink birds\' samplers were not found (rule 7 cannot read them)')   # (a script with no shader at all samples nothing: flood.js, whose birds the ink birds' pass draws, 246)
+    if not found: fail('7 no-mask', f'{f}: the ink birds\' samplers were not found (rule 7 cannot read them)')
     extra = sorted(found - INK_SAMPLERS)
     if extra: fail('7 no-mask', f'{f}: the ink birds sample beyond their fixed list: {extra} (a words\' mask? if not, add it to INK_SAMPLERS deliberately)')
 for f in world:

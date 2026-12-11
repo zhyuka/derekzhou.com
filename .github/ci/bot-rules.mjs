@@ -214,7 +214,6 @@ export function builtOf(f) {
   if (f.startsWith('src/dev/')) return [];
   if (f.startsWith('src/world/')) return ['/world.js', '/plan.js'];   // (the plan's worker is cut from the world's spans)
   if (f.startsWith('src/birds/inkbirds/')) return ['/inkbirds.js'];
-  if (f.startsWith('src/birds/flood/')) return ['/flood.js'];
   let m = /^src\/birds\/model\/([\w.-]+\.js)$/.exec(f) || /^src\/([\w.-]+\.js)$/.exec(f) || /^site\/([\w.-]+\.js)$/.exec(f);
   return m ? ['/' + m[1]] : [];
 }

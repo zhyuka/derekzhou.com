@@ -1,4 +1,4 @@
-// test/unit/work.mjs: /work, the paper the flood leaves (2026-11-30, the owner: "create a /work page"). Its words are
+// test/unit/work.mjs: /work, on paper (2026-11-30, the owner: "create a /work page"). Its words are
 // ink on #fdfcf7, one fixed set (light-words-only: the one page with no sky); site.js runs there with none of the home
 // page's elements but the Email link, and does nothing where an element is absent.
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
