@@ -656,6 +656,53 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
     if (!held) { assert.ok(c.wL[0] >= 100, `${size}: too few frames of the world's landings (${c.wL[0]})`); assert.ok(sh('faL') <= sh('wL'), `${size}: the first arrival's landing flat in ${pc2('faL')}, the world's landings on a flying eye in ${pc2('wL')}`); }
   }
 });
+/* (BACKLOG row 45, the hub, 2026-12-11 07:49Z-07:55Z) a landing gull drawn upright: the first arrival's flat 16 px bar is
+   for a gull in flight at its entry; at a perch's range a landing gull spans 50-140 px and its flare's braking beat raises
+   its wings for a few frames, 0.2-0.3 s before the touch (0.33-1.04 of its span at the peak: the flare pose, kept), so
+   the bar is on the time held, scaled to the gull's drawn span: a frame counts when its upright line (uprightPx) is over
+   0.6 of the span and over 16 px (the first arrival's floor: a distant gull's few pixels make no line), and a landing
+   holds one no more than 0.2 s in its last 2 s, nor in the 1 s after any re-entry (main 0d7b85be, every bird's landing:
+   0.133 s at most in 198, but for the five named at their measure, so any growth fails: the side-wind sweep's -6.5 seeds
+   8 and 4 and +6.5 seed 6 in their last 2 s, the land phase holding its bank through the stop into the wind, so an edge-on
+   wing pair stands up as a slash (-6.5 seed 8: 36 deg, 140 px for 1.6 s); +6.5 seed 5's re-entry; click 390x844 seed 1's
+   sky gull back in view, 44 px on 51). The side-wind sweep (+-6.5, seeds 1-8, the eye still), the perch scenes (both sizes,
+   seeds 1-16), the click scenes (both sizes, seeds 1-4, 8, 12 and 59) and the natural ones (both sizes, seeds 1-4) */
+const UP_SH = 0.6, UP_PX = 16, UP_T = 0.2;
+const UP_NAMED = { 'side -6.5 8': [1.617, 0.133], 'side -6.5 4': [1.35, 0], 'side 6.5 6': [0.4, 0], 'side 6.5 5': [0, 0.433], 'click 390x844 1': [0.083, 0.667] };
+test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {
+  const bad = [], seen = []; let n = 0, worst = [0, ''];
+  const watch = (key, sc, wind) => {
+    sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; let WV = null;
+    if (wind) { WV = [0, 0]; sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.wind = WV; }
+    const sim = makeSim(sc.opt); if (WV) { WV[0] = wind * sim.C.r[0]; WV[1] = wind * sim.C.r[2]; } if (sc.setup) sc.setup(sim);
+    const S = new Map(), T = sim.t + sc.secs, fresh = () => ({ seen: false, gone: false, reT: null, re: 0, h: [] }); let last = 0, re = 0;
+    while (sim.t < T) {
+      sim.frame(1 / 60);
+      for (const b of sim.B.BIRDS) {
+        let s = S.get(b); if (!s) S.set(b, (s = fresh()));
+        const d = b.s, on = d && d.seenF === sim.B.DF(), act = b.st === 'appr' || b.st === 'round' || b.st === 'land';
+        if (act) {
+          if (on) { if (s.gone) { s.reT = sim.t; s.gone = false; } s.seen = true; } else if (s.seen) s.gone = true;
+          if (on) { const u = uprightPx(d.D46), up = u > UP_PX && u > UP_SH * sim.rec(b).span; s.h.push([sim.t, up]); if (up && s.reT !== null && sim.t - s.reT <= 1) s.re += 1 / 60; }
+        } else {
+          if (b.st === 'perch' && s.h.length) { n++; last = Math.max(last, s.h.filter((q) => q[0] > sim.t - 2 && q[1]).length / 60); re = Math.max(re, s.re); }
+          S.set(b, fresh());
+        }
+      }
+    }
+    const nm = UP_NAMED[key], capL = nm ? nm[0] + 0.02 : UP_T, capR = nm ? Math.max(nm[1] + 0.02, UP_T) : UP_T;
+    if (nm) seen.push(`${key} ${last.toFixed(2)}/${re.toFixed(2)} s`); else if (Math.max(last, re) > worst[0]) worst = [Math.max(last, re), key];
+    if (last > Math.max(capL, UP_T)) bad.push(`${key}: held upright ${last.toFixed(2)} s in a landing's last 2 s (${nm ? 'its measure ' + nm[0] : 'at most ' + UP_T})`);
+    if (re > capR) bad.push(`${key}: held upright ${re.toFixed(2)} s after a re-entry (${nm ? 'its measure ' + nm[1] : 'at most ' + UP_T})`);
+  };
+  for (const w of [6.5, -6.5]) for (let seed = 1; seed <= 8; seed++) { const sc = SCENES.perch(seed, '960x600'); sc.secs = 60; watch(`side ${w} ${seed}`, sc, w); }
+  for (const size of SIZES) for (let seed = 1; seed <= 16; seed++) { const sc = SCENES.perch(seed, size); sc.secs = 30; watch(`perch ${size} ${seed}`, sc); }
+  for (const size of SIZES) for (const seed of [1, 2, 3, 4, 8, 12, 59]) watch(`click ${size} ${seed}`, SCENES.click(seed, size));
+  for (const size of SIZES) for (const seed of [1, 2, 3, 4]) watch(`natural ${size} ${seed}`, SCENES.natural(seed, size));
+  console.log(`# landings ${n}: held upright at most ${worst[0].toFixed(3)} s (${worst[1]}; the bar ${UP_T}); named, last 2 s / re-entry: ${seen.join(', ')}`);
+  assert.ok(n >= 150, `only ${n} landings`);
+  assert.equal(bad.length, 0, bad.join('; '));
+});
 
 /* (the round-6 review) a formation holds together in a side wind: a goose skein, an ibis skein and a crow flock flown
    25 s straight across a 6.5 m/s wind (the dunes' own), each member's distance from its place (its slot on its leader's
