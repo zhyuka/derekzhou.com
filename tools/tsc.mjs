@@ -133,14 +133,6 @@ for (const l of (r6.stdout || '').split('\n')) {
 }
 if (r6.status !== 0 && !n6) { process.stderr.write(r6.stderr || r6.stdout || 'tsc did not run\n'); process.exit(2); }
 console.log(`tsc --checkJs: ${n6} error(s) in the ink birds`);
-// the flood (the assembled flood.js, src/birds/flood/'s sections: its own late script, made through the ink birds' handle)
-const fdp = path.join(out, 'flood.js');
-const rF = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,dom',
-  fdp, path.join(ROOT, 'tools/types/world.d.ts')], { encoding: 'utf8' });
-let nF = 0;
-for (const l of (rF.stdout || '').split('\n')) { const m = /flood\.js\((\d+),\d+\): (error TS\d+: .*)/.exec(l); if (!m) continue; console.log(`flood.js:${m[1]}  ${m[2]}`); nF++; }
-if (rF.status !== 0 && !nF) { process.stderr.write(rF.stderr || rF.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${nF} error(s) in the flood`);
 // the plan's worker (tools/plan.mjs makePlan: the world's plan spans, verbatim, in the worker's own wrapper), as it runs: a
 // dedicated worker (--lib es2020,webworker), with tools/types/plan.d.ts (the spans' CommonJS names, renamed as the world's,
 // and the main thread's names its frame guards read, which the worker never calls). Each line back to the world's
@@ -162,4 +154,4 @@ for (const l of (r7.stdout || '').split('\n')) {
 if (r7.status !== 0 && !n7) { process.stderr.write(r7.stderr || r7.stdout || 'tsc did not run\n'); process.exit(2); }
 console.log(`tsc --checkJs: ${n7} error(s) in the plan's worker`);
 fs.rmSync(out, { recursive: true, force: true });
-process.exit(n || n2 || n3 || n4 || n5 || n6 || nF || n7 ? 1 : 0);
+process.exit(n || n2 || n3 || n4 || n5 || n6 || n7 ? 1 : 0);

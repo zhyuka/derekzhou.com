@@ -42,11 +42,11 @@ interface EventsApi {
 }
 // WORLD.sky() (512): the score's read-only copy of the sky (docs/sound.md)
 interface SkyFeed { t: number; seq: { id: string; at: number; hold: number; move: number; far: boolean }[]; wc: number; still: boolean; seed: number }
-interface Window { WORLD: WorldApi; SCORE: ScoreApi; SOUND_LETGO?: (s?: number) => void; FACETFORM: FacetForm; FACETPOSE: FacetPoseFn; WINGMODEL: WingModelFn; WINGMODEL_DATA: WingModelData;
+interface Window { WORLD: WorldApi; SCORE: ScoreApi; FACETFORM: FacetForm; FACETPOSE: FacetPoseFn; WINGMODEL: WingModelFn; WINGMODEL_DATA: WingModelData;
   LABBIRD: LabBirdFn; BIRDWING: BirdWingFn }
 // WORLD.birds: the engine takes the ink birds' factory by it (490); inkbirds.js's hooks (300) set feed on it, the score's
 // read of the birds (266): o.f the nearest flocks, o.w the nearest birds, o.kinds their kinds' order, written into o
-interface BirdsHook { (factory: Function): void; feed?(o: BirdsFeed): BirdsFeed; floodWith?(make: (H: any) => any): void; floodMake?: (H: any) => any }   // (floodWith: set by inkbirds.js's hooks; floodMake: flood.js's maker, left when it runs first)
+interface BirdsHook { (factory: Function): void; feed?(o: BirdsFeed): BirdsFeed }
 interface BirdsFeed { f: Float32Array; w: Float32Array; n: number; m: number; kinds?: string[] }
 // the ink birds' wing model (src/birds/model/, served as written, loaded before inkbirds.js): each file sets one global on
 // self (the page's window), and inkbirds.js reads them by name. The data files are generated (facetform.js: mkform.py,
@@ -74,9 +74,7 @@ interface Ext { cbf: EXT_color_buffer_float | null; cbh: EXT_color_buffer_half_f
 // the ink birds' module as the engine sees it (inkbirds.js's factory returns it; 490's header names the four hooks):
 // BIRDS, the boot's, and BIRDL, one made late (495)
 interface BirdsModule { step(dt: number): void; draw(): void; visit(k: number): void; lost(): void; boot?(): void; prepare?(): boolean;
-  after?(seed: number): void;   // (after: the frame after the opening's cut, the visit's own read, 460)
-  call?(B: number, ox: number, oy: number, speed: number): void;   // (the flood's call: 212 birdsCall)
-  flood?: { ready(): boolean; start(seed: number, lk: { x: number; y: number; w: number; h: number }, key: boolean): { slot: number; tc: number; n: number } | null; ebb(slot: number, T: number): void; done(slot: number, T: number): boolean; end(slot: number): void; press(lk: { x: number; y: number; w: number; h: number }): void } }   // (flood: the Work link's, 245 and 346)
+  after?(seed: number): void }   // (after: the frame after the opening's cut, the visit's own read, 460)
 // WORLD.kit (510's KITAPI): the engine's mesh builders and helpers, as the realm scripts call them. A mesh is built
 // into a Builder (110), a colour is linear RGB (030), a vector is [x, y, z], a stream is 020's RNG
 type V3 = number[];

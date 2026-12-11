@@ -27,7 +27,6 @@
       if (P.st !== 3 && (STILLMODE || FRUN)) { if (STILLMODE) progStep(true, 0); else fprog(P); }   // (round 2: forced colours, the one program at once)
       return P.st === 3 ? P.ok && (FRUN && !STILLMODE || lateReady(P)) : false;   // (fast500 step 9: a late one's not yet; never 'broken' while P.ok; forced colours draw with it once linked)
     },
-    floodT: function (i) { var s = FLOOD.slots[i]; return s && s.on ? [s.T / 1000, s.Tw / 1000] : null; },   // (the Work link's flood: a slot's story and wall time, s, 346)
     /* (E1) an entry for the warm table (design-v5 8.2): the module's own draw, its real VAO and state */
     warm: function (e) { if (LATEB.on) LATEB.W.push(e); else WARMX.push(e); },   // (fast500 4a: a module made late warms its own, birdsLate)
     frameUniforms: function (P) { if (PRE.on) preUniforms(P); else if (SIM.V) setFrameUniforms(P, SIM.V); },   // (PRE, 497: the opening's own, from the still's sidecar)
@@ -80,7 +79,7 @@
       if (DRAG.id !== -1 && DRAG.type === 'touch' && !DRAG.on && !DRAG.multi) { o.x = DRAG.x0; o.y = DRAG.y0 - HOLD_UP; o.n = HOVER.n; o.gone = inert() || FCOL.on || SIM.t - DRAG.t0 < HOLD_S; o.down = false; o.steer = false; o.touch = true; return o; }
       o.touch = false; o.x = HOVER.x; o.y = HOVER.y; o.n = HOVER.n; o.gone = HOVER.gone || inert() || FCOL.on; o.down = HOVER.down || DRAG.id !== -1; o.steer = DRAG.on; return o; },
     clicks: function (o) { o.length = 0; if (!inert()) for (var i = 0; i < CLICKQ.length; i++) o.push(CLICKQ[i]); CLICKQ.length = 0; return o; },   // (perch lane)
-    alpha: function () { return PRE.on ? PRE.alpha : FRUN ? FALPHA : HELD && shown ? HALPHA : FLOOD.on && FLOOD.held ? clamp(FLOOD.acc / SIM_DT, 0, 1) : SIM.junction ? 1 : SIM.alpha; },
+    alpha: function () { return PRE.on ? PRE.alpha : FRUN ? FALPHA : HELD && shown ? HALPHA : SIM.junction ? 1 : SIM.alpha; },
     /* (round 2) forced colours: { on, ink, paper } (sRGB 0-1: CanvasText and Canvas); while on, the world is not drawn
        and the camera is held: the birds fly in their own still view, drawn in the ink at full strength */
     forced: function () { return FCOL; },

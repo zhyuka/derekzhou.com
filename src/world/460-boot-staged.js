@@ -46,11 +46,8 @@
     domFlush();
     if (REC) recStart(ts);
     if (BIRDF && !BIRDS && !LATEB.dead) birdsLate();   // (fast500 4a: the ink birds' module made, and if late linked and warmed, here)
-    else if (LATEB.held) birdsHeld();   // (a held program of a late module (the flood's): after the show, 495)
-    if (FLOOD.on || floodTail()) floodFrame(ts);   // (the Work link's flood: its clocks, 346)
     frameBody(ts);
     if (!shown || PRE.side) preFrame(ts);   // (PRE, 497: the ink birds over the still, after the boot's own work, until the show; once shown, its textures and class go)
-    if (FLOOD.on || floodTail()) floodAfter();
     if (REC) recEnd(ts);
   }
   /* (E1) the read-back's rhythm (the switch fence): 1 at the frame's start every frame (the design's), 2 every second
@@ -115,7 +112,6 @@
       return;
     }
     if (shown && (!WARM.done || !GS.done)) { bootTail(); return; }   // (reduced motion ended: F and G behind the still, then the flight)
-    if (FLOOD.on && FLOOD.held) { floodHeldFrame(dt); return; }   // (the Work link's flood from 200 ms before its cover: the world held, the flood over it, 346)
     // the read-back and the frame's fence (design-v5 4.3 steps 2-3, 7.5)
     var fd = fenceDue();
     if (fd) rbPoll();
@@ -124,7 +120,7 @@
     prof('poll');
     /* (E1) stage H: the first frame checked in the hidden canvas; the canvas shows in the next frame */
     if (!shown && !BOOT.hOk) { if (stageH()) recMark('H passed (the world shows next frame)'); return; }
-    if (!FLOOD.on && !floodTail()) governor(dt);   // (the flood's frames are no measure of the world's: kept out of the ring)
+    governor(dt);
     if (NEEDSIZE) { NEEDSIZE = false; resize(); if (REC) recResized(); }
     easeFrustum(Math.min(dt, 100) / 1000);
     moonEase(Math.min(dt, 100) / 1000);   // (fast500 no-fades: a height-only re-plan's offset, the frustum's own constant)

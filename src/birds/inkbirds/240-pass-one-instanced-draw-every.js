@@ -143,14 +143,6 @@
       if (b.st === 'fly' && (unseen(b) || hidden(b))) continue;
       b.dq = tmp3.z; DRAWQ[nq++] = b;
     }
-    if (EXT.df !== DF) extFree(ft);
-    else for (i = 0; i < EXT.n; i++) {   // (the flood's, 246: where it is given, at the frame's time)
-      b = EXT.q[i]; projReal(b.p[0], b.p[1], b.p[2], C, tmp3);
-      if (!(tmp3.z > 1)) continue;
-      rpx = 0.75 * b.sz * fcss / tmp3.z + 8;
-      if (!inView(tmp3.x, tmp3.y, rpx, rpx)) continue;
-      b.dq = tmp3.z; DRAWQ[nq++] = b;
-    }
     if (nq > CAP) grow(nq);
     for (i = 0; i < nq; i++) {
       b = DRAWQ[i];
@@ -169,7 +161,7 @@
       s.d.span = b.sz / MODEL_K / MPU; s.d.model = b.sz / MPU;
       if (s.st !== b.st) { if (s.st && ((s.st === 'land' && b.st === 'perch') || (s.st === 'perch' && b.st === 'fly'))) blendFrom(s, s.st === 'land' ? BLEND_T[0] : BLEND_T[1]); s.st = b.st; }
       s.ldt += fdt;
-      if (!poseDrawn(b, s, C, N, moving, b.ext ? 0 : b.stT === t ? back : back - (t - b.stT))) continue;
+      if (!poseDrawn(b, s, C, N, moving, b.stT === t ? back : back - (t - b.stT))) continue;
       packBird(nB, s, NEARMOST * b.sz + 2, N, s.haloE, -1, 1, FORCED ? Math.max(s.floorPx, 1.5 * VW.outW / Math.max(1, W)) : s.floorPx);
       nB++;
     }
