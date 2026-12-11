@@ -101,6 +101,6 @@ test('handoff: the gate and the Stills job pass the builds and T1\'s shards as r
   assert.match(gate, /handoff\.mjs put "\$RUNNER_TEMP\/t1" "t1-s\$S" --as "sha_\$S"/, 'each shard hands off under its own name and output');
   assert.match(gate, /HANDOFF_SHA="\$\{!v\}" node \.github\/ci\/handoff\.mjs get "t1-s\$n" "\$RUNNER_TEMP\/t1\/\$n" --pinned/, 'each shard read pinned to its own output');
 });
-// plant: {"file": ".github/ci/merge-bot.mjs", "find": "async function verdict(run) {", "with": "async function verdict(run) { try { return JSON.parse(fs.readFileSync(path.join('/mnt/c/ci-handoff/verdict', run.id + '-1.json'), 'utf8')); } catch {}", "why": "the bot trusting a verdict file on the PC's shared disk before the artifact"}
+// plant: {"file": ".github/ci/merge-bot.mjs", "find": "async function verdict(run, a) {", "with": "async function verdict(run, a) { try { return JSON.parse(fs.readFileSync(path.join('/mnt/c/ci-handoff/verdict', run.id + '-1.json'), 'utf8')); } catch {}", "why": "the bot trusting a verdict file on the PC's shared disk before the artifact"}
 // plant: {"file": ".github/ci/handoff.mjs", "find": "if (sha(mf) !== pin)", "with": "if (false)", "why": "the pin on the manifest dropped"}
 // plant: {"file": ".github/ci/handoff.mjs", "find": "if (!have.has(f)) bad.push('missing ' + f); else if (sha(path.join(dir, f)) !== h) bad.push('changed ' + f);", "with": "if (!have.has(f)) bad.push('missing ' + f);", "why": "the hand-off's byte check dropped"}

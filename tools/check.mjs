@@ -140,9 +140,16 @@ function split(list, n) {
   // 50-props), and with 38-sound and three others there they took 399 and 415 s against 195 and 181 without (48635522022,
   // 48631227033). On main, the shard with the most room. On a birds shard the part fills the runner, so what runs beside
   // it adds about its own seconds: the summed seconds are the right measure there. Their `# apart:` lists still hold.
+  // (CI lane, 2026-12-11, the hub's ruling (a): they follow the slack) On main's gate (GITHUB_REF refs/heads/main) every
+  // part of 35-birds runs, never a cached pass, and the two shards free of it finish first: 163-214 s against the birds
+  // pole's 678-730, where 38-sound or 49-sound-cpu ran after a birds part (48644308628, 48661430648, 48676918417). So on
+  // main they go to the shards free of a cached check's part, the one with the least summed seconds; on a branch, to the
+  // birds shards as above. Every shard of a run reads the same ref, so a run keeps one split, and every check still runs
+  // on every gate exactly once: only where moves. Placed after the rest, they move no other check (nor a cache key).
   const all = Array.from({ length: n }, (_, j) => j), room = all.filter((j) => on[j].some((d) => d.inputs.length > 0));
+  const onMain = process.env.GITHUB_REF === 'refs/heads/main', free = all.filter((j) => !room.includes(j));
   for (const c of [...list].filter(last).sort((a, b) => of(b) - of(a) || (a.slug < b.slug ? -1 : 1))) {
-    const js = room.length ? room : all;
+    const pick = onMain ? free : room, js = pick.length ? pick : all;
     let k = -1; for (const j of js) if (on[j].every((d) => !clash(c, d)) && (k < 0 || load[j] < load[k])) k = j;
     if (k < 0) for (const j of js) if (k < 0 || load[j] < load[k]) k = j;
     load[k] += of(c); at.set(c.slug, k); on[k].push(c);
@@ -167,6 +174,48 @@ if (val('--shards')) {
 const t0 = Date.now();
 let results = [];
 
+// the paths a plant may name for a changed path: the path itself and, for a source the build copies or assembles, its
+// build/ outputs (site/ is served as written; src/<section dir> assembles into its script; the build's tools make all)
+const BUILD_TOOL = ['tools/build.mjs', 'tools/minify.mjs', 'tools/parts.mjs', 'tools/glslmin.mjs'];
+function builtTargets(f) {
+  const out = [f], both = (n) => out.push('build/src/' + n, 'build/site/' + n);
+  if (BUILD_TOOL.includes(f)) out.push('build/*');
+  else if (f.startsWith('site/')) out.push('build/' + f);
+  else if (f.startsWith('src/world/')) both('world.js');
+  else if (f.startsWith('src/birds/inkbirds/')) both('inkbirds.js');
+  else if (f.startsWith('src/birds/flood/')) both('flood.js');
+  else { const m = /^src\/(?:birds\/model\/)?([\w.-]+\.js)$/.exec(f); if (m) both(m[1]); }
+  return out;
+}
+// a plant's cost in seconds, for dealing the plants to the prove shards (below), to 0.1 s (--dry prints it so, and a
+// test replays the deal from those): a 35-birds plant its named test's seconds as a plant's run (prove-seconds.json,
+// measured; a test not there its seconds in its part, birds-seconds.json, x 0.12: what a test takes alone at a plant's
+// 60 visits over what it takes beside its part's others at the gate's, the median over #671's 88 plants, from 0.01 for a
+// population test to 3.6 for a 4 s one), a unit plant its one area file, about 10 s, any other its check whole (its
+// parts' seconds, costs.json), a self plant none (it runs in its check's own run), and the build twice more for one
+// that rebuilds
+let COSTS = null;
+function plantCost(p) {
+  if (!COSTS) {
+    const read = (f, k) => { try { return JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))[k] || {}; } catch (e) { return {}; } };
+    let cost = {}; try { cost = JSON.parse(fs.readFileSync(path.join(DIR, 'costs.json'), 'utf8')); } catch (e) { /* none */ }
+    COSTS = { cost, alone: read('prove-seconds.json', 'tests'), part: read('birds-seconds.json', 'seconds') };
+  }
+  const { cost, alone, part } = COSTS, of = (slug) => Object.keys(cost).filter((k) => k === slug || k.startsWith(slug + '#')).reduce((t, k) => t + cost[k], 0);
+  let s;
+  if (p.self) s = 0;
+  else if (p.check === '24-unit') s = 10;
+  else if (p.check === '35-birds' && p.test) s = typeof alone[p.test] === 'number' ? alone[p.test] : (typeof part[p.test] === 'number' ? part[p.test] : 30) * 0.12;
+  else s = of(p.check) || 10;
+  if (p.rebuild && !p.self) s += 2 * (of('00-assemble') + of('01-build'));
+  return Math.round(s * 10) / 10;
+}
+function dealPlants(list, n) {
+  const order = list.map((p, i) => i).sort((a, b) => plantCost(list[b]) - plantCost(list[a]) || a - b);
+  const load = Array(n).fill(0), at = Array(list.length);
+  for (const i of order) { let k = 0; for (let j = 1; j < n; j++) if (load[j] < load[k]) k = j; at[i] = k; load[k] += plantCost(list[i]); }
+  return at;
+}
 if (has('--prove')) {
   // each plant: one file changed (or made) for one check's run, then put back; the check must fail (or, expect "pass",
   // must pass). A check marked self has its own planted failures in its own run
@@ -200,15 +249,26 @@ if (has('--prove')) {
       fresh.set(rel, new Set(now.split(/\r?\n/).filter((l) => l.startsWith(mark)).map((l) => l.slice(mark.length)).filter((l) => !had.has(l))));
     }
     const whole = new Set(all.filter((c) => { const t = 'tools/checks/' + c.file; return (ch.has(t) && !fresh.has(t)) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b)); }).map((c) => c.slug));
-    todo = P.filter((p) => whole.has(p.check) || (ch.has(p.at) && (!fresh.has(p.at) || fresh.get(p.at).has(p.line))));
+    // (CI lane, 2026-12-11, the hub's ruling (c)) and every plant whose target the change touches: the file a plant edits
+    // (its "file"), or the build's copy of a changed source. A plant names the code it breaks; a change to that code can
+    // leave the plant's find string gone or its check passing it, and before this only a change to the check or to the
+    // plant's own line ran it again (#614 and #626 left plants on main that no longer failed their checks). Measured on
+    // the 20 PRs merged before this: 0 to 7 plants more a PR, most of them unit plants of a few seconds.
+    const targets = new Set([...ch].flatMap(builtTargets));
+    todo = P.filter((p) => whole.has(p.check) || (ch.has(p.at) && (!fresh.has(p.at) || fresh.get(p.at).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
     if (fresh.size) console.log(`--base: ${fresh.size} changed file(s) changed only in their plant lines: their ${[...fresh.values()].reduce((n, x) => n + x.size, 0)} new plant(s) run, not the rest`);
     console.log(`--changed: ${ch.size} path(s); ${todo.length} of ${P.length} plants a change there can break` + (whole.size ? ` (every plant of ${[...whole].join(', ')})` : ''));
   }
   // (sharded: every shard holds the whole checkout and builds the site before its plants, so the plants a change selects
   // are dealt out in turn, each to one shard, whatever its check: 2026-11-24, a branch changing test/unit/sky.mjs ran its
   // 31 plants, 25 s each, on the one shard of 24-unit for 13 minutes while the other four sat idle)
-  if (SH) todo = todo.filter((p, i) => i % SH[1] === SH[0]);
-  if (has('--dry')) { for (const p of todo) console.log('would  ' + p.check.padEnd(20) + ' ' + p.why); await done(bad); }   // (the plants it would run, none run)
+  // (CI lane, 2026-12-11, the hub's 15:09Z ask: prove was a bird-test PR's long pole) dealt by what each plant costs
+  // (plantCost, above), not in turn: longest first, each to the shard with the least so far, ties to the earlier plant
+  // and the lower shard (every shard computes the same deal). On #671's gate (48799090574) its 95 birds plants, by their
+  // named tests alone, dealt in turn would have held the five shards 407-966 s; dealt so, 618 s each.
+  const at = dealPlants(todo, SH ? SH[1] : 1);
+  if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);
+  if (has('--dry')) { for (const p of todo) console.log('would  ' + p.check.padEnd(20) + ' ' + p.why + '  [' + plantCost(p).toFixed(1) + ' s]'); await done(bad); }   // (the plants it would run, none run)
   if (todo.length) for (const c of build) { const r = await run(c); report(r); if (!r.ok) process.exit(1); }
   for (const p of todo) {
     const c = pick(p.check)[0];
@@ -218,11 +278,13 @@ if (has('--prove')) {
     fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, p.with) : 'planted\n');
     // (CHECK_PLANT_AT: the file the plant is written in; 24-unit.sh then runs only that area file. CHECK_PLANT: the plant's
     // own line, so a check can run first the test it names: 35-birds.sh, 2026-12-10)
+    const t0 = Date.now();
     let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f); }
     if (p.rebuild) for (const b of build) await run(b);   // (a source plant: the build made from it, then made again from the source put back)
+    const took = '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]';   // (its seconds, as --dry prints its cost: prove-seconds.json is refreshed from these)
     if (r.ok && /skipped here/.test(r.out)) { console.log('skip   ' + c.slug.padEnd(20) + ' ' + p.why + ' (the check does not run on this machine)'); continue; }
     const want = p.expect === 'pass', ok = r.ok === want;
-    console.log((ok ? (want ? 'passes ' : 'caught ') : (want ? 'FAILED ' : 'MISSED ')) + c.slug.padEnd(20) + ' ' + p.why);
+    console.log((ok ? (want ? 'passes ' : 'caught ') : (want ? 'FAILED ' : 'MISSED ')) + c.slug.padEnd(20) + ' ' + p.why + took);
     const by = /^plant caught by: (.+)$/m.exec(r.out || '');   // (the test that failed, where the check says: a plant's "test")
     if (ok && !want && by) console.log('       by ' + by[1] + (p.test === by[1] ? '' : p.test ? ' (not its named test, "' + p.test + '")' : ' (name it: "test")'));
     if (!ok) { bad = 1; console.log(r.out.trim().split('\n').slice(-6).map((l) => '     | ' + l).join('\n')); }
