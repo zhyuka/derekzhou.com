@@ -57,7 +57,10 @@ visibility: hidden, so its slot is kept and showing it moves nothing (tools/chec
 `:root.paper` is /work's page (docs/design.md): the one fixed set of ink on #fdfcf7 (text #173a63, dimmed #544460,
 the ring #173a63, selection #173a63 under #fdfcf7), touch-action auto so it scrolls; its body a column of header (the
 lettered name as the home link, 7.5rem wide, 9.5rem from 48rem), main (padding-top clamp(3rem, 10vh, 8rem); its h1
-visually hidden, then the cards) and the footer (Home, Email, LinkedIn), at the footer's inline inset.
+visually hidden, then the cards) and the footer (Home, Email, LinkedIn), at the footer's inline inset. Header, main and
+footer share one column, at most 52rem, centred (margin-inline auto: the home page's composition is centred, and a
+popover in the window's centre then sits over the cards' centre; the hub's review, 2026-12-11); on a phone the column
+is the window less the body's gutters.
 
 The paper's cards (2026-12-11, the owner: "should just be cards for different projects ... have them open popovers";
 their words src/work/projects.json, their markup tools/work.mjs's: docs/content.md): `ul.cards`, a grid of one column,
@@ -68,7 +71,8 @@ padding 1.25rem, `font: inherit`, the words' ink, left-aligned, no fill, a 1px b
 paper), radius .375rem, no shadow and no tap highlight; its `.title` the words' size (1.0625rem, 1.55, weight 400) over
 its `.fact` (Geist Mono .8125rem dimmed, .25rem below). Nothing answers the pointer: no :hover or :active rule, no
 transition, no cursor rule (the OS's); the focus ring is the page's :focus-visible. The popover after it (`[popover]`,
-the browser's own, auto): `margin: auto` given back (the reset takes the UA's centring to 0), min(28rem, 100vw - 3rem)
-wide, padding 1.75rem, the paper #fdfcf7 under the ink, a 1px ink border, the same radius; its `::backdrop`
+the browser's own, auto): `margin: auto` given back (the reset takes the UA's centring to 0), min(26rem, 100vw - 5rem)
+wide (narrower than the cards' column, so on a phone their outlines show either side and it reads as above them, not as
+one more card), padding 1.75rem, the paper #fdfcf7 under the ink, a 1px ink border, the same radius; its `::backdrop`
 transparent (no-darkening); its h2 the title at the words' size and weight 400, its `.fact` the card's, its last
 paragraph ("Please contact me to learn more.") 1.25rem below. No animation.

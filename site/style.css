@@ -544,6 +544,17 @@ footer a, .back-link {
   color: #fdfcf7;
 }
 
+/* (2026-12-11, the hub's review of the cards) the page one column, 52rem at most, centred as the home page's composition
+   is: the name, the cards and the footer share its edges, and a popover in the window's centre sits over the cards'
+   centre. On a phone the column is the window less the body's gutters, as before. */
+.paper header,
+.paper main,
+.paper footer {
+  width: 100%;
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
 .paper header .home {
   display: block;
   width: 7.5rem;
@@ -615,7 +626,7 @@ footer a, .back-link {
    paper with an ink border. Its backdrop is transparent: nothing on the page is ever darkened (no-darkening). */
 .paper [popover] {
   margin: auto;
-  width: min(28rem, 100vw - 3rem);
+  width: min(26rem, 100vw - 5rem);   /* (narrower than the cards' column: on a phone their outlines show either side) */
   padding: 1.75rem;
   color: var(--color-text);
   background: #fdfcf7;
