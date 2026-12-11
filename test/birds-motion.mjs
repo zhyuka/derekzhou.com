@@ -228,8 +228,9 @@ test('a landing drifting back through a tail wind is drawn facing its heading, n
    the name's ledges found fresh, its e, k, h and o hold one each and no walk; the walks are along the Z's run */
 function toWalkable(sim, b) {
   const B = sim.B, G = B.PW.nameG || []; if (!b || !G.some((g) => g.length > 1)) return;
-  const i = B.PERCHED.indexOf(b); if (i >= 0) B.PERCHED.splice(i, 1); if (B.PW.appr === b) B.PW.appr = null; b.P = null;   // (its first approach let go, as 264's perchFree: sent twice, it stood in the perched list twice)
+  const P0 = b.P, i = B.PERCHED.indexOf(b); if (i >= 0) B.PERCHED.splice(i, 1); if (B.PW.appr === b) B.PW.appr = null; b.P = null;   // (its first approach let go, as 264's perchFree: sent twice, it stood in the perched list twice)
   for (let k = 0; k < 4000; k++) { const P = sim.B.pickLedge(b, b.r, 'name'); if (P && G.some((g) => g.length > 1 && g.includes(P.li))) { sim.B.startApproach(b, P, 0); return; } }
+  if (P0) sim.B.startApproach(b, P0, 0);   // (none free, the visit's first arrival on the name first: back on its own approach, never left approaching nothing)
 }
 test('144 Hz: a bird walking from one ledge onto the next along the name does not snap', () => {
   const hz = 144, k60 = (60 / hz) ** 2; let walks = 0, cross = 0, worst = 0, at = '';
@@ -320,6 +321,7 @@ test('every landing starts its flare from none (a second landing keeps nothing o
   for (const cs of ['natural', 'cursor', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= SEEDS; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); sc.setup(sim); const was = new Map();
+    if (sim.B) for (const b of sim.B.BIRDS) was.set(b, b.st);   // (each bird's state as the watch begins: a landing already under way when it begins (the visit's first arrival, 264, down by 3-4 s, inside a scene's setup) was not begun in it)
     for (let k = 0; k < 80 * 60; k++) {   // (80 s: long enough for birds to land, leave and land again)
       sim.frame(1 / 60);
       for (const b of sim.B.BIRDS) {
@@ -453,6 +455,9 @@ test('every name ledge holds a perched gull before its strokes (its body never b
     for (let li = 0; li < N; li++) {
       const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
       const sim = makeSim(sc.opt); sim.run(0.5); ledges++;
+      /* (the visit's first arrival, 264, holds the name: its ledges lie within a gull's individual distance of one another,
+         so while it comes in or sits there no other gull is given one) sent off once down, and gone, before the ledge is tried */
+      for (let k = 0; k < 30 * 60; k++) { const fa = sim.B.PERCHED.filter((q) => q.fa); if (!fa.length) break; for (const q of fa) if (q.st === 'perch' && q.P && !q.P.leaving) sim.B.leave(q, 'startle'); sim.step(); }
       const F = sim.flock(sim.ahead(45, li % 2 ? 0.7 : -0.7, 6), 'single', 'gull', 1, sim.heading()), b = F.lead;
       let P = null; for (let k = 0; k < 4000 && !(P && P.li === li); k++) P = sim.B.pickLedge(b, b.r);   // (a letter drawn first, then a ledge on it (260): a ledge of the Z's run is one draw in 45 of the name's, fewer of all)
       if (!P || P.li !== li) { miss.push(`${size}${held ? ' held' : ''} ledge ${li}: never picked`); continue; }
@@ -487,7 +492,7 @@ test('every name ledge holds a perched gull before its strokes (its body never b
 });
 
 /* and every perched frame on the name, through the perch, drop and click scenes and the world left to itself (seeds 1-3,
-   both sizes, 30 s each): none with its body behind the ink, none over 15 %
+   both sizes, 30 s each; the first arrival's own landing in every one): none with its body behind the ink, none over 15 %
    behind it (behindInk); how many stand over a letter's top, reported */
 test('no bird perched on the name stands behind its strokes (its body never, at most 15 % of it): perch, drop, click and natural scenes', () => {
   let frames = 0, over = 0, body = 0, bad = 0, worst = 0; const at = [];
@@ -1070,6 +1075,8 @@ test('no sky shows through a perched bird: no pixel of background enclosed by it
    its pose then set by hand: yaw, folded or at a point of a stretch (the wings act, 1.4 s) */
 function perchedAt(kind, size) {
   const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5);
+  /* (the visit's first arrival, 264, holds the name: sent off, and gone, before the gull is set down) */
+  for (let k = 0; k < 30 * 60; k++) { const fa = sim.B.BIRDS.filter((q) => q.fa); if (!fa.length) break; for (const q of fa) if (q.st === 'perch' && q.P && !q.P.leaving) sim.B.leave(q, 'startle'); sim.step(); }
   const F = sim.flock(sim.ahead(40, 0.6, 6), 'single', kind, 1, sim.heading()), b = F.lead;
   let P = null; for (let k = 0; k < 500 && !(P && P.kind === 'name'); k++) P = sim.B.pickLedge(b, b.r);
   assert.ok(P && P.kind === 'name', `${kind} ${size}: no name ledge`);

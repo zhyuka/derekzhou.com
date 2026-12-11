@@ -59,7 +59,7 @@ function scripts() {
   let src = fs.readFileSync(path.join(tmp, 'inkbirds.js'), 'utf8');
   fs.rmSync(tmp, { recursive: true, force: true });
   if (src.indexOf(at) < 0) throw new Error('sim: birdsStep not found in the assembled inkbirds.js');
-  src = src.replace(at, at + '    if (!self.__SIM) self.__SIM = { BIRDS: BIRDS, FLOCKS: FLOCKS, PERCHED: PERCHED, PW: PW, PTR: PTR, LVC: LVC,\n' +
+  src = src.replace(at, at + '    if (!self.__SIM) self.__SIM = { BIRDS: BIRDS, FLOCKS: FLOCKS, PERCHED: PERCHED, PW: PW, PTR: PTR, LVC: LVC, RO: RO,\n' +
     '      t: function () { return t; }, W: function () { return [W, H]; }, MODEL_K: MODEL_K, FDEV_MAX: FDEV_MAX, WINDV: WINDV,\n' +
     '      hidden: hidden, hideTop: hideTop, airT: airT, perchFoot: perchFoot, perchSpan: perchSpan, projReal: projReal, skyCls: skyCls,\n' +
     '      newFlock: newFlock, newGoal: newGoal, slopeW: slopeW, pickLedge: pickLedge, startApproach: startApproach, touchDown: touchDown, SLEEP: SLEEP, birdsCall: birdsCall, CALL: CALL, extra: extra, EXT: EXT, DF: function () { return DF; }, leave: leave, STEP_DT: function () { return STEP_DT; }, LB: LB, VW: VW, ledges: ledges, surfY: surfY, nameInk: nameInk, nameMap: nameMap, inkPts: inkPts, roomYaw: roomYaw, PERCH_INK: PERCH_INK, passage: passage, passWay: passWay, PASSW: PASSW, sightD: sightD, newWalk: newWalk, perchSpan: perchSpan, BW: BW, TD: function () { return TD; }, AD: function () { return AD; }, POP: POP, liveCount: liveCount, slotAt: slotAt, TP: TP, placeVel: placeVel, perchBasis: perchBasis, PERCH: PERCH, KINDS: KINDS };\n');

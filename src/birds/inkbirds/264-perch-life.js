@@ -120,7 +120,7 @@
     var P = b.P, ro = P && P.leaving && P.leaving.why === 'roost';
     if (ro && RO.F && RO.F.lead && FLOCKS.indexOf(RO.F) >= 0) J = RO.F;   // (the morning's departure: one loose flock, each joining the first up)
     if (ro) b.offT = t + 120;   // (off to feed: not down on the words again for two minutes; PC GPU's dusk-to-dawn frames: one came back 2.8 s after the roost left)
-    perchFree(b);
+    perchFree(b); b.fa = false;   // (the visit's first arrival an ordinary gull once off its perch: counted in the sky's flocks again, 212 disperse)
     var st = b.st; b.st = 'fly'; b.vLo = b.vHi = 0;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2], hz = Math.sqrt(ax * ax + az * az);
     b.psi = Math.atan2(ax, az);
@@ -143,9 +143,11 @@
   /* first light after the night: the roost on the name leaves as one, the crouch running down the row in 0.25-0.7 s
      (jackdaws' mass departures last seconds; a startled rook flock is up in 0.7 s: delight-life 1), one bold bird now
      and then staying; some mornings in pairs over 10-30 s instead. On the sky's state, never a timer */
-  var RO = { cls: '', F: null, row: [], r: null };   // (r: the morning's own stream, the roost's draws apart from the sky's other ones: PR C's crossings moved them)
+  var RO = { cls: '', F: null, row: [], r: null, pairs: false, elig: false };   // (r: the morning's own stream, the roost's draws apart from the sky's other ones: PR C's crossings moved them)
   function onLetters(o) { return o.st === 'perch' && o.P && o.P.li >= 0; }   // (perched on the words, not the pointer)
   function byX(a, c) { return a.P.x - c.P.x; }
+  var RO_PAIRS = 0.25;   // (a row of more than 3: the share of mornings it leaves in pairs instead, test/unit/roost.mjs)
+  function morningPairs(r, n) { return n > 3 && r() < RO_PAIRS; }
   function roostWake() {
     var c = skyCls(), was = RO.cls, row = RO.row, i; RO.cls = c;
     if (c !== 'first' || was !== 'moon') return;
@@ -154,7 +156,7 @@
     for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onLetters(o) && o.kind === 'crow' && !o.P.leaving) row.push(o); }
     var n = row.length; if (!n) return;
     row.sort(byX); RO.F = null;
-    var pairs = n > 3 && r() < 0.25, T = pick(r, pairs ? [10, 30] : [0.25, 0.7]), bold = n > 2 && r() < 0.3 ? Math.floor(r() * n) : -1, k = 0, m = pairs ? Math.ceil(n / 2) : n;
+    var pairs = morningPairs(r, n); RO.pairs = pairs; RO.elig = n > 3; var T = pick(r, pairs ? [10, 30] : [0.25, 0.7]), bold = n > 2 && r() < 0.3 ? Math.floor(r() * n) : -1, k = 0, m = pairs ? Math.ceil(n / 2) : n;
     if (bold >= 0) row[bold].P.stay = t + pick(r, PSTAY);   // (the bold one stays on a while)
     for (i = 0; i < n; i++) { if (i === bold) continue; var g = pairs ? k >> 1 : k; row[i].P.wake = t + 0.02 + g * T / Math.max(1, m - 1); row[i].P.wakeNew = pairs ? !(k & 1) : !k; k++; }
   }
@@ -203,6 +205,122 @@
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = 10 * DEG;
     b.burst = { t0: t, n: 4 + Math.floor(r() * 2) };
     return b;
+  }
+
+  /* (the hub, 2026-12-09: "make it instant") the visit's first arrival on the name, placed at the cut: one gull, now and
+     then two, just beyond the window's edge (in a side wind its downwind one, else the one nearer its letter), a little
+     over the letter and 12 m behind its perch, closing on it with the eye's way; its last leg begun at once (from just
+     over the edge the line to the perch lies in view, 262's reason for the gate): in view within a fraction of a second,
+     down by 3-4 s at the perched gull's size. Its own stream and flock keys, so the sky's other draws are as they were;
+     after it the arrivals are the memoryless turns (PNOTICE) as ever. Never under reduced motion or forced colours, nor
+     for a still view (the step returns before the seed) */
+  var FA_OX = [0, 0.15, 0.3, 0.5], FA_PAIR = 0.25, FA_OUT = 0.03, FA_UP = 0.06, FA_VC = 1.4;   // (a pair's share; out past the edge, a share of the width; over the letter, of the height; its pace as it enters, against its last leg's opening pace (262 closeOn): a bird already on its way in, eased to the leg's pace in its first half second)
+  /* (the hub, 2026-12-10 09:28Z and 09:48Z: readable from its first frame) its way in at FA_ANG to the eye's ray, held
+     there by a spiral about the eye (down the ray, a sickle; a straight way in from the edge, as the ray swings across the
+     window, began down it or ended side-on), never under FA_RAY; gliding (262: a beat seen side-on stands upright), its bank
+     capped at FA_BANK (210); its wings' line, square to its way through the air (the wind's crab in it), FA_WR off the ray
+     (measured on the drawn gulls: within 10 deg of it the M stands upright, a bar (the band kept 6 deg clear of that: the way planned and the way flown differ by up to 5); 30 deg or more off it, across the view,
+     it draws flat, a share); raised by FA_UPW where they lie across the view, by FA_UPF on a flying eye (its way through the air mostly
+     the eye's); in from deeper, or (to keep its wings off the ray in a wind toward the eye) out from nearer, at the perch's
+     height, FA_OUTP the worse; eased into the line to its perch over FA_BL m before its landing (PLAND_D), which takes at
+     most FA_LT s (on its spiral it comes in across its line, slower closing: else down by 4.5 s, not 3.8) */
+  var FA_ANG = 60 * DEG, FA_RAY = 60 * DEG, FA_BANK = 10, FA_WR = [16 * DEG, 28 * DEG], FA_UPW = 0.3, FA_UPF = 0.6, FA_UPA = 7 * DEG, FA_OUTP = 8 * DEG, FA_FLY = 3, FA_TRIES = 6, FA_BL = 8, FA_LT = 1.8, FA_CL = 0.5;
+  /* the spiral about the eye from where a bird is (Q) to a perch (A): its way at an angle B to the inward ray (horizontal),
+     tan B = the turn about the eye left over the log of the range's ratio left (a log spiral: B held all the way) */
+  var FAU = [0, 0, 0], P0FA = { at: null };
+  function spiralB(Q, A, C) {
+    var qx = Q[0] - C.pos[0], qz = Q[2] - C.pos[2], ax = A[0] - C.pos[0], az = A[2] - C.pos[2];
+    return Math.atan2(Math.abs(angDiff(Math.atan2(ax, az), Math.atan2(qx, qz))), Math.log(len3(qx, 0, qz) / (len3(ax, 0, az) || 1)));
+  }
+  /* the way along it (unit, o), down to the perch's height evenly over the way left, eased into the line to the perch
+     from PLAND_D + FA_BL m to PLAND_D; false inside that (262: straight in). 262 closes along it at the tau-dot law's pace,
+     quicker along it as it comes in across its line (never more than 1 / FA_CL) */
+  function faAim(b, P, C, o) {
+    var A = P.at, qx = b.p[0] - C.pos[0], qz = b.p[2] - C.pos[2], ax = A[0] - C.pos[0], az = A[2] - C.pos[2], rq = len3(qx, 0, qz) || 1, ra = len3(ax, 0, az) || 1;
+    var dA = len3(b.p[0] - A[0], b.p[1] - A[1], b.p[2] - A[2]), wS = smoothK(PLAND_D, PLAND_D + FA_BL, dA); if (!(wS > 0)) return false;   // (eased into the straight line to the perch before its landing: in at it, closing)
+    var th = Math.atan2(qx, qz), dth = angDiff(Math.atan2(ax, az), th), L = Math.log(rq / ra), B = Math.atan2(Math.abs(dth), L), sg = dth < 0 ? -1 : 1;
+    var hx = Math.cos(B) * -qx / rq + Math.sin(B) * sg * Math.cos(th), hz = Math.cos(B) * -qz / rq - Math.sin(B) * sg * Math.sin(th);
+    var sh = Math.max(Math.abs(L) * 0.5 * (rq + ra) / Math.max(Math.abs(Math.cos(B)), 0.2), len3(b.p[0] - A[0], 0, b.p[2] - A[2]), 1), vy = (A[1] - b.p[1]) / sh, n = len3(hx, vy, hz) || 1;
+    o[0] = hx / n; o[1] = vy / n; o[2] = hz / n;
+    if (wS < 1) {   // (never nearer the eye's ray than FA_RAY: an entry begun this near its perch eases only so far)
+      var lx = (A[0] - b.p[0]) / dA, ly = (A[1] - b.p[1]) / dA, lz = (A[2] - b.p[2]) / dA, sx = o[0], sy = o[1], sz = o[2];
+      for (var w = wS; w <= 1.001; w += 0.1) { o[0] = lx + (sx - lx) * w; o[1] = ly + (sy - ly) * w; o[2] = lz + (sz - lz) * w; n = len3(o[0], o[1], o[2]) || 1; o[0] /= n; o[1] /= n; o[2] /= n; if (Math.abs(o[0] * qx + o[2] * qz) <= Math.cos(FA_RAY) * rq * len3(o[0], 0, o[2])) break; }
+    }
+    return true;
+  }
+  var FAHI = 0, FAQ = [0, 0, 0], FB = { at: null }, FBB = { p: FAQ };
+  /* its wings' line off the eye's ray on the spiral from the edge point (x, y) at depth D, where it enters and where it eases
+     into its line, at its entry's pace and the leg's: 0 inside FA_WR, else how far out (under it, by 10 more: never while
+     another way keeps off it); FAHI, the most */
+  function faWing(b, P, C, x, y, D, A, vx, vz) {
+    rayAt(C, x, y, D, FAQ); FB.at = A; var lo = 9, hi = -9;
+    for (var e = 0; e < 2; e++) {
+      if (!faAim(FBB, FB, C, FAU)) break; var d = len3(A[0] - FAQ[0], A[1] - FAQ[1], A[2] - FAQ[2]);
+      var v1 = closeOn(b, P, FAQ[0] - A[0], FAQ[1] - A[1], FAQ[2] - A[2], d, Math.max(d, 8));
+      for (var q = 0; q < 3; q++) {   // (at its pace as it enters, at the leg's (262 closeOn) it is eased to, and between)
+        var vc = v1 * (1 + (FA_VC - 1) * q / 2), hx = vx + FAU[0] * vc - WINDV[0], hz = vz + FAU[2] * vc - WINDV[2], rx = FAQ[0] - C.pos[0], rz = FAQ[2] - C.pos[2];
+        var wr = Math.PI / 2 - Math.acos(Math.min(1, Math.abs(hx * rx + hz * rz) / ((len3(hx, 0, hz) * len3(rx, 0, rz)) || 1)));   // (its wings' line off the eye's ray: square to its heading through the air)
+        lo = Math.min(lo, wr); hi = Math.max(hi, wr);
+      }
+      for (var k = 0; k < 3; k++) FAQ[k] = A[k] + (FAQ[k] - A[k]) * (PLAND_D + FA_BL) / (d || 1);   // (then where it eases into the line to the perch)
+    }
+    FAHI = hi; return lo < FA_WR[0] ? lo - FA_WR[0] - 10 : -Math.max(hi - FA_WR[1], 0);   // (too near the ray it stands upright, a bar: never while another way keeps off it; too far off, it draws flat, a share)
+  }
+  /* the window height at the edge x, depth D, of the world height y (above the window: its top edge) */
+  function edgeY(C, x, D, y) { var nx = (2 * x / W - 1) * VW.tanX, ny = ((y - C.pos[1]) / D - C.f[1] - C.r[1] * nx) / (C.u[1] || 1); return Math.max(H / 2 * (1 - ny / VW.tanY), -FA_OUT * H); }
+  function perchPxM(D) { return (W / 2) / (VW.tanX * D); }   // (window px a metre at depth D)
+  /* the spiral's way in to perch P from its edge (sd, then the other), its depth and height: the score (faWing's, 0 inside
+     FA_WR) and, into FS2B, the depth, height, edge x, the raise and the perch's point */
+  var FS2B = new Float64Array(7), FB2 = new Float64Array(7), FAA = [0, 0, 0], FAQ2 = [0, 0, 0], FT2 = [0, 0];
+  function faSolve(b, P, C, i, sd, vx, vz, ox) {
+    var A = FAA, Q = FAQ2, ft = FT2; perchFoot(P, ft);
+    var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -(ox || FA_OUT) * W : (1 + (ox || FA_OUT)) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
+    rayAt(C, ft[0], ft[1], D0, A);
+    /* the spiral: in from deeper at FA_ANG to the ray or up to 30 deg more, then out from nearer (its edge point at the
+       perch's height over the letter), the first that keeps its wings' line inside FA_WR, else the nearest to it */
+    var bw = -9, up = 0, yA = A[1] + FA_UP * H / perchPxM(D0), ey = ey0, exB = ex0, ex1 = ex0;
+    for (var si = 0; si < 2 && bw < 0; si++) for (var o = 0; o < 2 && bw < 0; o++) for (var g = 0; g <= 30 && bw < 0; g += 5) {   // (from its downwind edge; from the other only where no way from it keeps its wings off the ray)
+      ex0 = si ? W - ex1 : ex1;
+      var eg = 9, dg = 0, yg = ey0;
+      for (var dz = o ? -0.45 * D0 : 0; dz <= (o ? 0 : 60); dz += 0.25) { var yy = o ? edgeY(C, ex0, D0 + dz, yA) - 0.04 * H * i : ey0; rayAt(C, ex0, yy, D0 + dz, Q); if (len3(Q[0] - A[0], Q[1] - A[1], Q[2] - A[2]) < PLAND_D + FA_BL) continue; /* (begun far enough out to fly its way in before its landing: on a phone the edge lies within PLAND_D of a letter at its own depth) */ var B = spiralB(Q, A, C), e = Math.abs((o ? Math.PI - B : B) - FA_ANG - g * DEG); if (e < eg) { eg = e; dg = dz; yg = yy; } }
+      if (eg > 5 * DEG) continue;
+      var wg = faWing(b, P, C, ex0, yg, D0 + dg, A, vx, vz) - (o ? FA_OUTP : 0);   // (out from nearer only to keep its wings off the ray: in from deeper is the shorter way, and lands sooner)
+      if (wg > bw + 1e-9) { bw = wg; D = D0 + dg; ey = yg; exB = ex0; up = FAHI > FA_WR[1] + FA_UPA ? FA_UPW : 0; }
+    }
+    FS2B[0] = D; FS2B[1] = ey; FS2B[2] = exB; FS2B[3] = up; FS2B[4] = A[0]; FS2B[5] = A[1]; FS2B[6] = A[2];
+    return bw;
+  }
+  function firstArrival(C) {
+    if (HOST.reduced() || FORCED || !ledges().length) return;
+    var r = vstream(8900), n = r() < FA_PAIR ? 2 : 1, k0 = POP.k, bk0 = BK, ap = PW.appr; POP.k = 60000; BK = 900000;   // (its own flock and bird numbers: the sky's other birds keep theirs)
+    var cl = skyCls(), kd = cl === 'glow' || cl === 'blue' ? 'crow' : 'gull', F = newFlock(C.pos[0], C.pos[1], C.pos[2], 0, cl, [n > 1 ? 'pair' : 'single', kd, n], 1);   // (the hub, 2026-12-11 00:10Z: at afterglow and blue hour a crow coming in to roost, the roost's own story; a gull there took the dusk roost's places and sent the visit's draws another way: 3 crows on the name by dusk in 2 of 12, from 6) if (!F) { POP.k = k0; BK = bk0; return; }
+    var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
+    if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
+    for (var i = 0; i < M.length; i++) {
+      /* (the hub, 2026-12-10 13:08Z: a ledge chosen fresh, the letter first) up to FA_TRIES draws, the first with a way in
+         that keeps its wings off the ray (on a narrow phone, or in a wind toward the eye, a letter may have none from either
+         edge: then the next draw's), else the best of them */
+      var b = M[i], P = null, bw = -9;
+      /* (the hub, 2026-12-10 23:13Z) where no draw has a way in from just past the edge, from farther out (FA_OX, of the
+         width): a wind toward the eye on a phone held still turned every usual way's heading through the air across the
+         view, its wings' line down the ray, and the narrow window left no room for the way out from nearer (seeds 4 and 6:
+         no first arrival on any sky); from farther out that way has its room, its wings off the ray, readable as any */
+      for (var go = 0; go < FA_OX.length && !P; go++) for (var tr = 0; tr < FA_TRIES && bw < 0; tr++) {
+        var Pt = pickLedge(b, r, 'name'); if (!Pt || !(perchFoot(Pt, ft)[0] === ft[0])) continue;   // (a ledge of the name, chosen fresh as any bird's: 260)
+        if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : Pt.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
+        var w = faSolve(b, Pt, C, i, sd, vx, vz, FA_OX[go]); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); }
+      }
+      if (!P) { dropBird(b); continue; }
+      var D = FB2[0], ey = FB2[1], exB = FB2[2], up = FB2[3]; A[0] = FB2[4]; A[1] = FB2[5]; A[2] = FB2[6];
+      rayAt(C, exB, ey, D, Q);   // (a pair's second apart by its height on the window, 0.04 of it: deeper, its spiral's angle would not be its own)
+      b.p[0] = Q[0]; b.p[1] = Q[1]; b.p[2] = Q[2]; b.pp[0] = Q[0]; b.pp[1] = Q[1]; b.pp[2] = Q[2]; var d = len3(A[0] - Q[0], A[1] - Q[1], A[2] - Q[2]) || 1, vc = FA_VC * closeOn(b, P, Q[0] - A[0], Q[1] - A[1], Q[2] - A[2], d, Math.max(d, 8));
+      P0FA.at = A; faAim(b, P0FA, C, FAU); b.v[0] = vx + FAU[0] * vc; b.v[1] = FAU[1] * vc; b.v[2] = vz + FAU[2] * vc; b.v0[0] = b.v[0]; b.v0[1] = b.v[1]; b.v0[2] = b.v[2];
+      var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2]; b.psi = Math.atan2(ax, az); b.V = Math.max(b.K.v, len3(ax, 0, az)); b.gam = Math.atan2(b.v[1], Math.max(len3(ax, 0, az), 0.5)); b.phi = b.phi0 = 0;
+      startApproach(b, P, 0); P.gated = true; P.still = true; b.fa = true;   // (its last leg at once: from just over the edge the line to the perch lies in view, 262's own reason for the gate)
+      b.faUp = len3(vx, 0, vz) > FA_FLY ? FA_UPF : up; b.flapA = b.flap = 0;   // (its wings raised through the glide where they will lie across the view (on a flying eye always), else spread level: chosen as it enters, held; gliding from its first frame)
+    }
+    POP.k = k0; BK = bk0; PW.appr = ap;   // (its keys its own, a pair's split included: the sky's other flocks keep theirs; and the one approach the roost and the pointer wait on left as it was: it does not hold it)
+    PW.nextT = Math.max(PW.nextT, t + PFIRST);   // (the memoryless turns begin after it, as they would have)
   }
 
   /* ---------------- each step, and the state machine ---------------- */

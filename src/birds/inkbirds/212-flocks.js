@@ -164,6 +164,7 @@
     POP.nightT = Infinity;   // (the opening's sky drawn here)
     for (i = 0; i < BIRDS.length; i++) { var q = BIRDS[i]; for (k = 0; k < 3; k++) { q.pp[k] = q.p[k]; q.v0[k] = q.v[k]; } q.phi0 = q.phi; }   // (seeded where they are: no step behind them to draw between)
     POP.seeded = true; POP.nextT = t + 2; POP.seenT = t;
+    firstArrival(C);   // (the visit's first arrival on the name: 264)
   }
   /* a new flock (the owner, 2026-11-06: never born near the viewer, not under the land nor in the sea of cloud): only
      beyond sight (under half a pixel on the largest window, through the air between), on its way into the visitor's
@@ -456,7 +457,7 @@
   function disperse(cls) {
     var n = 0, stay = 0, i, j, r2 = LIVE_R * LIVE_R;
     for (i = 0; i < FLOCKS.length; i++) {
-      var F = FLOCKS[i], L = F.lead; if (!L || F.crossA || (F.goal && F.goal.leave)) continue;   // (the crossings their own count, on their way or done: never thinned)
+      var F = FLOCKS[i], L = F.lead; if (!L || F.crossA || (F.goal && F.goal.leave) || (L.fa && L.P)) continue;   // (the crossings their own count, on their way or done: never thinned; and the visit's first arrival (264) while it comes to the name and sits there: added over the sky's count, it sends none of the sky's own out)
       var dx = L.p[0] - LVC.x, dz = L.p[2] - LVC.z, dd = dx * dx + dz * dz;
       if (dd >= r2 && !(F.goal && F.goal.home)) continue;
       stay++;
