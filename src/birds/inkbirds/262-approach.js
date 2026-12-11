@@ -81,6 +81,16 @@
     var rx = b.p[0] - P.at[0], ry = b.p[1] - P.at[1], rz = b.p[2] - P.at[2], d = len3(rx, ry, rz) || 1;
     return closeOn(b, P, rx, ry, rz, d, d) >= PQUICK;
   }
+  /* (BACKLOG row 31, the hub, 2026-12-11 06:16Z) where the bird, on its way o over the ground, will be on the window tau s
+     ahead, as the moving and turning eye will see it (LVC: the eye's way and its turn w about the up, its heading
+     atan2(x, z)): its window point into AHQ; false if behind the eye */
+  var AHQ = { x: 0, y: 0, z: 0 };
+  function aheadOnWindow(b, o, C, tau) {
+    var th = -LVC.w * tau, c = Math.cos(th), sn = Math.sin(th);
+    var rx = b.p[0] + o[0] * tau - (C.pos[0] + LVC.vx * tau), ry = b.p[1] + o[1] * tau - (C.pos[1] + LVC.vy * tau), rz = b.p[2] + o[2] * tau - (C.pos[2] + LVC.vz * tau);
+    projReal(C.pos[0] + rx * c + rz * sn, C.pos[1] + ry, C.pos[2] - rx * sn + rz * c, C, AHQ);
+    return AHQ.z > 0.5;
+  }
   /* the last leg in view: where it would be in 0.6 s, out past the window's margin, it is turned back in across the
      view (its want pushed sideways in the camera's frame, as far as it would be out) */
   function keepInView(b, o, C) {
