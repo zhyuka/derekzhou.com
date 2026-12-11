@@ -11,11 +11,16 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const CHECK = path.join(ROOT, 'tools/check.mjs');
-const list = (...a) => {
-  const r = spawnSync(process.execPath, [CHECK, '--list', ...a], { cwd: ROOT, encoding: 'utf8' });
+const list = (...a) => listAt(process.env.GITHUB_REF, ...a);
+// (the hub's ruling (a), 2026-12-11) the split reads GITHUB_REF: main's gate places the checks run alone apart from a
+// branch's, so the tests that pin the split pin both
+const REFS = ['refs/heads/main', 'refs/heads/claude/check-shards'];
+function listAt(ref, ...a) {
+  const env = Object.assign({}, process.env); if (ref) env.GITHUB_REF = ref; else delete env.GITHUB_REF;
+  const r = spawnSync(process.execPath, [CHECK, '--list', ...a], { cwd: ROOT, encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.split('\n').filter(Boolean).map((l) => ({ slug: l.slice(0, 20).trim(), kind: l.slice(20, 29).trim() }));
-};
+}
 
 test('check-shards: validate.yml\'s matrix is the n its command names, each shard once', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -28,14 +33,17 @@ test('check-shards: validate.yml\'s matrix is the n its command names, each shar
   for (const n of ns) assert.deepEqual(shards, Array.from({ length: n }, (_, i) => i), `the matrix is 0..${n - 1}`);
 });
 
-test('check-shards: every check that runs on a push is on exactly one shard', () => {
+test('check-shards: every check that runs on a push is on exactly one shard, on main\'s gate and on a branch\'s', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
   const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]);
-  const want = list().filter((c) => c.kind !== 'build' && c.kind !== 'schedule').map((c) => c.slug).sort();
-  const got = [];
-  for (let i = 0; i < n; i++) got.push(...list('--shard', `${i}/${n}`).map((c) => c.slug));
-  assert.deepEqual(got.sort(), want, 'each check once over the shards');
-  assert.ok(want.length > 20);
+  for (const ref of REFS) {
+    const want = listAt(ref).filter((c) => c.kind !== 'build' && c.kind !== 'schedule').map((c) => c.slug).sort();
+    const got = [];
+    for (let i = 0; i < n; i++) got.push(...listAt(ref, '--shard', `${i}/${n}`).map((c) => c.slug));
+    assert.deepEqual(got.sort(), want, `each check once over the shards (${ref})`);
+    assert.ok(want.length > 20);
+  }
+  assert.deepEqual(listAt(REFS[0]).map((c) => c.slug).sort(), listAt(REFS[1]).map((c) => c.slug).sort(), 'the same checks on main\'s gate as on a branch\'s');
 });
 
 test('check-shards: a bad --shard is refused', () => {
@@ -212,9 +220,10 @@ test('check-shards: 50-props\' parts run the property list once and every twin c
   fs.rmSync(bin, { recursive: true, force: true });
 });
 
-// plant: {"file": "tools/check.mjs", "find": "const js = room.length ? room : all;", "with": "const js = all;", "why": "the checks run alone placed last on the least-loaded shard of all: they land on the two shards free of 35-birds, and a PR touching no bird waits behind them (399 and 415 s against 195 and 181)"}
+// plant: {"file": "tools/check.mjs", "find": "const pick = onMain ? free : room,", "with": "const pick = room,", "why": "the old placement back on main: the checks run alone after a birds part again, 38-sound after 35-birds#0, main's static pole 678-730 s"}
+// plant: {"file": "tools/check.mjs", "find": "js = pick.length ? pick : all;", "with": "js = all;", "why": "the checks run alone placed last on the least-loaded shard of all: on a branch they land on the two shards free of 35-birds, and a PR touching no bird waits behind them (399 and 415 s against 195 and 181)"}
 // plant: {"file": "tools/check.mjs", "find": "const last = (c) => c.alone;", "with": "const last = () => false;", "why": "the old placement back: the checks run alone placed with the rest by cost, 38-sound after 35-birds#4 again, or onto a shard free of 35-birds"}
-test('check-shards: the checks run alone are placed last, longest first, each on the birds shard with the least summed seconds, never on a shard free of 35-birds (the hub, 2026-12-10)', () => {
+test('check-shards: the checks run alone are placed last, longest first, each on the shard with the least summed seconds: on a branch a birds shard, on main a shard free of 35-birds (the hub, 2026-12-10 and 12-11)', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8');
   const n = Number(y.match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1]), dir = path.join(ROOT, 'tools/checks');
   const cost = JSON.parse(fs.readFileSync(path.join(dir, 'costs.json'), 'utf8')), of = (s) => (typeof cost[s] === 'number' ? cost[s] : 10);
@@ -223,16 +232,25 @@ test('check-shards: the checks run alone are placed last, longest first, each on
   const alone = sh.filter((f) => /^# alone: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
   const cached = sh.filter((f) => /^# inputs: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
   assert.ok(alone.length >= 4 && cached.includes('35-birds'), 'the checks run alone, and 35-birds the cached one');
-  const shards = Array.from({ length: n }, (_, i) => list('--shard', `${i}/${n}`).map((c) => c.slug)), base = (s) => s.replace(/#\d+$/, '');
-  const room = shards.map((on, i) => (on.some((s) => cached.includes(base(s))) ? i : -1)).filter((i) => i >= 0);
-  assert.ok(room.length >= 1 && room.length < n, `the birds shards ${room.join(', ')} of ${n}`);
-  // each shard's seconds before the checks run alone, then those checks replayed as the split places them
-  const load = shards.map((on) => on.filter((s) => !alone.includes(s)).reduce((t, s) => t + of(s), 0));
-  for (const a of [...alone].sort((p, q) => of(q) - of(p) || (p < q ? -1 : 1))) {
-    let k = -1; for (const j of room) if (k < 0 || load[j] < load[k]) k = j;
-    const at = shards.findIndex((on) => on.includes(a));
-    assert.ok(room.includes(at), `${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
-    assert.equal(at, k, `${a} on shard ${at}, not the birds shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
-    load[k] += of(a);
+  const base = (s) => s.replace(/#\d+$/, ''), split = {};
+  for (const ref of REFS) {
+    const main = ref === 'refs/heads/main', shards = Array.from({ length: n }, (_, i) => listAt(ref, '--shard', `${i}/${n}`).map((c) => c.slug));
+    split[ref] = shards;
+    const room = shards.map((on, i) => (on.some((s) => cached.includes(base(s))) ? i : -1)).filter((i) => i >= 0);
+    const free = shards.map((_, i) => i).filter((i) => !room.includes(i)), want = main ? free : room;
+    assert.ok(room.length >= 1 && free.length >= 1, `the birds shards ${room.join(', ')} of ${n}`);
+    // each shard's seconds before the checks run alone, then those checks replayed as the split places them
+    const load = shards.map((on) => on.filter((s) => !alone.includes(s)).reduce((t, s) => t + of(s), 0));
+    for (const a of [...alone].sort((p, q) => of(q) - of(p) || (p < q ? -1 : 1))) {
+      let k = -1; for (const j of want) if (k < 0 || load[j] < load[k]) k = j;
+      const at = shards.findIndex((on) => on.includes(a));
+      assert.ok(want.includes(at), main ? `main: ${a}, run alone, on shard ${at}, a birds shard: it waits behind a birds part there, and main's pole is that pair` : `branch: ${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
+      assert.equal(at, k, `${ref}: ${a} on shard ${at}, not the shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
+      load[k] += of(a);
+    }
   }
+  // only the checks run alone move between main's split and a branch's
+  const where = (shards) => new Map(shards.flatMap((on, i) => on.map((s) => [s, i])));
+  const m = where(split[REFS[0]]), b = where(split[REFS[1]]);
+  for (const [s, i] of m) if (!alone.includes(s)) assert.equal(b.get(s), i, `${s} on shard ${i} on main, ${b.get(s)} on a branch: only the checks run alone may move`);
 });

@@ -140,9 +140,16 @@ function split(list, n) {
   // 50-props), and with 38-sound and three others there they took 399 and 415 s against 195 and 181 without (48635522022,
   // 48631227033). On main, the shard with the most room. On a birds shard the part fills the runner, so what runs beside
   // it adds about its own seconds: the summed seconds are the right measure there. Their `# apart:` lists still hold.
+  // (CI lane, 2026-12-11, the hub's ruling (a): they follow the slack) On main's gate (GITHUB_REF refs/heads/main) every
+  // part of 35-birds runs, never a cached pass, and the two shards free of it finish first: 163-214 s against the birds
+  // pole's 678-730, where 38-sound or 49-sound-cpu ran after a birds part (48644308628, 48661430648, 48676918417). So on
+  // main they go to the shards free of a cached check's part, the one with the least summed seconds; on a branch, to the
+  // birds shards as above. Every shard of a run reads the same ref, so a run keeps one split, and every check still runs
+  // on every gate exactly once: only where moves. Placed after the rest, they move no other check (nor a cache key).
   const all = Array.from({ length: n }, (_, j) => j), room = all.filter((j) => on[j].some((d) => d.inputs.length > 0));
+  const onMain = process.env.GITHUB_REF === 'refs/heads/main', free = all.filter((j) => !room.includes(j));
   for (const c of [...list].filter(last).sort((a, b) => of(b) - of(a) || (a.slug < b.slug ? -1 : 1))) {
-    const js = room.length ? room : all;
+    const pick = onMain ? free : room, js = pick.length ? pick : all;
     let k = -1; for (const j of js) if (on[j].every((d) => !clash(c, d)) && (k < 0 || load[j] < load[k])) k = j;
     if (k < 0) for (const j of js) if (k < 0 || load[j] < load[k]) k = j;
     load[k] += of(c); at.set(c.slug, k); on[k].push(c);
