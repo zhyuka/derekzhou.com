@@ -271,7 +271,11 @@ on any sky): where no draw has a way in from just past the edge, it comes
 from farther out (FA_OX: 0.15, 0.3, 0.5 of the width), where the way out
 from nearer has its room (the hub, 2026-12-10 23:13Z: the readable bars
 whole; the test holds moving by 2 s in 95 % of runs and down by 4 s in
-every one). Its raised glide mixes toward a pose of its own
+every one). Where no draw's way keeps its wings off the ray even so (360x640 seed 12, and
+seed 4 held: every way within 16 deg of it, and the visit had no first arrival), the first gull
+flies the best of them (a pair's second is let go); on a window wider than 1920 it is down by
+4.7 s, its letter deeper (58 m from the eye against 44) and its way in 0.5 s longer, in view and
+flying from 0.10-0.20 s (the hub, 2026-12-11 14:17Z). Its raised glide mixes toward a pose of its own
 (PERCH.poses.raise, the flare before #650): toward today's flare, its arms
 20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
 now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),
