@@ -271,14 +271,14 @@
   function perchPxM(D) { return (W / 2) / (VW.tanX * D); }   // (window px a metre at depth D)
   /* the spiral's way in to perch P from its edge (sd, then the other), its depth and height: the score (faWing's, 0 inside
      FA_WR) and, into FS2B, the depth, height, edge x, the raise and the perch's point */
-  var FS2B = new Float64Array(7), FB2 = new Float64Array(7), FAA = [0, 0, 0], FAQ2 = [0, 0, 0], FT2 = [0, 0];
+  var FS2B = new Float64Array(7), FB2 = new Float64Array(7), FBA = new Float64Array(7), FAA = [0, 0, 0], FAQ2 = [0, 0, 0], FT2 = [0, 0];
   function faSolve(b, P, C, i, sd, vx, vz, ox) {
     var A = FAA, Q = FAQ2, ft = FT2; perchFoot(P, ft);
     var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -(ox || FA_OUT) * W : (1 + (ox || FA_OUT)) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
     rayAt(C, ft[0], ft[1], D0, A);
     /* the spiral: in from deeper at FA_ANG to the ray or up to 30 deg more, then out from nearer (its edge point at the
        perch's height over the letter), the first that keeps its wings' line inside FA_WR, else the nearest to it */
-    var bw = -9, up = 0, yA = A[1] + FA_UP * H / perchPxM(D0), ey = ey0, exB = ex0, ex1 = ex0;
+    var bw = -Infinity, up = 0, yA = A[1] + FA_UP * H / perchPxM(D0), ey = ey0, exB = ex0, ex1 = ex0;   // (its true best returned, even where every way lies near the ray: firstArrival's fallback)
     for (var si = 0; si < 2 && bw < 0; si++) for (var o = 0; o < 2 && bw < 0; o++) for (var g = 0; g <= 30 && bw < 0; g += 5) {   // (from its downwind edge; from the other only where no way from it keeps its wings off the ray)
       ex0 = si ? W - ex1 : ex1;
       var eg = 9, dg = 0, yg = ey0;
@@ -306,7 +306,7 @@
          comes in from, and its short way dives 17-18 deg to the swash, drawn 42-46 px upright from its first frame. Without
          it: 42/42 down by 4 s on every window, the eye flying and held, no upright line, least angle to the ray 48-57 deg. The
          D's ledges stay for every later landing (18-21 % of them) */
-      var b = M[i], P = null, bw = -9;
+      var b = M[i], P = null, bw = -9, aw = -Infinity, aP = null;
       /* (the hub, 2026-12-10 23:13Z) where no draw has a way in from just past the edge, from farther out (FA_OX, of the
          width): a wind toward the eye on a phone held still turned every usual way's heading through the air across the
          view, its wings' line down the ray, and the narrow window left no room for the way out from nearer (seeds 4 and 6:
@@ -314,8 +314,12 @@
       for (var go = 0; go < FA_OX.length && !P; go++) for (var tr = 0; tr < FA_TRIES && bw < 0; tr++) {
         var Pt = pickLedge(b, r, 'name'); if (!Pt || ledges()[Pt.li].top || !(perchFoot(Pt, ft)[0] === ft[0])) continue;   // (a ledge of the name, chosen fresh as any bird's: 260)
         if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : Pt.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
-        var w = faSolve(b, Pt, C, i, sd, vx, vz, FA_OX[go]); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); }
+        var w = faSolve(b, Pt, C, i, sd, vx, vz, FA_OX[go]); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); } else if (!P && w > aw) { aw = w; aP = Pt; FBA.set(FS2B); }
       }
+      /* (the hub, 2026-12-11 14:17Z) else the best of them: where no draw's way keeps its wings off the ray, the first gull flies
+         the best draw seen (360x640 seed 12, and seed 4 held: every way's wings within 16 deg of the ray, none passed and the
+         visit had no first arrival); a pair's second is let go as before (flown so, 22-24 px upright on 360x640 held seed 9) */
+      if (!P && aP && !i) { P = aP; FB2.set(FBA); }
       if (!P) { dropBird(b); continue; }
       var D = FB2[0], ey = FB2[1], exB = FB2[2], up = FB2[3]; A[0] = FB2[4]; A[1] = FB2[5]; A[2] = FB2[6];
       rayAt(C, exB, ey, D, Q);   // (a pair's second apart by its height on the window, 0.04 of it: deeper, its spiral's angle would not be its own)

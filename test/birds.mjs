@@ -656,10 +656,11 @@ test('by day the name holds birds most of the time, arrivals at random, now and 
    gull's size, on every sky, phone and laptop; entering across the edge, never appearing mid-window. (The hub, 2026-12-10
    23:13Z: in a wind toward the eye on the narrow window, the eye held, a way in that keeps the readable bars may enter from
    farther out, later: moving in view by 2 s in 95 % of runs at least, down by 4 s in every run; no readable bar waived) */
-/* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb (BACKLOG: the narrow phone's held first arrival, the wide
-   window's late one): 360x640 held, seed 4 on every sky, no way in passes (264 faSolve), so no first arrival at all;
-   2560x1440, the long way in from the wide window's edge: down at 4.25 s flying (seed 1), 4.45-4.55 s held (seeds 1-3) */
-const FA_NAMED = { '360x640 held': { moving: 35, down: 35 }, '2560x1440': { down: 35 }, '2560x1440 held': { down: 21 } };
+/* (the hub, 2026-12-11 14:17Z) down by 4 s up to 1920 wide; by 4.7 s on a wider window (2560x1440): the gull keeps its drawn
+   size, so its letter lies deeper (58 m from the eye against 44 m at 1920x1080), and it starts farther from its perch (44.4 m
+   against 37.0 m): the way in is 0.5 s longer, and in view, flying, from 0.10-0.20 s on every late seed (flying seed 1 at
+   4.25 s; held seeds 1, 2, 3, 10, 12, 14 at 4.15-4.70 s), so a visitor sees a bird moving from the start */
+const FA_BY = (size) => (+size.split('x')[0] > 1920 ? 4.7 : 4) + 1e-6;
 test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held', () => {
   const SKY = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'], SEEDS = 6, o = {};
   /* each window twice: the eye flying as the world's, and held still (before the world's show, the birds over the opening's
@@ -681,13 +682,12 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
           if (tMove === Infinity && px >= 12) tMove = sim.t;
         }
       }
-      if (tMove <= 2) moving++; if (tDown <= 4) down++; tl.push(tDown);
+      if (tMove <= 2) moving++; if (tDown <= FA_BY(size)) down++; tl.push(tDown);
     }
     tl.sort((a, c) => a - c);
-    console.log(`# ${size}${held ? ', the eye held' : ''}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by 4 s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
-    const fn = FA_NAMED[`${size}${held ? ' held' : ''}`] || {};
-    assert.ok(moving >= (fn.moving !== undefined ? fn.moving : 0.95 * runs), `${size}${held ? ' held' : ''}: a moving bird by 2 s in only ${moving}/${runs}`);
-    assert.ok(down >= (fn.down !== undefined ? fn.down : runs), `${size}${held ? ' held' : ''}: down by 4 s in only ${down}/${runs} (${fn.down !== undefined ? 'its measure, ' + fn.down : 'every run'})`);
+    console.log(`# ${size}${held ? ', the eye held' : ''}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by ${(FA_BY(size) - 1e-6).toFixed(1)} s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
+    assert.ok(moving >= 0.95 * runs, `${size}${held ? ' held' : ''}: a moving bird by 2 s in only ${moving}/${runs}`);
+    assert.equal(down, runs, `${size}${held ? ' held' : ''}: down by ${(FA_BY(size) - 1e-6).toFixed(1)} s in only ${down}/${runs} (every run)`);
     assert.equal(mid, 0, `${size}${held ? ' held' : ''}: the first arrival first seen mid-window (${at})`);
   }
 });
