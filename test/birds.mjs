@@ -236,10 +236,10 @@ test('a link on the half of the window a gull is leaving by is not offered; ever
   assert.equal(bad.length, 0, bad.join('; '));
 });
 /* (row 31, the hub 2026-12-11 06:27Z: a decline mustn't starve the edge links when no gull is leaving by them) a gull already
-   beyond the window's edge has left by it: it comes back in to any perch, and every link is offered to it. Declined for
-   its way out alone, perch 390x844 seed 8's gull (coming in from beyond the left edge) lost 10 of its 45 links, and the
-   natural scenes' links within a fifth of the edges half their landings (11 of 103 against main's 22 of 102), none of
-   them in view from under 25 m on main */
+   beyond the window's edge, and far from the links (58 m: outside its last leg), comes back in to any perch: every link is
+   offered to it. Declined for its way out alone, perch 390x844 seed 8's gull (beyond the right edge) lost 10 of its 45
+   links, and the natural scenes' links within a fifth of the edges half their landings (11 of 103 against main's 22 of
+   102), none of them in view from under 25 m on main */
 test('a gull already beyond the edge of the window is offered every link (perch 390x844 seed 8)', () => {
   const size = '390x844', off = [];
   const L0 = (() => { const sc = SCENES.perch(8, size), sim = makeSim(sc.opt); sim.run(0.5); return sim.B.ledges(); })();

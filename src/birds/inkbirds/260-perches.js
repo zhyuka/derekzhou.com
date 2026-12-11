@@ -171,21 +171,19 @@
      15, the eye turning 2.9 deg/s, its gull drifting left 2.9 m/s off a link 40 px from the left edge: back in view 5 m from
      its perch; 32 of that scene's 45 links under the 25 m rule). A gate on the window's open side, or a look further ahead,
      kept it in view only by a long absence (down 14 s later, out of view 12 s) or not at all.
-     Leaving: on the window now. A bird already beyond the edge has left by it, and comes back in to any perch (declined
-     for its way out alone, the natural scenes' edge links lost half their landings, none of them a fault). And beyond the
-     perch's depth: a bird nearer the eye than the perch goes round it, out of view whatever it picks (a clicked gull 30 m
-     off the eye, its link 34 m out: declined, it went round for the name, down 46 s after the click against 26). And within
-     the last leg's length of it (PGATE): seed 15's gull, 22-29 m from its links, gated at 0.55 s. One farther off has its
-     gate planned as ever, in view (perch 960x600 seed 3: 37 m from link 19, gated at 4.25 s, in view from 34 m) */
+     Only a bird beyond the perch's depth: one nearer the eye than the perch goes round it, out of view whatever it picks (a
+     clicked gull 30 m off the eye, its link 34 m out: declined, it went round for the name, down 46 s after the click
+     against 26). And only within the last leg's length of the link (PGATE): seed 15's gull, 22-29 m from its links, gated
+     at 0.55 s. One farther off has its gate planned as ever, in view (perch 960x600 seed 3: 37 m from link 19, gated at
+     4.25 s, in view from 34 m), and so does one already beyond the edge (declined for its way out alone, the natural
+     scenes' edge links lost half their landings, none of them a fault: perch 390x844 seed 8's gull, 58 m off) */
   var EDGE_LOOK = 1, EDGE_MARG = 0.05, EDQ = { x: 0, y: 0, z: 0 }, EDA = [0, 0, 0];
   function edgeAway(b, Lg) {
     var C = camStep(); if (!C || !aheadOnWindow(b, b.v, C, EDGE_LOOK)) return false;
     var side = AHQ.x < EDGE_MARG * W ? -1 : AHQ.x > (1 - EDGE_MARG) * W ? 1 : 0;
     if (side === 0 || (Lg.x - W / 2) * side <= 0) return false;
-    projReal(b.p[0], b.p[1], b.p[2], C, EDQ);   // (leaving: on the window now, going out by that side; a bird already beyond it has left, and comes back in to any perch)
-    var D = perchDepth(b, Lg.k); if (!(EDQ.z > D)) return false;   // (beyond the perch, so straight into its last leg; one nearer the eye goes round it, out of view whatever it picks)
-    if (dist3(b.p, rayAt(C, Lg.x, Lg.y, D, EDA)) >= PGATE) return false;   // (and within the last leg's length of it: in its last leg already. Farther, its gate is planned as ever)
-    return EDQ.x >= 0 && EDQ.x <= W && (AHQ.x - EDQ.x) * side > 0;
+    var D = perchDepth(b, Lg.k); if (!(projReal(b.p[0], b.p[1], b.p[2], C, EDQ).z > D)) return false;   // (beyond the perch, so straight into its last leg; one nearer the eye goes round it, out of view whatever it picks)
+    return dist3(b.p, rayAt(C, Lg.x, Lg.y, D, EDA)) < PGATE;   // (and within the last leg's length of it: in its last leg already. Farther, its gate is planned as ever)
   }
   function pickLedge(b, r, kind) {   // (kind: only that kind of ledge; else any, draw for draw as ever)
     var L = ledges(), n = L.length, i, k, I = null;
