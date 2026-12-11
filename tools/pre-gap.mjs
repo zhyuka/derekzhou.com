@@ -61,7 +61,11 @@ const SLACK = 250;   // (ms over the boot's own longest: PRE's own draw costs Sw
    delay before the boot's work on any runner: a fast runner's PRE would still come in under PRE_MAX. PRE waiting for a later stage (the world
    ready, D) never begins before the show: "no PRE" below. The lag from the warm table's last draw to PRE (the GPU running the table, 4.5 s
    here) is printed, not barred: no runner's figure yet */
-const PRE_MAX = 5840, SHOW_MAX = 22260, LINK_MAX = 240;   // (LINK_MAX: 1.5 x the median of the gate's runner readings for the PRE load, 2026-12-10/11: 177, 152, 127, 157, 195 ms)
+/* LINK_MAX: the median of the gate's runner readings for the PRE load (2026-12-10/11: 177, 152, 127, 157, 195 ms) + 500 ms. Additive, not
+   1.5 times: on numbers this small a multiplicative bar (236) sits 41 ms over the largest reading, on the runner's own noise; 657 still
+   catches the 2 s plant on the fastest (about 2,127). The PRE load must stay the browser's first (load() below, a before z and z2): the
+   no-PRE loads after it booted 2.8-6.0 s late in 4 of 10 readings, the first load never (5 of 5) */
+const PRE_MAX = 5840, SHOW_MAX = 22260, LINK_MAX = 657;
 const QMAX = 1000;   // (ms for the GPU's queue to drain from PRE's first bird (a fence the check sets then): PRE's own first draw and composite, 50-300 ms; with the
 // warm table's draws still queued (the fence plant) seconds: the bar that needs no second boot to compare against)
 const WIN = 1500;   // (ms from PRE's first bird: the span compared, where a freeze of PRE's own falls; a slow runner's boot has long frames of its own elsewhere)
@@ -69,6 +73,7 @@ const longest = (r, from, to) => r.gaps.filter((g) => g[0] + g[1] > from && g[0]
 const top = (r) => r.gaps.slice().sort((x, y) => y[1] - x[1]).slice(0, 4).map((g) => Math.round(g[1]) + '@' + Math.round(g[0])).join(' ');
 let fail = 0, sum = '', head = '';
 try {
+  // (the PRE load first, the browser's first: LINK_MAX is barred on it, and the loads after it can boot seconds late; see LINK_MAX)
   const a = await load(PHONE, false, 40), z = await load(PHONE, true, 40), z2 = await load(PHONE, true, 40), c = await load(null, false, 6);   // (two loads without PRE: the boot's own longest, the longer of the two)
   if (!a.pre) { console.log('pre-gap: FAIL no PRE with the sidecar (show at ' + Math.round(a.on) + ' ms)'); fail = 1; }
   if (!a.on || !z.on) { console.log('pre-gap: FAIL no show (with PRE ' + Math.round(a.on) + ', without ' + Math.round(z.on) + ')'); fail = 1; }
