@@ -44,6 +44,7 @@ run_started_at): after a re-run of failed jobs the newest check is the first att
 starts, and read as the run's it would revert main as red twice while the re-run still ran; then the run's own state. The index is only the fallback for a commit with no verdict check yet. A green gate whose gate-verdict artifact
 is not listed yet is listed again for half a minute, then waits for the next tick, said so in the tick's plan, never
 skipped as not green (bot-rules.mjs gateRunOf and gateAnswer, test/unit/merge-bot.mjs).
+A verdict check GitHub leaves at in_progress after its run has completed (2026-12-11, the hub's ruling; #641's read in_progress from 17:16 to 18:59Z, its run completed/success, and the bot waited the whole time) is waited on for bot-rules.mjs's STUCK_MIN, 10 minutes after the run, fetched by its id, completed; then the gate reads 'stuck', with its reason. Never green; not a failure either, so main's red path neither labels a PR broke-main nor reverts it for a stuck record. The bot re-runs the verdict job once (a fresh check: #641's cleared so); a later attempt stuck stays red, said so, for the owner.
 
 **The hub's review lands it (the owner, 2026-11-23: "just auto push stuff and u do everything quickly", choosing "Yes,
 everything").** The owner no longer merges each visible PR. Once the hub's review passes, the hub writes the line
