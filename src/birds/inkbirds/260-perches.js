@@ -165,6 +165,26 @@
     return y;
   }
   function perchTaken(x, y, w) { for (var i = 0; i < PERCHED.length; i++) { var q = PERCHED[i].P; if (!q) continue; var wq = Math.max(w, 0.7 * perchSpan(PERCHED[i], q.k)); if (Math.abs(q.x - x) < wq && Math.abs(q.fy - y) < 2 * wq) return true; } return false; }   // (the larger bird's distance: a crow came down 0.55 of a gull's span from it, by its own smaller one)
+  /* (BACKLOG row 31, the hub, 2026-12-11 06:16Z) a link on the half of the window a bird is leaving by: its own way, as the
+     moving and turning eye will see it (262 aheadOnWindow), takes it out past the window's margin within EDGE_LOOK s on that
+     side. Sent there, its gated last leg ran out past that edge and came back into view in its landing (perch 960x600 seed
+     15, the eye turning 2.9 deg/s, its gull drifting left 2.9 m/s off a link 40 px from the left edge: back in view 5 m from
+     its perch; 32 of that scene's 45 links under the 25 m rule). A gate on the window's open side, or a look further ahead,
+     kept it in view only by a long absence (down 14 s later, out of view 12 s) or not at all.
+     Only a bird beyond the perch's depth: one nearer the eye than the perch goes round it, out of view whatever it picks (a
+     clicked gull 30 m off the eye, its link 34 m out: declined, it went round for the name, down 46 s after the click
+     against 26). And only within the last leg's length of the link (PGATE): seed 15's gull, 22-29 m from its links, gated
+     at 0.55 s. One farther off has its gate planned as ever, in view (perch 960x600 seed 3: 37 m from link 19, gated at
+     4.25 s, in view from 34 m), and so does one already beyond the edge (declined for its way out alone, the natural
+     scenes' edge links lost half their landings, none of them a fault: perch 390x844 seed 8's gull, 58 m off) */
+  var EDGE_LOOK = 1, EDGE_MARG = 0.05, EDQ = { x: 0, y: 0, z: 0 }, EDA = [0, 0, 0];
+  function edgeAway(b, Lg) {
+    var C = camStep(); if (!C || !aheadOnWindow(b, b.v, C, EDGE_LOOK)) return false;
+    var side = AHQ.x < EDGE_MARG * W ? -1 : AHQ.x > (1 - EDGE_MARG) * W ? 1 : 0;
+    if (side === 0 || (Lg.x - W / 2) * side <= 0) return false;
+    var D = perchDepth(b, Lg.k); if (!(projReal(b.p[0], b.p[1], b.p[2], C, EDQ).z > D)) return false;   // (beyond the perch, so straight into its last leg; one nearer the eye goes round it, out of view whatever it picks)
+    return dist3(b.p, rayAt(C, Lg.x, Lg.y, D, EDA)) < PGATE;   // (and within the last leg's length of it: in its last leg already. Farther, its gate is planned as ever)
+  }
   function pickLedge(b, r, kind) {   // (kind: only that kind of ledge; else any, draw for draw as ever)
     var L = ledges(), n = L.length, i, k, I = null;
     if (kind) { I = []; for (i = 0; i < n; i++) if (L[i].kind === kind) I.push(i); n = I.length; }
@@ -175,6 +195,7 @@
          by ledge alone the Z's top (9 of its 13) took most landings, a mark the owner never asked for */
       var G = PW.nameG; if (Lg.kind === 'name' && G && G.length > 1) { var Gl = G[Math.floor(r() * G.length)]; i = Gl[Math.floor(r() * Gl.length)]; Lg = L[i]; }
       var w = 0.5 * perchSpan(b, Lg.k);
+      if (Lg.kind === 'link' && edgeAway(b, Lg)) continue;   // (not a link on the side of the window the bird is leaving by: row 31)
       if (Math.abs(Lg.slope) > 0.7) continue;   // (too steep to stand on)
       if (!PTR.gone && Math.abs(PTR.x - Lg.x) < 1.5 * w && Math.abs(PTR.y - Lg.y) < 2 * w) continue;   // (not under the pointer)
       if (perchTaken(Lg.x, Lg.y, 1.4 * w)) continue;   // (0.7 of a perched span from any other, the settled M's own width: a bird keeps an individual distance, about 0.75 of a body length: https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf)
