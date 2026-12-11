@@ -546,8 +546,12 @@ test('the name offers ledges on at least 5 of its letters (both sizes)', () => {
 /* (the hub, 2026-12-10 13:08Z) the name's landings spread over its letters: a letter first, each that holds a ledge alike,
    then a ledge on it (260 pickLedge), so the Z's top (9 of 13 ledges) does not take most of them. By day, where the name
    holds birds (the natural scene in the day sky, 6 minutes, seeds 1-12, both sizes; the scenes' own 30 s land a gull on it a
-   few times), every letter with a ledge gets at least 10 % of the name's landings */
-test('the name\'s landings spread over its letters: every letter with a ledge 10 % of them or more (by day, both sizes)', () => {
+   few times), every letter with a ledge gets at least 5 % of the name's landings: a floor for a letter the flight starves.
+   The draw itself is bounded where it is made (test/unit/letters.mjs: each letter 10 % of 1,000 draws or more, an even share
+   of six 16.7 %). The bar was 10 % here with five letters; with six, these ~120 landings put an even letter under it by
+   chance (the hub, 2026-12-11 01:11Z): the h 9.9 % (seeds 1-12), 8.0 % (13-24) and 14.1 % (25-36), the k 8.7 % (25-36).
+   That is the noise 5 % allows for */
+test('the name\'s landings spread over its letters: every letter with a ledge 5 % of them or more (by day, both sizes)', () => {
   const by = {}, held = new Set(); let n = 0;
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'day';
@@ -561,7 +565,7 @@ test('the name\'s landings spread over its letters: every letter with a ledge 10
   }
   console.log(`# the name's landings by day: ${n}; by letter ${[...held].map((k) => `${k} ${by[k] || 0} (${(100 * (by[k] || 0) / n).toFixed(0)} %)`).join(', ')}`);
   assert.ok(n >= 100, `only ${n} landings on the name`);
-  for (const k of held) assert.ok((by[k] || 0) >= 0.1 * n, `the ${k} took ${by[k] || 0} of ${n} of the name's landings (under 10 %)`);
+  for (const k of held) assert.ok((by[k] || 0) >= 0.05 * n, `the ${k} took ${by[k] || 0} of ${n} of the name's landings (under 5 %)`);
 });
 
 /* (what it guards: a second landing drawn as smoothly as a first, at 144 Hz, where a snap of a few px is over its bound.

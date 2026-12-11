@@ -210,8 +210,10 @@ reach; the r's shoulder is sharp, its flanks 42-45 deg; the u's tail
 slopes 21-33 deg, and where it is under 22 deg its own arm puts 13.4 %
 of the ink in reach. A landing on the name draws its letter first,
 each letter with a ledge alike, then a ledge on it (the hub, 13:08Z: by
-ledge alone the Z's top, 9 of the 13, took most of them); measured, every
-letter 10 % of the name's landings or more. A bird on the name rests at a
+ledge alone the Z's top, 9 of the 13, took most of them); measured where
+it is made, every letter 10 % of 1,000 draws or more (test/unit/letters.mjs),
+and in flight every letter 5 % of the name's landings or more (about 120 a
+run: an even letter's share wanders 8-14 % by chance, the hub, 2026-12-11). A bird on the name rests at a
 facing whose settled form, drawn there, leaves no point in a stroke
 beside or above it (0.06 of a span about each point; else the nearest
 facing that does, 15 deg a step either way) and never turns into one
