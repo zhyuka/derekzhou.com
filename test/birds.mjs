@@ -108,8 +108,11 @@ function landing(tr, sim, kind) {
 /* (the hub, 2026-12-11 07:53Z) the rule found faults the 25 m rule hid: three CI click scenes picked near and away long
    after, named at their measure so any growth fails (BACKLOG: their absences, two on slack perches): 960x600 seed 12 8.6 s,
    390x844 seed 12 14.6 s (and 390x844 seed 8, 3.3 s on main, in under 3 s since a ledge on the side a gull leaves by is
-   not offered it: 260 edgeAway, every ledge) */
-const NEAR_OUT = 3, NEAR_NAMED = { 'click 960x600 12': 8.6, 'click 390x844 12': 14.6 };
+   not offered it: 260 edgeAway, every ledge). 960x600 seed 12 since in view from the pick to the touch, down 13.9 s: a
+   slack perch's gate beside it (262 slackPerch, the hub 10:18Z). 390x844 seed 12 stays named (the hub, 10:18Z): the
+   clicked gull is 5 px from the window's right edge flying out, out of view 5.9 s on its own way before any gate
+   matters, and at its perch's 33 m the phone's window is +-9 m, too narrow for a gate beside it */
+const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 14.6 };
 function seenRule(L, who, key) {
   if (!(L.down < Infinity)) return null;
   const cap = NEAR_NAMED[key] !== undefined ? NEAR_NAMED[key] + 0.3 : NEAR_OUT;

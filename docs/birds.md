@@ -398,7 +398,9 @@ over random scenes against the research's numbers (CI: about 30 s; BIRDS_N=16 BI
 Its timings are the page's: the module runs on a plain global (vm DONT_CONTEXTIFY), never a contextified sandbox,
 whose interceptors made every global read (Math's) some 60 times slower and the birds look 6 times dearer than they
 are (2026-11-12: 0.058 ms a frame, step and draw, not 0.35; test/birds.mjs prints it against the slow phone's 1 ms).
-What it pins: a landing comes in by a gate in view (wide of the perch, beyond it, a last leg of 30 m in view; a ledge
+What it pins: a landing comes in by a gate in view (wide of the perch, beyond it, a last leg of 30 m in view; to a slack
+perch, one running within 1 m/s of the gull's slowest through the air, beside it at its own depth where that fits on
+the window: 262 slackPerch, click 960x600 seed 12; a ledge
 (a link or a letter's) on the half of the window a gull is leaving by, its way as the turning eye will see it out past
 the margin within 1 s, is not offered to it while it is beyond the perch and within the last leg's length of the ledge
 (one nearer the eye than the perch goes round it, and one farther off, beyond the edge or not, has its gate planned as

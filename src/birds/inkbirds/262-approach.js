@@ -64,6 +64,17 @@
     else a0 = (b.p[0] - C.pos[0]) * C.r[0] + (b.p[2] - C.pos[2]) * C.r[2] >= 0 ? -0.5 : Math.PI + 0.5;
     var L = 0.36 * Math.min(W, H) + 0.12 * Math.max(W, H), best = null, bs = 1e9, k, dz, wr = P.li < 0 ? 0 : windOn(C.r);
     rayAt(C, P.foot[0], P.foot[1], P.D, GA);
+    if (slackPerch(b, P)) {   // (a slack perch: its gate beside it at its own depth, if one fits on the window: see slackPerch)
+      for (k = 0; k < 12; k++) {
+        var sk = Math.ceil(k / 2), sa = a0 + (k % 2 ? 1 : -1) * sk * Math.PI / 6;
+        if (Math.abs(Math.cos(sa)) < 0.86) continue;   // (beside it: within 30 deg of level on the window, never over or under it)
+        var sx = clamp(P.foot[0] + Math.cos(sa) * L, 0.1 * W, 0.9 * W), sy = clamp(P.foot[1] + Math.sin(sa) * L, 0.08 * H, 0.9 * H);
+        rayAt(C, sx, sy, P.D, GQ); if (dist3(GQ, GA) < SLACK_GATE) continue;
+        var ss = 2 * sk + 60 * Math.max(0, sy - P.foot[1]) / H;
+        if (ss < bs) { bs = ss; best = [sx, sy, P.D]; }
+      }
+      if (best) return best;
+    }
     for (k = 0; k < 12; k++) {
       var hk = Math.ceil(k / 2), a = a0 + (k % 2 ? 1 : -1) * hk * Math.PI / 6;
       var gx = clamp(P.foot[0] + Math.cos(a) * L, 0.1 * W, 0.9 * W), gy = clamp(P.foot[1] + Math.sin(a) * L, 0.08 * H, 0.9 * H);
@@ -114,6 +125,17 @@
      the air with the wind (over GATE_WITH of its air speed along it) */
   var GATE_WITH = 0.5, GATE_UP = 2, GATE_DEEP = 4;
   function stillPerch(P) { return len3(P.v[0], 0, P.v[2]) < 1; }
+  /* (BACKLOG, the near-pick absences; the hub, 2026-12-11 10:18Z) a slack perch: one on the move whose way through the air
+     is within 1 m/s of the gull's slowest (airLo). From a gate beyond it, the last leg flies with the perch and slower than
+     it over the ground, under the gull's floor through the air: it came in across the perch's line at 12 m/s, could not
+     turn in and slow at once, ran past it out of view and was carried off (click 960x600 seed 12: the eye forward 9 m/s in
+     a 3.7 m/s tail wind, the perch 5.3 m/s through the air; out of view 8.6 s, back from 94 m, down 29 s). Its gate is set
+     beside it at its own depth, SLACK_GATE m or more off and within 30 deg of level, on the window: the last leg runs with the perch at its own pace
+     through the air and closes from the side (the near shortcut kept: without it gale seed 3's tail-wind gull, gated at a
+     side gate by the window's edge, ran out of view 17 m from the eye and was never down). Where none fits (a phone: +-9 m
+     of window at a perch 33 m out), the gate beyond it, as before */
+  var SLACK_GATE = 12;
+  function slackPerch(b, P) { return !stillPerch(P) && airNeed(P.v) < airLo(b) + 1; }
   function withWind(b, P, C, wr) { if (Math.abs(wr) <= 1 || !stillPerch(P)) return false; var ar = (b.v[0] - WINDV[0]) * C.r[0] + (b.v[2] - WINDV[2]) * C.r[2]; return ar * Math.sign(wr) > GATE_WITH * b.V; }
   function approachStep(b, dt, C) {
     var P = b.P;
