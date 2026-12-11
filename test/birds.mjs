@@ -742,7 +742,16 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
    8 and 4 and +6.5 seed 6 in their last 2 s, the land phase holding its bank through the stop into the wind, so an edge-on
    wing pair stands up as a slash (-6.5 seed 8: 36 deg, 140 px for 1.6 s); +6.5 seed 5's re-entry; click 390x844 seed 1's
    sky gull back in view, 44 px on 51). The side-wind sweep (+-6.5, seeds 1-8, the eye still), the perch scenes (both sizes,
-   seeds 1-16), the click scenes (both sizes, seeds 1-4, 8, 12 and 59) and the natural ones (both sizes, seeds 1-4) */
+   seeds 1-16), the click scenes (both sizes, seeds 1-4, 8, 12 and 59) and the natural ones (both sizes, seeds 1-4).
+   (the hub, 2026-12-11 11:20Z: both re-entries kept named, the row closed) traced on main ec9e8ef5, one cause in both: a
+   landing gull back in view banked in its approach turn, its wings near the eye's ray and seen from a little below, so
+   the banked pair draws near vertical. +6.5 seed 5: in at the top right at 16.48 s, banked 18-29 deg, its wings 34-47 deg
+   off the ray, 21 deg above the eye: 43-61 px on a 67-79 px span, 0.25 and 0.18 s, gone as it rolls level (48 deg or more
+   off the ray). Click 390x844 seed 1: in at the left edge at 21.08 s, banked 34-36 deg and climbing, its wings 13-39 deg
+   off the ray, 10-15 deg above it: 27-44 px on 46-51 px, gone as it rolls out at 21.93 s. A bank cap by the ray (15 deg
+   within 45 deg of it, approach and round) took seed 5's slash out but sent it the long way round (back in view at 51 s,
+   not 16.5), and left seed 1's (at 15 deg, its wings 18-25 deg off the ray still drew 34-49 px on 59-82): the ray, not
+   the bank, carries it. The fix is the first arrival's band (264 FA_WR, FA_RAY) on every approach: BACKLOG, parked */
 const UP_SH = 0.6, UP_PX = 16, UP_T = 0.2;
 const UP_NAMED = { 'side 6.5 5': [0, 0.433], 'click 390x844 1': [0.083, 0.667] };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
 test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {
