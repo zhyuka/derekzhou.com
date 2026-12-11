@@ -1,5 +1,5 @@
 // birds.mjs: the ink birds' behaviour, measured on the headless sim (tools/birds/sim.mjs) over random scenes
-// (test/birds-scenes.mjs: seeds, start ranges and bearings, winds, the camera's turn, both window sizes, pointer
+// (test/birds-scenes.mjs: seeds, start ranges and bearings, winds, the camera's turn, CI's window sizes (CI_SIZES), pointer
 // paths), against numbers from the research (docs/birds-design.md). Each case prints its pass rate and its worst
 // scenes, and fails under its bar.
 //   node --test test/birds.mjs            CI (validate.yml): 3 scenes a case and size, the long scenes halved (~30 s)
@@ -11,9 +11,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeSim, svgPaths, DT, groundAt, seaW, gustFine } from '../tools/birds/sim.mjs';
-import { SCENES } from './birds-scenes.mjs';
+import { SCENES, CI_SIZES, FA_SIZES, SIDE_SIZES } from './birds-scenes.mjs';
 
-const N = +(process.env.BIRDS_N || 4), SIZES = ['960x600', '390x844'];
+const N = +(process.env.BIRDS_N || 4), SIZES = CI_SIZES;
 const SVG = process.argv.includes('--svg') ? process.argv[process.argv.indexOf('--svg') + 1] : null;
 const G = 9.81, FLY = { fly: 1, appr: 1, round: 1 }, PERCH_M = 4;   // (m: how far under its perch's height a bird coming to it or leaving it may fly: the approach's dip, PDIP_Y of its way in)
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -120,9 +120,9 @@ function seenRule(L, who, key) {
   if (L.near) return L.outAfter > cap || !L.seenAtTouch ? `${who}, picked in view ${L.pickRng.toFixed(1)} m from its perch, out of view ${L.outAfter.toFixed(1)} s after the pick (at most ${NEAR_NAMED[key] !== undefined ? 'its measure, ' + NEAR_NAMED[key] : NEAR_OUT})${L.seenAtTouch ? '' : ', unseen at the touch'}` : null;
   return L.seenFrom < 25 ? `${who} came into view only ${L.seenFrom.toFixed(1)} m from its perch` : null;
 }
-function cases(name, check, n = N) {
+function cases(name, check, n = N, sizes = SIZES) {
   const out = [];
-  for (const size of SIZES) for (let seed = 1; seed <= n; seed++) { const p = play(name, size, seed); out.push({ p, ...check(p) }); }
+  for (const size of sizes) for (let seed = 1; seed <= n; seed++) { const p = play(name, size, seed); out.push({ p, ...check(p) }); }
   return out;
 }
 function report(title, rows, bar) {
@@ -170,8 +170,8 @@ function landCase(name, by, kind, n, o = {}) {
     });
     return { ok: !w.length && !hard.length, hard: invariants(p).length + more + hard.length, why: w.concat(hard).join('; ') };
   };
-  const rows = cases(name, check, n);
-  for (const size of SIZES) for (const seed of (o.extra && o.extra[size]) || []) if (seed > (n ?? N)) { const p = play(name, size, seed); rows.push({ p, ...check(p) }); }
+  const rows = cases(name, check, n, o.sizes);
+  for (const size of o.sizes || SIZES) for (const seed of (o.extra && o.extra[size]) || []) if (seed > (n ?? N)) { const p = play(name, size, seed); rows.push({ p, ...check(p) }); }
   downs.sort((a, b) => a - b);
   const med = downs[downs.length >> 1], late = downs.filter((d) => !(d <= 2 * by)).length / downs.length;
   return { rows, med, late, hard: rows.filter((r) => r.hard).length, by, slack };
@@ -295,7 +295,11 @@ test('a gull taking off into a flock stepped off view this step: no turn counted
 });
 test('a flock\'s droppers are down by 20 s', () => landTest('drop: droppers down by 20 s', 'drop', 20));
 // (12 seeds at least: on 4 the median sits on a coin's edge; the shared gusts add ~0.8 s, physical, the bar unchanged)
-test('a gull rides the moving pointer by 10 s', () => landTest('cursor: on the moving tip by 10 s', 'cursor', 10, 'pointer', undefined, Math.max(N, 12)));
+test('a gull rides the moving pointer by 10 s', () => landTest('cursor: on the moving tip by 10 s', 'cursor', 10, 'pointer', undefined, Math.max(N, 12), { sizes: ['960x600', '390x844'] }));
+/* (the hub, 2026-12-11 12:14Z) on the tablet and the narrow phone, slower: at their measure on main d7f353eb, so any growth
+   fails (BACKLOG: the pointer on a tablet and a narrow phone) */
+const CURSOR_NEW = { sizes: ['820x1180', '360x640'], med: 1.33 };   // (median 13.2 s against 12.5; 13 % not down by 20 s; no scene breaking a rule)
+test('a gull rides the moving pointer: on the tablet and the narrow phone at their measure', () => landTest('cursor (820x1180, 360x640): on the moving tip by 10 s', 'cursor', 10, 'pointer', undefined, Math.max(N, 12), CURSOR_NEW));
 /* (the hub, 2026-12-03) each wind its own bar. Into a 6.5 m/s head wind a gull keeps pace with the 12 m/s eye at 18.5 m/s
    of its 22 and closes slowly: down by 16 s. With it behind, on a view at least 36 m wide at the perch: by 10 s. On a
    narrower view (a phone held tall: 24-27 m at the perch) no bar of time, by geometry: the perch's own airspeed (5.5 m/s)
@@ -314,7 +318,7 @@ function galeCursorCases() {
   for (const size of SIZES) {
     const seeds = [...new Set([...Array.from({ length: N }, (_, i) => i + 1), ...(GALE_EXTRA[size] || [])])];
     for (const seed of seeds) {
-      const p = play(size === '390x844' && seed % 2 === 0 ? 'galeCursorLong' : 'galeCursor', size, seed), tr = p.tracks[0], B = p.sim.B, w = invariants(p), hard = [];
+      const [zw, zh] = size.split('x').map(Number), p = play(zw < zh && zw < 600 && seed % 2 === 0 ? 'galeCursorLong' : 'galeCursor', size, seed), tr = p.tracks[0], B = p.sim.B, w = invariants(p), hard = [];
       /* the perch's way (its motion over the ground) and its depth, from the records */
       let wx = 0, wz = 0; const Ds = [];
       for (let i = 1; i < tr.length; i++) if (tr[i].pf && tr[i - 1].pf) { wx += (tr[i].p[0] - tr[i].pf[0]) - (tr[i - 1].p[0] - tr[i - 1].pf[0]); wz += (tr[i].p[2] - tr[i].pf[2]) - (tr[i - 1].p[2] - tr[i - 1].pf[2]); if (tr[i].D) Ds.push(tr[i].D); }
@@ -582,7 +586,7 @@ test('a flock beyond sight sleeps, and wakes the same birds when the eye comes t
    within 0.7 s (pairs mornings and the bold one apart). Sky by state: afterglow 90 s, blue hour 90 s, night 120 s, first light */
 test('a roost on the name: dusk in, night held, first light out as one', () => {
   let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0, paired = 0, elig = 0, pairsQuick = 0; const fills = [];
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+  for (const size of SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'afterglow';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim);
     const on = () => (sim.B ? sim.B.PERCHED.filter((b) => b.kind === 'crow' && b.st === 'perch' && b.P.kind !== 'pointer') : []);
@@ -652,11 +656,15 @@ test('by day the name holds birds most of the time, arrivals at random, now and 
    gull's size, on every sky, phone and laptop; entering across the edge, never appearing mid-window. (The hub, 2026-12-10
    23:13Z: in a wind toward the eye on the narrow window, the eye held, a way in that keeps the readable bars may enter from
    farther out, later: moving in view by 2 s in 95 % of runs at least, down by 4 s in every run; no readable bar waived) */
+/* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb (BACKLOG: the narrow phone's held first arrival, the wide
+   window's late one): 360x640 held, seed 4 on every sky, no way in passes (264 faSolve), so no first arrival at all;
+   2560x1440, the long way in from the wide window's edge: down at 4.25 s flying (seed 1), 4.45-4.55 s held (seeds 1-3) */
+const FA_NAMED = { '360x640 held': { moving: 35, down: 35 }, '2560x1440': { down: 35 }, '2560x1440 held': { down: 21 } };
 test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held', () => {
   const SKY = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'], SEEDS = 6, o = {};
   /* each window twice: the eye flying as the world's, and held still (before the world's show, the birds over the opening's
      still: the camera fixed, the eye's speed 0) */
-  for (const size of SIZES) for (const held of [false, true]) {
+  for (const size of FA_SIZES) for (const held of [false, true]) {
     let moving = 0, down = 0, runs = 0, mid = 0, at = '', lo = Infinity, hi = 0; const tl = [];
     for (const sky of SKY) for (let seed = 1; seed <= SEEDS; seed++) {
       const sc = SCENES.natural(seed, size); sc.opt.sky = sky; sc.opt.draw = null; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
@@ -677,8 +685,9 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
     }
     tl.sort((a, c) => a - c);
     console.log(`# ${size}${held ? ', the eye held' : ''}: a bird of 12 px or more moving in view by 2 s in ${moving}/${runs}, down on a letter by 4 s in ${down}/${runs} (median ${tl[tl.length >> 1].toFixed(2)} s), its perched span ${lo.toFixed(0)}-${hi.toFixed(0)} px; first seen mid-window ${mid}${at ? ' (' + at + ')' : ''}`);
-    assert.ok(moving >= 0.95 * runs, `${size}${held ? ' held' : ''}: a moving bird by 2 s in only ${moving}/${runs}`);
-    assert.equal(down, runs, `${size}${held ? ' held' : ''}: down by 4 s in only ${down}/${runs} (every run)`);
+    const fn = FA_NAMED[`${size}${held ? ' held' : ''}`] || {};
+    assert.ok(moving >= (fn.moving !== undefined ? fn.moving : 0.95 * runs), `${size}${held ? ' held' : ''}: a moving bird by 2 s in only ${moving}/${runs}`);
+    assert.ok(down >= (fn.down !== undefined ? fn.down : runs), `${size}${held ? ' held' : ''}: down by 4 s in only ${down}/${runs} (${fn.down !== undefined ? 'its measure, ' + fn.down : 'every run'})`);
     assert.equal(mid, 0, `${size}${held ? ' held' : ''}: the first arrival first seen mid-window (${at})`);
   }
 });
@@ -702,8 +711,11 @@ function uprightPx(D) {
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } }
   return bx <= best * 0.5 ? best : 0;
 }
+/* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the narrow phone's seed 5, 43 deg to the ray in its first
+   frame (0.10 s); the wide window held, seed 1, drawn upright 21 px at 3.25 s */
+const READ_NAMED = { '360x640': { ray: 1 }, '2560x1440 held': { up: 1 } };
 test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s ray, no upright line over 16 px, no flatter than the world\'s gulls (its landing on a flying eye than the world\'s landings), phone and laptop, the eye flying and held', () => {
-  for (const size of SIZES) for (const held of [false, true]) {
+  for (const size of FA_SIZES) for (const held of [false, true]) {
     const c = { faE: [0, 0], faL: [0, 0], wF: [0, 0], wL: [0, 0] }; let ray = 0, up = 0, worstRay = 90, worstUp = 0, at = '';
     for (let seed = 1; seed <= 16; seed++) {
       const sc = SCENES.natural(seed, size); sc.opt.sky = 'fair'; sc.opt.draw = { data: null }; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
@@ -726,8 +738,9 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
     const sh = (k) => c[k][1] / Math.max(c[k][0], 1), pc2 = (k) => `${(100 * sh(k)).toFixed(1)} % of ${c[k][0]}`;
     console.log(`# ${size}${held ? ', the eye held' : ''}: the first arrival's entry, ${c.faE[0]} frames: its least angle to the ray ${worstRay.toFixed(0)} deg (under 45: ${ray}), its tallest upright line ${worstUp.toFixed(0)} px (over 16: ${up}); flat ${pc2('faE')} against the world's gulls in flight ${pc2('wF')}; its landing flat ${pc2('faL')} against the world's landings ${pc2('wL')}`);
     assert.ok(c.faE[0] >= 100 && c.wF[0] >= 300, `${size}${held ? ' held' : ''}: too few frames (${c.faE[0]} of its entry, ${c.wF[0]} of the world's gulls)`);
-    assert.equal(ray, 0, `${size}${held ? ' held' : ''}: the first arrival's entry within 45 deg of the eye's ray in ${ray} frames (${at})`);
-    assert.equal(up, 0, `${size}${held ? ' held' : ''}: the first arrival's entry drawn upright over 16 px in ${up} frames (${at})`);
+    const rn = READ_NAMED[`${size}${held ? ' held' : ''}`] || {};
+    assert.ok(ray <= (rn.ray || 0), `${size}${held ? ' held' : ''}: the first arrival's entry within 45 deg of the eye's ray in ${ray} frames (${at})`);
+    assert.ok(up <= (rn.up || 0), `${size}${held ? ' held' : ''}: the first arrival's entry drawn upright over 16 px in ${up} frames (${at})`);
     assert.ok(sh('faE') <= sh('wF'), `${size}${held ? ' held' : ''}: the first arrival's entry flat in ${pc2('faE')}, the world's gulls in flight in ${pc2('wF')}`);
     if (!held) { assert.ok(c.wL[0] >= 100, `${size}: too few frames of the world's landings (${c.wL[0]})`); assert.ok(sh('faL') <= sh('wL'), `${size}: the first arrival's landing flat in ${pc2('faL')}, the world's landings on a flying eye in ${pc2('wL')}`); }
   }
@@ -753,7 +766,12 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
    not 16.5), and left seed 1's (at 15 deg, its wings 18-25 deg off the ray still drew 34-49 px on 59-82): the ray, not
    the bank, carries it. The fix is the first arrival's band (264 FA_WR, FA_RAY) on every approach: BACKLOG, parked */
 const UP_SH = 0.6, UP_PX = 16, UP_T = 0.2;
-const UP_NAMED = { 'side 6.5 5': [0, 0.433], 'click 390x844 1': [0.083, 0.667] };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
+const UP_NAMED = { 'side 6.5 5': [0, 0.433], 'click 390x844 1': [0.083, 0.667],
+  /* (the hub, 2026-12-11 12:14Z) the tablet, the narrow phone and the wide window at their measure on main d7f353eb (BACKLOG:
+     the side-wind upright and re-entries on tablets and wide windows) */
+  'side 820x1180 6.5 1': [0.283, 0], 'side 820x1180 6.5 3': [1.633, 1.017], 'click 820x1180 1': [0, 1.017],
+  'side 360x640 6.5 1': [0, 0.233], 'side 360x640 6.5 3': [0.3, 0.517], 'side 360x640 6.5 5': [0.183, 0.467], 'perch 360x640 10': [0, 0.6],
+  'side 2560x1440 -6.5 8': [0, 0.233] };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
 test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {
   const bad = [], seen = []; let n = 0, worst = [0, ''];
   const watch = (key, sc, wind) => {
@@ -780,7 +798,7 @@ test('a landing is never held upright: a line over 0.6 of its drawn span and ove
     if (last > Math.max(capL, UP_T)) bad.push(`${key}: held upright ${last.toFixed(2)} s in a landing's last 2 s (${nm ? 'its measure ' + nm[0] : 'at most ' + UP_T})`);
     if (re > capR) bad.push(`${key}: held upright ${re.toFixed(2)} s after a re-entry (${nm ? 'its measure ' + nm[1] : 'at most ' + UP_T})`);
   };
-  for (const w of [6.5, -6.5]) for (let seed = 1; seed <= 8; seed++) { const sc = SCENES.perch(seed, '960x600'); sc.secs = 60; watch(`side ${w} ${seed}`, sc, w); }
+  for (const size of SIDE_SIZES) for (const w of [6.5, -6.5]) for (let seed = 1; seed <= 8; seed++) { const sc = SCENES.perch(seed, size); sc.secs = 60; watch(size === '960x600' ? `side ${w} ${seed}` : `side ${size} ${w} ${seed}`, sc, w); }   // (the side-wind sweep on every SIDE_SIZES window: 960x600's keys as they were)
   for (const size of SIZES) for (let seed = 1; seed <= 16; seed++) { const sc = SCENES.perch(seed, size); sc.secs = 30; watch(`perch ${size} ${seed}`, sc); }
   for (const size of SIZES) for (const seed of [1, 2, 3, 4, 8, 12, 59]) watch(`click ${size} ${seed}`, SCENES.click(seed, size));
   for (const size of SIZES) for (const seed of [1, 2, 3, 4]) watch(`natural ${size} ${seed}`, SCENES.natural(seed, size));
@@ -907,7 +925,7 @@ test('at night a speck draws no halo (a skein\'s specks never sum into a glow); 
   const SPECK_W = 2.5, vs = fs.readFileSync(new URL('../src/birds/inkbirds/glsl/vs-paper-2.glsl', import.meta.url), 'utf8');
   assert.match(vs, /float halo = [^;]*aM\.x <= 0\.0 \? 0\.0 : aC\.w \* uMode\.z;/, 'the paper shader draws a halo at a 0 e-folding');
   let specks = 0, haloed = 0, skein = 0, big = 0, bigHalo = 0; const lost = {};
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 3; seed++) {
+  for (const size of SIZES) for (let seed = 1; seed <= 3; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; sc.opt.sky = 'moonlit';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); sim.run(0.2);
     const B = sim.B; let q = seed * 0.61 % 1; const r = () => (q = (q * 9301 + 0.49297) % 1);
@@ -931,7 +949,7 @@ test('at night a speck draws no halo (a skein\'s specks never sum into a glow); 
 
 test('the night passage: a high goose skein crosses the sky and flies on', () => {
   let born = 0, seen = 0, gone = 0, far = 0, farOk = 0; const ns = [], hs = [];
-  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 10; seed++) {
+  for (const size of SIZES) for (let seed = 1; seed <= 10; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'moonlit';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); sim.run(0.2);
     const B = sim.B; let q = seed * 0.37 % 1; const r = () => (q = (q * 9301 + 0.49297) % 1);

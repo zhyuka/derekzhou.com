@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSim } from '../tools/birds/sim.mjs';
-import { SCENES } from './birds-scenes.mjs';
+import { SCENES, SIDE_SIZES } from './birds-scenes.mjs';
 
 test('into a headwind a bird flies faster through the air, about 0.2 m/s a m/s (never held to its ground speed)', () => {
   const X = [], Y = [];
@@ -34,12 +34,15 @@ test('into a headwind a bird flies faster through the air, about 0.2 m/s a m/s (
 });
 
 /* a perched gull's landing in a side wind on the window (w m/s along the camera's right) */
-function sideWind(each, winds = [6.5, -6.5, 3, -3], seeds = 8) {
-  for (const w of winds) for (let seed = 1; seed <= seeds; seed++) {
-    const sc = SCENES.perch(seed, '960x600'); const WV = [0, 0]; sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.wind = WV; sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
+/* the sweep on each of SIDE_SIZES (the hub, 2026-12-11 12:14Z); a run's key is its wind and seed on 960x600, as the tables
+   below were measured, and its window, wind and seed on the others */
+const sideKey = (size, w, seed) => size === '960x600' ? `${w} ${seed}` : `${size} ${w} ${seed}`;
+function sideWind(each, winds = [6.5, -6.5, 3, -3], seeds = 8, sizes = SIDE_SIZES) {
+  for (const size of sizes) for (const w of winds) for (let seed = 1; seed <= seeds; seed++) {
+    const sc = SCENES.perch(seed, size); const WV = [0, 0]; sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.wind = WV; sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); WV[0] = w * sim.C.r[0]; WV[1] = w * sim.C.r[2];
     const [b] = sc.setup(sim);
-    each(sim, b, WV, w, seed);
+    each(sim, b, WV, w, seed, size);
   }
 }
 
@@ -62,9 +65,13 @@ test('in a side wind the body is drawn crabbed along its way through the air (to
 
 /* (2026-12-10) and so on every kind of ledge apart: the links' landings 46 of 52 against it on main (the name's 8 of 8), a
    gull let into its last leg flying away from its still perch turning about across the perch's upwind side */
+/* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the narrow phone's links (8 of 53 turned: w +6.5 seeds 1, 14, 16,
+   19, 22, w -6.5 seeds 12, 26, 29) and the tablet's name (w +6.5 seed 24), against the wind fewer than 90 % */
+const AGAINST_NAMED = { '360x640': { all: 52, link: 45 }, '820x1180': { name: 8 } };
 test('in a side wind a landing comes in against it (at least 90 %, on links and on the name apart) and never turns round within 2 s of the touch', () => {
-  let n = 0, up = 0, turned = 0; const bad = [], by = {};
-  sideWind((sim, b, WV, w, seed) => {
+  const Z = {}, z0 = () => ({ n: 0, up: 0, turned: 0, bad: [], by: {} });
+  sideWind((sim, b, WV, w, seed, size) => {
+    const z = Z[size] = Z[size] || z0(); let { n, up, turned } = z; const bad = z.bad, by = z.by;
     let tT = -1, yaw0 = 0, rel = 0;
     for (let k = 0; k < 30 * 60; k++) {
       const st0 = b.st; sim.frame(1 / 60);
@@ -72,12 +79,16 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
       if (st0 === 'land' && b.st === 'perch' && tT < 0) { tT = sim.t; n++; yaw0 = b.P.yaw; const e = by[b.P.kind] = by[b.P.kind] || [0, 0]; e[0]++; if (rel < 0) { up++; e[1]++; } else bad.push(`w ${w} seed ${seed} (${b.P.kind})`); }
       if (tT > 0 && b.st === 'perch' && sim.t - tT < 2 && b.P.hopTurn && b.P.yawTo !== yaw0) { turned++; bad.push(`turned: w ${w} seed ${seed}`); tT = -2; }
     }
+    z.n = n; z.up = up; z.turned = turned;
   }, [6.5, -6.5], 32);   // (the round-7 review: on 8 seeds a wind the test passed with the fix reverted, 13 of 14; the 3 m/s winds never land, the camera still)
-  console.log(`# ${n} landings in a side wind: ${up} against it (${(100 * up / n).toFixed(0)} %; ` + Object.entries(by).map(([k, e]) => `${k} ${e[1]} of ${e[0]}`).join(', ') + `), ${turned} turned round within 2 s (${bad.join('; ')})`);
-  assert.ok(n >= 10, `only ${n} landings`);
-  assert.ok(up >= 0.9 * n, `only ${up} of ${n} landings came in against the wind`);
-  for (const [k, e] of Object.entries(by)) assert.ok(e[1] >= 0.9 * e[0], `on ${k} ledges only ${e[1]} of ${e[0]} came in against the wind`);
-  assert.equal(turned, 0, `${turned} birds turned round within 2 s of the touch`);
+  for (const [size, z] of Object.entries(Z)) {
+    const { n, up, turned, bad, by } = z, nm = AGAINST_NAMED[size] || {};
+    console.log(`# ${size}: ${n} landings in a side wind: ${up} against it (${(100 * up / n).toFixed(0)} %; ` + Object.entries(by).map(([k, e]) => `${k} ${e[1]} of ${e[0]}`).join(', ') + `), ${turned} turned round within 2 s (${bad.join('; ')})`);
+    assert.ok(n >= 10, `${size}: only ${n} landings`);
+    assert.ok(up >= (nm.all !== undefined ? nm.all : 0.9 * n), `${size}: only ${up} of ${n} landings came in against the wind`);
+    for (const [k, e] of Object.entries(by)) assert.ok(e[1] >= (nm[k] !== undefined ? nm[k] : 0.9 * e[0]), `${size}: on ${k} ledges only ${e[1]} of ${e[0]} came in against the wind`);
+    assert.equal(turned, 0, `${size}: ${turned} birds turned round within 2 s of the touch`);
+  }
 });
 
 /* (BACKLOG row 28, the hub, 2026-12-11 02:33Z, 02:44Z, 02:56Z, 03:03Z and 03:11Z) a side-wind landing at a still perch is
@@ -96,6 +107,10 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
    and its time out of view), but for one, named at its measure so any growth past it fails: +6.5 seed 5's last 2 s, 32.4 px
    against 0 (one frame, the flare's braking beat 0.5 s before the touch, its wings 14 deg off the eye's ray; its last leg
    44-19 deg off it; down at 23.8 s, main 55.4) */
+/* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the wide window's carry-off (-6.5 seed 7 at 10.3 s), the
+   headwind under half the air speed in the last 2 s (the narrow phone's +6.5 seed 1, the wide window's -6.5 seeds 1, 3),
+   and the narrow phone's least flare */
+const CARRIED_NAMED = { '2560x1440 -6.5 7': 1 }, HEAD_NAMED = { '360x640 6.5 1': 0.47, '2560x1440 -6.5 1': 0.32, '2560x1440 -6.5 3': 0.41 }, FLARE_NAMED = { '360x640': 0.36 };
 const AVOID_M = 14;   // (210 AVOID: no bird lets the eye pass nearer)
 const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], main 8bbc408d
   '6.5 1': [42.7, 0, 7.9], '6.5 2': [28.2, 0, 0], '6.5 3': [0, 58.7, 7.9], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 88.5, 16.2], '6.5 6': [0, 0, 0], '6.5 7': [0, 0, 0], '6.5 8': [42.4, 0, 0],
@@ -114,20 +129,29 @@ const NAMED = { '6.5 5': [32.4, null, null] };   // (the one, at its measure)
 const BEFORE_FLARE = 30, BEFORE_NAMED = { '6.5 5': 24.1 };
 const MAIN_WING = { '6.5 1': 14.7, '6.5 2': 14.2, '6.5 3': 13.8, '6.5 4': 11.4, '6.5 5': 10.4, '6.5 6': 23.4, '6.5 7': 13.7, '6.5 8': 14.8,
   '-6.5 1': 49.5, '-6.5 2': 24.1, '-6.5 3': 51.6, '-6.5 4': 27.5, '-6.5 5': 22.0, '-6.5 6': 7.3, '-6.5 7': 53.5, '-6.5 8': 9.1 };
+/* (the hub, 2026-12-11 12:14Z) the sweep on the tablet, the narrow phone and the wide window: each run at its measure on
+   main d7f353eb, so any growth fails (BACKLOG: the side-wind edge-on and upright on tablets and wide windows; the
+   carry-offs at 1920x1080 and 2560x1440) */
+Object.assign(MAIN, {
+  '820x1180 6.5 1': [53.6, 0, 0], '820x1180 6.5 2': [25.8, 0, 0], '820x1180 6.5 3': [57.2, 43, 11.3], '820x1180 6.5 4': [26.1, 0, 0], '820x1180 6.5 5': [19.2, 28.6, 13.6], '820x1180 6.5 7': [51.5, 0, 0], '820x1180 6.5 8': [40.9, 0, 0], '820x1180 -6.5 3': [55.3, 0, 0], '820x1180 -6.5 4': [22, 0, 0], '820x1180 -6.5 5': [21.8, 0, 0], '820x1180 -6.5 6': [11.7, 0, 0], '820x1180 -6.5 7': [53.7, 0, 0], '820x1180 -6.5 8': [0, 0, 10.7], '360x640 6.5 1': [43.5, 24.3, 14.6], '360x640 6.5 2': [22.4, 0, 0], '360x640 6.5 3': [36.8, 18, 12.2], '360x640 6.5 4': [22.4, 0, 0], '360x640 6.5 5': [15.3, 55, 6.4], '360x640 6.5 7': [36, 0, 0], '360x640 6.5 8': [36.4, 0, 0], '360x640 -6.5 1': [41, 0, 0], '360x640 -6.5 2': [0, 0, 2.2], '360x640 -6.5 3': [41.7, 0, 0], '360x640 -6.5 4': [20.3, 0, 0], '360x640 -6.5 5': [18.5, 0, 0], '360x640 -6.5 6': [19.3, 0, 0.4], '360x640 -6.5 7': [39.9, 11.3, 2.4], '360x640 -6.5 8': [0, 10.8, 11.2], '2560x1440 6.5 1': [48.8, 0, 0], '2560x1440 6.5 2': [32.9, 0, 0], '2560x1440 6.5 3': [39, 0, 0], '2560x1440 6.5 4': [32.8, 0, 0], '2560x1440 6.5 6': [13.5, 0, 0], '2560x1440 -6.5 2': [20, 0, 0], '2560x1440 -6.5 3': [42.8, 0, 0], '2560x1440 -6.5 4': [28.3, 0, 0], '2560x1440 -6.5 5': [28, 0, 0], '2560x1440 -6.5 6': [31.3, 0, 0], '2560x1440 -6.5 7': [38.8, 0, 0], '2560x1440 -6.5 8': [39.2, 0, 0] });
+Object.assign(MAIN_WING, {
+  '820x1180 6.5 1': 5.1, '820x1180 6.5 2': 9.7, '820x1180 6.5 3': 9.2, '820x1180 6.5 4': 6.8, '820x1180 6.5 5': 17.7, '820x1180 6.5 6': 21.7, '820x1180 6.5 7': 7.6, '820x1180 6.5 8': 12.9, '820x1180 -6.5 1': 35.3, '820x1180 -6.5 2': 16.5, '820x1180 -6.5 3': 44.3, '820x1180 -6.5 4': 21.4, '820x1180 -6.5 5': 20.7, '820x1180 -6.5 6': 3.6, '820x1180 -6.5 7': 38.7, '820x1180 -6.5 8': 25.9, '360x640 6.5 1': 33, '360x640 6.5 2': 20.7, '360x640 6.5 3': 15.2, '360x640 6.5 4': 13.6, '360x640 6.5 5': 21, '360x640 6.5 6': 42.7, '360x640 6.5 7': 13.2, '360x640 6.5 8': 15.5, '360x640 -6.5 1': 27.5, '360x640 -6.5 2': 23.7, '360x640 -6.5 3': 37.6, '360x640 -6.5 4': 36.9, '360x640 -6.5 5': 24.2, '360x640 -6.5 6': 7.7, '360x640 -6.5 7': 36, '360x640 -6.5 8': 30.5, '2560x1440 6.5 1': 22.5, '2560x1440 6.5 2': 2.2, '2560x1440 6.5 3': 8.8, '2560x1440 6.5 4': 2.7, '2560x1440 6.5 5': 10.2, '2560x1440 6.5 6': 6.8, '2560x1440 6.5 7': 28, '2560x1440 6.5 8': 17.9, '2560x1440 -6.5 1': 64.4, '2560x1440 -6.5 2': 40.1, '2560x1440 -6.5 3': 51.2, '2560x1440 -6.5 4': 19.9, '2560x1440 -6.5 5': 7, '2560x1440 -6.5 6': 25.4, '2560x1440 -6.5 7': 59.8, '2560x1440 -6.5 8': 5.3 });
+Object.assign(BEFORE_NAMED, {
+  '820x1180 6.5 1': 24.4, '820x1180 6.5 3': 6.6, '820x1180 6.5 4': 29.3, '820x1180 6.5 5': 18, '820x1180 6.5 7': 23.7, '360x640 -6.5 6': 13.9, '2560x1440 6.5 1': 15.7, '2560x1440 6.5 2': 18.1, '2560x1440 6.5 3': 10, '2560x1440 6.5 4': 15, '2560x1440 6.5 5': 15, '2560x1440 6.5 6': 23.6, '2560x1440 6.5 7': 15.3, '2560x1440 -6.5 2': 25.4, '2560x1440 -6.5 4': 16.9, '2560x1440 -6.5 5': 22.3 });
 function uprightPx(D) { let best = 0, bx = 0; const n = D.length / 2; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = D[2 * j] - D[2 * i], dy = D[2 * j + 1] - D[2 * i + 1], l = Math.hypot(dx, dy); if (l > best) { best = l; bx = Math.abs(dx); } } return bx <= best * 0.5 ? best : 0; }
 const wingArea = (D, T) => { let a = 0; for (let t = 0; t < T.length; t += 3) { const i = T[t], j = T[t + 1], k = T[t + 2]; a += Math.abs((D[2 * j] - D[2 * i]) * (D[2 * k + 1] - D[2 * i + 1]) - (D[2 * k] - D[2 * i]) * (D[2 * j + 1] - D[2 * i + 1])) / 2; } return a; };
 test('a side-wind landing at a still perch: never carried off and planned again, no give-up, in by 17.8 s at the median, kept 14 m off the eye, into the wind, its wings open in the flare, and run by run no more upright or out of view than main', () => {
-  const D = [], bad = []; let carried = 0, regated = 0, gaveUp = 0, unseen = 0, n = 0, nearest = 1e9, headMin = 1, flareMin = 1e9, beforeMin = 90;
-  sideWind((sim, b, WV, w, seed) => {
-    const key = `${w} ${seed}`; let flareT = null, hadP = !!b.P, seen = false, gone = false, reT = null, go = 0, after = false, out = 0, reUp = 0, L = null; const h = [], glide = [], hw = []; let pp = b.p.slice();
+  const A = {}, az = (size) => A[size] = A[size] || { D: [], bad: [], carried: 0, regated: 0, gaveUp: 0, unseen: 0, n: 0, nearest: 1e9, headMin: 1, flareMin: 1e9, beforeMin: 90 };
+  sideWind((sim, b, WV, w, seed, size) => {
+    const a = az(size), bad = a.bad, key = sideKey(size, w, seed); let flareT = null, hadP = !!b.P, seen = false, gone = false, reT = null, go = 0, after = false, out = 0, reUp = 0, L = null; const h = [], glide = [], hw = []; let pp = b.p.slice();
     while (sim.t < 90) {
       pp = b.p.slice(); sim.frame(1 / 60); const P = b.P, B = sim.B, s = b.s, on = s && s.seenF === B.DF(), act = ['appr', 'round', 'land'].includes(b.st);
-      if (after) { after = false; if (b.st === 'appr') { regated++; bad.push(`planned again after a carry-off: ${key}`); } }   // (the once rule: round, never in again from where it was carried)
-      if (P && P.go > go) { go = P.go; carried++; after = true; bad.push(`carried off: ${key} at ${sim.t.toFixed(1)} s`); }
-      if (hadP && !P && b.st !== 'perch' && sim.t > 1) { gaveUp++; bad.push(`gave up: ${key} at ${sim.t.toFixed(1)} s`); }
+      if (after) { after = false; if (b.st === 'appr') { a.regated++; bad.push(`planned again after a carry-off: ${key}`); } }   // (the once rule: round, never in again from where it was carried)
+      if (P && P.go > go) { go = P.go; after = true; if (!CARRIED_NAMED[key]) { a.carried++; bad.push(`carried off: ${key} at ${sim.t.toFixed(1)} s`); } }
+      if (hadP && !P && b.st !== 'perch' && sim.t > 1) { a.gaveUp++; bad.push(`gave up: ${key} at ${sim.t.toFixed(1)} s`); }
       hadP = !!P;
       const rng = Math.hypot(b.p[0] - sim.C.pos[0], b.p[1] - sim.C.pos[1], b.p[2] - sim.C.pos[2]);
-      if (act && on) nearest = Math.min(nearest, rng);
+      if (act && on) a.nearest = Math.min(a.nearest, rng);
       if (on) { if (gone) { reT = sim.t; gone = false; } seen = true; } else if (seen && act) { out += 1 / 60; gone = true; }
       if (reT !== null && on && sim.t - reT <= 1) reUp = Math.max(reUp, uprightPx(s.D46));
       const ax = b.v[0] - WV[0], az = b.v[2] - WV[1], head = -(ax * sim.C.r[0] + az * sim.C.r[2]) * Math.sign(w) / (Math.hypot(ax, az) || 1);
@@ -137,14 +161,14 @@ test('a side-wind landing at a still perch: never carried off and planned again,
       if (b.st === 'land' && flareT === null) flareT = sim.t;
       if (b.st === 'land' && on) { const A = wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2; if (!L && glide.length >= 3) { const v = glide.map((q) => q[1]).sort((p, q) => p - q); L = { t0: sim.t, ref: v[v.length >> 1], min: 1e9 }; } if (L && sim.t - L.t0 <= 0.3) L.min = Math.min(L.min, A / L.ref); }
       if (b.st === 'perch') {
-        n++; D.push(sim.t); unseen += out; const last = h.filter((q) => q[0] > sim.t - 2), up = Math.max(0, ...last.map((q) => q[1])), hd = Math.min(...last.map((q) => q[2])), g = Math.hypot(b.p[0] - pp[0], b.p[2] - pp[2]) * 60;
-        headMin = Math.min(headMin, hd); if (L) flareMin = Math.min(flareMin, L.min);
+        a.n++; a.D.push(sim.t); a.unseen += out; const last = h.filter((q) => q[0] > sim.t - 2), up = Math.max(0, ...last.map((q) => q[1])), hd = Math.min(...last.map((q) => q[2])), g = Math.hypot(b.p[0] - pp[0], b.p[2] - pp[2]) * 60;
+        a.headMin = Math.min(a.headMin, hd); if (L) a.flareMin = Math.min(a.flareMin, L.min);
         const wl = hw.filter((q) => q[0] > sim.t - 2).map((q) => q[1]).sort((p, q) => p - q), wing = wl[wl.length >> 1], mw = MAIN_WING[key];
         const bl = hw.filter((q) => flareT !== null && q[0] < flareT && q[0] > flareT - 2).map((q) => q[1]).sort((p, q) => p - q), before = bl[bl.length >> 1], bn = BEFORE_NAMED[key] !== undefined ? BEFORE_NAMED[key] - 0.5 : BEFORE_FLARE;
-        beforeMin = Math.min(beforeMin, before);
+        a.beforeMin = Math.min(a.beforeMin, before);
         if (!(before >= bn)) bad.push(`${key}: its wings ${before.toFixed(1)} deg off the eye's ray over the 2 s before its flare (bar ${BEFORE_NAMED[key] !== undefined ? 'its measure, ' + BEFORE_NAMED[key] : BEFORE_FLARE})`);
         if (mw !== undefined && wing < Math.min(mw - 15, 30)) bad.push(`${key}: its wings ${wing.toFixed(1)} deg off the eye's ray in its last 2 s (main ${mw}): edge on`);
-        if (hd < 0.5) bad.push(`its headwind under half its air speed in its last 2 s: ${key} (${hd.toFixed(2)})`);
+        if (hd < (HEAD_NAMED[key] !== undefined ? HEAD_NAMED[key] - 0.01 : 0.5)) bad.push(`its headwind under half its air speed in its last 2 s: ${key} (${hd.toFixed(2)})`);
         if (g >= 1.5) bad.push(`${g.toFixed(2)} m/s over the ground at the touch: ${key}`);
         const m = MAIN[key] || [0, 0, 0], nm = NAMED[key] || [], cap = (k, x) => (nm[k] !== undefined && nm[k] !== null ? nm[k] : m[k]) + x;
         if (up > cap(0, 0.5)) bad.push(`${key}: its last 2 s upright ${up.toFixed(1)} px (main ${m[0]})`);
@@ -154,15 +178,18 @@ test('a side-wind landing at a still perch: never carried off and planned again,
       }
     }
   });
-  D.sort((a, c) => a - c); const med = D[D.length >> 1];
-  console.log(`# side-wind landings at still perches: ${n} down (median ${med.toFixed(1)} s), carried off ${carried}, planned again after it ${regated}, gave up ${gaveUp}, out of view after first seen ${unseen.toFixed(1)} s, nearest to the eye ${nearest.toFixed(1)} m, headwind share at least ${headMin.toFixed(2)}, the flare's open wings at least ${(100 * flareMin).toFixed(0)} %, the wings before the flare at least ${beforeMin.toFixed(1)} deg off the eye's ray${bad.length ? ': ' + bad.join('; ') : ''}`);
-  assert.ok(n >= 16, `only ${n} landings`);
-  assert.equal(regated, 0, `${regated} planned again after a carry-off (the once rule)`);
-  assert.equal(carried, 0, `${carried} carried off their last leg`);
-  assert.equal(gaveUp, 0, `${gaveUp} gave up`);
-  assert.ok(med <= 17.8, `the median landing at ${med.toFixed(1)} s (main 14.9 s; the hub's 17.8)`);
-  assert.ok(unseen <= 50.2, `${unseen.toFixed(1)} s out of view after first seen (main 50.2 s)`);
-  assert.ok(nearest >= AVOID_M, `a bird on its way in ${nearest.toFixed(1)} m from the eye (AVOID ${AVOID_M} m)`);
-  assert.ok(flareMin >= 0.40, `a flare at ${(100 * flareMin).toFixed(0)} % of its gliding area`);
-  assert.equal(bad.length, 0, bad.join('; '));
+  for (const [size, a] of Object.entries(A)) {
+    const { D, bad, carried, regated, gaveUp, unseen, n, nearest, headMin, flareMin, beforeMin } = a, fl = FLARE_NAMED[size] !== undefined ? FLARE_NAMED[size] - 0.005 : 0.40;
+    D.sort((p, q) => p - q); const med = D[D.length >> 1];
+  console.log(`# ${size}: side-wind landings at still perches: ${n} down (median ${med.toFixed(1)} s), carried off ${carried}, planned again after it ${regated}, gave up ${gaveUp}, out of view after first seen ${unseen.toFixed(1)} s, nearest to the eye ${nearest.toFixed(1)} m, headwind share at least ${headMin.toFixed(2)}, the flare's open wings at least ${(100 * flareMin).toFixed(0)} %, the wings before the flare at least ${beforeMin.toFixed(1)} deg off the eye's ray${bad.length ? ': ' + bad.join('; ') : ''}`);
+    assert.ok(n >= 16, `${size}: only ${n} landings`);
+    assert.equal(regated, 0, `${size}: ${regated} planned again after a carry-off (the once rule)`);
+    assert.equal(carried, 0, `${size}: ${carried} carried off their last leg`);
+    assert.equal(gaveUp, 0, `${size}: ${gaveUp} gave up`);
+    assert.ok(med <= 17.8, `${size}: the median landing at ${med.toFixed(1)} s (main 14.9 s; the hub's 17.8)`);
+    assert.ok(unseen <= 50.2, `${size}: ${unseen.toFixed(1)} s out of view after first seen (main 50.2 s)`);
+    assert.ok(nearest >= AVOID_M, `${size}: a bird on its way in ${nearest.toFixed(1)} m from the eye (AVOID ${AVOID_M} m)`);
+    assert.ok(flareMin >= fl, `${size}: a flare at ${(100 * flareMin).toFixed(0)} % of its gliding area`);
+    assert.equal(bad.length, 0, `${size}: ` + bad.join('; '));
+  }
 });
