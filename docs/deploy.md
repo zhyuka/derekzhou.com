@@ -252,6 +252,7 @@ and tier and both a phone's and a desktop's shape): mean 0.26-0.43/255, 99th per
 does not finish posts failure, saying why. Without a set (a token gone, a failed bake) the build still ships without
 stills cleanly (tools/checks/47-first-paint.sh). Later: a key of what the canvas reads (sound and the site's metadata
 are outside it; CSS, fonts and the words reach it), so a change it never sees keeps its set.
+The bake is made only once no validate job of a main Gate is queued (2026-12-11, the hub's ruling: main's validate never waits behind a bake): the need job waits, 30 min at most, then the bake starts anyway, said so; if main moved on meanwhile nothing bakes and the commit's stills status says why (only main's tip bakes). Measured over 37 main gates from 2026-12-10: main's validate waited a median 3 s, p90 175 s, at most 675 s; of the job-seconds waited, branch gates held the runners 85%, main's own jobs 8%, bakes 7%, and of the bake jobs running through those waits 55% had started while that gate was already queued (GitHub starts queued jobs in the order they were made). A bake already running when a main gate comes still finishes; its 8-runner cap stays.
 
 The stills' sidecars (2026-12-10; the owner's one fetch, #619; the ink birds over the still, #618/#620): each still has a
 `<still>.side.json` beside it in /assets/still/, its first frame's camera and land, which the world fetches once before

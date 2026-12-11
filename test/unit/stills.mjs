@@ -262,6 +262,47 @@ test('stills: only main\'s tip is looked up, on a hosted runner, and the newest 
   assert.match(y, /need:\n(?:.*\n)*?\s+runs-on: ubuntu-latest\n/, 'the look-up runs on a hosted runner');
 });
 
+// plant: {"file": ".github/workflows/stills.yml", "find": "        if: steps.need.outputs.bake == 'true' && inputs.measure != 'true'\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          api()", "with": "        if: false\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          api()", "why": "the bake made while a main Gate's validate is queued: GitHub starts queued jobs in the order made, and main waits behind it (the hub's ruling (b))"}
+// plant: {"file": ".github/workflows/stills.yml", "find": "if [ \"$st\" = queued ]; then q=$((q + 1)); continue; fi", "with": "if [ \"$st\" = queued ]; then continue; fi", "why": "a main Gate run itself queued, its jobs not made yet, not waited for"}
+test('stills: the bake is made only once no validate job of a main Gate is queued; if main moves on meanwhile, nothing bakes (the hub\'s ruling (b), 2026-12-11)', async () => {
+  const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(y, /\n      bake: \$\{\{ steps\.yield\.outputs\.bake \|\| steps\.need\.outputs\.bake \}\}/, "the bake jobs' answer: the yield's, else the look-up's");
+  const step = /\n      - name: The bake waits while a main Gate's validate is queued\n        id: yield\n        if: steps\.need\.outputs\.bake == 'true' && inputs\.measure != 'true'\n        env:\n          GITHUB_TOKEN: \$\{\{ github\.token \}\}\n        run: \|\n((?:          .*\n|\n)+)/.exec(y);
+  assert.ok(step, 'the yield step, in the look-up job, before the bake is made');
+  assert.ok(y.indexOf('id: yield') < y.indexOf('\n  bake:\n'), 'in the need job, ahead of the bake');
+  // the step's script run against a stand-in GitHub: no main gate; one with a validate job queued, then none; and main
+  // moving on while it waits
+  const sh = step[1].split('\n').map((l) => l.replace(/^          /, '')).join('\n');
+  const os = await import('node:os'), { spawnSync } = await import('node:child_process'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'yield-'));
+  fs.writeFileSync(path.join(d, 'sleep'), '#!/bin/sh\nn=$(cat "$YD/tick" 2>/dev/null || echo 0); echo $((n + 1)) > "$YD/tick"\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(d, 'curl'), [
+    '#!/bin/sh', 'for a; do case "$a" in https://*) u="$a";; esac; done; t=$(cat "$YD/tick" 2>/dev/null || echo 0)',
+    'case "$u" in',
+    '  *statuses/*) echo posted >> "$YD/posted"; echo "{}";;',
+    '  *commits/main) if [ -n "$MOVED" ]; then echo "$MOVED"; else echo "$SHA"; fi;;',
+    '  *status=queued*) if [ "$t" -lt "${QUEUED:-0}" ]; then echo \'{"workflow_runs":[{"id":1}]}\'; else echo \'{"workflow_runs":[]}\'; fi;;',
+    '  *status=in_progress*) echo \'{"workflow_runs":[{"id":2}]}\';;',
+    '  */runs/2/jobs*) if [ "$t" -lt "${VQ:-0}" ]; then echo \'{"jobs":[{"name":"static / validate (3/8)","status":"queued"},{"name":"t1 (0/4)","status":"queued"}]}\'; else echo \'{"jobs":[{"name":"static / validate (3/8)","status":"in_progress"},{"name":"t1 (0/4)","status":"queued"}]}\'; fi;;',
+    'esac'].join('\n') + '\n', { mode: 0o755 });
+  const run = (env) => {
+    for (const f of ['tick', 'posted', 'out']) fs.rmSync(path.join(d, f), { force: true });
+    const r = spawnSync('bash', ['-eo', 'pipefail', '-c', sh], { encoding: 'utf8', env: { ...process.env, PATH: d + ':' + process.env.PATH, YD: d, SHA: 'a'.repeat(40), GITHUB_OUTPUT: path.join(d, 'out'), GITHUB_REPOSITORY: 'o/r', GITHUB_SERVER_URL: 'https://x', GITHUB_RUN_ID: '9', GITHUB_TOKEN: 't', ...env } });
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    const rd = (f) => (fs.existsSync(path.join(d, f)) ? fs.readFileSync(path.join(d, f), 'utf8') : '');
+    return { out: r.stdout, waited: +(rd('tick') || 0), bake: rd('out'), posted: rd('posted') };
+  };
+  const none = run({});
+  assert.match(none.out, /no validate job of a main Gate queued \(waited 0 s\): the bake starts/); assert.equal(none.waited, 0); assert.equal(none.bake, '', 'the look-up\'s answer stands');
+  const vq = run({ VQ: '3' });
+  assert.equal(vq.waited, 3, 'it waits while a validate job is queued (and not for a later job: t1 queued is not waited on)'); assert.equal(vq.bake, '', 'main did not move: the bake goes');
+  const rq = run({ QUEUED: '2' });
+  assert.equal(rq.waited, 2, 'a main Gate run queued, its jobs not made: waited on too');
+  const moved = run({ VQ: '1', MOVED: 'b'.repeat(40) });
+  assert.match(moved.bake, /^bake=false$/m, 'main moved on while it waited: nothing bakes'); assert.match(moved.posted, /posted/, 'and its stills status says so');
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
 // bake-stills.js --same draws each opening once for the hours whose probes are the same bytes. That stands on the hour
 // reaching the canvas only through its opening: the world reads the band (data-sky) as HOUR, once (000), uses it for
 // the skies that land on it (222: SKY.land[HOUR]) and otherwise only for the still under the canvas (DOM: 450, 520)
