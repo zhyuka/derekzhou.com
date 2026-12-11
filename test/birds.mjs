@@ -668,7 +668,7 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
    sky gull back in view, 44 px on 51). The side-wind sweep (+-6.5, seeds 1-8, the eye still), the perch scenes (both sizes,
    seeds 1-16), the click scenes (both sizes, seeds 1-4, 8, 12 and 59) and the natural ones (both sizes, seeds 1-4) */
 const UP_SH = 0.6, UP_PX = 16, UP_T = 0.2;
-const UP_NAMED = { 'side -6.5 8': [1.617, 0.133], 'side -6.5 4': [1.35, 0], 'side 6.5 6': [0.4, 0], 'side 6.5 5': [0, 0.433], 'click 390x844 1': [0.083, 0.667] };
+const UP_NAMED = { 'side 6.5 5': [0, 0.433], 'click 390x844 1': [0.083, 0.667] };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
 test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {
   const bad = [], seen = []; let n = 0, worst = [0, ''];
   const watch = (key, sc, wind) => {

@@ -212,11 +212,18 @@
     if (!perchWorld(b, C, dt)) { giveUp(b, dt); return; }
     if (landCurve(b, dt)) touchDown(b, C);
   }
+  /* (the hub, 2026-12-11 08:01Z: -6.5 seed 8) the curve moves its place alone, so the bank it came in at was held to the
+     touch: begun mid-turn at 36 deg, through the stop into the wind its wings came edge on to the eye (2 deg off its ray)
+     and the held bank stood them up as a 140 px slash for 1.6 s. A gull rolls level for its last metres: a bank over
+     LAND_BANK deg is eased down to it within LAND_ROLL s; one under it is left as it was (levelled, a 9 deg one, phone
+     perch seed 11, lifted a stroke already 0.55 of its span over the 0.6 the upright bar counts) */
+  var LAND_BANK = 10, LAND_ROLL = 0.4;
   function landCurve(b, dt) {
     var P = b.P, T = P.T, s = clamp((t - P.tl) / T, 0, 1), s2 = s * s, s3 = s2 * s, h0 = 2 * s3 - 3 * s2 + 1, h1 = (s3 - 2 * s2 + s) * T;
     var px = b.p[0], py = b.p[1], pz = b.p[2];
     for (var i = 0; i < 3; i++) b.p[i] = P.at[i] + P.r0[i] * h0 + P.u0[i] * h1;
     b.v[0] = (b.p[0] - px) / dt; b.v[1] = (b.p[1] - py) / dt; b.v[2] = (b.p[2] - pz) / dt;
+    b.phi += (clamp(b.phi, -LAND_BANK * DEG, LAND_BANK * DEG) - b.phi) * Math.min(1, dt / LAND_ROLL);   // (its bank taken down to LAND_BANK, never up: see above)
     var tf = Math.min(PFLARE, T); b.flareU = clamp((s * T - (T - tf)) / tf, 0, 1);
     return s >= 1;
   }
