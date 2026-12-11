@@ -133,3 +133,13 @@ paper the flood leaves. The sky becomes the ink and the birds the ground: no new
 the paper. color-scheme light and no dark mode; it scrolls. The light words hold over every sky; /work
 is the one page with none, so its words are ink, as print sets black on white. Version 1 (PR 1) is the
 paper alone: the Work link is a plain link; the flood that fills the screen with birds comes in its own PR.
+
+Then (2026-12-11), of /work: "For work page, should just be cards for different projects. And the work
+button in bottom left should turn to Home. Figure out best design/layout/structure/etc. of these cards,
+etc. to fit with everything else cleanly, simply - have them open popovers like of summary but for now
+just have it say "Please contact me to learn more."" So /work is the paper's cards and nothing else: each
+the title in the ink over its detail and years in the dimmed mono, in a thin border (the ink at 30 %), no
+fill, no shadow, nothing answering the pointer; one column, two on a wider window. A card opens its
+popover, the browser's own, on the same paper with an ink border, its backdrop transparent (nothing is
+ever darkened); a tap or click outside, or Esc, closes it. Home stands at the bottom left where the
+home page's Work link stands (docs/content.md, docs/css.md).
