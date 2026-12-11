@@ -235,6 +235,29 @@ test('a link on the half of the window a gull is leaving by is not offered; ever
   assert.ok(n >= 5, `too few links offered (${n})`);
   assert.equal(bad.length, 0, bad.join('; '));
 });
+/* (row 31, the hub 2026-12-11 06:27Z: a decline mustn't starve the edge links when no gull is leaving by them) a gull already
+   beyond the window's edge has left by it: it comes back in to any perch, and every link is offered to it. Declined for
+   its way out alone, perch 390x844 seed 8's gull (coming in from beyond the left edge) lost 10 of its 45 links, and the
+   natural scenes' links within a fifth of the edges half their landings (11 of 103 against main's 22 of 102), none of
+   them in view from under 25 m on main */
+test('a gull already beyond the edge of the window is offered every link (perch 390x844 seed 8)', () => {
+  const size = '390x844', off = [];
+  const L0 = (() => { const sc = SCENES.perch(8, size), sim = makeSim(sc.opt); sim.run(0.5); return sim.B.ledges(); })();
+  let n = 0;
+  for (let li = 0; li < L0.length; li++) {
+    if (L0[li].kind !== 'link') continue;
+    n++; const sc = SCENES.perch(8, size), sim = makeSim(sc.opt);
+    sim.land = (b, delay) => {
+      let P = null;
+      for (let k = 1; k < 3000 && !(P && P.li === li); k++) { let a = (k * 2654435761) >>> 0; P = sim.B.pickLedge(b, () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296)); }
+      if (!P || P.li !== li) return false; sim.B.startApproach(b, P, delay || 0); return true;
+    };
+    const b = sc.setup(sim)[0]; if (!b || !b.P || b.P.li !== li) off.push(`ledge ${li} (x ${L0[li].x.toFixed(0)})`);
+  }
+  console.log(`# perch 390x844 seed 8's links: ${n - off.length} of ${n} offered` + (off.length ? ' (not: ' + off.join('; ') + ')' : ''));
+  assert.ok(n >= 30, `too few links (${n})`);
+  assert.equal(off.length, 0, 'declined: ' + off.join('; '));
+});
 /* (2026-12-10) a gull off its perch joining a flock that stepped off view this step (a coarse step, its held headings
    unseen): the join marks the flock in view for the next step, and the turn is not measured over the coarse one (it was
    counted a turn unbanked, gale 390x844 seed 16). Kept off for its step instead, the gull that joined it was drawn in

@@ -170,12 +170,16 @@
      side. Sent there, its gated last leg ran out past that edge and came back into view in its landing (perch 960x600 seed
      15, the eye turning 2.9 deg/s, its gull drifting left 2.9 m/s off a link 40 px from the left edge: back in view 5 m from
      its perch; 32 of that scene's 45 links under the 25 m rule). A gate on the window's open side, or a look further ahead,
-     kept it in view only by a long absence (down 14 s later, out of view 12 s) or not at all */
-  var EDGE_LOOK = 1, EDGE_MARG = 0.05;
+     kept it in view only by a long absence (down 14 s later, out of view 12 s) or not at all.
+     Leaving: on the window now. A bird already beyond the edge has left by it, and comes back in to any perch (declined
+     for its way out alone, the natural scenes' edge links lost half their landings, none of them a fault) */
+  var EDGE_LOOK = 1, EDGE_MARG = 0.05, EDQ = { x: 0, y: 0, z: 0 };
   function edgeAway(b, Lg) {
     var C = camStep(); if (!C || !aheadOnWindow(b, b.v, C, EDGE_LOOK)) return false;
     var side = AHQ.x < EDGE_MARG * W ? -1 : AHQ.x > (1 - EDGE_MARG) * W ? 1 : 0;
-    return side !== 0 && (Lg.x - W / 2) * side > 0;
+    if (side === 0 || (Lg.x - W / 2) * side <= 0) return false;
+    projReal(b.p[0], b.p[1], b.p[2], C, EDQ);   // (leaving: on the window now, going out by that side; a bird already beyond it has left, and comes back in to any perch)
+    return EDQ.z > 0.5 && EDQ.x >= 0 && EDQ.x <= W && (AHQ.x - EDQ.x) * side > 0;
   }
   function pickLedge(b, r, kind) {   // (kind: only that kind of ledge; else any, draw for draw as ever)
     var L = ledges(), n = L.length, i, k, I = null;
