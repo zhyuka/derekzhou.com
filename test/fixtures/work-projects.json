@@ -1,17 +1,17 @@
 {
-  "_": "Sample projects for tools/work.mjs's tests and /work's look (test/unit/work.mjs; docs/content.md): invented, never shipped. Twelve, the size the budgets are sized for, with every field, every optional one left out somewhere, and letters the pages do not show yet.",
+  "_": "Sample projects for tools/work.mjs's tests (test/unit/work.mjs; docs/content.md): invented, never shipped. Twelve, the size the budgets are sized for, with every field, years left out somewhere, a range, and letters the pages do not show yet.",
   "projects": [
-    { "year": 2026, "title": "Agent console for claims review", "client": "Northbeam Insurance", "line": "A supervised agent that drafts each claim's first review, cites its sources and hands every decision to a person.", "link": "https://example.com/claims-console" },
-    { "year": 2025, "title": "Retrieval platform", "client": "Harbor & Pine", "line": "One retrieval layer for forty internal tools: indexing, permissions and evaluation, shipped as a paved road." },
-    { "year": 2025, "title": "Voice ordering pilot", "client": "Quarry Foods", "line": "Generative voice ordering in 120 stores, with a fallback to staff in under two seconds.", "link": "https://example.org/voice" },
-    { "year": 2024, "title": "Design system migration", "line": "Moved 14 product teams onto one component library without a freeze; the old one retired in a quarter." },
-    { "year": 2024, "title": "Model evaluation harness", "client": "Kestrel Labs", "line": "Golden sets, judges and regression gates for every prompt change, run on each pull request." },
-    { "year": 2023, "title": "Café loyalty app", "client": "Brûlerie Juniper", "line": "A loyalty app’s rebuild – offline first, 4.8 stars, and a third fewer support tickets." },
-    { "year": 2023, "title": "Platform engineering org", "client": "Lumen Collective", "line": "Grew the platform team from 3 to 22 and set its roadmap: golden paths, observability, cost." },
-    { "year": 2022, "title": "Checkout rewrite", "client": "Yellowpine Outdoor", "line": "A server-rendered checkout that cut its p95 load time from 6.1 s to 1.4 s.", "link": "https://example.net/checkout" },
-    { "year": 2021, "title": "Data contracts", "line": "Typed contracts between 60 producers and their consumers, checked in CI before a schema could break." },
-    { "year": 2020, "title": "Remote-first onboarding", "client": "Ferrous Group", "line": "Onboarding rebuilt for a fully remote company: time to first merged change from 9 days to 2." },
-    { "year": 2019, "title": "Mobile banking (MVP)", "client": "Oxbow Credit Union", "line": "Zero to a launched app in 16 weeks, with biometric sign-in and instant transfers." },
-    { "year": 2017, "title": "Inventory forecasting", "client": "Vantage Wholesale", "line": "Weekly forecasts for 8,000 SKUs that halved overstock in the first season." }
+    {"title": "Agent console for claims review", "detail": "Northbeam Insurance", "years": "2026"},
+    {"title": "Retrieval platform", "detail": "Harbor & Pine", "years": "2025"},
+    {"title": "Voice ordering pilot", "detail": "Quarry Foods", "years": "2025"},
+    {"title": "Design system migration", "detail": "Internal platform"},
+    {"title": "Model evaluation harness", "detail": "Kestrel Labs", "years": "2024"},
+    {"title": "Café loyalty app (MVP)", "detail": "Brûlerie Juniper", "years": "2023"},
+    {"title": "Platform engineering org", "detail": "Lumen Collective", "years": "2022–2023"},
+    {"title": "Checkout rewrite", "detail": "Yellowpine Outdoor", "years": "2022"},
+    {"title": "Data contracts", "detail": "Vantage Wholesale Group", "years": "2021"},
+    {"title": "Remote-first onboarding", "detail": "Ferrous Group", "years": "2020"},
+    {"title": "Mobile banking", "detail": "Oxbow Credit Union", "years": "2017–2019"},
+    {"title": "Inventory forecasting", "detail": "Vantage Wholesale", "years": "2014–2016"}
   ]
 }

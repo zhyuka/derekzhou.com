@@ -1,4 +1,13 @@
 {
-  "_": "/work's projects, the one source (docs/content.md, 'Adding a project to /work'). Each: year (four digits), title, line (one sentence), and optionally client (a client or company) and link (https only). The page shows them in this order, newest first. After an edit: npm run work, then npm run check.",
-  "projects": []
+  "_": "/work's projects, the one source (docs/content.md, 'Adding a project to /work'), each a card that opens its popover. Each: title (required), detail (required: the client or the product, as the owner wrote it) and years (optional: \"2025\" or \"2022–2023\", an en dash). The page shows them in this order, the owner's. After an edit: npm run work, then npm run check.",
+  "projects": [
+    {"title": "AI Usage & Cost", "detail": "Token Efficiency Coach"},
+    {"title": "Design System for Coding Agents", "detail": "Accenture Agent Demo Builder"},
+    {"title": "Scheduling Agents", "detail": "Accenture AI Refinery Assistant for Laboratory Research", "years": "2025"},
+    {"title": "AI Strategy & Ops", "detail": "Cisco 360 Partner Program", "years": "2025"},
+    {"title": "Generative AI Newsletter Production", "detail": "AT&T Marketing", "years": "2023"},
+    {"title": "AI HR Platform & Chat", "detail": "Allstate", "years": "2024"},
+    {"title": "Employee Experience & Personalization", "detail": "Norfolk Southern", "years": "2022–2023"},
+    {"title": "B2B Commerce", "detail": "ExxonMobil Mexico", "years": "2022"}
+  ]
 }
