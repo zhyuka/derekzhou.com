@@ -13,8 +13,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // each served font, the full face it is cut from, and which text it sets
 export const FONTS = [
-  { cut: 'assets/fonts/Geist-400-500.sub4.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
-  { cut: 'assets/fonts/GeistMono-Regular.sub3.woff2', full: 'assets/fonts/GeistMono-Regular.woff2', role: 'mono' },
+  { cut: 'assets/fonts/Geist-400-500.sub5.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
+  { cut: 'assets/fonts/GeistMono-Regular.sub4.woff2', full: 'assets/fonts/GeistMono-Regular.woff2', role: 'mono' },
 ];
 const PAGES = ['index.html', '404.html', 'work.html'];
 

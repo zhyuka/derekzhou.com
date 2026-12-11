@@ -84,6 +84,17 @@
     else { glide22(kind, s.P22); nob(s, 0); return; }
     s.flapW = WS0.e * swing;
   }
+  /* (the hub, 2026-12-11 18:53Z) a gull banked with its wings near the eye's ray draws its rolled pair seen along its length:
+     a stroke span x sin(bank) tall (1920x1080 +6.5 seed 7 before its flare, banked 25-36 deg, its wings 17-30 deg off the ray:
+     50 px). So its bank is drawn no steeper than RAY_BANK while its wings lie within RAY_NEAR deg of the ray (wholly within
+     RAY_FULL); a shallower bank drawn as it is, the flight's own bank and its way unchanged, the land phase as it banks (the
+     share eased out over its first XF_T s, never a step at the switch: the 144 Hz form test). The share by how near: 0 to 1 */
+  var RAY_NEAR = 35, RAY_FULL = 15, RAY_BANK = 15 * DEG;
+  function rayBank(b, C, p, lx, lz) {
+    var e = b.st === 'land' ? 1 - smoothK(0, XF_T, TD - (b.P ? b.P.tl : TD)) : 1; if (!(e > 0)) return 0;
+    var rx = p[0] - C.pos[0], ry = p[1] - C.pos[1], rz = p[2] - C.pos[2], rl = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1;
+    return e * (1 - smoothK(RAY_FULL, RAY_NEAR, Math.acos(Math.min(1, Math.abs(lx * rx + lz * rz) / rl)) / DEG));
+  }
   /* no glide's bank (B3) and the wings' share of a beat, w */
   function nob(s, w) { s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = w; }
   /* a change of what the wings are doing (a burst begun or ended, the approach's beats and glide, the flare, the perch,
@@ -121,7 +132,7 @@
     var aoa = (AOA[0] + (AOA[1] - AOA[0]) * (s.flapW || 0) + flare) * DEG, ca = Math.cos(aoa), sa = Math.sin(aoa);
     var bxx = fx * ca + ux * sa, bxy = fy * ca + uy * sa, bxz = fz * ca + uz * sa;
     var bzx = ux * ca - fx * sa, bzy = uy * ca - fy * sa, bzz = uz * ca - fz * sa;
-    var rr = -(b.phi - (b.phi - b.phi0) * QB) * (1 - fu) - (b.tum - (b.tum - b.tum0) * QB), cr = Math.cos(rr), sr = Math.sin(rr);
+    var rr = -(b.phi - (b.phi - b.phi0) * QB) * (1 - fu) - (b.tum - (b.tum - b.tum0) * QB), rk = rayBank(b, C, DP, lx, lz); if (rk > 0 && Math.abs(rr) > RAY_BANK) rr = Math.sign(rr) * (Math.abs(rr) - rk * (Math.abs(rr) - RAY_BANK)); var cr = Math.cos(rr), sr = Math.sin(rr);
     var O = BX9;
     O[0] = bxx; O[1] = bxy; O[2] = bxz; O[3] = lx * cr + bzx * sr; O[4] = ly * cr + bzy * sr; O[5] = lz * cr + bzz * sr;
     O[6] = bzx * cr - lx * sr; O[7] = bzy * cr - ly * sr; O[8] = bzz * cr - lz * sr;

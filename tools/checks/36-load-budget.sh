@@ -25,7 +25,7 @@
 # growth raises its line here, in the PR that grows it, with the reason. Measure a change in under a minute:
 #   node tools/build.mjs --plain build/site && node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11
 # The runner's Chrome, driven by playwright-core (pinned as W7's; PW_CORE and CHROME_PATH name others where set).
-# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub4.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
+# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub5.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
 # plant: {"file": "build/site/index.html", "find": "<script data-cfasync=\"false\" src=\"/hour.js\"></script>", "with": "<script data-cfasync=\"false\" src=\"/hour.js\"></script><script data-cfasync=\"false\" src=\"/world.js\"></script>", "why": "the world's script in the head: the first paint waits for it"}
 # plant: {"file": "build/site/hour.js", "find": "hold.remove()", "with": "void 0", "why": "the first-paint hold left on for the phone profile"}
 if [ -z "${PW_CORE:-}" ]; then
@@ -39,7 +39,7 @@ fi
 # 100 B a project. Sized so twelve projects fit with room (test/fixtures/work-projects.json, re-cut: Geist 8,756 B for 78
 # letters, Geist Mono 6,892 for 57; /work's document 5,231 B, its first paint's bytes 23,724), and a full face never does.
 SANS_N=$(node tools/fontglyphs.mjs --count sans build/site); MONO_N=$(node tools/fontglyphs.mjs --count mono build/site)
-PROJECTS=$(grep -c '<article class="project">' build/site/work.html || true)
+PROJECTS=$( (grep -o 'popovertarget="' build/site/work.html || true) | wc -l)   # (2026-12-11: a project a card, its button naming its popover)
 export SANS_N MONO_N PROJECTS
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --json "$RUNNER_TEMP/load.json"
 # (a first paint over its budget is measured once more, and the earlier of the two medians kept: a runner busy for a
@@ -130,8 +130,8 @@ if (!(m.fcp <= PAINT)) err(`the first paint at ${Math.round(m.fcp)} ms, later th
 if (!fail) console.log(`load budget: ${m.res.length + 1} files, ${(total / K).toFixed(1)} KB of ${TOTAL / K}, the first paint's ${(first / K).toFixed(1)} KB of ${FIRST / K}, painted at ${Math.round(m.fcp)} ms of ${PAINT}`);
 process.exit(fail);
 JS
-# /work (2026-11-30, the paper page): its document at most 6 KB as sent and 100 B a project (4,230 B with none, 5,231 with
-# the fixture's twelve), the bytes its first paint waits for (the document, the stylesheet, the fonts) at most 20 KB and
+# /work (2026-11-30, the paper page): its document at most 6 KB as sent and 100 B a project (2026-12-11, the cards: 4,620 B
+# with the owner's eight, each a card and its popover), the bytes its first paint waits for (the document, the stylesheet, the fonts) at most 20 KB and
 # the fonts' growth (above), nothing from another origin, and its largest contentful paint (the median of 3, the same
 # mobile profile) by 1,000 ms (496 ms here, 2026-11-30)
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --path /work --json "$RUNNER_TEMP/work.json"

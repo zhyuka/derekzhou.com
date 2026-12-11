@@ -1,16 +1,19 @@
 // work.mjs: /work's projects, from one source (2026-12-02, the owner: "Will have Projects I'll send"; of client names,
 // "Client names ok pls remove that assumption from root completely"). src/work/projects.json holds them; this writes
 // them into site/work.html as plain HTML (no script makes them: absence-js-dom), and the checks read the same source.
+// (2026-12-11, the owner: "For work page, should just be cards for different projects ... have them open popovers like
+// of summary but for now just have it say "Please contact me to learn more."") Each project is a card, a button, and
+// its popover, the browser's own (popover=auto: a click or tap outside, or Esc, closes it; no script).
 //   npm run work                       check the source, write its projects into site/work.html, and when the page
 //                                      now shows a letter a served font lacks, re-cut the fonts (tools/fonts.mjs)
 //   node tools/work.mjs --check [DIR]  exit 1 unless the source is whole and DIR/work.html (default site; CI reads the
 //                                      plain build, build/site) is exactly its render (tools/checks/53-work.sh)
 //   node tools/work.mjs --source FILE --out FILE   render another source's projects (a test fixture's) into a copy of
 //                                      site/work.html written to FILE: never into site/
-// With no projects the page is exactly as it was: no section, no comment (the render of [] is site/work.html itself).
-// Each project: year (four digits), title, line (one sentence), and optionally client (a client or company) and link
-// (https only). Plain text: the page escapes it; every letter must be in its face (title and line Geist, the year and
-// client Geist Mono), so nothing draws in another font.
+// With no projects the page has no cards and no comment (the render of [] is site/work.html's frame).
+// Each project: title (required), detail (required: the client or the product, as the owner wrote it) and years
+// (optional: "2025" or "2022–2023", an en dash). Plain text: the page escapes it; every letter must be in its face
+// (the title Geist, the detail and years Geist Mono), so nothing draws in another font.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -20,14 +23,14 @@ import { FONTS, letters, cmap } from './fontglyphs.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SOURCE = 'src/work/projects.json';
 export const PAGE = 'site/work.html';
-export const FIELDS = { year: true, title: true, line: true, client: false, link: false };   // (true: required)
-export const MAX = { title: 80, line: 200, client: 60, link: 300 };   // characters (budgets: tools/checks/36-load-budget.sh)
-export const HEADING = 'Projects';
+export const FIELDS = { title: true, detail: true, years: false };   // (true: required)
+export const MAX = { title: 60, detail: 80 };   // characters (budgets: tools/checks/36-load-budget.sh)
+export const CONTACT = 'Please contact me to learn more.';   // (each popover's words, the owner's, 2026-12-11)
+const OLD = { year: 'years', line: 'detail', client: 'detail', link: null };   // (the fields of 2026-12-02, and where each went)
 const NOTE = '    <!-- the projects: src/work/projects.json, written here by npm run work (tools/work.mjs); never edited by hand -->';
 const END = '\n  </main>';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const attr = (s) => esc(s).replace(/"/g, '&quot;');
 const hex = (c) => 'U+' + c.toString(16).toUpperCase().padStart(4, '0');
 
 // the faces' letters, for the check that every letter of a project is in its face
@@ -45,67 +48,75 @@ export function validate(data, face) {
   const seen = new Map();
   data.projects.forEach((p, i) => {
     const at = `projects[${i}]` + (p && typeof p.title === 'string' && p.title ? ` ("${p.title}")` : '');
-    if (!p || typeof p !== 'object' || Array.isArray(p)) { err.push(`${at}: each project is an object ({"year": ..., "title": ..., "line": ...})`); return; }
-    for (const k of Object.keys(p)) if (!(k in FIELDS)) err.push(`${at}: an unknown field "${k}" (the fields: ${Object.keys(FIELDS).join(', ')})`);
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { err.push(`${at}: each project is an object ({"title": ..., "detail": ..., "years": ...})`); return; }
+    for (const k of Object.keys(p)) {
+      if (k in FIELDS) continue;
+      err.push(`${at}: an unknown field "${k}" (the fields: ${Object.keys(FIELDS).join(', ')})` + (k in OLD ? (OLD[k] ? `; since 2026-12-11 "${k}" goes in "${OLD[k]}"` : `; since 2026-12-11 a card has no ${k}`) : ''));
+    }
     for (const [k, need] of Object.entries(FIELDS)) {
       if (!(k in p)) { if (need) err.push(`${at}: "${k}" is required`); continue; }
-      let v = p[k];
-      if (k === 'year') {
-        if (!(Number.isInteger(v) || typeof v === 'string') || !/^[1-9]\d{3}$/.test(String(v))) { err.push(`${at}: the year must be four digits (2025), not ${JSON.stringify(v)}`); continue; }
-        v = String(v);
-      } else if (typeof v !== 'string') { err.push(`${at}: "${k}" must be text`); continue; }
+      const v = p[k];
+      if (typeof v !== 'string') { err.push(`${at}: "${k}" must be text` + (k === 'years' ? ' ("2025", in quotes)' : '')); continue; }
       if (!v.trim()) { err.push(`${at}: "${k}" is empty (leave an optional field out instead)`); continue; }
       if (v !== v.trim()) err.push(`${at}: "${k}" starts or ends with a space`);
       if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|[^\S ]/u.test(v)) err.push(`${at}: "${k}" holds a line break, a tab or an unusual space (one line, plain spaces)`);
       if (/ {2}/.test(v)) err.push(`${at}: "${k}" has two spaces in a row`);
       if (k in MAX && [...v].length > MAX[k]) err.push(`${at}: "${k}" is ${[...v].length} characters, over ${MAX[k]}`);
-      if (k === 'link') {
-        let u = null; try { u = new URL(v); } catch { /* not a URL */ }
-        if (!u || u.protocol !== 'https:' || !u.hostname.includes('.') || u.username || u.password || /[\s"<>\\]/.test(v)) err.push(`${at}: the link must be a whole https:// address, not ${JSON.stringify(v)}`);
+      if (k === 'years') {
+        const m = /^([1-9]\d{3})(?:–([1-9]\d{3}))?$/.exec(v);
+        if (!m) err.push(`${at}: the years must be four digits ("2025") or a range with an en dash ("2022–2023"), not ${JSON.stringify(v)}`);
+        else if (m[2] && +m[2] <= +m[1]) err.push(`${at}: the range ${JSON.stringify(v)} must run forward ("2022–2023")`);
         continue;
       }
       if (/&#?[a-z0-9]+;|<\/?[a-z!]/i.test(v)) err.push(`${at}: "${k}" looks like HTML; write plain text (the page escapes it: & is &, not &amp;)`);
-      if (/[\u2190-\u21ff\u2794-\u27bf\u27f0-\u27ff\u2900-\u297f\u2b00-\u2bff]/u.test(v)) err.push(`${at}: "${k}" holds an arrow; the page has none (RULES.json absence-chrome): write it in words`);
+      if (/[←-⇿➔-➿⟰-⟿⤀-⥿⬀-⯿]/u.test(v)) err.push(`${at}: "${k}" holds an arrow; the page has none (RULES.json absence-chrome): write it in words`);
       if (face) {
-        const f = k === 'title' || k === 'line' ? face.sans : face.mono, name = f === face.sans ? 'Geist' : 'Geist Mono';
+        const f = k === 'title' ? face.sans : face.mono, name = k === 'title' ? 'Geist' : 'Geist Mono';
         const out = [...new Set([...v].map((c) => c.codePointAt(0)))].filter((c) => c !== 32 && !f.has(c));
         if (out.length) err.push(`${at}: "${k}" holds ${out.map((c) => `${hex(c)} ${JSON.stringify(String.fromCodePoint(c))}`).join(', ')}, which ${name} does not have (it would draw in another font): use another character`);
       }
     }
-    if (typeof p.title === 'string' && /^[1-9]\d{3}$/.test(String(p.year))) {
-      const key = String(p.year) + '\0' + p.title.trim().toLowerCase();
-      if (seen.has(key)) err.push(`${at}: the same year and title as projects[${seen.get(key)}]`); else seen.set(key, i);
+    if (typeof p.title === 'string' && p.title.trim()) {
+      const key = p.title.trim().toLowerCase();
+      if (seen.has(key)) err.push(`${at}: the same title as projects[${seen.get(key)}]`); else seen.set(key, i);
     }
   });
   return err;
 }
 
-// one project's article (the look: docs/css.md, the paper's projects)
-function article(p) {
-  const y = String(p.year);
-  const title = p.link ? `<a href="${attr(p.link)}">${esc(p.title)}</a>` : esc(p.title);
+// a project's fact line: the detail, and the years after a middle dot where it has them
+export const fact = (p) => p.detail + (p.years ? ' · ' + p.years : '');
+
+// one project's card and its popover (the look: docs/css.md, the paper's cards). The button names its popover by id
+// (popovertarget: the browser's own, no script); the popover follows it, in the same list item.
+function card(p, i) {
+  const id = 'p-' + (i + 1), f = esc(p.detail) + (p.years ? ' &middot; ' + esc(p.years) : '');
   return [
-    '      <article class="project">',
-    `        <p class="fact"><time datetime="${y}">${y}</time>${p.client ? ' &middot; ' + esc(p.client) : ''}</p>`,
-    `        <h3 class="entry">${title}</h3>`,
-    `        <p class="entry">${esc(p.line).replace(/ (?=\S+$)/, '&nbsp;')}</p>`,   // (its last two words kept together: no line ends on one word)
-    '      </article>',
+    '      <li>',
+    `        <button type="button" popovertarget="${id}"><span class="title">${esc(p.title)}</span> <span class="fact">${f}</span></button>`,
+    `        <div id="${id}" popover>`,
+    `          <h2>${esc(p.title)}</h2>`,
+    `          <p class="fact">${f}</p>`,
+    `          <p>${CONTACT}</p>`,
+    '        </div>',
+    '      </li>',
   ].join('\n');
 }
 
-// html (work.html) with its projects section made from projects: put in before </main>, or taken out for none
+// html (work.html) with its cards made from projects: put in before </main>, or taken out for none
 export function render(html, projects) {
   if (html.split(END).length !== 2) throw new Error(`${PAGE}: "${END.trim()}" is not there exactly once (the page's frame changed: tools/work.mjs follows it)`);
-  const at = html.search(/\n(?: {4}<!-- the projects: [^\n]*-->\n)? {4}<section aria-labelledby="projects">/);
+  const at = html.search(/\n(?: {4}<!-- the projects: [^\n]*-->\n)? {4}<ul class="cards">/);
   const frame = at < 0 ? html : html.slice(0, at) + html.slice(html.indexOf(END));
   if (!projects.length) return frame;
-  const block = [NOTE, '    <section aria-labelledby="projects">', `      <h2 id="projects" class="fact">${HEADING}</h2>`, ...projects.map(article), '    </section>'].join('\n');
+  const block = [NOTE, '    <ul class="cards">', ...projects.map(card), '    </ul>'].join('\n');
   return frame.replace(END, '\n' + block + END);
 }
 
-// the words the projects add to the page, in its order (what "The page says what it says" reads)
+// the words the projects add to the page, in its order (what "The page says what it says" reads): each card's title
+// and fact, then its popover's title, fact and the contact line
 export function words(projects) {
-  return projects.length ? [HEADING, ...projects.flatMap((p) => [String(p.year) + (p.client ? ' · ' + p.client : ''), p.title, p.line])].join(' ') : '';
+  return projects.flatMap((p) => [p.title, fact(p), p.title, fact(p), CONTACT]).join(' ');
 }
 
 export function load(file = path.join(ROOT, SOURCE)) {
