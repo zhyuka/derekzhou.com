@@ -143,9 +143,11 @@
   /* first light after the night: the roost on the name leaves as one, the crouch running down the row in 0.25-0.7 s
      (jackdaws' mass departures last seconds; a startled rook flock is up in 0.7 s: delight-life 1), one bold bird now
      and then staying; some mornings in pairs over 10-30 s instead. On the sky's state, never a timer */
-  var RO = { cls: '', F: null, row: [], r: null };   // (r: the morning's own stream, the roost's draws apart from the sky's other ones: PR C's crossings moved them)
+  var RO = { cls: '', F: null, row: [], r: null, pairs: false, elig: false };   // (r: the morning's own stream, the roost's draws apart from the sky's other ones: PR C's crossings moved them)
   function onLetters(o) { return o.st === 'perch' && o.P && o.P.li >= 0; }   // (perched on the words, not the pointer)
   function byX(a, c) { return a.P.x - c.P.x; }
+  var RO_PAIRS = 0.25;   // (a row of more than 3: the share of mornings it leaves in pairs instead, test/unit/roost.mjs)
+  function morningPairs(r, n) { return n > 3 && r() < RO_PAIRS; }
   function roostWake() {
     var c = skyCls(), was = RO.cls, row = RO.row, i; RO.cls = c;
     if (c !== 'first' || was !== 'moon') return;
@@ -154,7 +156,7 @@
     for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (onLetters(o) && o.kind === 'crow' && !o.P.leaving) row.push(o); }
     var n = row.length; if (!n) return;
     row.sort(byX); RO.F = null;
-    var pairs = n > 3 && r() < 0.25, T = pick(r, pairs ? [10, 30] : [0.25, 0.7]), bold = n > 2 && r() < 0.3 ? Math.floor(r() * n) : -1, k = 0, m = pairs ? Math.ceil(n / 2) : n;
+    var pairs = morningPairs(r, n); RO.pairs = pairs; RO.elig = n > 3; var T = pick(r, pairs ? [10, 30] : [0.25, 0.7]), bold = n > 2 && r() < 0.3 ? Math.floor(r() * n) : -1, k = 0, m = pairs ? Math.ceil(n / 2) : n;
     if (bold >= 0) row[bold].P.stay = t + pick(r, PSTAY);   // (the bold one stays on a while)
     for (i = 0; i < n; i++) { if (i === bold) continue; var g = pairs ? k >> 1 : k; row[i].P.wake = t + 0.02 + g * T / Math.max(1, m - 1); row[i].P.wakeNew = pairs ? !(k & 1) : !k; k++; }
   }
@@ -291,7 +293,7 @@
   function firstArrival(C) {
     if (HOST.reduced() || FORCED || !ledges().length) return;
     var r = vstream(8900), n = r() < FA_PAIR ? 2 : 1, k0 = POP.k, bk0 = BK, ap = PW.appr; POP.k = 60000; BK = 900000;   // (its own flock and bird numbers: the sky's other birds keep theirs)
-    var F = newFlock(C.pos[0], C.pos[1], C.pos[2], 0, skyCls(), [n > 1 ? 'pair' : 'single', 'gull', n], 1); if (!F) { POP.k = k0; BK = bk0; return; }
+    var cl = skyCls(), kd = cl === 'glow' || cl === 'blue' ? 'crow' : 'gull', F = newFlock(C.pos[0], C.pos[1], C.pos[2], 0, cl, [n > 1 ? 'pair' : 'single', kd, n], 1);   // (the hub, 2026-12-11 00:10Z: at afterglow and blue hour a crow coming in to roost, the roost's own story; a gull there took the dusk roost's places and sent the visit's draws another way: 3 crows on the name by dusk in 2 of 12, from 6) if (!F) { POP.k = k0; BK = bk0; return; }
     var fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, Q = [0, 0, 0], A = [0, 0, 0], ft = [0, 0], sd = 0, M = F.m.slice();   // (M: a copy, each split off its flock by its approach)
     if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: its measured velocity is none at a cut)
     for (var i = 0; i < M.length; i++) {

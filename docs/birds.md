@@ -228,7 +228,8 @@ hour and moonlit as before. What still empties it is supply: flocks come
 in only from the edge of sight (km off), so a sky whose near flocks have
 all turned away waits for them. The visit's first arrival is placed (the
 hub, 2026-12-09: "make it instant"; firstArrival, 264, from the seed at
-the cut): a gull, a pair one visit in four, just beyond the window's edge
+the cut): a gull (at afterglow and blue hour a crow coming in to roost: the hub, 2026-12-11 00:10Z; a gull there took
+the dusk roost's places, 3 crows on the name by dusk in 2 of 12 nights, from 6), a pair one visit in four, just beyond the window's edge
 (in a side wind its downwind one, else the one nearer its letter), a
 little over the letter and 12 m behind its perch, closing on it, its last
 leg begun at once, so it is in view within a fraction of a second and
@@ -459,11 +460,16 @@ at dusk and leave as one at first light, on the sky's state, never a timer:
   with a rare rouse (every 12-30 s at most, no walks);
 - first light after the night: the crouch runs down the row (left to right)
   within 0.25-0.7 s and they leave as one loose flock (each joining the
-  first up); one bold bird now and then stays on; some mornings they leave
-  in pairs over 10-30 s instead.
+  first up); one bold bird now and then stays on; a row of more than 3
+  leaves in pairs over 10-30 s instead a quarter of the time (264
+  morningPairs, RO_PAIRS).
 test/birds.mjs scripts afterglow, blue hour, night and first light at both
 sizes (12 nights) and pins: no own-wish leave from dusk to dawn, no group
-over 3, the crows on the name at dawn, and each morning's departure as one.
+over 3, the crows on the name at dawn (39 with the dusk's first arrival a
+crow), and every morning not drawn as pairs leaving as one (8 of 8; the
+hub, 2026-12-11 00:10Z: the old "all but one" counted the eligible rows,
+not the departure). The pairs share is bounded where it is drawn
+(test/unit/roost.mjs, 1,000 eligible rows: 22.4 %, bar 30 %).
 
 THE SCORE'S READ (delight 2, 266-feed.js). WORLD.birds.feed(o) fills the
 caller's own arrays and changes nothing in the world (test/birds.mjs: two runs,

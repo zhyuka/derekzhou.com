@@ -499,7 +499,7 @@ test('a flock beyond sight sleeps, and wakes the same birds when the eye comes t
    a crow on the name never leaves of its own wish; at first light the row leaves as one, the crouch running down it
    within 0.7 s (pairs mornings and the bold one apart). Sky by state: afterglow 90 s, blue hour 90 s, night 120 s, first light */
 test('a roost on the name: dusk in, night held, first light out as one', () => {
-  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0; const fills = [];
+  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0, paired = 0, elig = 0, pairsQuick = 0; const fills = [];
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'afterglow';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim);
@@ -517,14 +517,25 @@ test('a roost on the name: dusk in, night held, first light out as one', () => {
       for (const b of sim.B ? sim.B.PERCHED : []) if (left.has(b) && b.st !== 'perch' ? false : left.has(b) && !(b.P && b.P.leaving)) { back++; left.delete(b); }   // (one that left the roost at first light, down on the words again within a minute)
     }
     if (fill >= 0) fills.push(fill);
-    if (wake.length >= 2) { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7).length; if (n >= 0.8 * wake.length) quick++; }
+    if (wake.length >= 2) {
+      const pr = sim.B.RO.pairs; if (sim.B.RO.elig) elig++;
+      if (pr) paired++; else { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7).length; if (n >= 0.8 * wake.length) quick++; }
+    }
   }
-  console.log(`# roost: 3 crows on the name by ${fills.map((f) => f.toFixed(0)).join(', ')} s (of 12 dusks: ${fills.length}); crows on it at first light ${onAtDawn}; own-wish leaves from dusk to dawn ${held}; back on the words within a minute of leaving at dawn ${back}; arrival groups over 3: ${groupsOver}; mornings with 2+ leaving ${mornings}, of them as one (80 % within 0.7 s) ${quick}`);
+  console.log(`# roost: 3 crows on the name by ${fills.map((f) => f.toFixed(0)).join(', ')} s (of 12 dusks: ${fills.length}); crows on it at first light ${onAtDawn}; own-wish leaves from dusk to dawn ${held}; back on the words within a minute of leaving at dawn ${back}; arrival groups over 3: ${groupsOver}; mornings with 2+ leaving ${mornings + paired}, ${paired} drawn as pairs (of ${elig} eligible), of the rest as one (80 % within 0.7 s) ${quick}`);
   assert.equal(held, 0, 'a crow on the name left of its own wish between dusk and dawn');
   assert.equal(groupsOver, 0, 'more than 3 crows came down in one group');
   assert.equal(back, 0, `${back} crows that left the roost at first light came down on the words again within a minute`);
   assert.ok(onAtDawn >= 20, `only ${onAtDawn} crows on the name at first light over 12 nights`);
-  assert.ok(mornings >= 6 && quick >= mornings - 1, `${quick} of ${mornings} mornings left as one`);
+  /* (the hub, 2026-12-11 00:10Z, the bar moved on its word) a pairs morning is the morning's own draw (264 roostWake: a
+     row of more than 3, a quarter of the time, leaves in pairs over 10-30 s): every other morning leaves as one, and pairs
+     mornings are at most 30 % of those eligible (bounded in test/unit/roost.mjs). The old bar, "all but one as one" over every morning, held only while few
+     rows passed 3 crows; with the dusk's first arrival a crow coming in to roost, more rows are eligible, and seed 6 drew
+     its pairs morning at both sizes (one draw), 8 of 10 then as one: the bar measured how many rows were eligible, not
+     whether the departure was the design's. The share itself is bounded where it is drawn, over 1,000 eligible rows
+     (test/unit/roost.mjs: 30 % at most; the hub, 00:15Z): a dozen nights hold too few to bound it */
+  assert.ok(mornings + paired >= 6, `only ${mornings + paired} mornings with two or more leaving`);
+  assert.equal(quick, mornings, `${quick} of ${mornings} mornings (not drawn as pairs) left as one`);
 });
 
 /* (the owner, 2026-11-28: "why so few birds perching ... isn't it supposed to be random") by day the name holds birds
