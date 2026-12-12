@@ -65,9 +65,18 @@ test('in a side wind the body is drawn crabbed along its way through the air (to
 
 /* (2026-12-10) and so on every kind of ledge apart: the links' landings 46 of 52 against it on main (the name's 8 of 8), a
    gull let into its last leg flying away from its still perch turning about across the perch's upwind side */
-/* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the narrow phone's links (8 of 53 turned: w +6.5 seeds 1, 14, 16,
-   19, 22, w -6.5 seeds 12, 26, 29) and the tablet's name (w +6.5 seed 24), against the wind fewer than 90 % */
-const AGAINST_NAMED = { '360x640': { all: 52, link: 45 }, '820x1180': { name: 8 } };
+/* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the tablet's name (w +6.5 seed 24), against the wind fewer than
+   90 %: the near shortcut into its last leg 21.4 m out, 14 m/s across its line, out past the eye's side and back from its
+   perch's upwind side (BACKLOG: the shortcut's cross-drift bound) */
+/* (the hub, 2026-12-12 05:18Z) against the wind is the heading through the air, as the side-wind sweep below counts it (row 28):
+   its headwind at least half its level air speed, at the landing curve's start. The way over the ground was counted before,
+   and on a phone it read a gull facing into the wind as coming in with it: the window +-9-10 m at the perch, the last leg runs
+   within about 17 deg of depth, and a gull gated on the perch's downwind side heading upwind is carried past the perch by its
+   own banked turn and slides back over the ground into its curve, facing into the wind throughout (360x640 +6.5 seed 14: gated
+   5.7 m downwind at 7 m/s upwind, 6 m past, back 2.5 m/s; its headwind share 0.58 at the curve's start). So counted, the
+   narrow phone's 53 of 60 (its links named at 45) are 55 of 60 (links 48 of 53), and it comes out of the names. Holding its
+   ground way upwind instead kept 8 of 192 phone landings from ever coming down (a gull upwind of its perch hung there) */
+const AGAINST_NAMED = { '820x1180': { name: 8 } };
 test('in a side wind a landing comes in against it (at least 90 %, on links and on the name apart) and never turns round within 2 s of the touch', () => {
   const Z = {}, z0 = () => ({ n: 0, up: 0, turned: 0, bad: [], by: {} });
   sideWind((sim, b, WV, w, seed, size) => {
@@ -75,8 +84,8 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
     let tT = -1, yaw0 = 0, rel = 0;
     for (let k = 0; k < 30 * 60; k++) {
       const st0 = b.st; sim.frame(1 / 60);
-      if (b.st === 'land' && st0 !== 'land') rel = b.v[0] * WV[0] + b.v[2] * WV[1];   // (the last leg's start: its way over the ground against the wind's)
-      if (st0 === 'land' && b.st === 'perch' && tT < 0) { tT = sim.t; n++; yaw0 = b.P.yaw; const e = by[b.P.kind] = by[b.P.kind] || [0, 0]; e[0]++; if (rel < 0) { up++; e[1]++; } else bad.push(`w ${w} seed ${seed} (${b.P.kind})`); }
+      if (b.st === 'land' && st0 !== 'land') { const ax = b.v[0] - WV[0], az = b.v[2] - WV[1]; rel = -(ax * sim.C.r[0] + az * sim.C.r[2]) * Math.sign(w) / (Math.hypot(ax, az) || 1); }   // (the landing curve's start: its headwind share, its heading through the air (row 28's))
+      if (st0 === 'land' && b.st === 'perch' && tT < 0) { tT = sim.t; n++; yaw0 = b.P.yaw; const e = by[b.P.kind] = by[b.P.kind] || [0, 0]; e[0]++; if (rel >= 0.5) { up++; e[1]++; } else bad.push(`w ${w} seed ${seed} (${b.P.kind})`); }
       if (tT > 0 && b.st === 'perch' && sim.t - tT < 2 && b.P.hopTurn && b.P.yawTo !== yaw0) { turned++; bad.push(`turned: w ${w} seed ${seed}`); tT = -2; }
     }
     z.n = n; z.up = up; z.turned = turned;
@@ -110,7 +119,10 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
 /* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the wide window's carry-off (-6.5 seed 7 at 10.3 s), the
    headwind under half the air speed in the last 2 s (the narrow phone's +6.5 seed 1, the wide window's -6.5 seeds 1, 3),
    and the narrow phone's least flare */
-const CARRIED_NAMED = {}, HEAD_NAMED = { '360x640 6.5 1': 0.47 }, FLARE_NAMED = { '360x640': 0.36 };   // (the wide window's carry-off and headwind runs gone with 262's gate over the ground)
+/* (the hub, 2026-12-12 05:34Z, row 53) the narrow phone's flare at 44 % on main edf340a2 (least of 16), over the 40 % bar: out of
+   the names. Its +6.5 seed 1 headwind stays named: the narrow window's last leg in depth, 1.5 m upwind of the perch's line,
+   10-11 m/s toward the eye over the ground, crabbed about 27 deg into the 6.5 m/s wind (0.47) */
+const CARRIED_NAMED = {}, HEAD_NAMED = { '360x640 6.5 1': 0.47 }, FLARE_NAMED = {};   // (the wide window's carry-off and headwind runs gone with 262's gate over the ground)
 /* (the hub, 2026-12-11 17:57Z) the upright line measured as a visitor sees it: only the drawing in the window, each line
    clipped to it (uprightPx's W, H). A gull is drawn a little past the edge, and two re-entries the sweep named never had
    a pixel in the window (960x600 -6.5 seed 8, 69.4 px: x -85..-23). So clipped, at their measure on main f2777232: -6.5
