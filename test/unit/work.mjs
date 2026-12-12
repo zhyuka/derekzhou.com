@@ -41,7 +41,7 @@ test('work: the page has no sky, no world, no hour and no entropy: site.js alone
 // a plain <p>, in the source's order, client names plain text. The fixture's twelve are invented and never shipped
 // (test/fixtures/work-projects.json): the budgets were sized on them.
 import os from 'node:os';
-import { validate, render, words, faces, load, SOURCE, MAX } from '../../tools/work.mjs';
+import { validate, render, words, faces, load, bind, TAIL, SOURCE, MAX } from '../../tools/work.mjs';
 import { letters } from '../../tools/fontglyphs.mjs';
 import { nextName } from '../../tools/fonts.mjs';
 
@@ -81,12 +81,39 @@ test('work: each paragraph a plain <p>, escaped, in order; nothing to press, no 
   assert.equal(full.match(/<div class="prose">/g).length, 1);
   assert.ok(full.indexOf('<div class="prose">') > full.indexOf('<h1 class="visually-hidden">Work</h1>') && full.indexOf('</div>') < full.indexOf('</main>'));
   const prose = full.split('<div class="prose">')[1].split('</div>')[0];
-  assert.deepEqual([...prose.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]), P.map(esc));
-  assert.equal(prose, '\n' + P.map((x) => `      <p>${esc(x)}</p>`).join('\n') + '\n    ');
+  const html = (x) => esc(bind(x)).replace(/ /g, '&nbsp;');
+  assert.deepEqual([...prose.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]), P.map(html));
+  assert.equal(prose, '\n' + P.map((x) => `      <p>${html(x)}</p>`).join('\n') + '\n    ');
   const main = full.split('<main>')[1].split('</main>')[0];
   assert.ok(!/<button|popover|<a |<ul|<li|<script|\son[a-z]+=|style=|tabindex|class="(?:cards|fact|title)"/.test(main), 'nothing to press, no link, no list, no script, handler or style');
   const evil = render(FRAME, ['A <b>bold</b> "claim" & co']);
-  assert.ok(evil.includes('<p>A &lt;b&gt;bold&lt;/b&gt; "claim" &amp; co</p>'));
+  assert.ok(evil.includes('<p>A&nbsp;&lt;b&gt;bold&lt;/b&gt; "claim" &amp;&nbsp;co</p>'));
+});
+
+test('work: no line ends on a one-letter word, and no paragraph on one word: no-break spaces where a line must hold', () => {
+  const nb = (x) => x.replace(/~/g, ' ');   // (~ for a no-break space, here only)
+  assert.equal(bind('I lead product teams at Accenture, building with agentic and generative AI.'), nb('I~lead product teams at Accenture, building with agentic and generative~AI.'));
+  assert.equal(bind('at Norfolk Southern, I owned the backlog for an employee intranet'), nb('at Norfolk Southern, I~owned the backlog for an employee intranet'), 'a pair over 15 characters still wraps');
+  assert.equal(bind('in Mexico, I designed a mobile-first B2B store where they pay and earn rewards.'), nb('in Mexico, I~designed a~mobile-first B2B store where they pay and earn~rewards.'));
+  assert.equal(bind('a b c'), nb('a~b~c'), 'a run of one-letter words, each to the next');
+  assert.equal(bind('(a note) and “I said” more words here'), nb('(a~note) and “I~said” more words~here'), 'after an opening bracket or quote');
+  for (const t of ['I’m also building something unprecedented', 'For AT&T Marketing in the long run, internationalization', 'Alone']) assert.equal(bind(t), t, 'left as it is: ' + t);
+  assert.equal(bind('and so am I'), nb('and so am~I'), 'a closing one-letter word kept by the last pair');
+  assert.equal(bind('then the pair is exactly fifteen'), nb('then the pair is exactly~fifteen'), '15 characters bound');
+  assert.equal(bind('then the pair is exactly sixteen!'), 'then the pair is exactly sixteen!', '16 not');
+  assert.equal(TAIL, 15);
+  // the page: every one-letter word followed by a word is bound, and every short last pair, in the owner's and the fixture's
+  for (const [html, P] of [[PAGE, load().data.paragraphs], [render(FRAME, FIXTURE.paragraphs), FIXTURE.paragraphs]]) {
+    const ps = [...html.split('<div class="prose">')[1].split('</div>')[0].matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]);
+    assert.deepEqual(ps, P.map((x) => esc(bind(x)).replace(/ /g, '&nbsp;')));
+    for (const p of ps) {
+      assert.ok(!/(?:^|[\s(“‘"])\p{L} \S/u.test(p), 'a one-letter word with a plain space after it: ' + p);
+      const tail = p.split(' ').slice(-2).join(' ').replace(/&[a-z]+;/g, '.');
+      assert.ok(p.split(' ').pop().includes('&nbsp;') || [...tail].length > TAIL, 'a short last pair left to break: ' + p);
+    }
+  }
+  assert.ok(PAGE.includes('Southern, I&nbsp;owned') && PAGE.includes('Mexico, I&nbsp;designed a&nbsp;mobile-first') && PAGE.includes('earn&nbsp;rewards.</p>'));
+  assert.ok(!/ |&nbsp;/.test(fs.readFileSync(path.join(ROOT, SOURCE), 'utf8')), 'the source keeps plain spaces');
 });
 
 test('work: the page says the source\'s words, in its order', () => {

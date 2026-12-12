@@ -514,7 +514,7 @@ footer a, .back-link {
 
 :root.paper body {
   background: #fdfcf7;
-  padding: 0 clamp(1.5rem, 4vw, 3.625rem);
+  padding: 0 clamp(1.5rem, 3.6vw, 6rem);
 }
 
 :root.paper ::selection {
@@ -524,7 +524,7 @@ footer a, .back-link {
 
 /* (2026-12-12, the owner: "No cards. Research what these projects are/could be and make like this", a page of large
    prose) the page one column anchored left: the lettered name, the paragraphs and the footer all start at the body's
-   gutter (58 px at 1440 wide, 24 on a phone). */
+   gutter, which grows with the window as the type does (24 px on a phone, 52 at 1440 wide, 92 at 2560). */
 .paper header .home {
   display: block;
   width: 7.5rem;
@@ -549,15 +549,16 @@ footer a, .back-link {
 }
 
 /* /work's prose (src/work/projects.json, written into the page by tools/work.mjs: docs/content.md): every paragraph a
-   plain <p> in Geist 400, the paper's ink, large (28 px on a phone, 58 at 1440 wide and over), 20 of its em wide at
-   most, a blank line between paragraphs and five lines after the last. Line-height 1: the tallest of its letters reach
+   plain <p> in Geist 400, the paper's ink, large and growing with the window (28 px on a phone, 58 at 1440 wide, 72 at
+   1920, 90 at 2560: the reference's 58, 70 and 93; 96 at most), 20 of its em wide at most, so the column grows with
+   the type, a blank line between paragraphs and five lines after the last. Line-height 1: the tallest of its letters reach
    0.726 em over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between one line's
    descenders and the next line's capitals (measured on Geist, 2026-12-12). text-wrap: pretty keeps a last line from
    ending on one word where it can; a browser without it wraps as before. */
 .paper .prose {
   max-width: 20em;
   margin-bottom: 5em;
-  font-size: clamp(1.75rem, 1rem + 2.9vw, 3.625rem);
+  font-size: clamp(1.75rem, 1rem + 2.9vw, 6rem);
   font-weight: 400;
   line-height: 1;
   letter-spacing: -0.015em;

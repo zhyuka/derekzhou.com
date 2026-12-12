@@ -33,7 +33,7 @@ for the Dinamo faces is bought:
 * /work (2026-11-30; prose 2026-12-12, the owner: "No cards. ... make like this", of a
   reference page of large prose): its h1 "Work" kept for readers and drawn for no one;
   its paragraphs the one large role, Geist 400 in ink at clamp(1.75rem, 1rem + 2.9vw,
-  3.625rem) (28 to 58 px), line height 1, -0.015em, a 20em measure, text-wrap pretty
+  6rem) (28 px on a phone, 58 at 1440, 90 at 2560), line height 1, -0.015em, a 20em measure, text-wrap pretty
   (docs/css.md, the paper's prose); no mono on the page
 
 As the site grows, new pages reuse these roles and nothing else: two

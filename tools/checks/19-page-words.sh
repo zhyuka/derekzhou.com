@@ -43,7 +43,7 @@ body = re.sub(r'<noscript>.*?</noscript>', '', re.sub(r'<!--.*?-->', '', body, f
 P = json.load(open('../../src/work/projects.json', encoding='utf-8'))['paragraphs']
 WORDS = re.sub(r'\s+', ' ', ' '.join(['Derek Zhou Work'] + P + ['Home Email LinkedIn']))
 need(text(body) == WORDS, '/work must say exactly its words (its paragraphs: src/work/projects.json, npm run work), "%s", not "%s"' % (WORDS, text(body)))
-need(re.findall(r'<p>(.*?)</p>', w) == [H.escape(x, quote=False) for x in P], '/work: each paragraph of src/work/projects.json its own <p>, in order (npm run work)')
+need([text(x) for x in re.findall(r'<p>(.*?)</p>', w)] == P, '/work: each paragraph of src/work/projects.json its own <p>, in order (npm run work)')
 need('<a class="home" href="/"><span class="visually-hidden">Derek Zhou</span><svg' in w, '/work: the lettered name is its home link')
 wf = re.search(r'<footer>(.*?)</footer>', w, re.S)
 need(wf and [text(a) for a in re.findall(r'<a [^>]*>(.*?)</a>', wf.group(1))] == ['Home', 'Email', 'LinkedIn'], '/work\'s footer: Home, Email, LinkedIn')

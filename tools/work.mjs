@@ -12,7 +12,9 @@
 //                                      site/work.html written to FILE: never into site/
 // The source: {"paragraphs": ["...", ...]}, each one paragraph of plain text (the page escapes it), in the page's order.
 // With none the page has no prose and no comment (the render of [] is site/work.html's frame). Every letter must be in
-// Geist, the paragraphs' face, so nothing draws in another font.
+// Geist, the paragraphs' face, so nothing draws in another font. The render keeps a one-letter word (I, a) on the line
+// of the word after it, and a paragraph's last two words on one line when they are short, by no-break spaces (the hub,
+// 2026-12-12: no line ends on "I", and no paragraph on one word); the source keeps plain spaces.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,6 +29,18 @@ const NOTE = '    <!-- the projects: src/work/projects.json, written here by npm
 const END = '\n  </main>';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// a paragraph's text with no-break spaces (U+00A0) where a line must not break: after each one-letter word (a letter
+// alone: I, a), so no line ends on one; and between its last two words when together they are at most TAIL characters,
+// so its last line is never one word (text-wrap: pretty alone left "rewards." alone at 2560 wide), while a long pair
+// still wraps on the narrowest phone (15 characters of the prose at 28 px are about 230 px; its column is 272 at 320)
+export const TAIL = 15;
+const NB = ' ';
+export function bind(s) {
+  const t = s.replace(/(?<=^|[\s(“‘"])(\p{L}) (?=\S)/gu, '$1' + NB), u = t.split(' ');
+  if (u.length > 1 && [...u.slice(-2).join(' ')].length <= TAIL) return u.slice(0, -2).concat(u.slice(-2).join(NB)).join(' ');
+  return t;
+}
 const hex = (c) => 'U+' + c.toString(16).toUpperCase().padStart(4, '0');
 
 // the paragraphs' face's letters, for the check that every letter is in it
@@ -70,7 +84,7 @@ export function render(html, paragraphs) {
   const at = html.search(/\n(?: {4}<!-- the projects: [^\n]*-->\n)? {4}<div class="prose">/);
   const frame = at < 0 ? html : html.slice(0, at) + html.slice(html.indexOf(END));
   if (!paragraphs.length) return frame;
-  const block = [NOTE, '    <div class="prose">', ...paragraphs.map((p) => `      <p>${esc(p)}</p>`), '    </div>'].join('\n');
+  const block = [NOTE, '    <div class="prose">', ...paragraphs.map((p) => `      <p>${esc(bind(p)).replace(/ /g, '&nbsp;')}</p>`), '    </div>'].join('\n');
   return frame.replace(END, '\n' + block + END);
 }
 

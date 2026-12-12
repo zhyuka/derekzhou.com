@@ -108,7 +108,9 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
    would use (never the owner's internal shorthand). Up to 400 characters. Plain text
    only: write `&` and `’` as themselves, never as HTML; no links, no line breaks, no
    arrows, no person's name but the owner's (RULES.json "naming": a company is fine, a
-   colleague is not). Write the owner's words as the owner sent them, in the rule above.
+   colleague is not). Write the owner's words as the owner sent them, in the rule above. Write plain
+   spaces: the render itself keeps a one-letter word (I, a) with the word after it and a short last pair together,
+   with no-break spaces, so no line ends on "I" and no paragraph ends on one word.
 3. Run one command: `npm ci --no-audit --no-fund --ignore-scripts` once, then
    `npm run work`. It checks every paragraph (and says exactly what is wrong), writes them
    into site/work.html, and, when the new words bring a letter the served fonts lack,

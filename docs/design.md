@@ -143,7 +143,7 @@ inconsistent and off for general audiences". The cards that followed were rename
 "Those card titles sound so dorky tho."; "Y did u just repeat my slop..?"); then, the same day, with a
 link to a reference page (a personal site, named nowhere here): "No cards. Research what these projects
 are/could be and make like this". So /work is prose on the paper: one column of large Geist paragraphs
-in the ink (28 px on a phone to 58 at 1440 wide), anchored left with the lettered name and the
+in the ink (28 px on a phone, 58 at 1440 wide, 90 at 2560), anchored left with the lettered name and the
 footer, the first paragraph about 45 % down a desktop's first screen and a fifth down a phone's, lots
 of empty paper above it; no card, box, list or link, and nothing fades (the reference's scroll-linked
 grey is not taken). Home stands at the bottom left where the home page's Work link stands
