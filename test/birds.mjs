@@ -717,7 +717,7 @@ function uprightPx(D, W = Infinity, H = Infinity) {   // (the hub, 2026-12-11 17
 }
 /* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the narrow phone's seed 5, 43 deg to the ray in its first
    frame (0.10 s); the wide window held, seed 1, drawn upright 21 px at 3.25 s */
-const READ_NAMED = { '360x640': { ray: 1 }, '2560x1440 held': { up: 1 }, '960x600 held': { up: 1 }, '820x1180 held': { up: 2 } };   // (the eye held, as the window clips it: 960x600 one frame, seed 12 at 0.05 s, 17 px; 820x1180 two, seed 9 at 0.05 s, 22-32 px: entering at the edge, the visible part a vertical piece of the wing)
+const READ_NAMED = { '360x640': { ray: 1 }, '2560x1440 held': { up: 1 }, '960x600 held': { up: 1 }, '820x1180 held': { up: 2 } };   // (the eye held, as the window clips it, the hub 2026-12-12 02:00Z (a): the edge's cut of a whole gull, one sim step (0.05 s) each as it crosses the edge, not a pose fault (from the next step it reads whole; flattening a wing at the edge would read worse). 960x600 seed 12 at 0.05 s, 17 px, its body's post with 12 of its 46 points in; 820x1180 seed 9 at 0.05 s, 22 px, and seed 4 at 0.10 s, 32 px, each its own raised near wing with 21 and 28 in)
 test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s ray, no upright line over 16 px, no flatter than the world\'s gulls (its landing on a flying eye than the world\'s landings), phone and laptop, the eye flying and held', () => {
   for (const size of FA_SIZES) for (const held of [false, true]) {
     const c = { faE: [0, 0], faL: [0, 0], wF: [0, 0], wL: [0, 0] }; let ray = 0, up = 0, worstRay = 90, worstUp = 0, at = '';
