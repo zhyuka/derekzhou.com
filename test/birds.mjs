@@ -119,7 +119,15 @@ function landing(tr, sim, kind) {
    m/s across the eye's way: behind the eye and round), 2560x1440 seed 12 11.8 (out from 14 s, mid-approach), 820x1180 seed
    12 11.4 (a slack perch, run long), 360x640 seed 8 and 414x896 seed 12 6.2 (in view, flying out of the window's edge at
    8-9 m/s), 960x600 seed 59 5.8 (sent at 3.3 s as the page would, not 3: 2.3 s at 3); 1920x1080 seed 16 an extra under 3
-   by this measure. The approach's own fault, its BACKLOG row (b): picked so, the way in is not yet planned in view */
+   by this measure. (the hub, 2026-12-12 04:50Z: row 53 (b)) kept named, each for its reason. Six are the gull's own way out at
+   the pick (1920x1080 seed 4, 360x640 seed 8, 414x896, 390x844 and 820x1180 seed 12, 960x600 seed 59): picked in view within
+   about a second of an edge, crossing toward it at 8-10 m/s (1920's falling back 13 m/s and out by the top), it leaves
+   whatever perch it is given; no way in keeps it in view (a 10-16 m/s change of way within a second), and the page's own
+   landings show none (natural, eight windows x 8 seeds x 180 s: 162 landings, 0 near picks out over 3 s). A look-ahead that
+   held such a pick until the gull was out only relabelled them: 67 of 115 clicked landings changed, 137 s later in all, most
+   out of view longer (2560x1440 seed 4, in view throughout, out 25.2 s). 2560x1440 seed 12 is the last leg's: let in by
+   inCone's shortcut 37.6 m out with 10.7 m/s of drift across its line, it passes its perch's depth 33 m to the side and is
+   carried off (its BACKLOG row: a cross-drift bound on the shortcut, traced so 390x844 seed 8 and 2560x1440 seed 4 keep it) */
 const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 6.4, 'click 1920x1080 4': 14.1, 'click 2560x1440 12': 11.8, 'click 820x1180 12': 11.4, 'click 360x640 8': 6.2, 'click 414x896 12': 6.2, 'click 960x600 59': 5.8 };
 function seenRule(L, who, key) {
   if (!(L.down < Infinity)) return null;
