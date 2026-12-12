@@ -51,7 +51,7 @@ aria-pressed (see docs/sound.md).
 
 ## /work (2026-11-30; cards since 2026-12-11)
 
-site/work.html, served at /work: the paper the flood leaves (docs/design.md). It says
+site/work.html, served at /work: on paper (docs/design.md). It says
 exactly its words, held by CI step "The page says what it says": the lettered name as
 its home link, the h1 "Work" (kept for readers, drawn for no one: .visually-hidden), its
 cards, and the footer's Home, Email and LinkedIn (no sound icon). The owner, 2026-12-11:

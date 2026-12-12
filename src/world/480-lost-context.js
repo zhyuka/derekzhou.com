@@ -2,7 +2,6 @@
   canvas.addEventListener('webglcontextlost', onLost);
   function onLost(e) {
     e.preventDefault(); if (!gl) return;
-    floodCut();   // (mid-flood: the paper at once, then /work)
     LOST = true; MEMN.lost++; stop(); FRUN = false; if (FRAF) cancelAnimationFrame(FRAF); FRAF = 0; shown = false; STILLTS = -1; DOMQ.hide = true; domNext(); recMark('context lost');   // (Fix 2, S10: the canvas hidden and the still marked in the next frame; round 3: the ink birds' forced loop stopped too, FCOL.on kept: restoreNow starts it again)
     BOOT.hOk = false;
     if (RESTORERAF) { cancelAnimationFrame(RESTORERAF); RESTORERAF = 0; }

@@ -693,7 +693,7 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
 });
 
 /* (the hub, 2026-12-10 09:28Z and 09:48Z) readable gulls: the visit's first arrival, from its first drawn frame (12 px or
-   more) to its landing's start, by the flood's own measures (test/unit/flood.mjs readable gulls (b), (c)): (1) its way, as
+   more) to its landing's start, by the readable-gulls measures: (1) its way, as
    the eye sees it (less the eye's own motion), 45 deg or more off the eye's ray, never down it; (2) no drawn line over 16 px
    within 30 deg of upright (the longest line between any two of its 46 points); (3) no flatter (its height across its long
    axis under a quarter of its length) than the world's own gulls in flight, drawn and measured the same way in the same

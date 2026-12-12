@@ -5,7 +5,7 @@
     {
       "id": "no-darkening",
       "area": "words",
-      "rule": "Nothing on the page darkens the world or lifts it for the words: no lift, floor, gain, veil, cap or calm about them. The composite takes no words input, so the frame with the words' machinery on and off is the same program on the same inputs (W7). The flood to /work only whitens: per pixel, its luminance never falls below the no-flood twin's (work-flood).",
+      "rule": "Nothing on the page darkens the world or lifts it for the words: no lift, floor, gain, veil, cap or calm about them. The composite takes no words input, so the frame with the words' machinery on and off is the same program on the same inputs (W7).",
       "source": [
         {
           "quote": "Don't darken the background anywhere ever",
@@ -44,7 +44,7 @@
     {
       "id": "light-words-only",
       "area": "words",
-      "rule": "Over the world (every page with a sky: the home page, the 404) the words are always light, one set of colours on every sky and at every moment (text #fdfcf7, dimmed #ebeffa, ring #f4e2b0, selection #3b3f55), the same in style.css and the world. The world draws only skies they read on, under the light ceiling (OKLab L 0.53); no sky with dark words is kept, no ink is read from the ground or flips. One page has no sky: /work, the paper the flood leaves. There the words are ink on #fdfcf7, one fixed set (text #173a63, dimmed #544460, ring #173a63, selection #173a63 under #fdfcf7), as print sets black on white.",
+      "rule": "Over the world (every page with a sky: the home page, the 404) the words are always light, one set of colours on every sky and at every moment (text #fdfcf7, dimmed #ebeffa, ring #f4e2b0, selection #3b3f55), the same in style.css and the world. The world draws only skies they read on, under the light ceiling (OKLab L 0.53); no sky with dark words is kept, no ink is read from the ground or flips. One page has no sky: /work, on paper. There the words are ink on #fdfcf7, one fixed set (text #173a63, dimmed #544460, ring #173a63, selection #173a63 under #fdfcf7), as print sets black on white.",
       "source": [
         {
           "quote": "lets only use white text for everything so never use any scenes that dont pass white text (anything that makes the text turn black should be removed entirely)",
@@ -88,7 +88,7 @@
     {
       "id": "no-2d-birds",
       "area": "birds",
-      "rule": "The ink birds, drawn in the world, are the only birds. No script, SVG or rule of the old 2D birds is in the page, its stylesheet, its headers or the world's scripts; before the world's first frame the page is the still sky and the words, no bird (where the first-paint hold runs, nothing is painted before the world's first frame: the words and the world appear together). The flood's birds are ink birds in the world's canvas (work-flood); /work has no birds.",
+      "rule": "The ink birds, drawn in the world, are the only birds. No script, SVG or rule of the old 2D birds is in the page, its stylesheet, its headers or the world's scripts; before the world's first frame the page is the still sky and the words, no bird (where the first-paint hold runs, nothing is painted before the world's first frame: the words and the world appear together). /work has no birds.",
       "source": [
         {
           "quote": "Why do I still see the old birds at all … like when the page first loads. There shouldn't be any code at all for that, right?! wtf is going on pls fix from root and clean everything up",
@@ -110,7 +110,7 @@
     {
       "id": "no-fades",
       "area": "motion",
-      "rule": "No fade-ins or fade-outs anywhere: no keyframes and no transitions in the stylesheet; the world's show is a cut, its frame drawn whole first; a sun or moon never fades where it stands; no bird fades in time (it shows by crossing the window's edge or out of the distance); the sound icon's two states swap at once. The score's level rising over 4 s and falling over 1.5 s, and its notes swelling in and out, are sound, not fades: nothing seen fades. Two exceptions, the owner's (2026-11-15), and only these: short shooting stars that appear and vanish mid-sky (\"Allow short ones too\": short, soft, under the light ceiling, a few a night), and a soft flicker inside the far storm cloud (\"Soft distant flicker\": dim and slow, under the light ceiling, under 3 flashes a second). Neither shows under reduced motion or in a still. Coverage by geometry ending in a cut (the flood, its ebb) is not a fade.",
+      "rule": "No fade-ins or fade-outs anywhere: no keyframes and no transitions in the stylesheet; the world's show is a cut, its frame drawn whole first; a sun or moon never fades where it stands; no bird fades in time (it shows by crossing the window's edge or out of the distance); the sound icon's two states swap at once. The score's level rising over 4 s and falling over 1.5 s, and its notes swelling in and out, are sound, not fades: nothing seen fades. Two exceptions, the owner's (2026-11-15), and only these: short shooting stars that appear and vanish mid-sky (\"Allow short ones too\": short, soft, under the light ceiling, a few a night), and a soft flicker inside the far storm cloud (\"Soft distant flicker\": dim and slow, under the light ceiling, under 3 flashes a second). Neither shows under reduced motion or in a still.",
       "source": [
         {
           "quote": "There shouldn't be any fade-ins/outs at all",
@@ -161,7 +161,7 @@
     {
       "id": "reduced-motion-still",
       "area": "motion",
-      "rule": "Under prefers-reduced-motion the world is one still frame (drawn again when the words move, live both ways), the steering is inert and no click starts a gull. It is the page's stop for its motion (the owner chose no pause control). The score is sound, not motion: pressed, it still plays (a world held still holds it in its sky). No click starts the flood; the Work link goes straight to /work, which is still.",
+      "rule": "Under prefers-reduced-motion the world is one still frame (drawn again when the words move, live both ways), the steering is inert and no click starts a gull. It is the page's stop for its motion (the owner chose no pause control). The score is sound, not motion: pressed, it still plays (a world held still holds it in its sky). The Work link goes to /work, which is still.",
       "source": [
         {
           "doc": "docs/world.md: FALLBACKS; THE FLIGHT AND THE CAMERA; docs/birds.md"
@@ -203,34 +203,9 @@
       ]
     },
     {
-      "id": "work-flood",
-      "area": "motion",
-      "rule": "The Work link's way to /work. The world's own click listener holds a plain primary click or Enter on it, while the world runs, and the world's own birds flood the window; then it follows the link's own href by its click() (never location. or history.). A modified or middle click, no WebGL2, a lost context, a program not yet compiled, reduced motion and forced colours all go straight to /work. The flood is made of the same birds as the world: the ink birds' M (no body, head, tail, feet or feathers; no hero, no closer), in their tone, in the world's canvas, in one instanced pass, born behind the eye or beyond the view's edge and never inside it. No bird ever comes at the screen: none is ever wider on the window than the world's largest bird (a gull perched on the name), checked on the plan the page uploads and the eye of every flood draw. Wherever no bird covers it, the world is the world without the flood, and no pixel's luminance falls below that twin. At 1,400 ms the page cuts to its paper: in that frame it sets data-white (the words, the canvas hidden; the ground #fdfcf7) and follows the link. Back restores the page with the flock flying on.",
-      "source": [
-        {
-          "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
-          "date": "2026-11-30"
-        },
-        {
-          "quote": "as smooth and beautiful with max performance optimization as possible",
-          "date": "2026-11-30"
-        },
-        {
-          "quote": "So wtf is this bird smacking into the screen when clicking work? R u still making fixes/updates..? And none of the birds look like that...? Should the same birds... wtf is going on?",
-          "date": "2026-12-09"
-        }
-      ],
-      "enforced_by": [
-        {
-          "kind": "ci-step",
-          "name": "The flood whitens (test/unit/flood.mjs; .github/ci/flood.mjs)"
-        }
-      ]
-    },
-    {
       "id": "one-entropy-one-clock",
       "area": "weather",
-      "rule": "hour.js's one crypto.getRandomValues is the page's one entropy read: written whole as data-seed, it picks the visit's opening, one of a set (the hour's sky by 16 seeds: 96 openings; the seed is read mod 16), and seeds everything after the opening (the frame after the cut the world draws the sky order after the skies on show, the events, the ink birds' later flocks and the score from the read itself); what is on screen at the cut, the land among it, is the opening seed's. The world draws no entropy of its own. The world's one clock is clockNow() (performance.now), read for budgets only. The kits, wing model, ink birds, plan's worker and the sound icon's switch and score draw no entropy and read no clock of the page's (they time the sound by the audio context's own time, ctx.currentTime, which times the sound alone; the score's randomness is a stream on a seed the world derives from its one read and hands over, read only, in WORLD.sky). hour.js reads the clock once (new Date). No Math.random, no Date in the world. The flood draws from a stream on the visit's seed and times itself by the frame clock; /work makes no entropy read.",
+      "rule": "hour.js's one crypto.getRandomValues is the page's one entropy read: written whole as data-seed, it picks the visit's opening, one of a set (the hour's sky by 16 seeds: 96 openings; the seed is read mod 16), and seeds everything after the opening (the frame after the cut the world draws the sky order after the skies on show, the events, the ink birds' later flocks and the score from the read itself); what is on screen at the cut, the land among it, is the opening seed's. The world draws no entropy of its own. The world's one clock is clockNow() (performance.now), read for budgets only. The kits, wing model, ink birds, plan's worker and the sound icon's switch and score draw no entropy and read no clock of the page's (they time the sound by the audio context's own time, ctx.currentTime, which times the sound alone; the score's randomness is a stream on a seed the world derives from its one read and hands over, read only, in WORLD.sky). hour.js reads the clock once (new Date). No Math.random, no Date in the world. /work makes no entropy read.",
       "source": [
         {
           "quote": "should b rand",
@@ -334,7 +309,7 @@
     {
       "id": "absence-behaviour",
       "area": "absences",
-      "rule": "No exit, idle, hover-position, key, blur, visibility, title, favicon-swap or storage handler in the JS; a pointer's moves are read only by the world's drag (its one pointermove listener added in onDown, removed in endDrag) and the birds' two passive listeners in hoverSync; the sound icon has one handler, its click (sound.js). The world's one click listener may hold the Work link's own click for the flood (work-flood); the world has one pageshow listener, acting only when persisted, that takes a flooded page's paper away.",
+      "rule": "No exit, idle, hover-position, key, blur, visibility, title, favicon-swap or storage handler in the JS; a pointer's moves are read only by the world's drag (its one pointermove listener added in onDown, removed in endDrag) and the birds' two passive listeners in hoverSync; the sound icon has one handler, its click (sound.js).",
       "source": [
         {
           "doc": "docs/security.md (Absences are enforced)"

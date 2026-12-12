@@ -131,7 +131,7 @@
     var F0 = b.F; if (!F0 || F0.m.length < 2) return F0;
     if ((F0.off || F0.far || F0.spk) && F0.acc > 0) { coast(b, F0.acc); b.age += F0.acc; b.stT = t; }   // (a bird off a flock in a coarse step: the time it has not flown flown on its way, as it leaves)
     leaveFlock(b); b.slot = [0, 0, 0];
-    var F = soloFlock(b); F.callN = F0.callN; return F;   // (a bird off a flock the flood's call reached is the call's too)
+    return soloFlock(b);
   }
 
   /* ---------------- the population ---------------- */
@@ -343,7 +343,7 @@
   function recruit(po, u) {
     var best = null, bd = 1e18, i, dk = !u && (POP.cls === 'glow' || POP.cls === 'blue' || POP.cls === 'moon');   // (dusk and night: the roost's own, as it was)
     for (i = 0; i < FLOCKS.length; i++) {
-      var F = FLOCKS[i], L = F.lead; if (!L || L.st !== 'fly' || F.passage || F.crossA || (F.goal && (F.goal.k === 'sink' || F.goal.come || F.goal.call)) || (POP.cls === 'moon' && !NIGHT_K[F.kind])) continue;   // (never the night's passage: it flies on)   // (at night never a day kind: it is going to roost)
+      var F = FLOCKS[i], L = F.lead; if (!L || L.st !== 'fly' || F.passage || F.crossA || (F.goal && (F.goal.k === 'sink' || F.goal.come)) || (POP.cls === 'moon' && !NIGHT_K[F.kind])) continue;   // (never the night's passage: it flies on)   // (at night never a day kind: it is going to roost)
       var dx = L.p[0] - LVC.x, dz = L.p[2] - LVC.z, dd = dx * dx + dz * dz;
       if (dd < 150 * 150 || dd > (dk ? 1 : u ? 9 : 4) * LIVE_R * LIVE_R) continue;
       if (!KINDS[F.kind].perch && !u) { if (po) continue; dd *= 16; }   // (one that perches first: it may come down on the words)
@@ -427,7 +427,6 @@
       if (FORCED && F.lead && F.lead.st === 'fly') { var allOut = true; for (var q = 0; q < F.m.length && allOut; q++) allOut = outOfView(F.m[q], C) && dist3(F.m[q].p, C.pos) > 600; if (allOut) dropFlock(F); }
     }
     if (!FORCED) wakeStep();
-    callStep();   // (the flood's call: every step, its front a step's growth)
     if (t >= POP.nextT) {
       POP.nextT = t + 1.5;
       if (!FORCED) disperse(cls);
@@ -470,7 +469,7 @@
     var O = sortAll(n);   // (nearest first: the farthest at the end)
     var k = Math.min(n, Math.max(1, Math.ceil(0.05 * ex)));
     for (i = 0; i < k; i++) {
-      var G = FLOCKS[SI[O[n - 1 - i]]]; if (G.goal && G.goal.call) continue;   // (a flock on the flood's call keeps it: no other is sent out in its place, so none the call did not reach changes)
+      var G = FLOCKS[SI[O[n - 1 - i]]];
       var Lg = G.lead, g = newGoal(G, 'out', G.r, cls);
       g.psi = len2(LVC.vx, LVC.vz) > 3 ? outWay(Lg.p, G.r) : Math.atan2(Lg.p[0] - LVC.x, Lg.p[2] - LVC.z) + (G.r() - 0.5) * 0.6; g.leave = true;   // (a moving eye: out across its way, on the side it is, as a done crossing leaves, so it goes out of the window at the size it is; straight away from the eye it shrank in view for minutes, a speck on the horizon: the hub's by-eye review (1))
     }
@@ -598,45 +597,7 @@
       }
     }
   }
-  /* the flood's call (spec 6.1, the 210/212 line; FLOOD2 calls it from 346): a front leaves the tap (ox, oy, CSS px)
-     and grows at speed CSS px/s on the step clock; each flock in flight with a bird in view (drawn last frame, its body's
-     image inside the window) whose image the front passes takes an ordinary goal with heading B (the world's, as psi)
-     after its leader's own latency (80-250 ms, as clearOfEye's notice), flown by the integrator: its own bank, no lerp,
-     no snap. Perched, landing and approaching birds are 264's (the flood's own call and lift). The latency is a hash
-     of the flock's key and the call's count: no stream is drawn, so nothing else changes. One call at a time: a second
-     re-aims from its own tap, a flock pending on the first left to the new front; birdsClear and afterCut drop it */
-  var CALL = { on: false, B: 0, x: 0, y: 0, v: 0, t0: 0, n: 0, far: 0 }, CALL_LAT = [0.08, 0.25], CALL_T = 60;
-  function birdsCall(B, ox, oy, speed) {
-    if (!(B === B && ox === ox && oy === oy && speed > 0)) return;
-    CALL.on = true; CALL.B = B; CALL.x = ox; CALL.y = oy; CALL.v = speed; CALL.t0 = t; CALL.n++;
-    var w = VW.cssW || 0, h = VW.cssH || 0; CALL.far = Math.max(len2(ox, oy), len2(w - ox, oy), len2(ox, h - oy), len2(w - ox, h - oy));   // (the farthest corner: past it the front has passed every image)
-    for (var i = 0; i < FLOCKS.length; i++) FLOCKS[i].callAt = 0;   // (pending on an earlier call: the new front reaches it anew)
-  }
-  function callLat(F) {
-    var h = Math.imul((F.id | 0) ^ Math.imul(CALL.n, 0x9E3779B1 | 0), 0x85EBCA6B | 0); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35 | 0); h ^= h >>> 16;
-    return CALL_LAT[0] + (CALL_LAT[1] - CALL_LAT[0]) * ((h >>> 0) / 4294967296);
-  }
-  function callStep() {
-    if (!CALL.on) return;
-    var r = CALL.v * (t - CALL.t0), kx = VW.outW > 0 ? VW.cssW / VW.outW : 1, ky = VW.outH > 0 ? VW.cssH / VW.outH : 1, wait = false, i, j;
-    for (i = 0; i < FLOCKS.length; i++) {
-      var F = FLOCKS[i], L = F.lead; if (!L || L.st !== 'fly') continue;
-      if (F.callAt > 0) { if (t >= F.callAt) { F.callAt = 0; callTurn(F); } else wait = true; continue; }
-      if (F.callN === CALL.n) continue;
-      for (j = 0; j < F.m.length; j++) {
-        var b = F.m[j], s = b.s; if (b.st !== 'fly' || !s || !(s.seenF >= DF - 1) || !(s.spanPx > 0)) continue;
-        if (!(s.HB[0] >= 0 && s.HB[0] <= VW.outW && s.HB[1] >= 0 && s.HB[1] <= VW.outH)) continue;
-        if (len2(s.HB[0] * kx - CALL.x, (VW.outH - s.HB[1]) * ky - CALL.y) > r) continue;
-        F.callN = CALL.n; F.callAt = t + callLat(F); wait = true; break;
-      }
-    }
-    if (!wait && r > CALL.far) CALL.on = false;
-  }
-  function callTurn(F) {
-    var L = F.lead; if (F.cross) F.cross = 0;   // (a crossing on its way: let go of its meeting, the call's way now)
-    sendOn(F, POP.cls, CALL.B, CALL_T, L.p[1]).call = true;   // (home: homeStep leaves it its way; disperse passes it by)
-  }
-  function birdsClear() { CALL.on = false; while (FLOCKS.length) dropFlock(FLOCKS[0]); BIRDS.length = 0; SLEEP.length = 0; SWK = 0; POP.seeded = false; POP.k = 0; POP.crN = 0; POP.crossF = 0; POP.cr = null; RO.r = null; POP.passT = 60; SEAC.clear(); perchReset(); POP.r = vstream(8800); POP.cls = ''; }
+  function birdsClear() { while (FLOCKS.length) dropFlock(FLOCKS[0]); BIRDS.length = 0; SLEEP.length = 0; SWK = 0; POP.seeded = false; POP.k = 0; POP.crN = 0; POP.crossF = 0; POP.cr = null; RO.r = null; POP.passT = 60; SEAC.clear(); perchReset(); POP.r = vstream(8800); POP.cls = ''; }
   function lvG(r) { return (r() + r() + r() + r() - 2) * 1.7320508; }
   /* the land's height under a point (the world's own ground; 0 where it gives none) */
   function lvGround(x, z) { var g = HOST.ground && !FORCED ? HOST.ground(x, z) : -1e4; return g === g ? g : 0; }

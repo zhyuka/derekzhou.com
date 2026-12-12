@@ -4,10 +4,10 @@
 // three runners and judges only when all three reported.
 // plant: {"file": "tools/paint-trend.mjs", "find": "const c = med(b.concat(h));", "with": "const c = 0;", "why": "the runners pooled raw: their speeds become noise, and a head 62 ms slower everywhere passes"}
 // plant: {"file": "tools/paint-trend.mjs", "find": "  for (const x of sets) out.fail.push(...(x.bad || []));\n", "with": "", "why": "a runner's load that never showed the world passes"}
-// plant: {"file": "tools/paint-trend.mjs", "find": "      if (qm > PHONE_RATIO) out.fail.push(", "with": "      if (false) out.fail.push(", "why": "a phone's route over the ratio passes when the base is as slow (the flood's compile in the boot, #609)"}
+// plant: {"file": "tools/paint-trend.mjs", "find": "      if (qm > PHONE_RATIO) out.fail.push(", "with": "      if (false) out.fail.push(", "why": "a phone's route over the ratio passes when the base is as slow (a late script's compile in the boot, #609)"}
 // plant: {"file": "tools/paint-trend.mjs", "find": "const r = await load(browser, s.url), p = await load(browser, s.url, true);", "with": "const r = await load(browser, s.url), p = { phone: r.world };", "why": "no load on a phone's route: the late module's path never timed"}
 // plant: {"file": ".github/workflows/gate.yml", "find": "[ \"$n\" = 3 ] || { echo \"::error::$n of 3 paint runners reported\"; exit 1; }", "with": "true", "why": "the judge runs on the runners that reported, two or one"}
-// plant: {"file": "tools/paint-trend.mjs", "find": "    if (Math.max(...h) > Math.max(...b)) out.fail.push(", "with": "    if (false) out.fail.push(", "why": "a head whose show waits on one more program (the flood's link in the boot, #609) passes"}
+// plant: {"file": "tools/paint-trend.mjs", "find": "    if (Math.max(...h) > Math.max(...b)) out.fail.push(", "with": "    if (false) out.fail.push(", "why": "a head whose show waits on one more program (a late script's link in the boot, #609) passes"}
 import { test, assert } from '../unit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -41,7 +41,7 @@ test('paint: a head slower on every runner fails past the 50 ms floor, and not u
 });
 
 test('paint: a phone\'s route (the ink birds made late): a slower head fails, and a head over the ratio fails even when the base is as slow', () => {
-  assert.equal(judge([runner(0, 0, [], 8600, 28400), runner(40, 0, [], 8600, 28400), runner(-30, 0, [], 8600, 28400)]).status, 1, '8.6 -> 28.4 s (the flood in the boot)');
+  assert.equal(judge([runner(0, 0, [], 8600, 28400), runner(40, 0, [], 8600, 28400), runner(-30, 0, [], 8600, 28400)]).status, 1, '8.6 -> 28.4 s (a late compile in the boot, #609)');
   const r = judge([runner(0, 0, [], 28000, 28400), runner(40, 0, [], 28000, 28400), runner(-30, 0, [], 28000, 28400)]);
   assert.equal(r.status, 1, 'both 28 s: over the ratio'); assert.match(r.out.fail.join(' '), /over 2\.5/);
   const slow = (o) => { const x = runner(o, 0, [], 21000, 21000); for (const a of ['base', 'head']) for (const l of x.runs[a]) l.world = 13700; return x; };
@@ -55,7 +55,7 @@ test('paint: the show\'s counts on a phone\'s route: one more program linked or 
   const withCounts = (o, lb, lh, rb = 16, rh = 16) => { const x = runner(o); x.runs.base.forEach((r) => { r.links = lb; r.reads = rb; }); x.runs.head.forEach((r) => { r.links = lh; r.reads = rh; }); return x; };
   assert.equal(judge([withCounts(0, 20, 20), withCounts(40, 20, 20), withCounts(-30, 20, 20)]).status, 0, '20 and 20');
   const r = judge([withCounts(0, 20, 21), withCounts(40, 20, 21), withCounts(-30, 20, 21)]);
-  assert.equal(r.status, 1, '21 links against 20 (the flood in the boot)'); assert.match(r.out.fail.join(' '), /21 program links/);
+  assert.equal(r.status, 1, '21 links against 20 (a late link in the boot, #609)'); assert.match(r.out.fail.join(' '), /21 program links/);
   assert.equal(judge([withCounts(0, 20, 20, 16, 17), withCounts(40, 20, 20, 16, 17), withCounts(-30, 20, 20, 16, 17)]).status, 1, 'one more read-back');
   assert.equal(judge([withCounts(0, 21, 20, 16, 14), withCounts(40, 21, 20, 16, 14), withCounts(-30, 21, 20, 16, 14)]).status, 0, 'fewer: a cut');
 });
