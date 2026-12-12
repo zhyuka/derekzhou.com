@@ -284,7 +284,7 @@
     {
       "id": "absence-chrome",
       "area": "absences",
-      "rule": "The HTML has none of the internet's body language: no arrows, cookie or analytics vocabulary, Loading states or navigation roles. (index.html, 404.html and work.html alike; /work's projects are the owner's own words about his work, so the vocabulary is read on /work without their section, while arrows and navigation roles are read everywhere and tools/work.mjs refuses an arrow in a project.)",
+      "rule": "The HTML has none of the internet's body language: no arrows, cookie or analytics vocabulary, Loading states or navigation roles. (index.html, 404.html and work.html alike; /work's paragraphs are the owner's own words about his work, so the vocabulary is read on /work without their section, while arrows and navigation roles are read everywhere and tools/work.mjs refuses an arrow in a paragraph.)",
       "source": [
         {
           "doc": "docs/security.md (Absences are enforced)"
@@ -509,7 +509,7 @@
     {
       "id": "page-words",
       "area": "content",
-      "rule": "The page says exactly its words: the lettered name, the one line, the credit row (Team Lead · Accenture Song · 2022 – Now), the three links (Work, Email, LinkedIn, in that order), the sound icon at the line's right end, whose accessible name is Sound (a button, its state in aria-pressed; no visible word); the share and search text match. /work says exactly its words: the lettered name (its home link), Work (its h1, kept for readers and drawn for no one), its cards (src/work/projects.json: work-projects) and the footer's three links, Home, Email and LinkedIn (Home in the Work link's place, bottom left).",
+      "rule": "The page says exactly its words: the lettered name, the one line, the credit row (Team Lead · Accenture Song · 2022 – Now), the three links (Work, Email, LinkedIn, in that order), the sound icon at the line's right end, whose accessible name is Sound (a button, its state in aria-pressed; no visible word); the share and search text match. /work says exactly its words: the lettered name (its home link), Work (its h1, kept for readers and drawn for no one), its paragraphs (src/work/projects.json: work-projects) and the footer's three links, Home, Email and LinkedIn (Home in the Work link's place, bottom left).",
       "source": [
         {
           "quote": "change back to Team Lead title",
@@ -546,6 +546,12 @@
           "date": "2026-12-11",
           "via": "the hub, relaying the owner",
           "doc": "docs/content.md (/work)"
+        },
+        {
+          "quote": "No cards. Research what these projects are/could be and make like this",
+          "date": "2026-12-12",
+          "via": "the hub, relaying the owner, with a link to a reference page (named nowhere here: naming)",
+          "doc": "docs/content.md (/work)"
         }
       ],
       "enforced_by": [
@@ -562,7 +568,7 @@
     {
       "id": "work-projects",
       "area": "content",
-      "rule": "/work's projects have one source, src/work/projects.json, and one command, npm run work (tools/work.mjs), which writes them into site/work.html as plain HTML (no script makes them), in the source's order (the owner's), after the h1: each a plain card, a list item that does nothing (no button, link or popover), its headline what the work was, in plain words, and its subline who it was for, then when (client · years), without what is missing and none when both are. Each project: a title (required), a client and years (both optional; years \"2025\" or \"2022–2023\", an en dash); no empty, unknown or untrimmed field, no line break, HTML, arrow, or letter its face lacks; the title and the client at most 60 characters each. npm run work re-cuts the fonts when the words bring a letter (npm run fonts). Client and company names are welcome; a person's name is not (naming). The page's cards are exactly the source's render: nothing is hand-edited, and every check that pins /work's words, letters or bytes reads the same source. With no projects the page has no cards. This site itself is not described on /work for now.",
+      "rule": "/work's projects have one source, src/work/projects.json, and one command, npm run work (tools/work.mjs), which writes them into site/work.html as plain HTML (no script makes them), after the h1: the projects told as prose, {\"paragraphs\": [...]}, each string one plain <p> in the source's order (the owner's), set large in Geist 400, one column anchored left; the render binds each one-letter word (I, a) to the word after it, and a paragraph's last two words when together at most 15 characters, by no-break spaces, so no line ends on a one-letter word and no paragraph on one word. No cards, no boxes, no list, no link: client names are plain text; nothing on /work is pressed but the footer's links, and nothing fades. Each paragraph: plain text (the page escapes it), trimmed, at most 400 characters, no line break, tab or unusual space, no two spaces in a row, no HTML, arrow, or letter Geist lacks, no paragraph twice; no unknown key (the cards' old \"projects\" is refused, with the reason). npm run work re-cuts the fonts when the words bring a letter (npm run fonts). Client and company names are welcome; a person's name is not (naming). The page's paragraphs are exactly the source's render: nothing is hand-edited, and every check that pins /work's words, letters or bytes reads the same source. With no paragraphs the page has no prose. This site itself is not described on /work for now.",
       "source": [
         {
           "quote": "Nothing yet. Will have Projects I'll send. Just get everything setup will have another Claude account work on and add those",
@@ -591,12 +597,30 @@
           "date": "2026-12-11",
           "via": "the hub, relaying the owner",
           "doc": "docs/content.md (/work)"
+        },
+        {
+          "quote": "Those card titles sound so dorky tho. R u sure that's most standardized and max optimized way to describe/say them?",
+          "date": "2026-12-12",
+          "via": "the hub, relaying the owner",
+          "doc": "docs/content.md (/work)"
+        },
+        {
+          "quote": "Y did u just repeat my slop..?",
+          "date": "2026-12-12",
+          "via": "the hub, relaying the owner, of titles that gave back his own shorthand",
+          "doc": "docs/content.md (/work)"
+        },
+        {
+          "quote": "No cards. Research what these projects are/could be and make like this",
+          "date": "2026-12-12",
+          "via": "the hub, relaying the owner, with a link to a reference page (a personal site of large left-aligned prose; named nowhere here: naming); the hub measured it and wrote the look and the nine paragraphs",
+          "doc": "docs/content.md (/work); docs/css.md (the paper's prose); docs/design.md"
         }
       ],
       "enforced_by": [
         {
           "kind": "ci-step",
-          "name": "/work's projects are whole, and the page is their render"
+          "name": "/work's paragraphs are whole, and the page is their render"
         },
         {
           "kind": "ci-step",
@@ -835,7 +859,7 @@
     {
       "id": "load-budget",
       "area": "performance",
-      "rule": "The page loads near-instantly and stays so: each file it loads within its byte budget as sent, the bytes the first paint waits for (the document, the stylesheet, the hour, both fonts) and the total within theirs, nothing loaded without a budget or from another origin, and the first paint under Lighthouse's mobile profile waiting for nothing but its own (only the stylesheet and the hour render-blocking, and the first-paint hold out on a phone) and within 4,000 ms of a cold load (tools/checks/36-load-budget.sh holds the budgets: a deliberate growth raises its line in the PR that grows it, with the reason). /work: work.html at most 6 KB as sent (Brotli) and 100 B a project, the cold first paint's bytes at most 20 KB, its largest contentful paint by 1,000 ms on the same profile. The fonts' lines grow with the letters the pages show (Geist 6.5 KB at 47 letters and 120 B a letter more, Geist Mono 5.5 KB at 23 and 80 B more), and the first paint's and total's budgets, the home page's and /work's, by as much: sized so twelve projects fit (test/fixtures/work-projects.json) and a full face never does.",
+      "rule": "The page loads near-instantly and stays so: each file it loads within its byte budget as sent, the bytes the first paint waits for (the document, the stylesheet, the hour, both fonts) and the total within theirs, nothing loaded without a budget or from another origin, and the first paint under Lighthouse's mobile profile waiting for nothing but its own (only the stylesheet and the hour render-blocking, and the first-paint hold out on a phone) and within 4,000 ms of a cold load (tools/checks/36-load-budget.sh holds the budgets: a deliberate growth raises its line in the PR that grows it, with the reason). /work: work.html at most 6 KB as sent (Brotli) and 100 B a paragraph, the cold first paint's bytes at most 20 KB, its largest contentful paint by 1,000 ms on the same profile. The fonts' lines grow with the letters the pages show (Geist 6.5 KB at 47 letters and 120 B a letter more, Geist Mono 5.5 KB at 23 and 80 B more), and the first paint's and total's budgets, the home page's and /work's, by as much: sized so twelve paragraphs fit (test/fixtures/work-projects.json) and a full face never does.",
       "source": [
         {
           "date": "2026-11-07",
@@ -865,7 +889,7 @@
     {
       "id": "fonts-hold-the-words",
       "area": "performance",
-      "rule": "The served fonts are cut to the letters the pages show (Geist to every page's text, index.html, 404.html and work.html, one shared cut; Geist Mono to the facts': the credit row, /work's labels and its projects' years and clients; tools/fontglyphs.mjs names both cuts), so the first paint waits for half the font bytes; every letter a page shows is in its font, or the words would draw it in the fallback face. When the words gain a letter: npm run fonts (tools/fonts.mjs) re-cuts the font, renames it .subN+1 and repoints every reference, all committed together (npm run work runs it for /work's projects).",
+      "rule": "The served fonts are cut to the letters the pages show (Geist to every page's text, index.html, 404.html and work.html, one shared cut; Geist Mono to the facts': the credit row; tools/fontglyphs.mjs names both cuts), so the first paint waits for half the font bytes; every letter a page shows is in its font, or the words would draw it in the fallback face. When the words gain a letter: npm run fonts (tools/fonts.mjs) re-cuts the font, renames it .subN+1 and repoints every reference, all committed together (npm run work runs it for /work's paragraphs).",
       "source": [
         {
           "date": "2026-11-07",

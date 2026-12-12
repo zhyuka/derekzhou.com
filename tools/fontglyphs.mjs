@@ -1,7 +1,7 @@
 // fontglyphs.mjs: the letters each served font must hold, and the ones it does (load-perf, 2026-11-07).
 // The served fonts are cut to the letters the pages show (subset-fonts.sh, .sub3): Geist to every letter of every page's
-// text, Geist Mono to the facts' (class credit or fact: the credit row, /work's labels and its projects' years and
-// clients). A page that shows a letter its font lacks would draw that letter in the fallback face, so CI's check "Every
+// text, Geist Mono to the facts' (class credit: the credit row; /work, its projects as prose since 2026-12-12, sets
+// nothing in mono). A page that shows a letter its font lacks would draw that letter in the fallback face, so CI's check "Every
 // letter the pages show is in its font" (tools/checks/40-font-glyphs.sh) holds each cut font to the pages' letters,
 // those the full face has; npm run fonts (tools/fonts.mjs) re-cuts and renames a font that lacks one.
 //   node tools/fontglyphs.mjs --count sans|mono [DIR]  how many of those letters the full face has (the load budget)
@@ -13,8 +13,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // each served font, the full face it is cut from, and which text it sets
 export const FONTS = [
-  { cut: 'assets/fonts/Geist-400-500.sub5.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
-  { cut: 'assets/fonts/GeistMono-Regular.sub5.woff2', full: 'assets/fonts/GeistMono-Regular.woff2', role: 'mono' },
+  { cut: 'assets/fonts/Geist-400-500.sub6.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
+  { cut: 'assets/fonts/GeistMono-Regular.sub6.woff2', full: 'assets/fonts/GeistMono-Regular.woff2', role: 'mono' },
 ];
 const PAGES = ['index.html', '404.html', 'work.html'];
 
@@ -31,9 +31,9 @@ function bodyText(html, where) {
   const body = html.split(/<body\b[^>]*>/i)[1] || '';
   return decode(body.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ''), where);
 }
-function monoText(html, where) {   // the credit rows and /work's facts: <p class="credit">...</p>, <h2 class="fact">, one level deep
+function monoText(html, where) {   // the credit rows: <p class="credit">...</p>, one level deep
   let t = '';
-  for (const m of html.matchAll(/<(\w+)\b[^>]*\bclass="[^"]*\b(?:credit|fact)\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/gi)) t += m[2].replace(/<[^>]+>/g, '');
+  for (const m of html.matchAll(/<(\w+)\b[^>]*\bclass="[^"]*\bcredit\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/gi)) t += m[2].replace(/<[^>]+>/g, '');
   return decode(t, where);
 }
 export function letters(role, dir = path.join(ROOT, 'site')) {

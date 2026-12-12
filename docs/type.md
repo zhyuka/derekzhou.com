@@ -28,11 +28,13 @@ for the Dinamo faces is bought:
 * the words (the line under the name, the links, the 404's line, every
   paragraph to come): Geist 400, 1.0625rem (the footer's links .875rem),
   line height 1.55, -0.006em, a 22.5em measure
-* the facts (the credit row, /work's cards' sublines; to come: dates, roles, labels,
-  captions, code): Geist Mono 400, .8125rem, dimmed; no uppercase, no tracking
-* /work (2026-11-30; cards 2026-12-11): its h1 "Work" kept for readers and drawn for no one;
-  each card's headline the words' role (Geist 400, 1.0625rem, 1.55) in ink over its subline
-  (Geist Mono, dimmed: client · years); the same two families and weights
+* the facts (the credit row; to come: dates, roles, labels, captions, code): Geist Mono
+  400, .8125rem, dimmed; no uppercase, no tracking
+* /work (2026-11-30; prose 2026-12-12, the owner: "No cards. ... make like this", of a
+  reference page of large prose): its h1 "Work" kept for readers and drawn for no one;
+  its paragraphs the one large role, Geist 400 in ink at clamp(1.75rem, 1rem + 2.9vw,
+  6rem) (28 px on a phone, 58 at 1440, 90 at 2560), line height 1, -0.015em, a 20em measure, text-wrap pretty
+  (docs/css.md, the paper's prose); no mono on the page
 
 As the site grows, new pages reuse these roles and nothing else: two
 weights only (400, 500), emphasis made by the text colour against the

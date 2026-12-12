@@ -139,8 +139,12 @@ Then (2026-12-11), of /work: "For work page, should just be cards for different 
 button in bottom left should turn to Home. Figure out best design/layout/structure/etc. of these cards,
 etc. to fit with everything else cleanly, simply ..."; and, of the first cards: "Remove all the popover
 crap. And does the way these projects headlines and subline parts even make sense lol... seems
-inconsistent and off for general audiences". So /work is the paper's cards and nothing else, each a
-plain card that does nothing: its headline, what the work was in plain words, in the ink over its
-subline, who it was for and when, in the dimmed mono; a thin border (the ink at 30 %), no fill, no
-shadow; one column, two on a wider window, in one centred column with the name and the footer. Home
-stands at the bottom left where the home page's Work link stands (docs/content.md, docs/css.md).
+inconsistent and off for general audiences". The cards that followed were renamed twice (2026-12-12:
+"Those card titles sound so dorky tho."; "Y did u just repeat my slop..?"); then, the same day, with a
+link to a reference page (a personal site, named nowhere here): "No cards. Research what these projects
+are/could be and make like this". So /work is prose on the paper: one column of large Geist paragraphs
+in the ink (28 px on a phone, 58 at 1440 wide, 90 at 2560), anchored left with the lettered name and the
+footer, the first paragraph about 45 % down a desktop's first screen and a fifth down a phone's, lots
+of empty paper above it; no card, box, list or link, and nothing fades (the reference's scroll-linked
+grey is not taken). Home stands at the bottom left where the home page's Work link stands
+(docs/content.md, docs/css.md).

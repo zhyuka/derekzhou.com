@@ -36,126 +36,137 @@ test('work: the page has no sky, no world, no hour and no entropy: site.js alone
   assert.match(h, /<html lang="en" class="paper">/);
 });
 
-// ------------------------------------------------------------------ /work's cards (2026-12-02, 2026-12-11: tools/work.mjs)
-// One source, src/work/projects.json; npm run work writes it into the page, each project a plain card: its headline,
-// what the work was, and its subline, who it was for, then when. The fixture's twelve are invented and never shipped
+// ------------------------------------------------------------------ /work's paragraphs (2026-12-02; 2026-12-12: tools/work.mjs)
+// One source, src/work/projects.json; npm run work writes it into the page, the projects told as prose: every paragraph
+// a plain <p>, in the source's order, client names plain text. The fixture's twelve are invented and never shipped
 // (test/fixtures/work-projects.json): the budgets were sized on them.
 import os from 'node:os';
-import { validate, render, words, fact, faces, load, SOURCE } from '../../tools/work.mjs';
+import { validate, render, words, faces, load, bind, TAIL, SOURCE, MAX } from '../../tools/work.mjs';
 import { letters } from '../../tools/fontglyphs.mjs';
 import { nextName } from '../../tools/fonts.mjs';
 
 const PAGE = fs.readFileSync(path.join(ROOT, 'site', 'work.html'), 'utf8');
-const FRAME = render(PAGE, []);   // (the page without its cards)
+const FRAME = render(PAGE, []);   // (the page without its paragraphs)
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'work-projects.json'), 'utf8'));
 const FACES = faces();
-const unescape = (s) => s.replace(/&nbsp;/g, ' ').replace(/&middot;/g, '·').replace(/&ndash;/g, '–').replace(/&#8288;/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const unescape = (s) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const shown = (html) => unescape(html.split('<body>')[1].replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/<noscript>[\s\S]*?<\/noscript>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-test('work: the source is whole and the page\'s cards are exactly its render', () => {
+test('work: the source is whole and the page\'s paragraphs are exactly its render', () => {
   const { data, errors } = load();
   assert.deepEqual(errors, [], SOURCE + ' is whole');
-  assert.equal(render(PAGE, data.projects), PAGE, 'site/work.html is ' + SOURCE + '\'s render: npm run work');
+  assert.equal(render(PAGE, data.paragraphs), PAGE, 'site/work.html is ' + SOURCE + '\'s render: npm run work');
 });
 
-test('work: the page\'s frame: the h1 kept for readers, no Now, Home first in the footer, no cards without the source', () => {
-  assert.ok(!/<ul class="cards">|<!-- the projects:/.test(FRAME), 'no cards, no comment');
+test('work: the page\'s frame: the h1 kept for readers, no Now, Home first in the footer, no prose without the source', () => {
+  assert.ok(!/<div class="prose">|<!-- the projects:/.test(FRAME), 'no prose, no comment');
   assert.ok(FRAME.includes('<h1 class="visually-hidden">Work</h1>'));
   assert.ok(!/aria-labelledby="now"|Team&nbsp;Lead/.test(PAGE), 'no Now section (the home page\'s credit row says it)');
   assert.deepEqual([...PAGE.split('<footer>')[1].split('</footer>')[0].matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map((m) => [m[2], /href="([^"]*)"/.exec(m[1])[1]]), [['Home', '/'], ['Email', '#'], ['LinkedIn', 'https://www.linkedin.com/in/derek-z']]);
   assert.equal(render(FRAME, []), FRAME);
-  const full = render(FRAME, FIXTURE.projects);
-  assert.equal(render(full, []), FRAME, 'the cards taken out, byte for byte');
-  assert.equal(render(full, FIXTURE.projects), full, 'the render is idempotent');
-  assert.equal(render(render(full, FIXTURE.projects.slice(0, 3)), FIXTURE.projects), full, 'a smaller list, then the whole, is the whole');
+  const full = render(FRAME, FIXTURE.paragraphs);
+  assert.equal(render(full, []), FRAME, 'the paragraphs taken out, byte for byte');
+  assert.equal(render(full, FIXTURE.paragraphs), full, 'the render is idempotent');
+  assert.equal(render(render(full, FIXTURE.paragraphs.slice(0, 3)), FIXTURE.paragraphs), full, 'a shorter list, then the whole, is the whole');
 });
 
 test('work: the fixture\'s twelve are whole', () => {
-  assert.equal(FIXTURE.projects.length, 12);
+  assert.equal(FIXTURE.paragraphs.length, 12);
   assert.deepEqual(validate(FIXTURE, FACES), []);
 });
 
-test('work: each card a plain list item, its headline and its subline; nothing to press, no popover, no script', () => {
-  const full = render(FRAME, FIXTURE.projects), P = FIXTURE.projects;
-  assert.equal(full.match(/<ul class="cards">/g).length, 1);
-  assert.ok(full.indexOf('<ul class="cards">') > full.indexOf('<h1 class="visually-hidden">Work</h1>') && full.indexOf('</ul>') < full.indexOf('</main>'));
-  const cards = full.split('<ul class="cards">')[1].split('</ul>')[0].split('<li>').slice(1).map((a) => a.split('</li>')[0]);
-  assert.equal(cards.length, P.length);
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  P.forEach((p, i) => {
-    const f = [p.client, p.years].filter(Boolean).map(esc).join(' &middot; ');
-    assert.equal(cards[i].trim(), `<p class="title">${esc(p.title)}</p>` + (f ? `\n        <p class="fact">${f}</p>` : ''), 'the card: ' + p.title);
-  });
+test('work: each paragraph a plain <p>, escaped, in order; nothing to press, no link, no list, no script', () => {
+  const full = render(FRAME, FIXTURE.paragraphs), P = FIXTURE.paragraphs;
+  assert.equal(full.match(/<div class="prose">/g).length, 1);
+  assert.ok(full.indexOf('<div class="prose">') > full.indexOf('<h1 class="visually-hidden">Work</h1>') && full.indexOf('</div>') < full.indexOf('</main>'));
+  const prose = full.split('<div class="prose">')[1].split('</div>')[0];
+  const html = (x) => esc(bind(x)).replace(/ /g, '&nbsp;');
+  assert.deepEqual([...prose.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]), P.map(html));
+  assert.equal(prose, '\n' + P.map((x) => `      <p>${html(x)}</p>`).join('\n') + '\n    ');
   const main = full.split('<main>')[1].split('</main>')[0];
-  assert.ok(!/<button|popover|<a |<script|\son[a-z]+=|style=|tabindex/.test(main), 'nothing to press, no popover, no script, handler or style');
-  const evil = render(FRAME, [{ title: 'A <b>bold</b> "title" & co', client: 'X <i>', years: '2024' }]);
-  assert.ok(evil.includes('A &lt;b&gt;bold&lt;/b&gt; "title" &amp; co') && evil.includes('X &lt;i&gt; &middot; 2024'));
+  assert.ok(!/<button|popover|<a |<ul|<li|<script|\son[a-z]+=|style=|tabindex|class="(?:cards|fact|title)"/.test(main), 'nothing to press, no link, no list, no script, handler or style');
+  const evil = render(FRAME, ['A <b>bold</b> "claim" & co']);
+  assert.ok(evil.includes('<p>A&nbsp;&lt;b&gt;bold&lt;/b&gt; "claim" &amp;&nbsp;co</p>'));
 });
 
-test('work: the subline is who, then when, without what is missing; the page says the source\'s words in its order', () => {
-  assert.equal(fact({ client: 'AT&T Marketing', years: '2023' }), 'AT&T Marketing · 2023');
-  assert.equal(fact({ client: 'Accenture' }), 'Accenture');
-  assert.equal(fact({ years: '2025' }), '2025');
-  assert.equal(fact({}), '');
-  assert.ok(!render(FRAME, [{ title: 'Alone' }]).includes('class="fact"'), 'no subline when both are missing');
-  const head = 'Derek Zhou Work', foot = 'Home Email LinkedIn', mine = words(load().data.projects);
+test('work: no line ends on a one-letter word, and no paragraph on one word: no-break spaces where a line must hold', () => {
+  const nb = (x) => x.replace(/~/g, ' ');   // (~ for a no-break space, here only)
+  assert.equal(bind('I lead product teams at Accenture, building with agentic and generative AI.'), nb('I~lead product teams at Accenture, building with agentic and generative~AI.'));
+  assert.equal(bind('at Norfolk Southern, I owned the backlog for an employee intranet'), nb('at Norfolk Southern, I~owned the backlog for an employee intranet'), 'a pair over 15 characters still wraps');
+  assert.equal(bind('in Mexico, I designed a mobile-first B2B store where they pay and earn rewards.'), nb('in Mexico, I~designed a~mobile-first B2B store where they pay and earn~rewards.'));
+  assert.equal(bind('a b c'), nb('a~b~c'), 'a run of one-letter words, each to the next');
+  assert.equal(bind('(a note) and “I said” more words here'), nb('(a~note) and “I~said” more words~here'), 'after an opening bracket or quote');
+  for (const t of ['I’m also building something unprecedented', 'For AT&T Marketing in the long run, internationalization', 'Alone']) assert.equal(bind(t), t, 'left as it is: ' + t);
+  assert.equal(bind('and so am I'), nb('and so am~I'), 'a closing one-letter word kept by the last pair');
+  assert.equal(bind('then the pair is exactly fifteen'), nb('then the pair is exactly~fifteen'), '15 characters bound');
+  assert.equal(bind('then the pair is exactly sixteen!'), 'then the pair is exactly sixteen!', '16 not');
+  assert.equal(TAIL, 15);
+  // the page: every one-letter word followed by a word is bound, and every short last pair, in the owner's and the fixture's
+  for (const [html, P] of [[PAGE, load().data.paragraphs], [render(FRAME, FIXTURE.paragraphs), FIXTURE.paragraphs]]) {
+    const ps = [...html.split('<div class="prose">')[1].split('</div>')[0].matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]);
+    assert.deepEqual(ps, P.map((x) => esc(bind(x)).replace(/ /g, '&nbsp;')));
+    for (const p of ps) {
+      assert.ok(!/(?:^|[\s(“‘"])\p{L} \S/u.test(p), 'a one-letter word with a plain space after it: ' + p);
+      const tail = p.split(' ').slice(-2).join(' ').replace(/&[a-z]+;/g, '.');
+      assert.ok(p.split(' ').pop().includes('&nbsp;') || [...tail].length > TAIL, 'a short last pair left to break: ' + p);
+    }
+  }
+  assert.ok(PAGE.includes('Southern, I&nbsp;owned') && PAGE.includes('Mexico, I&nbsp;designed a&nbsp;mobile-first') && PAGE.includes('earn&nbsp;rewards.</p>'));
+  assert.ok(!/ |&nbsp;/.test(fs.readFileSync(path.join(ROOT, SOURCE), 'utf8')), 'the source keeps plain spaces');
+});
+
+test('work: the page says the source\'s words, in its order', () => {
+  const head = 'Derek Zhou Work', foot = 'Home Email LinkedIn', mine = words(load().data.paragraphs);
   assert.equal(shown(FRAME), head + ' ' + foot);
-  assert.equal(shown(PAGE), head + (mine ? ' ' + mine : '') + ' ' + foot, 'the page says its source\'s cards');
+  assert.equal(shown(PAGE), head + (mine ? ' ' + mine : '') + ' ' + foot, 'the page says its source\'s paragraphs');
   assert.equal(words([]), '');
-  assert.equal(shown(render(FRAME, FIXTURE.projects)), head + ' ' + words(FIXTURE.projects) + ' ' + foot);
+  assert.equal(words(['One.', 'Two.']), 'One. Two.');
+  assert.equal(shown(render(FRAME, FIXTURE.paragraphs)), head + ' ' + words(FIXTURE.paragraphs) + ' ' + foot);
 });
 
-test('work: the sublines are set in mono and the headlines in Geist (the letters the fonts are cut to)', () => {
+test('work: the paragraphs are set in Geist, and /work sets nothing in mono (the letters the fonts are cut to)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'work-'));
   try {
     for (const f of ['index.html', '404.html']) fs.copyFileSync(path.join(ROOT, 'site', f), path.join(dir, f));
-    fs.writeFileSync(path.join(dir, 'work.html'), render(FRAME, FIXTURE.projects));
-    const mono = new Set(letters('mono', dir)), sans = new Set(letters('sans', dir)), has = (s, set) => [...s].every((c) => set.has(c.codePointAt(0)));
-    assert.ok(has('Brûlerie Juniper Oxbow Credit Union 2014–2016 ·', mono), 'the clients and years are mono');
-    assert.ok(!has('(', mono), 'a headline\'s letters are not mono\'s (the parenthesis is in no subline)');
-    assert.ok(has('Quarry Café (MVP)', sans), 'the headlines are Geist');
+    const before = letters('mono', dir);
+    fs.writeFileSync(path.join(dir, 'work.html'), render(FRAME, FIXTURE.paragraphs));
+    const sans = new Set(letters('sans', dir)), has = (s, set) => [...s].every((c) => set.has(c.codePointAt(0)));
+    assert.deepEqual(letters('mono', dir), before, 'the paragraphs add no letter to mono\'s');
+    assert.ok(has('Brûlerie Café (MVP) 30% 2014–2016 lawyer’s', sans), 'the paragraphs are Geist');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('work: a project that is not whole is refused, and the refusal says why', () => {
-  const ok = { title: 'A project', client: 'Its client' };
+test('work: a paragraph that is not whole is refused, and the refusal says why', () => {
+  const ok = 'A paragraph about a project.';
   const cases = [
-    [{ projects: {} }, /"projects" must be a list/],
-    [{ projects: [], extra: 1 }, /unknown key "extra"/],
-    [{ projects: ['x'] }, /each project is an object/],
-    [{ projects: [{ client: 'B' }] }, /"title" is required/],
-    [{ projects: [{ ...ok, years: '25' }] }, /four digits/],
-    [{ projects: [{ ...ok, years: 2025 }] }, /"years" must be text \("2025", in quotes\)/],
-    [{ projects: [{ ...ok, years: '2022-2023' }] }, /en dash/],
-    [{ projects: [{ ...ok, years: '2023–2022' }] }, /must run forward/],
-    [{ projects: [{ ...ok, years: '2022 – 2023' }] }, /four digits/],
-    [{ projects: [{ ...ok, client: '' }] }, /"client" is empty/],
-    [{ projects: [{ ...ok, years: '   ' }] }, /"years" is empty/],
-    [{ projects: [{ ...ok, title: '' }] }, /"title" is empty/],
-    [{ projects: [{ ...ok, client: 7 }] }, /"client" must be text/],
-    [{ projects: [{ ...ok, url: 'https://example.com/' }] }, /unknown field "url"/],
-    [{ projects: [{ ...ok, detail: 'Its product' }] }, /unknown field "detail".*goes in title \(what the work was\) or client \(who it was for\)/],
-    [{ projects: [{ ...ok, line: 'Its line.' }] }, /unknown field "line".*goes in title/],
-    [{ projects: [{ ...ok, year: 2025 }] }, /unknown field "year".*goes in years/],
-    [{ projects: [{ ...ok, link: 'https://example.com/' }] }, /unknown field "link".*a card has no link/],
-    [{ projects: [{ ...ok, title: ' A project' }] }, /starts or ends with a space/],
-    [{ projects: [{ ...ok, client: 'Its\nclient' }] }, /line break/],
-    [{ projects: [{ ...ok, client: 'Its client' }] }, /unusual space/],
-    [{ projects: [{ ...ok, client: 'Its  client' }] }, /two spaces/],
-    [{ projects: [{ ...ok, title: 'R&amp;D' }] }, /looks like HTML/],
-    [{ projects: [{ ...ok, client: 'Its <b>client</b>' }] }, /looks like HTML/],
-    [{ projects: [{ ...ok, title: 'From A → B' }] }, /an arrow/],
-    [{ projects: [{ ...ok, title: 'A 中 project' }] }, /Geist does not have/],
-    [{ projects: [{ ...ok, client: 'Café 中' }] }, /Geist Mono does not have/],
-    [{ projects: [{ ...ok, title: 'x'.repeat(61) }] }, /over 60/],
-    [{ projects: [{ ...ok, client: 'x'.repeat(61) }] }, /over 60/],
-    [{ projects: [ok, { ...ok, title: 'a PROJECT', client: 'Another' }] }, /the same title/],
+    [[], /must be an object with a "paragraphs" list/],
+    [{ paragraphs: {} }, /"paragraphs" must be a list/],
+    [{ paragraphs: [], extra: 1 }, /unknown key "extra"/],
+    [{ projects: [] }, /unknown key "projects".*paragraphs of prose, not cards/],
+    [{ paragraphs: [{ title: 'x' }] }, /each paragraph is text/],
+    [{ paragraphs: [7] }, /each paragraph is text/],
+    [{ paragraphs: [''] }, /an empty paragraph/],
+    [{ paragraphs: ['   '] }, /an empty paragraph/],
+    [{ paragraphs: [' ' + ok] }, /starts or ends with a space/],
+    [{ paragraphs: ['A line\nbreak.'] }, /line break/],
+    [{ paragraphs: ['A\ttab.'] }, /line break, a tab/],
+    [{ paragraphs: ['An unusual space.'] }, /unusual space/],
+    [{ paragraphs: ['A soft­hyphen.'] }, /unusual space/],
+    [{ paragraphs: ['Two  spaces.'] }, /two spaces/],
+    [{ paragraphs: ['R&amp;D'] }, /looks like HTML/],
+    [{ paragraphs: ['For <a href="https://example.com/">a client</a>.'] }, /looks like HTML.*no links/],
+    [{ paragraphs: ['From A → B.'] }, /an arrow/],
+    [{ paragraphs: ['A 中 project.'] }, /Geist does not have/],
+    [{ paragraphs: ['x'.repeat(MAX + 1)] }, new RegExp('over ' + MAX)],
+    [{ paragraphs: [ok, ok] }, /the same words as paragraphs\[0\]/],
   ];
   for (const [data, re] of cases) {
     const e = validate(data, FACES);
     assert.ok(e.some((m) => re.test(m)), `${JSON.stringify(data)}: wanted ${re}, got ${JSON.stringify(e)}`);
   }
-  assert.deepEqual(validate({ _: 'notes', projects: [{ title: 'Token Efficiency Coach for AI Usage & Cost' }, ok, { title: 'B2B Commerce', client: 'ExxonMobil Mexico', years: '2022' }, { title: 'X', years: '2022–2023' }] }, FACES), []);
+  assert.deepEqual(validate({ _: 'notes', paragraphs: [ok, 'For AT&T Marketing in 2023, words and images, in minutes instead of days.', 'From 2022–2023 at Norfolk Southern, 21,000 people.', 'x'.repeat(MAX)] }, FACES), []);
+  assert.deepEqual(validate({ paragraphs: [] }, FACES), [], 'none is whole: the page has no prose');
 });
 
 test('work: a re-cut font takes the next name', () => {

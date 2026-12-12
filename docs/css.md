@@ -56,16 +56,24 @@ visibility: hidden, so its slot is kept and showing it moves nothing (tools/chec
 
 `:root.paper` is /work's page (docs/design.md): the one fixed set of ink on #fdfcf7 (text #173a63, dimmed #544460,
 the ring #173a63, selection #173a63 under #fdfcf7), touch-action auto so it scrolls; its body a column of header (the
-lettered name as the home link, 7.5rem wide, 9.5rem from 48rem), main (padding-top clamp(3rem, 10vh, 8rem); its h1
-visually hidden, then the cards) and the footer (Home, Email, LinkedIn), at the footer's inline inset. Header, main and
-footer share one column, at most 52rem, centred (margin-inline auto: the home page's composition is centred; the hub's
-review, 2026-12-11); on a phone the column is the window less the body's gutters.
+lettered name as the home link, 7.5rem wide, 9.5rem from 48rem), main (its h1 visually hidden, then the prose) and the
+footer (Home, Email, LinkedIn). The column is anchored left (2026-12-12, after a reference page the owner linked:
+docs/content.md): the body's side padding clamp(1.5rem, 3.6vw, 6rem) (24 px on a phone, 52 at 1440 wide, 92 at 2560:
+the reference's 93; growing with the type, as the reference's does) is the one left edge the lettered name, the paragraphs and the footer's first link all stand on. main's padding-top
+max(5rem, min(40vh, 28vw)) puts the first paragraph about 45 % down a desktop's first screen (y 444 of 900 at 1440 by
+900, 660 of 1440 at 2560 by 1440) and about a fifth down a phone's (171 of 844 at 390 by 844; 307 of 1180 at 820 by
+1180): lots of empty paper above it.
 
-The paper's cards (2026-12-11, the owner: "should just be cards for different projects", then "Remove all the popover
-crap"; their words src/work/projects.json, their markup tools/work.mjs's: docs/content.md): `ul.cards`, a grid of one
-column, two from 40rem (`repeat(2, minmax(0, 1fr))`), gap 1rem, at most 52rem wide, clamp(3rem, 8vh, 5rem) above the
-footer. Each card is its `li`, a plain list item that does nothing, stretched to its row's height by the grid: padding
-1.25rem, no fill, a 1px border #b8c2cb (the ink at 30 % on the paper), radius .375rem, no shadow; its `.title` (the
-headline) the words' size (1.0625rem, 1.55, weight 400) in ink, its lines balanced (`text-wrap: balance`: no headline
-ends on one word; a browser without it wraps as before), over its `.fact` (the subline: Geist Mono .8125rem dimmed,
-.25rem below). Nothing on it answers the pointer or takes focus.
+The paper's prose (2026-12-12, the owner: "No cards. Research what these projects are/could be and make like this"; the
+words src/work/projects.json, the markup tools/work.mjs's: docs/content.md): `div.prose`, every paragraph a plain `p` in
+Geist 400, the ink, at font-size clamp(1.75rem, 1rem + 2.9vw, 6rem) (28 px at 390, 40 at 820, 58 at 1440, 72 at 1920,
+90 at 2560: the reference's 58, 70 and 93, measured by the hub; 96 at most), line-height 1, letter-spacing -0.015em, at
+most 20em wide, so the column grows with the type (1,155 px at 1440: the reference's 1,140 of 1,440; 1,805 at 2560), 1em
+between paragraphs and 5em (five lines) after the last before the footer, `text-wrap: pretty`. No line ends on a
+one-letter word and no paragraph's last line is one word: tools/work.mjs puts a no-break space after each one-letter word
+(I, a) and between a paragraph's last two words when together they are at most 15 characters (at 2560 the browser's
+pretty wrapping alone left "rewards." alone; 15 characters at 28 px still fit the narrowest phone's column). Line-height 1 is the tightest the
+spec's 1.0 to 1.05 allows and still clear: measured on Geist (2026-12-12), the prose's tallest letters reach 0.726 em
+over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between a descender and the next
+line's capitals. No box, border, fill or list; nothing on it answers the pointer or takes focus, and nothing fades (the
+reference's scroll-linked grey is not taken: no-fades).

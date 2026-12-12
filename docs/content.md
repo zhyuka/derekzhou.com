@@ -49,48 +49,45 @@ and "LinkedIn", in that order (no arrows). At the line's right end, the sound ic
 back, opt-in"; 2026-11-30: "move the sound button to bottom right"): a button with no visible word, its accessible name "Sound", its state
 aria-pressed (see docs/sound.md).
 
-## /work (2026-11-30; cards since 2026-12-11)
+## /work (2026-11-30; prose since 2026-12-12)
 
 site/work.html, served at /work: on paper (docs/design.md). It says
 exactly its words, held by CI step "The page says what it says": the lettered name as
 its home link, the h1 "Work" (kept for readers, drawn for no one: .visually-hidden), its
-cards, and the footer's Home, Email and LinkedIn (no sound icon). The owner, 2026-12-11:
-"For work page, should just be cards for different projects. And the work button in
-bottom left should turn to Home." So the page is the cards and nothing else: the "Now"
-section went (the home page's credit row says it), and Home (href="/") stands where the
-home page's Work link stands, bottom left. Then, seeing the first cards, which opened
-popovers: "Remove all the popover crap. And does the way these projects headlines and
-subline parts even make sense lol... seems inconsistent and off for general audiences"
-(their sublines had mixed a client, AT&T Marketing, with an internal product, Token
-Efficiency Coach). So a card is plain, and every card follows one rule.
+paragraphs, and the footer's Home, Email and LinkedIn (no sound icon). The owner,
+2026-12-11: "the work button in bottom left should turn to Home": Home (href="/") stands
+where the home page's Work link stands, bottom left; the "Now" section went (the home
+page's credit row says it).
 
-Each card is a project of src/work/projects.json (2026-12-02, the owner: "Nothing yet.
-Will have Projects I'll send. Just get everything setup will have another Claude account
-work on and add those"), in the file's order, the owner's. It is a list item that does
-nothing: no button, no link, no popover. Its headline says what the work was, in plain
-words; its subline says who it was for, then when: client · years, without what is
-missing, and no subline when both are. An internal product's name stays out where it
-would be jargon to a general reader. Client and company names are welcome (the owner,
-2026-12-02: "Client names ok"); this site itself is not described on /work for now (the
-owner: "No description for now"). Title "Work — Derek Zhou"; the description, og and
-twitter text "Selected work by Derek Zhou, a hands-on technology leader in Agentic and
-Generative AI, Platform Engineering, and Product Development."; canonical
-https://derekzhou.com/work; its JSON-LD a WebPage about the home page's Person (@id
-https://derekzhou.com/#person).
+Its history: cards (2026-12-11, "For work page, should just be cards for different
+projects"), their popovers removed ("Remove all the popover crap"), their titles
+renamed twice ("Those card titles sound so dorky tho"; "Y did u just repeat my
+slop..?"). Then, 2026-12-12, the owner, with a link to a reference page (a personal
+site, named nowhere here: RULES.json "naming"): "No cards. Research what these projects
+are/could be and make like this". So /work is prose: one left-aligned column of large
+paragraphs, each a plain <p>, the projects told in sentences, in the owner's order. No
+cards, no boxes, no list, no link: client names are plain text. The reference's grey
+scroll-linked fade, its written-out date and its inline links are not taken (no-fades,
+one-entropy-one-clock, nothing focusable added).
 
-The owner's eight (2026-12-11), as the cards say them (headline / subline):
+The paragraphs are src/work/projects.json's (2026-12-02, the owner: "Nothing yet. Will
+have Projects I'll send. Just get everything setup will have another Claude account work
+on and add those"). Client and company names are welcome (the owner, 2026-12-02: "Client
+names ok"); this site itself is not described on /work for now (the owner: "No
+description for now"). Title "Work — Derek Zhou"; the description, og and twitter text
+"Selected work by Derek Zhou, a hands-on technology leader in Agentic and Generative AI,
+Platform Engineering, and Product Development."; canonical https://derekzhou.com/work;
+its JSON-LD a WebPage about the home page's Person (@id https://derekzhou.com/#person).
 
-* Token Efficiency Coach for AI Usage & Cost / Accenture Advanced Intelligence Group
-  (its years asked)
-* Design System for Coding Agents / Accenture Advanced Intelligence Group (its years
-  asked; the owner, 2026-12-12: "Those first 2 for Accenture Advanced Intelligence
-  Group.")
-* Scheduling Agents for Laboratory Research / Accenture AI Refinery · 2025
-* AI Strategy & Operations / Cisco 360 Partner Program · 2025
-* Generative AI Newsletter Production / AT&T Marketing · 2023
-* AI HR Platform & Chat / Allstate · 2024
-* Employee Experience & Personalization / Norfolk Southern · 2022–2023
-* B2B Commerce / ExxonMobil Mexico · 2022
+The nine paragraphs (2026-12-12) are the hub's, written from the owner's answers about
+each project: the usage coach gathers a person's AI usage from Copilot, ChatGPT and
+Claude and coaches better model choice; the design system is the kit coding agents build
+with; the lab agents schedule lab work; Cisco was AI strategy for the partner program. Of
+the first two, "Those first 2 for Accenture Advanced Intelligence Group." and "And ya
+both were 2026". The source holds them word for word, in the page's order: Accenture
+(the lead line), the usage coach and the design system (2026), the lab agents and Cisco
+(2025), Allstate (2024), AT&T Marketing (2023), Norfolk Southern (2022–2023), ExxonMobil
+in Mexico (2022).
 
 ## Adding a project to /work
 
@@ -99,51 +96,48 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
 
 1. Branch from main: `git checkout -b claude/<topic>` (for example
    claude/work-project-voice-pilot). Never push to main.
-2. Edit one file, src/work/projects.json. Add the project to the `projects` list where
-   the owner wants it (the page shows them in the file's order):
+2. Edit one file, src/work/projects.json. Add the project as a paragraph to the
+   `paragraphs` list where the owner wants it (the page shows them in the file's order):
 
    ```json
-   { "title": "Generative AI Newsletter Production", "client": "AT&T Marketing", "years": "2023" }
+   "For AT&T Marketing in 2023, I designed a generative AI pipeline that drafts a monthly newsletter, words and images, in minutes instead of days."
    ```
 
-   - `title` (required): what the work was, in plain words a general reader follows,
-     up to 60 characters. An internal product's name belongs here only where it helps
-     ("Token Efficiency Coach for AI Usage & Cost").
-   - `client` (optional): who it was for, up to 60 characters. Leave the field out when
-     it is not known yet; never write it empty.
-   - `years` (optional): `"2025"`, or a range with an en dash, `"2022–2023"` (text, in
-     quotes). Leave it out when not known.
-
-   The subline is "client · years", without what is missing. Plain text only: write `&`
-   and `’` as themselves, never as HTML. No line breaks, no arrows, no person's name but
-   the owner's (RULES.json "naming": a company is fine, a colleague is not). Write the
-   owner's words as the owner sent them, in the one rule above.
+   One string is one paragraph: plain sentences, first person, saying who it was for,
+   when, and what was built and why it mattered, in the words a recruiter or a client
+   would use (never the owner's internal shorthand). Up to 400 characters. Plain text
+   only: write `&` and `’` as themselves, never as HTML; no links, no line breaks, no
+   arrows, no person's name but the owner's (RULES.json "naming": a company is fine, a
+   colleague is not). Write the owner's words as the owner sent them, in the rule above. Write plain
+   spaces: the render itself keeps a one-letter word (I, a) with the word after it and a short last pair together,
+   with no-break spaces, so no line ends on "I" and no paragraph ends on one word.
 3. Run one command: `npm ci --no-audit --no-fund --ignore-scripts` once, then
-   `npm run work`. It checks every field (and says exactly what is wrong), writes the
-   cards into site/work.html, and, when the new words bring a letter the served fonts
-   lack, re-cuts the fonts and renames them (`npm run fonts`, tools/fonts.mjs: the new
-   .subN+1 font, the old one removed, every file that names it repointed). The re-cut
-   needs fonttools for python3; if it is missing the command prints the line to install
-   it (`python3 -m pip install fonttools==4.69.1 brotli==1.2.1`). Never edit
-   site/work.html's cards by hand: CI compares them with the source.
+   `npm run work`. It checks every paragraph (and says exactly what is wrong), writes them
+   into site/work.html, and, when the new words bring a letter the served fonts lack,
+   re-cuts the fonts and renames them (`npm run fonts`, tools/fonts.mjs: the new .subN+1
+   font, the old one removed, every file that names it repointed). The re-cut needs
+   fonttools for python3; if it is missing the command prints the line to install it
+   (`python3 -m pip install fonttools==4.69.1 brotli==1.2.1`). Never edit
+   site/work.html's paragraphs by hand: CI compares them with the source.
 4. Check: `npm run check` (every static check, a few minutes). The ones that read the
-   projects: "/work's projects are whole, and the page is their render"
+   paragraphs: "/work's paragraphs are whole, and the page is their render"
    (tools/checks/53-work.sh), "The page says what it says" (/work's words, from the
    source), "Every letter the pages show is in its font", "The page loads within its
-   budget" (/work's document may grow 100 B a project and the fonts about 120 B a
-   letter; sized so twelve projects fit), "Absences are enforced".
+   budget" (/work's document may grow 100 B a paragraph and the fonts about 120 B a
+   letter; sized so twelve paragraphs fit), "Absences are enforced".
 5. Look at it: `node tools/build.mjs --plain build/site`, serve build/site
    (`node .github/ci/serve.mjs build/site 8080`), open http://127.0.0.1:8080/work at
-   390x844 and 1440x900, and put those frames in the PR's body.
+   390x844, 820x1180, 1440x900 and 2560x1440, and put those frames in the PR's body. No
+   paragraph's last line should be one word where the browser's pretty wrapping can
+   avoid it.
 6. Commit src/work/projects.json, site/work.html and, after a re-cut, the new font, the
    old one's removal and the repointed files, together. Push the branch and open a PR
    against main. A project is a change a visitor sees, so the merge bot lands it once the
    hub has reviewed its head commit (the line `<!-- hub-review SHA -->` in the PR's body):
    ask the hub for that review, and push nothing after it, or the review no longer holds.
 
-The look is fixed (docs/css.md, "the paper's cards"): each card the headline in the
-words' ink over its subline in mono, dimmed, in a thin border the ink at 30 %; one
-column, two from 40rem. test/fixtures/work-projects.json holds twelve invented samples
-(never shipped) that the tests render; `node tools/work.mjs --source
-test/fixtures/work-projects.json --out /tmp/work.html` renders them into a copy of the
-page.
+The look is fixed (docs/css.md, "the paper's prose"): large Geist in the paper's ink, one
+column anchored left, a blank line between paragraphs. test/fixtures/work-projects.json
+holds twelve invented samples (never shipped) that the tests render; `node tools/work.mjs
+--source test/fixtures/work-projects.json --out /tmp/work.html` renders them into a copy
+of the page.

@@ -3,15 +3,14 @@
 # enforces: page-words
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # plant: {"file": "build/site/index.html", "find": "Product&nbsp;Development.", "with": "Product&nbsp;Development!", "why": "the line under the name changed"}
-# plant: {"file": "src/work/projects.json", "find": "\"title\": \"B2B Commerce\"", "with": "\"title\": \"B2B Commerce Platform\"", "why": "a title the source has and the page does not say"}
+# plant: {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"Planted ", "why": "words the source has and the page does not say"}
 cd build/site
 # The words on the page and in its search and share text, exactly:
 # the line under the name (in its own span), the credit,
 # the three links (Work, Email, LinkedIn, in that order) and the noscript address; the JSON-LD's role. /work (2026-11-30)
-# says exactly its words: the lettered name (its home link), Work (its h1, for readers), its cards and the footer's three
-# links. (2026-12-11) The cards are the projects of src/work/projects.json, in the source's order: each its headline and
-# its subline (the client, and the years after a middle dot; none when both are missing) (tools/work.mjs writes them;
-# the words come from the source, not here). The footer: Home, Email, LinkedIn.
+# says exactly its words: the lettered name (its home link), Work (its h1, for readers), its paragraphs and the
+# footer's three links. (2026-12-12) The paragraphs are src/work/projects.json's, in the source's order (tools/work.mjs
+# writes them; the words come from the source, not here). The footer: Home, Email, LinkedIn.
 python3 - <<'PY'
 import html as H, json, re, sys
 src = open('index.html', encoding='utf-8').read()
@@ -37,15 +36,14 @@ for p in ['og:description', 'twitter:description']:
     need(re.search(r'<meta (?:property|name)="%s" content="%s">' % (p, re.escape(LINE)), src), p + ' must be the line')
 ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', src, re.S).group(1))
 need(ld.get('jobTitle') == 'Team Lead' and ld.get('sameAs') == ['https://www.linkedin.com/in/derek-z'], 'the JSON-LD role or sameAs changed')
-# /work: the lettered name (the home link), the h1, its cards, the footer's three links; nothing else
+# /work: the lettered name (the home link), the h1, its paragraphs, the footer's three links; nothing else
 w = open('work.html', encoding='utf-8').read()
 body = re.sub(r'<svg\b.*?</svg>', '', w.split('<body>', 1)[1], flags=re.S)
 body = re.sub(r'<noscript>.*?</noscript>', '', re.sub(r'<!--.*?-->', '', body, flags=re.S), flags=re.S)
-P = json.load(open('../../src/work/projects.json', encoding='utf-8'))['projects']
-FACT = lambda p: ' · '.join(x for x in (p.get('client'), p.get('years')) if x)
-PROJ = ''.join(' ' + ' '.join(x for x in (p['title'], FACT(p)) if x) for p in P)
-WORDS = re.sub(r'\s+', ' ', 'Derek Zhou Work' + PROJ + ' Home Email LinkedIn')
-need(text(body) == WORDS, '/work must say exactly its words (its projects: src/work/projects.json, npm run work), "%s", not "%s"' % (WORDS, text(body)))
+P = json.load(open('../../src/work/projects.json', encoding='utf-8'))['paragraphs']
+WORDS = re.sub(r'\s+', ' ', ' '.join(['Derek Zhou Work'] + P + ['Home Email LinkedIn']))
+need(text(body) == WORDS, '/work must say exactly its words (its paragraphs: src/work/projects.json, npm run work), "%s", not "%s"' % (WORDS, text(body)))
+need([text(x) for x in re.findall(r'<p>(.*?)</p>', w)] == P, '/work: each paragraph of src/work/projects.json its own <p>, in order (npm run work)')
 need('<a class="home" href="/"><span class="visually-hidden">Derek Zhou</span><svg' in w, '/work: the lettered name is its home link')
 wf = re.search(r'<footer>(.*?)</footer>', w, re.S)
 need(wf and [text(a) for a in re.findall(r'<a [^>]*>(.*?)</a>', wf.group(1))] == ['Home', 'Email', 'LinkedIn'], '/work\'s footer: Home, Email, LinkedIn')
