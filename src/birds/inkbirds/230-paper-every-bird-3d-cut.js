@@ -96,6 +96,31 @@
     var rx = p[0] - C.pos[0], ry = p[1] - C.pos[1], rz = p[2] - C.pos[2], rl = Math.sqrt(rx * rx + ry * ry + rz * rz) || 1;
     return e * (1 - smoothK(RAY_FULL, RAY_NEAR, Math.acos(Math.min(1, Math.abs(lx * rx + lz * rz) / rl)) / DEG));
   }
+  /* (the hub, 2026-12-11 21:29Z: (p2a)) the flat pair's line on the window leaning steeply in an approach turn: a slash (2560x1440
+     -6.5 seed 8, 110 px; 1920x1080 -6.5 seed 6, 83). How far it leans is the drawn bank and the view's own tilt together, so a cap
+     on the bank alone can tilt it up as well as down (414x896 +6.5 seed 1). So the lean is taken from the drawing's own basis: its
+     rolled lateral axis projected: into LN its angle from level on the window (deg) and its length over a metre's there (1 square to
+     the eye's ray, 0 along it); false behind the eye */
+  var LQ = { x: 0, y: 0, z: 0, n: 0 }, LQ2 = { x: 0, y: 0, z: 0, n: 0 }, LN = [0, 0], LEAN_MAX = 30, LEAN_OFF = 38, LEAN_RAY = [0.45, 0.6];
+  function leanOf(p, C, rr, lx, lz, bzx, bzy, bzz) {
+    var cr = Math.cos(rr), sr = Math.sin(rr), ax = lx * cr + bzx * sr, ay = bzy * sr, az = lz * cr + bzz * sr;
+    projReal(p[0], p[1], p[2], C, LQ); projReal(p[0] + ax, p[1] + ay, p[2] + az, C, LQ2); if (!(LQ.z > 0.5 && LQ2.z > 0.5)) return false;
+    var dx = LQ2.x - LQ.x, dy = LQ2.y - LQ.y; LN[0] = Math.atan2(Math.abs(dy), Math.abs(dx)) / DEG; LN[1] = Math.sqrt(dx * dx + dy * dy) * VW.tanX * LQ.z / (W / 2);
+    return true;
+  }
+  /* the bank drawn so that line leans no more than LEAN_MAX: toward level only as far as needed (bisected), never past it. Eased
+     out, so the drawing never steps (the 60-240 Hz form tests): as the line drawn level leans from LEAN_MAX to LEAN_OFF (that lean
+     is the view's, not the bank's: 820x1180 +6.5 seed 1), and as the wings come near the eye's ray (LEAN_RAY, the line short:
+     rayBank's). The approach only, eased in over its first XF_T s and out over the land phase's first; the flight's own bank and
+     its way unchanged */
+  function leanBank(b, C, p, rr, lx, lz, bzx, bzy, bzz) {
+    var k = b.st === 'appr' && b.P ? smoothK(0, XF_T, TD - b.P.t0) : b.st === 'land' && b.P ? 1 - smoothK(0, XF_T, TD - b.P.tl) : 0;
+    if (!(k > 0) || !rr) return rr;
+    if (!leanOf(p, C, rr, lx, lz, bzx, bzy, bzz) || !(LN[0] > LEAN_MAX) || !leanOf(p, C, 0, lx, lz, bzx, bzy, bzz)) return rr;
+    k *= (1 - smoothK(LEAN_MAX, LEAN_OFF, LN[0])) * smoothK(LEAN_RAY[0], LEAN_RAY[1], LN[1]); if (!(k > 0)) return rr;
+    var lo = 0, hi = 1; for (var it = 0; it < 12; it++) { var mid = 0.5 * (lo + hi); if (leanOf(p, C, rr * mid, lx, lz, bzx, bzy, bzz) && LN[0] <= LEAN_MAX) lo = mid; else hi = mid; }
+    return rr + k * (rr * lo - rr);
+  }
   /* no glide's bank (B3) and the wings' share of a beat, w */
   function nob(s, w) { s.B3[0] = s.B3[1] = s.B3[2] = 0; s.flapW = w; }
   /* a change of what the wings are doing (a burst begun or ended, the approach's beats and glide, the flare, the perch,
@@ -134,7 +159,7 @@
     var aoa = (AOA[0] + (AOA[1] - AOA[0]) * (s.flapW || 0) + flare) * DEG, ca = Math.cos(aoa), sa = Math.sin(aoa);
     var bxx = fx * ca + ux * sa, bxy = fy * ca + uy * sa, bxz = fz * ca + uz * sa;
     var bzx = ux * ca - fx * sa, bzy = uy * ca - fy * sa, bzz = uz * ca - fz * sa;
-    var rr = -(b.phi - (b.phi - b.phi0) * QB) * (1 - fu) - (b.tum - (b.tum - b.tum0) * QB), rk = rayBank(b, C, DP, lx, lz); if (rk > 0 && Math.abs(rr) > RAY_BANK) rr = Math.sign(rr) * (Math.abs(rr) - rk * (Math.abs(rr) - RAY_BANK)); var cr = Math.cos(rr), sr = Math.sin(rr);
+    var rr = -(b.phi - (b.phi - b.phi0) * QB) * (1 - fu) - (b.tum - (b.tum - b.tum0) * QB), rk = rayBank(b, C, DP, lx, lz); if (rk > 0 && Math.abs(rr) > RAY_BANK) rr = Math.sign(rr) * (Math.abs(rr) - rk * (Math.abs(rr) - RAY_BANK)); rr = leanBank(b, C, DP, rr, lx, lz, bzx, bzy, bzz); var cr = Math.cos(rr), sr = Math.sin(rr);
     var O = BX9;
     O[0] = bxx; O[1] = bxy; O[2] = bxz; O[3] = lx * cr + bzx * sr; O[4] = ly * cr + bzy * sr; O[5] = lz * cr + bzz * sr;
     O[6] = bzx * cr - lx * sr; O[7] = bzy * cr - ly * sr; O[8] = bzz * cr - lz * sr;
