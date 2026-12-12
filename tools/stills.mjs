@@ -62,7 +62,7 @@ export function worldKey(dir) {
 //   UNSEEN_FILES never loaded by the page the bake draws (the 404, robots, the sound's notes, the icons, licences);
 //   anything else (world.js, the realms, plan.js, hour.js, index.html, _headers, a file not named here) is the
 //   canvas's own: a byte of it changed and the stills are baked again.
-export const BIRD_FILES = ['inkbirds.js', 'flood.js', 'facetform.js', 'facetpose.js', 'wingmodel.js', 'model.js', 'labbird.js', 'birdwing.js'];
+export const BIRD_FILES = ['inkbirds.js', 'facetform.js', 'facetpose.js', 'wingmodel.js', 'model.js', 'labbird.js', 'birdwing.js'];
 export const PAGE_FILES = [/^style\.css$/, /^assets\/fonts\/[^/]+\.woff2$/, /^(sound|score|site)\.js$/];
 export const UNSEEN_FILES = [/^404\.html$/, /^robots\.txt$/, /^\.well-known\//, /^assets\/sound\//, /^assets\/(favicon\.(png|svg)|apple-touch-icon\.png)$/, /^assets\/fonts\/OFL\.txt$/];
 // two plain builds' files that differ, by what a still can see of them: { canvas, page, birds, unseen } (each a list)

@@ -64,7 +64,7 @@ const INIT = (o) => `(() => {
 })();`;
 
 // One page of one arm. vp = [w, h, dpr]; mobile adds touch and a phone's UA-free mobile viewport.
-export async function openPage(browser, url, { vp, persona = 'generic', epoch, seeds, census = false, nowebgl = false, mobile = false, reducedMotion = 'no-preference', block = null, init = null }) {
+export async function openPage(browser, url, { vp, persona = 'generic', epoch, seeds, census = false, nowebgl = false, mobile = false, reducedMotion = 'no-preference' }) {
   const [width, height, deviceScaleFactor] = vp;
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: mobile, hasTouch: mobile, timezoneId: 'UTC', locale: 'en-US', reducedMotion });
   const page = await ctx.newPage();
@@ -74,7 +74,6 @@ export async function openPage(browser, url, { vp, persona = 'generic', epoch, s
   await page.clock.install({ time: epoch - 1000 });   // (pauseAt only moves forward)
   await page.clock.pauseAt(epoch);
   await page.addInitScript(INIT({ seeds, renderer: PERSONAS[persona].renderer, census, nowebgl }));
-  if (init) await page.addInitScript(init);   // (a check's own reading, e.g. flood.mjs's of the flood's hand-off: run before the page's scripts)
   // The fonts are font-display: optional, so a load on a busy machine may miss their block period and keep the
   // fallback for good (seen on a runner: the 404 page in Geist on one arm, in the fallback on the other). Every arm's
   // stylesheet is answered with font-display: block instead, so every load waits for the fonts, as a returning
@@ -83,7 +82,6 @@ export async function openPage(browser, url, { vp, persona = 'generic', epoch, s
     const r = await route.fetch();
     route.fulfill({ response: r, body: (await r.text()).replace(/font-display:\s*optional/g, 'font-display: block') });
   });
-  if (block) await ctx.route(block, (route) => route.abort());   // (block: requests never answered, e.g. flood.mjs's bird-less twin: the ink birds' and the flood's scripts)
   await page.goto(url, { waitUntil: 'load', timeout: 120000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   return { ctx, page, logs, frames: 0 };

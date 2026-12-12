@@ -351,8 +351,7 @@ test('stills: a style.css-only and an inkbirds.js-only change keep the set; a wo
   assert.match(y, /if: needs\.need\.outputs\.sides != 'true'/, 'the sidecars alone: no stills drawn');
   assert.match(y, /if \[ "\$\{\{ needs\.need\.outputs\.sides \}\}" = true \]; then node tools\/stills-release\.mjs --site served\/base --fetch "\$RUNNER_TEMP\/base"; more="\$RUNNER_TEMP\/base"; fi\n\s+node tools\/stills-merge\.mjs --want [^\n]* "\$RUNNER_TEMP\/set" \$\{more:\+"\$more"\} /, 'and the up job merges them with the base\'s stills');
   // every layout read the world and realms make is one stills-same.mjs measures: a new one is a change this pin makes someone look at
-  // (346, work-flood: the link's box (the click's, the press's) and the theme meta, read only in the Work click's handler, never before a first frame)
-  const want = { 'src/world/000-head.js': 3, 'src/world/226-moonlit-stay.js': 2, 'src/world/228-browser-bars.js': 2, 'src/world/345-input-each-step.js': 1, 'src/world/346-work-flood.js': 3, 'src/world/380-targets-for-window.js': 1,
+  const want = { 'src/world/000-head.js': 3, 'src/world/226-moonlit-stay.js': 2, 'src/world/228-browser-bars.js': 2, 'src/world/345-input-each-step.js': 1, 'src/world/380-targets-for-window.js': 1,
     'src/world/386-frustum-resize.js': 2, 'src/world/390-words.js': 10, 'src/world/470-reduced-motion-one-still-frame.js': 2, 'src/world/520-start.js': 4 }, got = {};
   for (const d of ['src/world', 'src']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.js') && (d !== 'src' || x.startsWith('realm-')))) {
     const n = (fs.readFileSync(path.join(ROOT, d, f), 'utf8').match(/getBoundingClientRect|getClientRects|getComputedStyle|getBBox|offset(Width|Height|Top|Left)\b|client(Width|Height)\b|scroll(Top|Height|Width)\b|querySelector(All)?\(/g) || []).length;

@@ -75,21 +75,16 @@
 
   /* ---------------- a bird ---------------- */
   function newBird(kind, r, x, y, z, psi, gam, F) {
-    var b = birdOf(kind, r, x, y, z, psi, gam, F);
-    b.w = placeWing(kind, r, b.age, inV(F)); if (F) F.lk = true;
-    ownWind(b); airV(b); b.v[1] = b.V * Math.sin(b.gam);   // (over the ground: its way through the air and the wind, as every step makes it; air alone drew a seeded flock up to 33 deg off on its first frame, the hub's review 3)
-    BIRDS.push(b);
-    return b;
-  }
-  /* a bird's every field, not yet in the world (246's drawn-only birds take the same shape) */
-  function birdOf(kind, r, x, y, z, psi, gam, F, id) {
     var S = SORTS[kind] || SORTS.gull, K = KINDS[kind] || KINDS.gull;
-    var b = { id: id || ++BK, kind: kind, S: S, K: K, r: r, age: pick(r, [0, 40]), sz: B_SPAN * S.size * MODEL_K * (1 + SIZE_VAR * (r() * 2 - 1)),
+    var b = { id: ++BK, kind: kind, S: S, K: K, r: r, age: pick(r, [0, 40]), sz: B_SPAN * S.size * MODEL_K * (1 + SIZE_VAR * (r() * 2 - 1)),
       p: [x, y, z], v: [0, 0, 0], psi: psi, gam: gam || 0, V: K.v * (0.95 + 0.1 * r()), phi: 0,
       vJ: 0.92 + 0.16 * r(), vK: Math.floor(r() * NOISE_N), lat: pick(r, [0.08, 0.25]),
       st: 'fly', F: F || null, slot: [0, 0, 0], goal: null, w: null, s: null, dq: 0, P: null,
       flap: -1, flapA: undefined, flareU: 0, burst: null, lift: 0, wx: 0, wz: 0, tum: 0, tum0: 0, tumT: -1, tumS: 1, soarT: -1, soarH: 0, soarX: 0, soarZ: 0, vLo: 0, vHi: 0, lvT: -1e9, lvY: 0, tg: 0, evT: -1, wtT: 0, wsT: -1, offT: 0, wOff: false, wP: 0, stT: t, pp: [x, y, z], v0: [0, 0, 0], phi0: 0, cs: false, dsT: 0, gAt: 0, gOK: 0, hT: -1e9,
-      ext: null, WS: { flap: 0, ph: 0, k: 1, D: 0, a: 0, e: 0, beat: -1, pause: 0, tuck: 0, psi: 0, lock: 0, bank: 0, trim: 0 } };   // (every field a bird ever has, set here: one shape for every bird, so the step stays fast)
+      WS: { flap: 0, ph: 0, k: 1, D: 0, a: 0, e: 0, beat: -1, pause: 0, tuck: 0, psi: 0, lock: 0, bank: 0, trim: 0 } };   // (every field a bird ever has, set here: one shape for every bird, so the step stays fast)
+    b.w = placeWing(kind, r, b.age, inV(F)); if (F) F.lk = true;
+    ownWind(b); airV(b); b.v[1] = b.V * Math.sin(b.gam);   // (over the ground: its way through the air and the wind, as every step makes it; air alone drew a seeded flock up to 33 deg off on its first frame, the hub's review 3)
+    BIRDS.push(b);
     return b;
   }
   function dropBird(b) {
@@ -100,7 +95,7 @@
   /* a bird out of its flock (its leader gone: another leads); the flock it left */
   function leaveFlock(b) { var F = b.F, j = F.m.indexOf(b); if (j >= 0) F.m.splice(j, 1); b.F = null; F.lk = true; if (b.w) BW.relock(b.w.wing, null); if (F.lead === b) relead(F); return F; }
   /* a flock record, empty */
-  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, cross: 0, crossA: 0, crossW: 0, paceK: 0, lateAt: -1, slowAt: -1, callN: 0, callAt: 0, crossL: undefined, crossV: 0, crossDue: 0, crossS: false, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
+  function flockRec(id, kind, pat, r) { return { id: id, kind: kind, pat: pat, r: r, m: [], lead: null, goal: null, cross: 0, crossA: 0, crossW: 0, paceK: 0, lateAt: -1, slowAt: -1, crossL: undefined, crossV: 0, crossDue: 0, crossS: false, t0: t, far: false, off: false, spk: false, acc: 0, out: false, tr: new Float64Array(4 * TR_N), trI: 0, trN: 0, trT: -1, lk: true, gD: 0 }; }
   /* a bird on its own: a flock of one */
   function soloFlock(b) { var F = flockRec(++POP.k, b.kind, 'single', b.r); F.m.push(b); F.lead = b; b.F = F; FLOCKS.push(F); return F; }
   /* a place at the end of a flock's pattern (spans: back, aside, up) */
@@ -314,7 +309,7 @@
     var ch, sh, dy = toY(g, b, v) + v * g.ec;
     /* soaring (the kinds that slope-soar, in lift past their glide's sink, on a way of their own): straight along the face
        (across its slope), the way of the two nearer its heading; its height the lift's to give, never flown down */
-    var so = SOAR_K[b.kind] && !b.P && !F.cross && !g.call && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel');
+    var so = SOAR_K[b.kind] && !b.P && !F.cross && (g.k === 'commute' || g.k === 'loiter' || g.k === 'wheel');
     if (so && !F.passage && b.lift > (b.soarT >= 0 && t - b.soarT < 1 ? SOAR_W[0] : SOAR_W[1])) {
       var gx = lvGround(x + LIFT_D, z) - lvGround(x - LIFT_D, z), gz = lvGround(x, z + LIFT_D) - lvGround(x, z - LIFT_D); h = Math.atan2(-gz, gx); if (Math.abs(angDiff(h, t - b.soarT < 1 ? b.soarH : b.psi)) > Math.PI / 2) h += Math.PI;   // (the face's own line: across its slope, held the way it chose)
       var ax = 30 * Math.sin(h), az = 30 * Math.cos(h); if (slopeW(x + ax, b.p[1], z + az) < SOAR_W[1] && slopeW(x - ax, b.p[1], z - az) >= SOAR_W[1]) h += Math.PI;   // (the face ending ahead and good behind: it turns back along it, beating to and fro)

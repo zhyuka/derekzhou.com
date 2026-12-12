@@ -183,7 +183,6 @@ function builtTargets(f) {
   else if (f.startsWith('site/')) out.push('build/' + f);
   else if (f.startsWith('src/world/')) both('world.js');
   else if (f.startsWith('src/birds/inkbirds/')) both('inkbirds.js');
-  else if (f.startsWith('src/birds/flood/')) both('flood.js');
   else { const m = /^src\/(?:birds\/model\/)?([\w.-]+\.js)$/.exec(f); if (m) both(m[1]); }
   return out;
 }

@@ -267,7 +267,7 @@ test('merge bot: the gate measures each built script against its load budget (bu
   const sh = fs.readFileSync(path.join(R, 'tools/checks/36-load-budget.sh'), 'utf8'), B = budgetsOf(sh);
   const body = /const BUDGET = \{([\s\S]*?)\n\};/.exec(sh)[1], lines = body.split('\n').filter((l) => /^\s*'\//.test(l));
   assert.equal(Object.keys(B).length, lines.length, 'every budget line read');
-  assert.ok(B['/world.js'] >= 120 * 1024 && B['/inkbirds.js'] > 0, 'world.js and inkbirds.js have lines');
+  assert.ok(B['/world.js'] >= 100 * 1024 && B['/inkbirds.js'] > 0, 'world.js and inkbirds.js have lines');
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'room-')), b = fs.mkdtempSync(path.join(os.tmpdir(), 'room-b-'));
   fs.writeFileSync(path.join(d, 'world.js'), 'var a = 1;'.repeat(500)); fs.writeFileSync(path.join(b, 'world.js'), 'var a = 1;');
   const r = room(d, sh, b);

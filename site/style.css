@@ -494,33 +494,11 @@ footer a, .back-link {
 }
 
 /* ------------------------------------------------
-   /work: the paper the flood leaves (2026-11-30). The one page with no
-   sky: the sky becomes the ink and the birds the ground. One fixed set:
+   /work, on paper (2026-11-30). The one page with no sky: the sky
+   becomes the ink and the birds the ground. One fixed set:
    text #173a63, dimmed #544460, the ring #173a63, selection #173a63
    under #fdfcf7 (11.2 : 1, 8.6 : 1, 11.2 : 1). No dark mode; it scrolls.
    ------------------------------------------------ */
-
-/* the flood (work-flood): from the Work click the dimmed ink (the credit row, the links' underlines) is the paper's
-   own colour, a cut, so nothing of it shows on the paper as the window fills (on the elements: the world sets the
-   colours' variables on the root itself) */
-:root[data-flood] .credit,
-:root[data-flood] a {
-  color: #fdfcf7;
-  text-decoration-color: #fdfcf7;
-}
-
-/* the flood's hand-off (work-flood): the cover frame's task sets data-white on the home page; the ground is the paper
-   the flood ended on, the words and the canvas hidden (no pixel changes: the words were the paper's own light) */
-:root[data-white],
-:root:root:root[data-white] body {   /* (over every sky's own ground, :root[data-sky]:has(canvas.sky) body: 0,3,2) */
-  background: #fdfcf7;
-}
-
-:root[data-white] main,
-:root[data-white] footer,
-:root[data-white] canvas {
-  visibility: hidden;
-}
 
 :root.paper {
   --color-text: #173a63;

@@ -28,10 +28,10 @@
 //     almost 15-20 secs to start moving (on mobile)"): a phone GPU's name (no first-paint hold), the CPU 4x slower,
 //     Fast 4G (150 ms, 9 Mbps down), and inkbirds.js held back PHONE_INK ms, so the ink birds' module is made late
 //     (in stage C or after), its programs on its own list (birdsLate), as on every phone. The other loads make it
-//     early, where the boot's held programs are held anyway: the flood's compile inside the boot (#609) took this
+//     early, where the boot's held programs are held anyway: a late script's compile inside the boot (#609) took this
 //     route from 8.6 to 28.4 s while the world metric above moved 9540 -> 9634 ms. Judged as the others, and it
 //     also fails, the head alone, when its phone load takes over PHONE_RATIO x the same run's world load (median of
-//     the ratios): the runner's own pace cancels (#610's gate: 1.4 on two runners, 1.5 on one 1.75x slower; the flood
+//     the ratios): the runner's own pace cancels (#610's gate: 1.4 on two runners, 1.5 on one 1.75x slower; that compile
 //     in the boot 3.7-4.7).
 //   - links, reads: on the phone loads, the programs linked and the pixels read back before the show. Exact on any
 //     renderer, so no noise: the head's most may not pass the base's most.

@@ -34,7 +34,7 @@
     if (!DEVMODE && SLOW_GPU.test(EXT.renderer)) hold('a GPU measured too slow (' + EXT.renderer + ')');   // (held from the start: no trial; drawn once, however slow)
     var tz = clockNow(); resize(); BOOT.resize0 = clockNow() - tz;   // (the first resize: where a new context's first wait on the GPU process falls, timed apart for the hold's forecast)
     if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(layoutChanged); ro.observe(document.querySelector('main')); var ft = document.querySelector('footer'); if (ft) ro.observe(ft); ro.observe(canvas); }
-    window.addEventListener('resize', function () { floodCut(); NEEDSIZE = true; if (!(running || FRUN || !READY || LOST)) stillNext(); if (!FRUN && forced()) { DOMQ.fc = true; domNext(); } });   // (only stored; the window measured and drawn in the next frame; forced colours' still drawn again there, fstart)
+    window.addEventListener('resize', function () { NEEDSIZE = true; if (!(running || FRUN || !READY || LOST)) stillNext(); if (!FRUN && forced()) { DOMQ.fc = true; domNext(); } });   // (only stored; the window measured and drawn in the next frame; forced colours' still drawn again there, fstart)
     window.addEventListener('scroll', layoutChanged, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutChanged);
     if (MQ) { if (MQ.addEventListener) MQ.addEventListener('change', onMotionPref); else if (MQ.addListener) MQ.addListener(onMotionPref); }

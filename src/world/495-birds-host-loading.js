@@ -26,7 +26,7 @@
     if (BIRDS || BIRDL || !BIRDF || !gl || LATEB.dead) return;
     HOST.gl = gl;
     var late = BOOT.st === 'C' && !STILLMODE, M = null;   // (fast500 4a: from stage C on the boot's programs are in hand: the module's are made beside them)
-    LATEB.on = late; LATEB.P.length = 0; LATEB.W.length = 0; LATEB.held = 0;
+    LATEB.on = late; LATEB.P.length = 0; LATEB.W.length = 0;
     try { M = BIRDF(HOST) || null; if (M && late && M.boot) M.boot(); } catch (e) { M = null; fail('birds: ' + (e && e.message)); }
     LATEB.on = false;
     if (!M) { LATEB.dead = true; INKWAIT = false; return; }
@@ -48,11 +48,10 @@
      boot's again (the restore's stages B and C). INKWAIT: the realms' bird flocks stand aside while the ink birds are
      there or still to come (until 'load' with none); one that stood aside never shows (inkAside), so none vanishes
      when the ink birds come and none pops in if they never do */
-  var BIRDL = /** @type {BirdsModule} */ (null), LATEB = { on: false, P: [], W: [], dead: false, gen: 0, fin: -1, wf: -1, held: 0 }, INKWAIT = true, LATE_WAIT = 30;
+  var BIRDL = /** @type {BirdsModule} */ (null), LATEB = { on: false, P: [], W: [], dead: false, gen: 0, fin: -1, wf: -1 }, INKWAIT = true, LATE_WAIT = 30;
   function inkAside(f) { if (BIRDS) return true; if (BIRDL || INKWAIT) { f.ia = 1; return true; } return f.ia === 1; }
   function lateProg(vs, fs, name) {
-    var P = { p: null, name: name, u: null, ok: false, vs: vs, fs: fs, v: null, f: null, st: 0, late: true, held: LATE_HELD.indexOf(name) >= 0 };
-    if (P.held) LATEB.held++;
+    var P = { p: null, name: name, u: null, ok: false, vs: vs, fs: fs, v: null, f: null, st: 0, late: true };
     LATEB.P.push(P); return P;
   }
   /* (load-perf, the lab's run 22, 2026-11-14) a module made late while the programs' batch still waits for the opening's
@@ -64,7 +63,6 @@
     var i, P, n = LATEB.P.length, done = 0;
     for (i = 0; i < n; i++) {
       P = LATEB.P[i];
-      if (P.held) { done++; continue; }   // (LATE_HELD, the flood: never in the boot, and the module flies without it: birdsHeld)
       if (P.st === 0) { if (STILLHOLD) continue; var c0 = PROGX.compiled, l0 = PROGX.linked; progIssue(P); PROGX.compiled = c0; PROGX.linked = l0; progFence(); gl.flush(); continue; }
       if (P.st === 2) {
         if (!progFenced()) continue;   // (no status read before the fence behind what was issued signals: progFenced, 070)
@@ -83,11 +81,11 @@
     if (FRAMEN <= LATEB.wf || reduced()) return;
     BIRDS = BIRDL; BIRDL = null; recMark('ink birds: linked late, warmed, flying');
   }
-  function lateWarm(P) {   // (P: only its own entries, birdsHeld; else every one but a held program's)
+  function lateWarm() {
     var T = WARM.tg && WARM.tg.rgba8, i, e, t0;
     if (!T) return;
     for (i = 0; i < LATEB.W.length; i++) {
-      e = LATEB.W[i]; if (!e.p || e.p.st !== 3 || !e.p.ok || (P ? e.p !== P : e.p.held)) continue;
+      e = LATEB.W[i]; if (!e.p || e.p.st !== 3 || !e.p.ok) continue;
       t0 = clockNow();
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.f); gl.viewport(0, 0, 1, 1); gl.colorMask(true, true, true, true);
       if (e.bl) { gl.enable(gl.BLEND); gl.blendFuncSeparate(e.bl[0], e.bl[1], e.bl[2], e.bl[3]); } else gl.disable(gl.BLEND);
@@ -97,31 +95,4 @@
       if (!e.p.warmed) { e.p.warmed = true; e.p.firstMs = +(clockNow() - t0).toFixed(2); e.p.firstF = FRAMEN; e.p.firstAt = +clockNow().toFixed(1); }
     }
     warmReset();
-  }
-  /* (speed, 2026-12-09: the owner's "make it instant") a held program of a module made late (LATE_HELD: the flood's,
-     drawn only after a Work click) is kept out of the boot as the world's held ones are (073): birdsLate never issues
-     it, so the boot's read-backs never wait on its compile behind them (the flood's feathered vertex shader: the world
-     shown at 28-31 s instead of 8-10 s, phone and iPhone paths, SwiftShader, live a15b7dc), and the module flies
-     without it. From the first frame after the show it is issued, finished and warmed here, a step a frame (each
-     completion asked without waiting, as birdsLate asks); until then HOST.linked says false (lateReady: not warmed)
-     and a Work click is the plain cut, as before the flood's file came */
-  function birdsHeld() {
-    if (!LATEB.held || !shown || !BIRDS || FRUN || LOST || LATEB.gen !== MEMN.restored || gl.isContextLost()) return;
-    for (var i = 0; i < LATEB.P.length; i++) {
-      var P = LATEB.P[i];
-      if (!P.held || P.warmed) continue;
-      if (P.st === 0) { if (STILLHOLD) return; var c0 = PROGX.compiled, l0 = PROGX.linked; progIssue(P); PROGX.compiled = c0; PROGX.linked = l0; progFence(); gl.flush(); return; }
-      if (P.st === 2) {
-        if (!progFenced()) return;
-        if (EXT.par) { var tq = clockNow(), dn = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR); P.polls++; P.qms = +(P.qms + clockNow() - tq).toFixed(2); if (gl.isContextLost() || !dn) return; }
-        else if (FRAMEN - P.issF < LATE_WAIT) return;
-        var tf = clockNow(), r = finish(P);
-        if (r === LOSTP) return;
-        P.fms = +(clockNow() - tf).toFixed(2); P.doneAt = +clockNow().toFixed(1); P.doneF = FRAMEN;
-        if (!r) { P.warmed = true; LATEB.held--; recMark('ink birds: ' + P.name + ' will not link here (never drawn)'); }
-        return;
-      }
-      if (P.st === 3 && FRAMEN > P.doneF) { lateWarm(P); P.warmed = true; LATEB.held--; recMark('ink birds: ' + P.name + ' linked after the show, warmed'); }
-      return;
-    }
   }

@@ -9,7 +9,6 @@
     "240 Hz: a landing whose perched yaw is opposite its heading turns one way round (no mirrored frame)": 74.4,
     "240 Hz: no landing or perched bird's drawn form or body jumps": 77.1,
     "60 Hz: no landing or perched bird's drawn form or body jumps": 40.7,
-    "60 Hz: the flood's birds, drawn by this pass, move within the world's bounds and none is larger than the perched gull": 6.7,
     "B17: a bird banks away from a dragged camera's way": 3.5,
     "a bird nearing its perch is not sent round for want of progress (the chase)": 4.6,
     "a bird of a sinking flock is taken out once hidden in the cloud, however its flock straggles": 4.6,
@@ -34,7 +33,6 @@
     "a perched bird turns, hops round and preens at the research's rates": 5.8,
     "a roost on the name: dusk in, night held, first light out as one": 19.4,
     "a rouse on the name is slow and small (at most 4 Hz, within a stroke of where it stood)": 10.5,
-    "a rung step mid-flood lets no drawn bird go": 0.4,
     "a side-wind landing at a still perch: never carried off and planned again, no give-up, in by 17.8 s at the median, kept 14 m off the eye, into the wind, its wings open in the flare, and run by run no more upright or out of view than main": 72.3,
     "a take-off starts level, at its take-off speed and not diving (never its approach's state)": 16.1,
     "a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60 s frame)": 52.7,
@@ -58,7 +56,6 @@
     "readable gulls: the visit's first arrival at 45 deg or more to the eye's ray, no upright line over 16 px, no flatter than the world's gulls (its landing on a flying eye than the world's landings), phone and laptop, the eye flying and held": 8.3,
     "slope soaring: a gull in a windward face's lift glides along it and climbs; no glide climbs outside lift": 1.7,
     "the birds take well under a millisecond of a slow phone's frame": 9.8,
-    "the flood's call: a reached flock turns after its own latency and is on B within its turn time; the rest unchanged; the same call, the same bytes": 250.2,
     "the name offers ledges on at least 5 of its letters (both sizes)": 0.3,
     "the name's letters hold ledges: at least 6 of the 9 at both sizes, the first e, the r and the u without, each for its reason": 0.2,
     "the night passage: a high goose skein crosses the sky and flies on": 17.3,
@@ -66,8 +63,6 @@
     "the stretch never breaks the seated bars: asked to stretch at every 10 deg of yaw, on the name and on a link, it waits while it faces end-on": 94.8,
     "the visit's first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held": 3.3,
     "the world left to itself: turns by bank, adds and takes out unseen, stays bounded": 5.5,
-    "the world never holds more than 256 birds: the sky's flocks forced past it are trimmed, then refused (laptop)": 0.7,
-    "the world's own birds are drawn the same with the flood's birds fed, and the fed are let go once they stop": 0.7,
-    "under the governor's top rung the flood's birds drawn are the rung's share, the nearest": 0.8
+    "the world never holds more than 256 birds: the sky's flocks forced past it are trimmed, then refused (laptop)": 0.7
   }
 }
