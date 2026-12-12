@@ -60,7 +60,7 @@ const R = await page.evaluate(async ({ d, rule, VW, VH, COL, links, credit, sans
     return out;
   }
   return { cols, links: links.map((w) => glyphs(w, 'PG')), credit: glyphs(credit, 'PM') };
-}, { d, rule, VW, VH, COL, links, credit, sans: font('Geist-400-500.sub5.woff2'), mono: font('GeistMono-Regular.sub4.woff2') });
+}, { d, rule, VW, VH, COL, links, credit, sans: font('Geist-400-500.sub5.woff2'), mono: font('GeistMono-Regular.sub5.woff2') });
 await browser.close();
 
 /* the name's columns written small (LOAD-PERF's review, 2026-11-15: -245 B Brotli): each column's numbers (its sky runs'

@@ -31,5 +31,5 @@ f.flavor = None
 instancer.instantiateVariableFont(f, {'wght': (400, 500)}).save(sys.argv[1])
 PY
 pyftsubset "$tmp/Geist-400-500.ttf" "${SUBSET[@]}" --text="$SANS" --output-file=Geist-400-500.sub5.woff2
-pyftsubset GeistMono-Regular.woff2 "${SUBSET[@]}" --text="$MONO" --output-file=GeistMono-Regular.sub4.woff2
-for f in Geist-400-500.sub5 GeistMono-Regular.sub4; do echo "$f.woff2: $(wc -c < "$f.woff2") bytes"; done
+pyftsubset GeistMono-Regular.woff2 "${SUBSET[@]}" --text="$MONO" --output-file=GeistMono-Regular.sub5.woff2
+for f in Geist-400-500.sub5 GeistMono-Regular.sub5; do echo "$f.woff2: $(wc -c < "$f.woff2") bytes"; done

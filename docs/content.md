@@ -80,9 +80,11 @@ https://derekzhou.com/#person).
 
 The owner's eight (2026-12-11), as the cards say them (headline / subline):
 
-* Token Efficiency Coach for AI Usage & Cost (no subline yet: who it was for and when
-  are asked)
-* Design System for Coding Agents / Accenture (its years asked)
+* Token Efficiency Coach for AI Usage & Cost / Accenture Advanced Intelligence Group
+  (its years asked)
+* Design System for Coding Agents / Accenture Advanced Intelligence Group (its years
+  asked; the owner, 2026-12-12: "Those first 2 for Accenture Advanced Intelligence
+  Group.")
 * Scheduling Agents for Laboratory Research / Accenture AI Refinery · 2025
 * AI Strategy & Operations / Cisco 360 Partner Program · 2025
 * Generative AI Newsletter Production / AT&T Marketing · 2023
