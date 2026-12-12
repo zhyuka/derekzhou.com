@@ -67,10 +67,10 @@ Efficiency Coach). So a card is plain, and every card follows one rule.
 Each card is a project of src/work/projects.json (2026-12-02, the owner: "Nothing yet.
 Will have Projects I'll send. Just get everything setup will have another Claude account
 work on and add those"), in the file's order, the owner's. It is a list item that does
-nothing: no button, no link, no popover. Its headline says what the work was, in plain
-words; its subline says who it was for, then when: client · years, without what is
-missing, and no subline when both are. An internal product's name stays out where it
-would be jargon to a general reader. Client and company names are welcome (the owner,
+nothing: no button, no link, no popover. Its title is the project's own name, or a short
+noun phrase of what was delivered, never a sentence (the rule below); its subline says
+who it was for, then when: client · years, without what is missing, and no subline when
+both are. Client and company names are welcome (the owner,
 2026-12-02: "Client names ok"); this site itself is not described on /work for now (the
 owner: "No description for now"). Title "Work — Derek Zhou"; the description, og and
 twitter text "Selected work by Derek Zhou, a hands-on technology leader in Agentic and
@@ -78,24 +78,30 @@ Generative AI, Platform Engineering, and Product Development."; canonical
 https://derekzhou.com/work; its JSON-LD a WebPage about the home page's Person (@id
 https://derekzhou.com/#person).
 
-The owner's eight, as the cards say them (headline / subline). The words are the hub's
-(2026-12-12), from the owner's answers when asked to "figure out best words to describe
-projects": the usage coach is a desktop app that gathers a person's AI usage from
-Copilot, ChatGPT and Claude (rolled up to a server if they opt in) and coaches better
-model choice; the design system is the kit AI coding agents build client demos with; the
-lab agents schedule lab work; Cisco was AI strategy and launch operations.
+The rule for the words (2026-12-12): a title is the project's own name, or a short noun
+phrase of what was delivered (two to four words, Title Case), never a sentence; the
+subline is client · years. The owner, on titles written as sentences ("AI Agents That
+Build On-Brand Client Demos"): "Those card titles sound so dorky tho. R u sure that's
+most standardized and max optimized way to describe/say them?" A portfolio or
+case-study index names each piece the way its owners do, and says for whom and when
+under it.
 
-* AI Usage Coach for Copilot, ChatGPT & Claude / Accenture Advanced Intelligence Group
-  (its years asked)
-* AI Agents That Build On-Brand Client Demos / Accenture Advanced Intelligence Group
-  (its years asked; the owner, 2026-12-12: "Those first 2 for Accenture Advanced
-  Intelligence Group.")
-* AI Agents That Schedule Lab Experiments / Accenture AI Refinery · 2025
-* AI Strategy & Launch Operations / Cisco 360 Partner Program · 2025
-* Marketing Newsletters Made with Generative AI / AT&T Marketing · 2023
-* HR Platform with an AI Chat Assistant / Allstate · 2024
-* Personalized Employee Experience / Norfolk Southern · 2022–2023
-* Online Store for Business Customers / ExxonMobil Mexico · 2022
+The owner's eight, as the cards say them (title / subline). From the owner's answers
+(2026-12-12): the Token Efficiency Coach is a desktop app that gathers a person's AI
+usage from Copilot, ChatGPT and Claude (rolled up to a server if they opt in) and
+coaches better model choice; the Agent Demo Builder's design system is the kit AI coding
+agents build client demos with; the lab agents schedule lab work; Cisco was AI strategy
+and launch operations. Of the first two, "Those first 2 for Accenture Advanced
+Intelligence Group." and "And ya both were 2026".
+
+* Token Efficiency Coach / Accenture Advanced Intelligence Group · 2026
+* Agent Demo Builder / Accenture Advanced Intelligence Group · 2026
+* Lab Scheduling Agents / Accenture AI Refinery · 2025
+* AI Strategy & Operations / Cisco 360 Partner Program · 2025
+* Generative AI Newsletters / AT&T Marketing · 2023
+* AI HR Platform & Chat / Allstate · 2024
+* Employee Experience & Personalization / Norfolk Southern · 2022–2023
+* B2B Commerce Platform / ExxonMobil Mexico · 2022
 
 ## Adding a project to /work
 
@@ -111,9 +117,9 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
    { "title": "Generative AI Newsletter Production", "client": "AT&T Marketing", "years": "2023" }
    ```
 
-   - `title` (required): what the work was, in plain words a general reader follows,
-     up to 60 characters. An internal product's name belongs here only where it helps
-     ("Token Efficiency Coach for AI Usage & Cost").
+   - `title` (required): the project's own name, or a short noun phrase of what was
+     delivered: two to four words, Title Case, never a sentence ("Token Efficiency
+     Coach", "B2B Commerce Platform"); up to 60 characters.
    - `client` (optional): who it was for, up to 60 characters. Leave the field out when
      it is not known yet; never write it empty.
    - `years` (optional): `"2025"`, or a range with an en dash, `"2022–2023"` (text, in
@@ -122,7 +128,7 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
    The subline is "client · years", without what is missing. Plain text only: write `&`
    and `’` as themselves, never as HTML. No line breaks, no arrows, no person's name but
    the owner's (RULES.json "naming": a company is fine, a colleague is not). Write the
-   owner's words as the owner sent them, in the one rule above.
+   owner's words as the owner sent them, in the rule above.
 3. Run one command: `npm ci --no-audit --no-fund --ignore-scripts` once, then
    `npm run work`. It checks every field (and says exactly what is wrong), writes the
    cards into site/work.html, and, when the new words bring a letter the served fonts

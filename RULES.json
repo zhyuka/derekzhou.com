@@ -562,7 +562,7 @@
     {
       "id": "work-projects",
       "area": "content",
-      "rule": "/work's projects have one source, src/work/projects.json, and one command, npm run work (tools/work.mjs), which writes them into site/work.html as plain HTML (no script makes them), in the source's order (the owner's), after the h1: each a plain card, a list item that does nothing (no button, link or popover), its headline what the work was, in plain words, and its subline who it was for, then when (client · years), without what is missing and none when both are. Each project: a title (required), a client and years (both optional; years \"2025\" or \"2022–2023\", an en dash); no empty, unknown or untrimmed field, no line break, HTML, arrow, or letter its face lacks; the title and the client at most 60 characters each. npm run work re-cuts the fonts when the words bring a letter (npm run fonts). Client and company names are welcome; a person's name is not (naming). The page's cards are exactly the source's render: nothing is hand-edited, and every check that pins /work's words, letters or bytes reads the same source. With no projects the page has no cards. This site itself is not described on /work for now.",
+      "rule": "/work's projects have one source, src/work/projects.json, and one command, npm run work (tools/work.mjs), which writes them into site/work.html as plain HTML (no script makes them), in the source's order (the owner's), after the h1: each a plain card, a list item that does nothing (no button, link or popover), its title the project's own name or a short noun phrase of what was delivered (two to four words, Title Case, never a sentence), and its subline who it was for, then when (client · years), without what is missing and none when both are. Each project: a title (required), a client and years (both optional; years \"2025\" or \"2022–2023\", an en dash); no empty, unknown or untrimmed field, no line break, HTML, arrow, or letter its face lacks; the title and the client at most 60 characters each. npm run work re-cuts the fonts when the words bring a letter (npm run fonts). Client and company names are welcome; a person's name is not (naming). The page's cards are exactly the source's render: nothing is hand-edited, and every check that pins /work's words, letters or bytes reads the same source. With no projects the page has no cards. This site itself is not described on /work for now.",
       "source": [
         {
           "quote": "Nothing yet. Will have Projects I'll send. Just get everything setup will have another Claude account work on and add those",
@@ -589,6 +589,12 @@
         {
           "quote": "Remove all the popover crap. And does the way these projects headlines and subline parts even make sense lol... seems inconsistent and off for general audiences",
           "date": "2026-12-11",
+          "via": "the hub, relaying the owner",
+          "doc": "docs/content.md (/work)"
+        },
+        {
+          "quote": "Those card titles sound so dorky tho. R u sure that's most standardized and max optimized way to describe/say them?",
+          "date": "2026-12-12",
           "via": "the hub, relaying the owner",
           "doc": "docs/content.md (/work)"
         }

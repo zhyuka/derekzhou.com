@@ -83,7 +83,7 @@ test('work: each card a plain list item, its headline and its subline; nothing t
   assert.equal(cards.length, P.length);
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   P.forEach((p, i) => {
-    const f = [p.client, p.years].filter(Boolean).map((x) => whole(esc(x))).join(' &middot; ');
+    const f = [p.client, p.years].filter(Boolean).map((x) => whole(esc(x))).join('&nbsp;&middot;&nbsp;');
     assert.equal(cards[i].trim(), `<p class="title">${whole(esc(p.title))}</p>` + (f ? `\n        <p class="fact">${f}</p>` : ''), 'the card: ' + p.title);
   });
   const main = full.split('<main>')[1].split('</main>')[0];
@@ -92,7 +92,7 @@ test('work: each card a plain list item, its headline and its subline; nothing t
   assert.equal(whole('a - b, 2022-2023'), 'a - b, 2022-&#8288;2023');
   assert.ok(render(FRAME, [{ title: 'On-Brand' }]).includes('<p class="title">On-&#8288;Brand</p>'));
   const evil = render(FRAME, [{ title: 'A <b>bold</b> "title" & co', client: 'X <i>', years: '2024' }]);
-  assert.ok(evil.includes('A &lt;b&gt;bold&lt;/b&gt; "title" &amp; co') && evil.includes('X &lt;i&gt; &middot; 2024'));
+  assert.ok(evil.includes('A &lt;b&gt;bold&lt;/b&gt; "title" &amp; co') && evil.includes('X &lt;i&gt;&nbsp;&middot;&nbsp;2024'));
 });
 
 test('work: the subline is who, then when, without what is missing; the page says the source\'s words in its order', () => {

@@ -9,7 +9,7 @@
 # says"; the letters: "Every letter the pages show is in its font"; the bytes: "The page loads within its budget".
 # plant: {"file": "src/work/projects.json", "find": "\"years\": \"2025\"", "with": "\"years\": \"25\"", "why": "years not four digits"}
 # plant: {"file": "src/work/projects.json", "find": "\"years\": \"2022\u20132023\"", "with": "\"years\": \"2022-2023\"", "why": "a range written with a hyphen, not an en dash"}
-# plant: {"file": "src/work/projects.json", "find": "{\"title\": \"B2B Commerce\", ", "with": "{\"name\": \"B2B Commerce\", ", "why": "a card without its required title (an unknown field in its place)"}
+# plant: {"file": "src/work/projects.json", "find": "{\"title\": \"B2B Commerce Platform\", ", "with": "{\"name\": \"B2B Commerce Platform\", ", "why": "a card without its required title (an unknown field in its place)"}
 # plant: {"file": "src/work/projects.json", "find": "\"client\": \"Allstate\"", "with": "\"client\": \"\"", "why": "an empty field"}
-# plant: {"file": "build/site/work.html", "find": "<p class=\"title\">B2B Commerce</p>", "with": "<p class=\"title\">B2B Commerce, by hand</p>", "why": "a card's words edited in the page by hand"}
+# plant: {"file": "build/site/work.html", "find": "<p class=\"title\">B2B Commerce Platform</p>", "with": "<p class=\"title\">B2B Commerce Platform, by hand</p>", "why": "a card's words edited in the page by hand"}
 node tools/work.mjs --check build/site

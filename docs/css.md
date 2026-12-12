@@ -69,4 +69,4 @@ footer. Each card is its `li`, a plain list item that does nothing, stretched to
 headline) the words' size (1.0625rem, 1.55, weight 400) in ink, its lines balanced (`text-wrap: balance`: no headline
 ends on one word; a browser without it wraps as before; tools/work.mjs keeps a hyphenated word whole with a word joiner
 after its hyphen, as "On-Brand" broke after "On-" at 390), over its `.fact` (the subline: Geist Mono .8125rem dimmed,
-.25rem below). Nothing on it answers the pointer or takes focus.
+.25rem below; its middle dot and years held to the client's last word by no-break spaces, so no line starts "· 2026"). Nothing on it answers the pointer or takes focus.
