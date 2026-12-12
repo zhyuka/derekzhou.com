@@ -545,8 +545,8 @@ footer a, .back-link {
 }
 
 /* (2026-12-11, the hub's review of the cards) the page one column, 52rem at most, centred as the home page's composition
-   is: the name, the cards and the footer share its edges, and a popover in the window's centre sits over the cards'
-   centre. On a phone the column is the window less the body's gutters, as before. */
+   is: the name, the cards and the footer share its edges. On a phone the column is the window less the body's gutters,
+   as before. */
 .paper header,
 .paper main,
 .paper footer {
@@ -576,13 +576,11 @@ footer a, .back-link {
   padding: clamp(3rem, 10vh, 8rem) 0 0;
 }
 
-/* /work's cards (2026-12-11, the owner: "For work page, should just be cards for different projects ... have them open
-   popovers like of summary but for now just have it say "Please contact me to learn more.""): their words
-   src/work/projects.json, their markup tools/work.mjs's (docs/content.md). Each card a button, the title in the words'
-   ink over its fact (the detail, and the years after a middle dot) in mono, dimmed: the site's roles, emphasis by
-   colour, never by weight. Its border the ink at 30 % on the paper; no shadow, no fill, and nothing answers the pointer
-   (no hover or active rule, no transition; the cursor the OS's). One column, two from 40rem, each row's cards one
-   height. */
+/* /work's cards (2026-12-11, the owner: "For work page, should just be cards for different projects"; then: "Remove all
+   the popover crap"): their words src/work/projects.json, their markup tools/work.mjs's (docs/content.md). Each card a
+   plain list item that does nothing: its headline in the words' ink over its subline (who it was for, then when) in
+   mono, dimmed: the site's roles, emphasis by colour, never by weight. Its border the ink at 30 % on the paper; no
+   shadow, no fill. One column, two from 40rem, each row's cards one height (the grid's stretch). */
 .paper .cards {
   list-style: none;
   display: grid;
@@ -592,62 +590,23 @@ footer a, .back-link {
   margin-bottom: clamp(3rem, 8vh, 5rem);
 }
 
-.paper .cards button {
-  display: flex;   /* (a column from the top: a button centres its content, and a short card beside a tall one sat low) */
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
+.paper .cards li {
   padding: 1.25rem;
-  font: inherit;
-  color: var(--color-text);
-  text-align: left;
-  background: transparent;
   border: 1px solid #b8c2cb;
   border-radius: .375rem;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .paper .cards .title {
-  display: block;
   font-size: 1.0625rem;
   line-height: 1.55;
+  text-wrap: balance;   /* (a headline's lines even, so none ends on one word; a browser without it wraps as before) */
 }
 
 .paper .fact {
-  display: block;
   margin-top: .25rem;
   font-family: var(--font-mono);
   font-size: .8125rem;
   color: var(--color-dimmed);
-}
-
-/* A card's popover: the browser's own (popover=auto, opened by its button's popovertarget; a click or tap outside, or
-   Esc, closes it), in the UA's centre (the reset above takes its margin: auto back to 0, so it is given again), on the
-   paper with an ink border. Its backdrop is transparent: nothing on the page is ever darkened (no-darkening). */
-.paper [popover] {
-  margin: auto;
-  width: min(26rem, 100vw - 5rem);   /* (narrower than the cards' column: on a phone their outlines show either side) */
-  padding: 1.75rem;
-  color: var(--color-text);
-  background: #fdfcf7;
-  border: 1px solid var(--color-text);
-  border-radius: .375rem;
-}
-
-.paper [popover]::backdrop {
-  background: transparent;
-}
-
-.paper [popover] h2 {
-  font-size: 1.0625rem;
-  font-weight: 400;
-  line-height: 1.55;
-}
-
-.paper [popover] p:last-child {
-  margin-top: 1.25rem;
-  font-size: 1.0625rem;
-  line-height: 1.55;
 }
 
 .paper footer {

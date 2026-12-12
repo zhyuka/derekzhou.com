@@ -136,10 +136,10 @@ paper alone: the Work link is a plain link; the flood that fills the screen with
 
 Then (2026-12-11), of /work: "For work page, should just be cards for different projects. And the work
 button in bottom left should turn to Home. Figure out best design/layout/structure/etc. of these cards,
-etc. to fit with everything else cleanly, simply - have them open popovers like of summary but for now
-just have it say "Please contact me to learn more."" So /work is the paper's cards and nothing else: each
-the title in the ink over its detail and years in the dimmed mono, in a thin border (the ink at 30 %), no
-fill, no shadow, nothing answering the pointer; one column, two on a wider window. A card opens its
-popover, the browser's own, on the same paper with an ink border, its backdrop transparent (nothing is
-ever darkened); a tap or click outside, or Esc, closes it. Home stands at the bottom left where the
-home page's Work link stands (docs/content.md, docs/css.md).
+etc. to fit with everything else cleanly, simply ..."; and, of the first cards: "Remove all the popover
+crap. And does the way these projects headlines and subline parts even make sense lol... seems
+inconsistent and off for general audiences". So /work is the paper's cards and nothing else, each a
+plain card that does nothing: its headline, what the work was in plain words, in the ink over its
+subline, who it was for and when, in the dimmed mono; a thin border (the ink at 30 %), no fill, no
+shadow; one column, two on a wider window, in one centred column with the name and the footer. Home
+stands at the bottom left where the home page's Work link stands (docs/content.md, docs/css.md).

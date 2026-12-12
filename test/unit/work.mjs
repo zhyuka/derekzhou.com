@@ -37,11 +37,11 @@ test('work: the page has no sky, no world, no hour and no entropy: site.js alone
 });
 
 // ------------------------------------------------------------------ /work's cards (2026-12-02, 2026-12-11: tools/work.mjs)
-// One source, src/work/projects.json; npm run work writes it into the page, each project a card (a button) and its
-// popover (the browser's own). The fixture's twelve are invented and never shipped (test/fixtures/work-projects.json): the
-// budgets were sized on them.
+// One source, src/work/projects.json; npm run work writes it into the page, each project a plain card: its headline,
+// what the work was, and its subline, who it was for, then when. The fixture's twelve are invented and never shipped
+// (test/fixtures/work-projects.json): the budgets were sized on them.
 import os from 'node:os';
-import { validate, render, words, fact, faces, load, SOURCE, CONTACT } from '../../tools/work.mjs';
+import { validate, render, words, fact, faces, load, SOURCE } from '../../tools/work.mjs';
 import { letters } from '../../tools/fontglyphs.mjs';
 import { nextName } from '../../tools/fonts.mjs';
 
@@ -59,7 +59,7 @@ test('work: the source is whole and the page\'s cards are exactly its render', (
 });
 
 test('work: the page\'s frame: the h1 kept for readers, no Now, Home first in the footer, no cards without the source', () => {
-  assert.ok(!/<ul class="cards">|<!-- the projects:|popover/.test(FRAME), 'no cards, no comment, no popover');
+  assert.ok(!/<ul class="cards">|<!-- the projects:/.test(FRAME), 'no cards, no comment');
   assert.ok(FRAME.includes('<h1 class="visually-hidden">Work</h1>'));
   assert.ok(!/aria-labelledby="now"|Team&nbsp;Lead/.test(PAGE), 'no Now section (the home page\'s credit row says it)');
   assert.deepEqual([...PAGE.split('<footer>')[1].split('</footer>')[0].matchAll(/<a ([^>]*)>([^<]*)<\/a>/g)].map((m) => [m[2], /href="([^"]*)"/.exec(m[1])[1]]), [['Home', '/'], ['Email', '#'], ['LinkedIn', 'https://www.linkedin.com/in/derek-z']]);
@@ -75,88 +75,87 @@ test('work: the fixture\'s twelve are whole', () => {
   assert.deepEqual(validate(FIXTURE, FACES), []);
 });
 
-test('work: each card a button naming its popover, each popover after it, escaped; no script, no handler', () => {
+test('work: each card a plain list item, its headline and its subline; nothing to press, no popover, no script', () => {
   const full = render(FRAME, FIXTURE.projects), P = FIXTURE.projects;
   assert.equal(full.match(/<ul class="cards">/g).length, 1);
   assert.ok(full.indexOf('<ul class="cards">') > full.indexOf('<h1 class="visually-hidden">Work</h1>') && full.indexOf('</ul>') < full.indexOf('</main>'));
-  const items = full.split('<ul class="cards">')[1].split('</ul>')[0].split('<li>').slice(1).map((a) => a.split('</li>')[0]);
-  assert.equal(items.length, P.length);
+  const cards = full.split('<ul class="cards">')[1].split('</ul>')[0].split('<li>').slice(1).map((a) => a.split('</li>')[0]);
+  assert.equal(cards.length, P.length);
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   P.forEach((p, i) => {
-    const a = items[i], id = 'p-' + (i + 1), f = esc(p.detail) + (p.years ? ' &middot; ' + esc(p.years) : '');
-    assert.ok(a.includes(`<button type="button" popovertarget="${id}"><span class="title">${esc(p.title)}</span> <span class="fact">${f}</span></button>`), 'the card: ' + p.title);
-    assert.ok(a.includes(`<div id="${id}" popover>`) && a.indexOf('<button') < a.indexOf(`<div id="${id}"`), 'its popover follows it');
-    assert.ok(a.includes(`<h2>${esc(p.title)}</h2>`) && a.includes(`<p class="fact">${f}</p>`) && a.includes(`<p>${CONTACT}</p>`), 'the popover: the title, the fact, the contact line');
+    const f = [p.client, p.years].filter(Boolean).map(esc).join(' &middot; ');
+    assert.equal(cards[i].trim(), `<p class="title">${esc(p.title)}</p>` + (f ? `\n        <p class="fact">${f}</p>` : ''), 'the card: ' + p.title);
   });
-  assert.equal(CONTACT, 'Please contact me to learn more.');
-  assert.ok(!/<script|\son[a-z]+=|style=/.test(full.split('<main>')[1].split('</main>')[0]), 'no script, handler or style in main');
-  assert.equal(new Set([...full.matchAll(/ id="(p-\d+)"/g)].map((m) => m[1])).size, P.length, 'every popover id once');
-  const evil = render(FRAME, [{ title: 'A <b>bold</b> "title" & co', detail: 'X <i>', years: '2024' }]);
+  const main = full.split('<main>')[1].split('</main>')[0];
+  assert.ok(!/<button|popover|<a |<script|\son[a-z]+=|style=|tabindex/.test(main), 'nothing to press, no popover, no script, handler or style');
+  const evil = render(FRAME, [{ title: 'A <b>bold</b> "title" & co', client: 'X <i>', years: '2024' }]);
   assert.ok(evil.includes('A &lt;b&gt;bold&lt;/b&gt; "title" &amp; co') && evil.includes('X &lt;i&gt; &middot; 2024'));
 });
 
-test('work: the page says the source\'s words, in its order (what "The page says what it says" reads)', () => {
+test('work: the subline is who, then when, without what is missing; the page says the source\'s words in its order', () => {
+  assert.equal(fact({ client: 'AT&T Marketing', years: '2023' }), 'AT&T Marketing · 2023');
+  assert.equal(fact({ client: 'Accenture' }), 'Accenture');
+  assert.equal(fact({ years: '2025' }), '2025');
+  assert.equal(fact({}), '');
+  assert.ok(!render(FRAME, [{ title: 'Alone' }]).includes('class="fact"'), 'no subline when both are missing');
   const head = 'Derek Zhou Work', foot = 'Home Email LinkedIn', mine = words(load().data.projects);
   assert.equal(shown(FRAME), head + ' ' + foot);
   assert.equal(shown(PAGE), head + (mine ? ' ' + mine : '') + ' ' + foot, 'the page says its source\'s cards');
   assert.equal(words([]), '');
   assert.equal(shown(render(FRAME, FIXTURE.projects)), head + ' ' + words(FIXTURE.projects) + ' ' + foot);
-  assert.equal(fact({ detail: 'AT&T Marketing', years: '2023' }), 'AT&T Marketing · 2023');
-  assert.equal(fact({ detail: 'Token Efficiency Coach' }), 'Token Efficiency Coach');
 });
 
-test('work: the facts are set in mono and the titles in Geist (the letters the fonts are cut to)', () => {
+test('work: the sublines are set in mono and the headlines in Geist (the letters the fonts are cut to)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'work-'));
   try {
     for (const f of ['index.html', '404.html']) fs.copyFileSync(path.join(ROOT, 'site', f), path.join(dir, f));
     fs.writeFileSync(path.join(dir, 'work.html'), render(FRAME, FIXTURE.projects));
     const mono = new Set(letters('mono', dir)), sans = new Set(letters('sans', dir)), has = (s, set) => [...s].every((c) => set.has(c.codePointAt(0)));
-    assert.ok(has('Brûlerie Juniper Oxbow Credit Union 2014–2016 ·', mono), 'the details and years are mono');
-    assert.ok(!has('(', mono), 'a title\'s letters are not mono\'s (the parenthesis is in no fact)');
-    assert.ok(has('Quarry Café (MVP) Please contact me to learn more.', sans), 'the titles and the contact line are Geist');
+    assert.ok(has('Brûlerie Juniper Oxbow Credit Union 2014–2016 ·', mono), 'the clients and years are mono');
+    assert.ok(!has('(', mono), 'a headline\'s letters are not mono\'s (the parenthesis is in no subline)');
+    assert.ok(has('Quarry Café (MVP)', sans), 'the headlines are Geist');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('work: a project that is not whole is refused, and the refusal says why', () => {
-  const ok = { title: 'A project', detail: 'Its client' };
+  const ok = { title: 'A project', client: 'Its client' };
   const cases = [
     [{ projects: {} }, /"projects" must be a list/],
     [{ projects: [], extra: 1 }, /unknown key "extra"/],
     [{ projects: ['x'] }, /each project is an object/],
-    [{ projects: [{ detail: 'B' }] }, /"title" is required/],
-    [{ projects: [{ title: 'A' }] }, /"detail" is required/],
+    [{ projects: [{ client: 'B' }] }, /"title" is required/],
     [{ projects: [{ ...ok, years: '25' }] }, /four digits/],
     [{ projects: [{ ...ok, years: 2025 }] }, /"years" must be text \("2025", in quotes\)/],
     [{ projects: [{ ...ok, years: '2022-2023' }] }, /en dash/],
     [{ projects: [{ ...ok, years: '2023–2022' }] }, /must run forward/],
-    [{ projects: [{ ...ok, years: '2023–2023' }] }, /must run forward/],
     [{ projects: [{ ...ok, years: '2022 – 2023' }] }, /four digits/],
-    [{ projects: [{ ...ok, detail: '' }] }, /"detail" is empty/],
+    [{ projects: [{ ...ok, client: '' }] }, /"client" is empty/],
     [{ projects: [{ ...ok, years: '   ' }] }, /"years" is empty/],
     [{ projects: [{ ...ok, title: '' }] }, /"title" is empty/],
-    [{ projects: [{ ...ok, detail: 7 }] }, /"detail" must be text/],
+    [{ projects: [{ ...ok, client: 7 }] }, /"client" must be text/],
     [{ projects: [{ ...ok, url: 'https://example.com/' }] }, /unknown field "url"/],
-    [{ projects: [{ ...ok, line: 'Its line.' }] }, /unknown field "line".*goes in "detail"/],
-    [{ projects: [{ ...ok, year: 2025 }] }, /unknown field "year".*goes in "years"/],
+    [{ projects: [{ ...ok, detail: 'Its product' }] }, /unknown field "detail".*goes in title \(what the work was\) or client \(who it was for\)/],
+    [{ projects: [{ ...ok, line: 'Its line.' }] }, /unknown field "line".*goes in title/],
+    [{ projects: [{ ...ok, year: 2025 }] }, /unknown field "year".*goes in years/],
     [{ projects: [{ ...ok, link: 'https://example.com/' }] }, /unknown field "link".*a card has no link/],
     [{ projects: [{ ...ok, title: ' A project' }] }, /starts or ends with a space/],
-    [{ projects: [{ ...ok, detail: 'Its\nclient' }] }, /line break/],
-    [{ projects: [{ ...ok, detail: 'Its client' }] }, /unusual space/],
-    [{ projects: [{ ...ok, detail: 'Its  client' }] }, /two spaces/],
+    [{ projects: [{ ...ok, client: 'Its\nclient' }] }, /line break/],
+    [{ projects: [{ ...ok, client: 'Its client' }] }, /unusual space/],
+    [{ projects: [{ ...ok, client: 'Its  client' }] }, /two spaces/],
     [{ projects: [{ ...ok, title: 'R&amp;D' }] }, /looks like HTML/],
-    [{ projects: [{ ...ok, detail: 'Its <b>client</b>' }] }, /looks like HTML/],
-    [{ projects: [{ ...ok, detail: 'From A → B' }] }, /an arrow/],
+    [{ projects: [{ ...ok, client: 'Its <b>client</b>' }] }, /looks like HTML/],
+    [{ projects: [{ ...ok, title: 'From A → B' }] }, /an arrow/],
     [{ projects: [{ ...ok, title: 'A 中 project' }] }, /Geist does not have/],
-    [{ projects: [{ ...ok, detail: 'Café 中' }] }, /Geist Mono does not have/],
+    [{ projects: [{ ...ok, client: 'Café 中' }] }, /Geist Mono does not have/],
     [{ projects: [{ ...ok, title: 'x'.repeat(61) }] }, /over 60/],
-    [{ projects: [{ ...ok, detail: 'x'.repeat(81) }] }, /over 80/],
-    [{ projects: [ok, { ...ok, title: 'a PROJECT', detail: 'Another' }] }, /the same title/],
+    [{ projects: [{ ...ok, client: 'x'.repeat(61) }] }, /over 60/],
+    [{ projects: [ok, { ...ok, title: 'a PROJECT', client: 'Another' }] }, /the same title/],
   ];
   for (const [data, re] of cases) {
     const e = validate(data, FACES);
     assert.ok(e.some((m) => re.test(m)), `${JSON.stringify(data)}: wanted ${re}, got ${JSON.stringify(e)}`);
   }
-  assert.deepEqual(validate({ _: 'notes', projects: [ok, { title: 'AI Usage & Cost', detail: 'AT&T Marketing', years: '2022–2023' }, { title: 'B2B Commerce', detail: 'ExxonMobil Mexico', years: '2022' }] }, FACES), []);
+  assert.deepEqual(validate({ _: 'notes', projects: [{ title: 'Token Efficiency Coach for AI Usage & Cost' }, ok, { title: 'B2B Commerce', client: 'ExxonMobil Mexico', years: '2022' }, { title: 'X', years: '2022–2023' }] }, FACES), []);
 });
 
 test('work: a re-cut font takes the next name', () => {

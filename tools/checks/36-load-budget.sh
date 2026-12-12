@@ -39,7 +39,7 @@ fi
 # 100 B a project. Sized so twelve projects fit with room (test/fixtures/work-projects.json, re-cut: Geist 8,756 B for 78
 # letters, Geist Mono 6,892 for 57; /work's document 5,231 B, its first paint's bytes 23,724), and a full face never does.
 SANS_N=$(node tools/fontglyphs.mjs --count sans build/site); MONO_N=$(node tools/fontglyphs.mjs --count mono build/site)
-PROJECTS=$( (grep -o 'popovertarget="' build/site/work.html || true) | wc -l)   # (2026-12-11: a project a card, its button naming its popover)
+PROJECTS=$( (grep -o '<li>' build/site/work.html || true) | wc -l)   # (2026-12-11: a project a card, a list item)
 export SANS_N MONO_N PROJECTS
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --json "$RUNNER_TEMP/load.json"
 # (a first paint over its budget is measured once more, and the earlier of the two medians kept: a runner busy for a
@@ -132,7 +132,7 @@ if (!fail) console.log(`load budget: ${m.res.length + 1} files, ${(total / K).to
 process.exit(fail);
 JS
 # /work (2026-11-30, the paper page): its document at most 6 KB as sent and 100 B a project (2026-12-11, the cards: 4,620 B
-# with the owner's eight, each a card and its popover), the bytes its first paint waits for (the document, the stylesheet, the fonts) at most 20 KB and
+# with the owner's eight as cards and popovers, 2026-12-11; plain cards since), the bytes its first paint waits for (the document, the stylesheet, the fonts) at most 20 KB and
 # the fonts' growth (above), nothing from another origin, and its largest contentful paint (the median of 3, the same
 # mobile profile) by 1,000 ms (496 ms here, 2026-11-30)
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --path /work --json "$RUNNER_TEMP/work.json"

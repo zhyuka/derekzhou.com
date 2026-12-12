@@ -1,17 +1,17 @@
 {
-  "_": "Sample projects for tools/work.mjs's tests (test/unit/work.mjs; docs/content.md): invented, never shipped. Twelve, the size the budgets are sized for, with every field, years left out somewhere, a range, and letters the pages do not show yet.",
+  "_": "Sample projects for tools/work.mjs's tests (test/unit/work.mjs; docs/content.md): invented, never shipped. Twelve, the size the budgets are sized for, with every field, the client or the years left out somewhere, a card with neither, a range, and letters the pages do not show yet.",
   "projects": [
-    {"title": "Agent console for claims review", "detail": "Northbeam Insurance", "years": "2026"},
-    {"title": "Retrieval platform", "detail": "Harbor & Pine", "years": "2025"},
-    {"title": "Voice ordering pilot", "detail": "Quarry Foods", "years": "2025"},
-    {"title": "Design system migration", "detail": "Internal platform"},
-    {"title": "Model evaluation harness", "detail": "Kestrel Labs", "years": "2024"},
-    {"title": "Café loyalty app (MVP)", "detail": "Brûlerie Juniper", "years": "2023"},
-    {"title": "Platform engineering org", "detail": "Lumen Collective", "years": "2022–2023"},
-    {"title": "Checkout rewrite", "detail": "Yellowpine Outdoor", "years": "2022"},
-    {"title": "Data contracts", "detail": "Vantage Wholesale Group", "years": "2021"},
-    {"title": "Remote-first onboarding", "detail": "Ferrous Group", "years": "2020"},
-    {"title": "Mobile banking", "detail": "Oxbow Credit Union", "years": "2017–2019"},
-    {"title": "Inventory forecasting", "detail": "Vantage Wholesale", "years": "2014–2016"}
+    {"title": "Agent console for claims review", "client": "Northbeam Insurance", "years": "2026"},
+    {"title": "Retrieval platform", "client": "Harbor & Pine", "years": "2025"},
+    {"title": "Voice ordering pilot", "client": "Quarry Foods", "years": "2025"},
+    {"title": "Design system migration"},
+    {"title": "Model evaluation harness", "client": "Kestrel Labs", "years": "2024"},
+    {"title": "Café loyalty app (MVP)", "client": "Brûlerie Juniper", "years": "2023"},
+    {"title": "Platform engineering org", "client": "Lumen Collective", "years": "2022–2023"},
+    {"title": "Checkout rewrite", "client": "Yellowpine Outdoor", "years": "2022"},
+    {"title": "Data contracts", "years": "2021"},
+    {"title": "Remote-first onboarding", "client": "Ferrous Group", "years": "2020"},
+    {"title": "Mobile banking", "client": "Oxbow Credit Union", "years": "2017–2019"},
+    {"title": "Inventory forecasting", "client": "Vantage Wholesale", "years": "2014–2016"}
   ]
 }

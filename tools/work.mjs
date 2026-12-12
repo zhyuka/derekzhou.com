@@ -1,9 +1,10 @@
 // work.mjs: /work's projects, from one source (2026-12-02, the owner: "Will have Projects I'll send"; of client names,
 // "Client names ok pls remove that assumption from root completely"). src/work/projects.json holds them; this writes
 // them into site/work.html as plain HTML (no script makes them: absence-js-dom), and the checks read the same source.
-// (2026-12-11, the owner: "For work page, should just be cards for different projects ... have them open popovers like
-// of summary but for now just have it say "Please contact me to learn more."") Each project is a card, a button, and
-// its popover, the browser's own (popover=auto: a click or tap outside, or Esc, closes it; no script).
+// (2026-12-11, the owner: "For work page, should just be cards for different projects"; then, of the popovers and the
+// two lines: "Remove all the popover crap. And does the way these projects headlines and subline parts even make sense
+// lol... seems inconsistent and off for general audiences") Each project is a plain card, a list item that does nothing:
+// its headline what the work was, in plain words; its subline who it was for, then when.
 //   npm run work                       check the source, write its projects into site/work.html, and when the page
 //                                      now shows a letter a served font lacks, re-cut the fonts (tools/fonts.mjs)
 //   node tools/work.mjs --check [DIR]  exit 1 unless the source is whole and DIR/work.html (default site; CI reads the
@@ -11,9 +12,10 @@
 //   node tools/work.mjs --source FILE --out FILE   render another source's projects (a test fixture's) into a copy of
 //                                      site/work.html written to FILE: never into site/
 // With no projects the page has no cards and no comment (the render of [] is site/work.html's frame).
-// Each project: title (required), detail (required: the client or the product, as the owner wrote it) and years
-// (optional: "2025" or "2022–2023", an en dash). Plain text: the page escapes it; every letter must be in its face
-// (the title Geist, the detail and years Geist Mono), so nothing draws in another font.
+// Each project: title (required: what the work was, in plain words), client (optional: who it was for) and years
+// (optional: "2025" or "2022–2023", an en dash); the subline is "client · years", without what is missing, and none
+// when both are. Plain text: the page escapes it; every letter must be in its face (the title Geist, the client and
+// years Geist Mono), so nothing draws in another font.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -23,10 +25,10 @@ import { FONTS, letters, cmap } from './fontglyphs.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SOURCE = 'src/work/projects.json';
 export const PAGE = 'site/work.html';
-export const FIELDS = { title: true, detail: true, years: false };   // (true: required)
-export const MAX = { title: 60, detail: 80 };   // characters (budgets: tools/checks/36-load-budget.sh)
-export const CONTACT = 'Please contact me to learn more.';   // (each popover's words, the owner's, 2026-12-11)
-const OLD = { year: 'years', line: 'detail', client: 'detail', link: null };   // (the fields of 2026-12-02, and where each went)
+export const FIELDS = { title: true, client: false, years: false };   // (true: required)
+export const MAX = { title: 60, client: 60 };   // characters (budgets: tools/checks/36-load-budget.sh)
+// (the fields of 2026-12-02 and of the popovers' cards, and where each went)
+const OLD = { year: 'years', line: 'title', detail: 'title (what the work was) or client (who it was for)', link: null };
 const NOTE = '    <!-- the projects: src/work/projects.json, written here by npm run work (tools/work.mjs); never edited by hand -->';
 const END = '\n  </main>';
 
@@ -48,10 +50,10 @@ export function validate(data, face) {
   const seen = new Map();
   data.projects.forEach((p, i) => {
     const at = `projects[${i}]` + (p && typeof p.title === 'string' && p.title ? ` ("${p.title}")` : '');
-    if (!p || typeof p !== 'object' || Array.isArray(p)) { err.push(`${at}: each project is an object ({"title": ..., "detail": ..., "years": ...})`); return; }
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { err.push(`${at}: each project is an object ({"title": ..., "client": ..., "years": ...})`); return; }
     for (const k of Object.keys(p)) {
       if (k in FIELDS) continue;
-      err.push(`${at}: an unknown field "${k}" (the fields: ${Object.keys(FIELDS).join(', ')})` + (k in OLD ? (OLD[k] ? `; since 2026-12-11 "${k}" goes in "${OLD[k]}"` : `; since 2026-12-11 a card has no ${k}`) : ''));
+      err.push(`${at}: an unknown field "${k}" (the fields: ${Object.keys(FIELDS).join(', ')})` + (k in OLD ? (OLD[k] ? `; since 2026-12-11 "${k}" goes in ${OLD[k]}` : `; since 2026-12-11 a card has no ${k}`) : ''));
     }
     for (const [k, need] of Object.entries(FIELDS)) {
       if (!(k in p)) { if (need) err.push(`${at}: "${k}" is required`); continue; }
@@ -84,23 +86,14 @@ export function validate(data, face) {
   return err;
 }
 
-// a project's fact line: the detail, and the years after a middle dot where it has them
-export const fact = (p) => p.detail + (p.years ? ' · ' + p.years : '');
+// a project's subline: who it was for, then when ("client · years"), without what is missing; '' when both are
+export const fact = (p) => [p.client, p.years].filter(Boolean).join(' · ');
 
-// one project's card and its popover (the look: docs/css.md, the paper's cards). The button names its popover by id
-// (popovertarget: the browser's own, no script); the popover follows it, in the same list item.
-function card(p, i) {
-  const id = 'p-' + (i + 1), f = esc(p.detail) + (p.years ? ' &middot; ' + esc(p.years) : '');
-  return [
-    '      <li>',
-    `        <button type="button" popovertarget="${id}"><span class="title">${esc(p.title)}</span> <span class="fact">${f}</span></button>`,
-    `        <div id="${id}" popover>`,
-    `          <h2>${esc(p.title)}</h2>`,
-    `          <p class="fact">${f}</p>`,
-    `          <p>${CONTACT}</p>`,
-    '        </div>',
-    '      </li>',
-  ].join('\n');
+// one project's card (the look: docs/css.md, the paper's cards): a list item that does nothing, its headline and, where
+// the project has one, its subline
+function card(p) {
+  const f = [p.client, p.years].filter(Boolean).map(esc).join(' &middot; ');
+  return ['      <li>', `        <p class="title">${esc(p.title)}</p>`, ...(f ? [`        <p class="fact">${f}</p>`] : []), '      </li>'].join('\n');
 }
 
 // html (work.html) with its cards made from projects: put in before </main>, or taken out for none
@@ -113,10 +106,10 @@ export function render(html, projects) {
   return frame.replace(END, '\n' + block + END);
 }
 
-// the words the projects add to the page, in its order (what "The page says what it says" reads): each card's title
-// and fact, then its popover's title, fact and the contact line
+// the words the projects add to the page, in its order (what "The page says what it says" reads): each card's headline
+// and its subline
 export function words(projects) {
-  return projects.flatMap((p) => [p.title, fact(p), p.title, fact(p), CONTACT]).join(' ');
+  return projects.flatMap((p) => [p.title, fact(p)].filter(Boolean)).join(' ');
 }
 
 export function load(file = path.join(ROOT, SOURCE)) {

@@ -9,9 +9,9 @@ cd build/site
 # the line under the name (in its own span), the credit,
 # the three links (Work, Email, LinkedIn, in that order) and the noscript address; the JSON-LD's role. /work (2026-11-30)
 # says exactly its words: the lettered name (its home link), Work (its h1, for readers), its cards and the footer's three
-# links. (2026-12-11) The cards are the projects of src/work/projects.json, in the source's order: each its title and its
-# fact (the detail, and the years after a middle dot), then its popover's title, fact and "Please contact me to learn
-# more." (tools/work.mjs writes them; the words come from the source, not here). The footer: Home, Email, LinkedIn.
+# links. (2026-12-11) The cards are the projects of src/work/projects.json, in the source's order: each its headline and
+# its subline (the client, and the years after a middle dot; none when both are missing) (tools/work.mjs writes them;
+# the words come from the source, not here). The footer: Home, Email, LinkedIn.
 python3 - <<'PY'
 import html as H, json, re, sys
 src = open('index.html', encoding='utf-8').read()
@@ -37,13 +37,13 @@ for p in ['og:description', 'twitter:description']:
     need(re.search(r'<meta (?:property|name)="%s" content="%s">' % (p, re.escape(LINE)), src), p + ' must be the line')
 ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', src, re.S).group(1))
 need(ld.get('jobTitle') == 'Team Lead' and ld.get('sameAs') == ['https://www.linkedin.com/in/derek-z'], 'the JSON-LD role or sameAs changed')
-# /work: the lettered name (the home link), the h1, its cards and their popovers, the footer's three links; nothing else
+# /work: the lettered name (the home link), the h1, its cards, the footer's three links; nothing else
 w = open('work.html', encoding='utf-8').read()
 body = re.sub(r'<svg\b.*?</svg>', '', w.split('<body>', 1)[1], flags=re.S)
 body = re.sub(r'<noscript>.*?</noscript>', '', re.sub(r'<!--.*?-->', '', body, flags=re.S), flags=re.S)
 P = json.load(open('../../src/work/projects.json', encoding='utf-8'))['projects']
-FACT = lambda p: p['detail'] + (' · ' + p['years'] if p.get('years') else '')
-PROJ = ''.join(' %s %s %s %s Please contact me to learn more.' % (p['title'], FACT(p), p['title'], FACT(p)) for p in P)
+FACT = lambda p: ' · '.join(x for x in (p.get('client'), p.get('years')) if x)
+PROJ = ''.join(' ' + ' '.join(x for x in (p['title'], FACT(p)) if x) for p in P)
 WORDS = re.sub(r'\s+', ' ', 'Derek Zhou Work' + PROJ + ' Home Email LinkedIn')
 need(text(body) == WORDS, '/work must say exactly its words (its projects: src/work/projects.json, npm run work), "%s", not "%s"' % (WORDS, text(body)))
 need('<a class="home" href="/"><span class="visually-hidden">Derek Zhou</span><svg' in w, '/work: the lettered name is its home link')
