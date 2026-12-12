@@ -27,12 +27,15 @@ export const gustFine = (U) => GUST_L * U / GUST_FINE;
    lays them out, measured in Chromium (2026-11-06; the links again 2026-11-30: Work, Email, LinkedIn on main's inset); the perches' tables (255-perch-ink.js) are in the name's units.
    (the hub, 2026-12-11 12:14Z: CI's scenes on a tablet, a narrow phone and a wide window too) 820x1180, 360x640 and
    2560x1440 measured the same way (scripts off, the fonts blocking, as tools/still-words.mjs does: it gives the two above
-   exactly) on main d7f353eb */
+   exactly) on main d7f353eb; (the hub, 2026-12-12 02:59Z: the click scene's near picks as CI extras) 414x896 and 1920x1080
+   the same way on main 714b37c8 (the five above measured again there, every value as kept) */
 export const SIZES = {
   '960x600': { W: 960, H: 600, boxes: [279.25, 120.24, 680.69, 214.56, 278, 247.84, 660.5, 326.88, 278, 358.88, 682, 378.38, 38.39, 550.2, 72.09, 571.2, 96.09, 550.2, 131.3, 571.2, 155.3, 550.2, 209.59, 571.2], nvb: [278.018, 119.016, 0.30837] },
   '390x844': { W: 390, H: 844, boxes: [25.05, 253.41, 364.89, 333.25, 24, 366.34, 366, 445.37, 24, 477.37, 366, 496.87, 24, 803, 57.7, 824, 81.7, 803, 116.91, 824, 140.91, 803, 195.2, 824], nvb: [24.014, 252.37, 0.261047] },
   '820x1180': { W: 820, H: 1180, boxes: [209.25, 402.84, 610.69, 497.16, 208, 530.45, 590.5, 609.48, 208, 641.48, 612, 660.98, 32.8, 1134.41, 66.5, 1155.41, 90.5, 1134.41, 125.7, 1155.41, 149.7, 1134.41, 204, 1155.41], nvb: [208.018, 401.619, 0.30837] },
   '360x640': { W: 360, H: 640, boxes: [24.96, 158.99, 335, 231.83, 24, 264.83, 336, 343.86, 24, 375.86, 336, 395.36, 24, 599, 57.7, 620, 81.7, 599, 116.91, 620, 140.91, 599, 195.2, 620], nvb: [24.007, 158.044, 0.238157] },
+  '414x896': { W: 414, H: 896, boxes: [25.13, 275.56, 388.81, 361.01, 24, 394.17, 390, 473.2, 24, 505.2, 390, 524.7, 24, 855, 57.7, 876, 81.7, 855, 116.91, 876, 140.91, 855, 195.2, 876], nvb: [24.02, 274.455, 0.279359] },
+  '1920x1080': { W: 1920, H: 1080, boxes: [759.25, 339.44, 1160.69, 433.75, 758, 467.04, 1140.5, 546.07, 758, 578.07, 1162, 597.57, 48, 1019, 81.7, 1040, 105.7, 1019, 140.91, 1040, 164.91, 1019, 219.2, 1040], nvb: [758.018, 338.212, 0.30837] },
   '2560x1440': { W: 2560, H: 1440, boxes: [1079.25, 512.24, 1480.69, 606.55, 1078, 639.84, 1460.5, 718.87, 1078, 750.87, 1482, 770.37, 48, 1379, 81.7, 1400, 105.7, 1379, 140.91, 1400, 164.91, 1379, 219.2, 1400], nvb: [1078.018, 511.013, 0.30837] },
 };
 const G = 9.81;
@@ -68,7 +71,7 @@ function scripts() {
   src = src.replace(at, at + '    if (!self.__SIM) self.__SIM = { BIRDS: BIRDS, FLOCKS: FLOCKS, PERCHED: PERCHED, PW: PW, PTR: PTR, LVC: LVC, RO: RO,\n' +
     '      t: function () { return t; }, W: function () { return [W, H]; }, MODEL_K: MODEL_K, FDEV_MAX: FDEV_MAX, WINDV: WINDV,\n' +
     '      hidden: hidden, hideTop: hideTop, airT: airT, perchFoot: perchFoot, perchSpan: perchSpan, projReal: projReal, skyCls: skyCls,\n' +
-    '      newFlock: newFlock, newGoal: newGoal, slopeW: slopeW, pickLedge: pickLedge, startApproach: startApproach, touchDown: touchDown, SLEEP: SLEEP, DF: function () { return DF; }, leave: leave, STEP_DT: function () { return STEP_DT; }, LB: LB, VW: VW, ledges: ledges, surfY: surfY, nameInk: nameInk, nameMap: nameMap, inkPts: inkPts, roomYaw: roomYaw, PERCH_INK: PERCH_INK, passage: passage, passWay: passWay, PASSW: PASSW, sightD: sightD, newWalk: newWalk, perchSpan: perchSpan, BW: BW, TD: function () { return TD; }, AD: function () { return AD; }, POP: POP, liveCount: liveCount, slotAt: slotAt, TP: TP, placeVel: placeVel, perchBasis: perchBasis, PERCH: PERCH, KINDS: KINDS };\n');
+    '      newFlock: newFlock, pageTakes: function (b, C) { var cl = skyCls(), dusk = cl === \'glow\' || cl === \'blue\', dark = dusk || cl === \'moon\', ro = dusk && b.kind === \'crow\'; camV(VPN); return reachT(b, C, dark ? (ro ? 400 : 200) : PFAR) <= (dark ? (ro ? 2 : 1) : PFAR_K) * PREACH; }, newGoal: newGoal, slopeW: slopeW, pickLedge: pickLedge, startApproach: startApproach, touchDown: touchDown, SLEEP: SLEEP, DF: function () { return DF; }, leave: leave, STEP_DT: function () { return STEP_DT; }, LB: LB, VW: VW, ledges: ledges, surfY: surfY, nameInk: nameInk, nameMap: nameMap, inkPts: inkPts, roomYaw: roomYaw, PERCH_INK: PERCH_INK, passage: passage, passWay: passWay, PASSW: PASSW, sightD: sightD, newWalk: newWalk, perchSpan: perchSpan, BW: BW, TD: function () { return TD; }, AD: function () { return AD; }, POP: POP, liveCount: liveCount, slotAt: slotAt, TP: TP, placeVel: placeVel, perchBasis: perchBasis, PERCH: PERCH, KINDS: KINDS };\n');
   const model = ['facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, 'src/birds/model', f + '.js'), 'utf8'), { filename: f + '.js' }));
   SCRIPTS = { model, birds: new vm.Script(src, { filename: 'inkbirds.js' }) };
   return SCRIPTS;

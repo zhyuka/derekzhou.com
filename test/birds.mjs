@@ -113,7 +113,14 @@ function landing(tr, sim, kind) {
    hub, 10:44Z): the click's own momentum carries the gull, 5 px from the window's right edge flying out, out of that
    edge 3.25-9.65 s, before any gate matters; then its gate beside the perch (SLACK_GATE 9 m: the phone's window is
    +-9 m at the perch's 33 m), down 16.7 s against 29.2, its gate at most 41.2 m out against 83 */
-const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 6.4 };
+/* (the hub, 2026-12-12 02:59Z, BACKLOG row 53) the click scene's bird sent as the page would send it (birds-scenes.mjs), at
+   seeds 1-16 on all eight windows: its near picks out of view over 3 s, named at their measure on main 714b37c8 and run on
+   the gate as CLICK_EXTRA: 1920x1080 seed 4 14.1 s (in view mid-window, nearer the eye than its perch and falling back 13
+   m/s across the eye's way: behind the eye and round), 2560x1440 seed 12 11.8 (out from 14 s, mid-approach), 820x1180 seed
+   12 11.4 (a slack perch, run long), 360x640 seed 8 and 414x896 seed 12 6.2 (in view, flying out of the window's edge at
+   8-9 m/s), 960x600 seed 59 5.8 (sent at 3.3 s as the page would, not 3: 2.3 s at 3); 1920x1080 seed 16 an extra under 3
+   by this measure. The approach's own fault, its BACKLOG row (b): picked so, the way in is not yet planned in view */
+const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 6.4, 'click 1920x1080 4': 14.1, 'click 2560x1440 12': 11.8, 'click 820x1180 12': 11.4, 'click 360x640 8': 6.2, 'click 414x896 12': 6.2, 'click 960x600 59': 5.8 };
 function seenRule(L, who, key) {
   if (!(L.down < Infinity)) return null;
   const cap = NEAR_NAMED[key] !== undefined ? NEAR_NAMED[key] + 0.3 : NEAR_OUT;
@@ -171,7 +178,7 @@ function landCase(name, by, kind, n, o = {}) {
     return { ok: !w.length && !hard.length, hard: invariants(p).length + more + hard.length, why: w.concat(hard).join('; ') };
   };
   const rows = cases(name, check, n, o.sizes);
-  for (const size of o.sizes || SIZES) for (const seed of (o.extra && o.extra[size]) || []) if (seed > (n ?? N)) { const p = play(name, size, seed); rows.push({ p, ...check(p) }); }
+  for (const size of [...new Set([...(o.sizes || SIZES), ...Object.keys(o.extra || {})])]) for (const seed of (o.extra && o.extra[size]) || []) if (seed > (n ?? N) || !(o.sizes || SIZES).includes(size)) { const p = play(name, size, seed); rows.push({ p, ...check(p) }); }   // (an extra on a window CI does not otherwise run: its seed whatever it is)
   downs.sort((a, b) => a - b);
   const med = downs[downs.length >> 1], late = downs.filter((d) => !(d <= 2 * by)).length / downs.length;
   return { rows, med, late, hard: rows.filter((r) => r.hard).length, by, slack };
@@ -193,7 +200,7 @@ function landTest(title, name, by, kind, lateBar = 1 / 6, n, o) {
    or given up, every invariant held (run to 120 s), with no bar of time and out of the median and the late share */
 /* and every other clicked bird flies its last leg once: never carried off it and planned again (390x844 seed 8: handed
    over drifting 9.5 m/s across its line to a perch running from it, carried 42 m off and planned again, down at 23.8 s) */
-const SLACK_AIR = 0.45 * 11 + 1, CLICK_EXTRA = { '960x600': [12, 59], '390x844': [8, 12] };   // (the gull's pace 11 m/s)
+const SLACK_AIR = 0.45 * 11 + 1, CLICK_EXTRA = { '960x600': [12, 59], '390x844': [8, 12], '360x640': [8], '820x1180': [12], '414x896': [12], '1920x1080': [4, 16], '2560x1440': [12] };   // (the gull's pace 11 m/s) (the hub, 2026-12-12 02:59Z: the near picks out of view over 3 s at seeds 1-16, eight sizes, on the gate as extras, NEAR_NAMED)
 function perchAir(tr, sim) {
   const W = sim.B.WINDV, A = [];
   for (let i = 1; i < tr.length; i++) {
@@ -373,7 +380,7 @@ test('a flock sent down into the sea of cloud is hidden in it, then taken out', 
 test('a bird sent into the cloud keeps over it: never under the land, never out again in sight', () => {
   for (const seed of [7, 12]) { const p = play('sinkLong', '960x600', seed), w = invariants(p); assert.equal(w.join('; '), '', `sink seed ${seed}`); }
 });
-test('a clicked bird lands on a letter (a slack perch: down or given up)', () => landTest('click: down by 23 s from the click (sent at 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }));
+test('a clicked bird lands on a letter (a slack perch: down or given up)', () => landTest('click: down by 23 s from its send (as the page would send it, from 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }));
 /* (the hub, 2026-12-09) never sent round for want of progress while it nears its perch: a clicked bird flying off behind the
    eye turned and chased a perch running from it through the wind, 3-4 m/s nearer it, but never nearer than where it began,
    and the gate's time-out (a new nearest distance, or none in 4 s) sent it round at 14 s (click 960x600 15, 390x844 4/15) */

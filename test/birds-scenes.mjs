@@ -73,11 +73,21 @@ export const SCENES = {
     const d = mix(r, 35, 80), xs = side(r) * mix(r, 0.5, 1.2), up = mix(r, 4, 14);
     return { opt, secs: 20, setup: (sim) => { sim.run(0.5); const F = sim.flock(sim.ahead(d, xs, up), 'single', 'gull', 1); sim.B.PW.ptrNext = 0; return [F.lead]; } };
   },
-  /* a click on the sky: its bird, sent to a letter at 3 s: down by 20 s from then */
+  /* a click on the sky: its bird, sent to a letter as the page would send it: at the first step from 3 s that the page's own
+     turns would take it (260 notice: reachT, sky by sky; the sim's pageTakes), by 23.5 s, else not sent (no bird: the scene
+     has none to land). (the hub, 2026-12-12 02:59Z, BACKLOG row 53) Sent at 3 s whatever its state, it was sent as the page
+     never sends a bird: out of view and nearer the eye than every perch, flying across the eye's way (click seed 4: out of
+     view 19-22 s at 1440x900, 960x600, 390x844, 414x896 and 360x640, its reachT declining it at 6 of 8 sizes). A clicked bird
+     is an ordinary bird from its first frame (docs/birds.md); so sent, 115 of 128 (seeds 1-16, eight sizes) on main 714b37c8,
+     every CI scene of seeds 1-3 at 3 s but 960x600 and 360x640 seed 3 (8.8 and 7.9 s), seed 4 at 960x600, 390x844 and 360x640
+     not at all. Its down measured from its send */
   click: (seed, size) => {
     const r = rand(seed), opt = air(r, size), Z = size.split('x').map(Number);   // (the window's own: a pointer and a click on the tablet, the narrow phone and the wide window lay out on them, not on 960x600's)
     opt.clicks = [{ t: 0.3, x: mix(r, 0.15, 0.85) * Z[0], y: mix(r, 0.1, 0.4) * Z[1] }];
-    return { opt, secs: 26, setup: (sim) => { sim.run(0.5); const b = sim.B.BIRDS[sim.B.BIRDS.length - 1]; sim.run(2.5); sim.land(b, 0); return [b]; } };
+    return { opt, secs: 26, setup: (sim) => {
+      sim.run(0.5); const b = sim.B.BIRDS[sim.B.BIRDS.length - 1]; sim.run(2.5);
+      for (;;) { if (sim.B.BIRDS.includes(b) && b.st === 'fly' && !b.P && sim.B.pageTakes(b, sim.C) && sim.land(b, 0)) return [b]; if (sim.t > 23.5) return []; sim.step(); }
+    } };
   },
   clickLong: (seed, size) => { const sc = SCENES.click(seed, size); sc.secs = 120; return sc; },   // (a slack perch's: run to its end, test/birds.mjs)
   /* B17: a gull 60-120 m ahead, near the camera's line, flying at it, while a drag swings the view onto it */
