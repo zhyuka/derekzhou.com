@@ -67,5 +67,6 @@ column, two from 40rem (`repeat(2, minmax(0, 1fr))`), gap 1rem, at most 52rem wi
 footer. Each card is its `li`, a plain list item that does nothing, stretched to its row's height by the grid: padding
 1.25rem, no fill, a 1px border #b8c2cb (the ink at 30 % on the paper), radius .375rem, no shadow; its `.title` (the
 headline) the words' size (1.0625rem, 1.55, weight 400) in ink, its lines balanced (`text-wrap: balance`: no headline
-ends on one word; a browser without it wraps as before), over its `.fact` (the subline: Geist Mono .8125rem dimmed,
+ends on one word; a browser without it wraps as before; tools/work.mjs keeps a hyphenated word whole with a word joiner
+after its hyphen, as "On-Brand" broke after "On-" at 390), over its `.fact` (the subline: Geist Mono .8125rem dimmed,
 .25rem below). Nothing on it answers the pointer or takes focus.

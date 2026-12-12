@@ -91,9 +91,12 @@ export const fact = (p) => [p.client, p.years].filter(Boolean).join(' · ');
 
 // one project's card (the look: docs/css.md, the paper's cards): a list item that does nothing, its headline and, where
 // the project has one, its subline
+// escaped text with every hyphenated word kept whole: a word joiner after a hyphen between letters ("On-Brand" never
+// breaks after "On-"; the headlines' balancing broke it so at 390)
+export const whole = (s) => s.replace(/([\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu, '$1-&#8288;');
 function card(p) {
-  const f = [p.client, p.years].filter(Boolean).map(esc).join(' &middot; ');
-  return ['      <li>', `        <p class="title">${esc(p.title)}</p>`, ...(f ? [`        <p class="fact">${f}</p>`] : []), '      </li>'].join('\n');
+  const f = [p.client, p.years].filter(Boolean).map((x) => whole(esc(x))).join(' &middot; ');
+  return ['      <li>', `        <p class="title">${whole(esc(p.title))}</p>`, ...(f ? [`        <p class="fact">${f}</p>`] : []), '      </li>'].join('\n');
 }
 
 // html (work.html) with its cards made from projects: put in before </main>, or taken out for none

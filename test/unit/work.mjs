@@ -41,7 +41,7 @@ test('work: the page has no sky, no world, no hour and no entropy: site.js alone
 // what the work was, and its subline, who it was for, then when. The fixture's twelve are invented and never shipped
 // (test/fixtures/work-projects.json): the budgets were sized on them.
 import os from 'node:os';
-import { validate, render, words, fact, faces, load, SOURCE } from '../../tools/work.mjs';
+import { validate, render, words, fact, faces, load, whole, SOURCE } from '../../tools/work.mjs';
 import { letters } from '../../tools/fontglyphs.mjs';
 import { nextName } from '../../tools/fonts.mjs';
 
@@ -83,11 +83,14 @@ test('work: each card a plain list item, its headline and its subline; nothing t
   assert.equal(cards.length, P.length);
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   P.forEach((p, i) => {
-    const f = [p.client, p.years].filter(Boolean).map(esc).join(' &middot; ');
-    assert.equal(cards[i].trim(), `<p class="title">${esc(p.title)}</p>` + (f ? `\n        <p class="fact">${f}</p>` : ''), 'the card: ' + p.title);
+    const f = [p.client, p.years].filter(Boolean).map((x) => whole(esc(x))).join(' &middot; ');
+    assert.equal(cards[i].trim(), `<p class="title">${whole(esc(p.title))}</p>` + (f ? `\n        <p class="fact">${f}</p>` : ''), 'the card: ' + p.title);
   });
   const main = full.split('<main>')[1].split('</main>')[0];
   assert.ok(!/<button|popover|<a |<script|\son[a-z]+=|style=|tabindex/.test(main), 'nothing to press, no popover, no script, handler or style');
+  assert.equal(whole('AI Agents That Build On-Brand Client Demos'), 'AI Agents That Build On-&#8288;Brand Client Demos', 'a hyphenated word kept whole');
+  assert.equal(whole('a - b, 2022-2023'), 'a - b, 2022-&#8288;2023');
+  assert.ok(render(FRAME, [{ title: 'On-Brand' }]).includes('<p class="title">On-&#8288;Brand</p>'));
   const evil = render(FRAME, [{ title: 'A <b>bold</b> "title" & co', client: 'X <i>', years: '2024' }]);
   assert.ok(evil.includes('A &lt;b&gt;bold&lt;/b&gt; "title" &amp; co') && evil.includes('X &lt;i&gt; &middot; 2024'));
 });

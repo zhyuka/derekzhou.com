@@ -78,19 +78,24 @@ Generative AI, Platform Engineering, and Product Development."; canonical
 https://derekzhou.com/work; its JSON-LD a WebPage about the home page's Person (@id
 https://derekzhou.com/#person).
 
-The owner's eight (2026-12-11), as the cards say them (headline / subline):
+The owner's eight, as the cards say them (headline / subline). The words are the hub's
+(2026-12-12), from the owner's answers when asked to "figure out best words to describe
+projects": the usage coach is a desktop app that gathers a person's AI usage from
+Copilot, ChatGPT and Claude (rolled up to a server if they opt in) and coaches better
+model choice; the design system is the kit AI coding agents build client demos with; the
+lab agents schedule lab work; Cisco was AI strategy and launch operations.
 
-* Token Efficiency Coach for AI Usage & Cost / Accenture Advanced Intelligence Group
+* AI Usage Coach for Copilot, ChatGPT & Claude / Accenture Advanced Intelligence Group
   (its years asked)
-* Design System for Coding Agents / Accenture Advanced Intelligence Group (its years
-  asked; the owner, 2026-12-12: "Those first 2 for Accenture Advanced Intelligence
-  Group.")
-* Scheduling Agents for Laboratory Research / Accenture AI Refinery · 2025
-* AI Strategy & Operations / Cisco 360 Partner Program · 2025
-* Generative AI Newsletter Production / AT&T Marketing · 2023
-* AI HR Platform & Chat / Allstate · 2024
-* Employee Experience & Personalization / Norfolk Southern · 2022–2023
-* B2B Commerce / ExxonMobil Mexico · 2022
+* AI Agents That Build On-Brand Client Demos / Accenture Advanced Intelligence Group
+  (its years asked; the owner, 2026-12-12: "Those first 2 for Accenture Advanced
+  Intelligence Group.")
+* AI Agents That Schedule Lab Experiments / Accenture AI Refinery · 2025
+* AI Strategy & Launch Operations / Cisco 360 Partner Program · 2025
+* Marketing Newsletters Made with Generative AI / AT&T Marketing · 2023
+* HR Platform with an AI Chat Assistant / Allstate · 2024
+* Personalized Employee Experience / Norfolk Southern · 2022–2023
+* Online Store for Business Customers / ExxonMobil Mexico · 2022
 
 ## Adding a project to /work
 
