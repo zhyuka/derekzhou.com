@@ -119,7 +119,10 @@ test('in a side wind a landing comes in against it (at least 90 %, on links and 
 /* (the hub, 2026-12-11 12:14Z) at their measure on main d7f353eb: the wide window's carry-off (-6.5 seed 7 at 10.3 s), the
    headwind under half the air speed in the last 2 s (the narrow phone's +6.5 seed 1, the wide window's -6.5 seeds 1, 3),
    and the narrow phone's least flare */
-const CARRIED_NAMED = {}, HEAD_NAMED = { '360x640 6.5 1': 0.47 }, FLARE_NAMED = { '360x640': 0.36 };   // (the wide window's carry-off and headwind runs gone with 262's gate over the ground)
+/* (the hub, 2026-12-12 05:34Z, row 53) the narrow phone's flare at 44 % on main edf340a2 (least of 16), over the 40 % bar: out of
+   the names. Its +6.5 seed 1 headwind stays named: the narrow window's last leg in depth, 1.5 m upwind of the perch's line,
+   10-11 m/s toward the eye over the ground, crabbed about 27 deg into the 6.5 m/s wind (0.47) */
+const CARRIED_NAMED = {}, HEAD_NAMED = { '360x640 6.5 1': 0.47 }, FLARE_NAMED = {};   // (the wide window's carry-off and headwind runs gone with 262's gate over the ground)
 /* (the hub, 2026-12-11 17:57Z) the upright line measured as a visitor sees it: only the drawing in the window, each line
    clipped to it (uprightPx's W, H). A gull is drawn a little past the edge, and two re-entries the sweep named never had
    a pixel in the window (960x600 -6.5 seed 8, 69.4 px: x -85..-23). So clipped, at their measure on main f2777232: -6.5
