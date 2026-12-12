@@ -1294,6 +1294,32 @@ test('every walk planned along the name ends on its stroke (ink at its own heigh
   assert.equal(off, 0, `${off} of ${walks} planned walks ended off the name's stroke (${at})`);
 });
 
+/* (the hub, 2026-12-11 15:19Z: BACKLOG, the WALK_DY plant) newWalk stops where the stroke falls or rises from its own
+   height (WALK_DY 2 px), but no walk on today's letters reaches such a fall (nearLedge hands on within 12 px, and since
+   #638 the next ledge along each stroke lies within 2 px), so the real name cannot show the break. Here a synthetic stroke
+   does: the name's ledges swapped, for this ask only, for two side by side, the second 3 px lower (within nearLedge's
+   hand-on), a bird standing on the first's middle; each way, at both step sizes, its longest walk must end over ink within
+   2 px of where it stands (the break: one step to the first's end, the fall untouched; without it, three, onto the second) */
+test('a walk planned toward a stroke that falls from its height stops before the fall (a synthetic stroke)', () => {
+  const sc = SCENES.life(1, '960x600'); sc.opt.dt = 1 / 20; sc.opt.draw = null;
+  const sim = makeSim(sc.opt); sc.setup(sim); sim.step(); const B = sim.B, L = B.ledges(), keep = L.slice();
+  try {
+    const x0 = 200, y0 = 300, flat = (xa, y) => [0, 2, 4, 6, 8].map((d) => [xa + d, y]);
+    L.length = 0;
+    L.push({ kind: 'name', pts: flat(x0, y0), x: x0 + 4, y: y0, slope: 0, k: 1 }, { kind: 'name', pts: flat(x0 + 6, y0 + 3), x: x0 + 10, y: y0 + 3, slope: 0, k: 1 }, { kind: 'name', pts: flat(x0 - 6, y0 + 3), x: x0 - 2, y: y0 + 3, slope: 0, k: 1 });
+    const P = { li: 0, x: x0 + 4, fy: y0 }; let walks = 0, off = 0, at = '';
+    for (const dir of [-1, 1]) for (const step of [1, 2]) {
+      const w = B.newWalk(P, dir, 3, step, sim.t); if (!w) continue; walks++;
+      const ex = P.x + dir * w.n * w.step; let best = Infinity;
+      for (const q of L) { const y = B.surfY(q.pts, ex); if (y === y) best = Math.min(best, Math.abs(y - P.fy)); }
+      if (best > 2) { off++; at = `dir ${dir} step ${step}: ${w.n} steps to x ${ex}, ${best === Infinity ? 'no ink' : best.toFixed(1) + ' px'} off its height`; }
+    }
+    console.log(`# a synthetic stroke falling 3 px beside the ledge: walks planned ${walks}, ending off the stroke's height ${off} (${at || 'none'})`);
+    assert.ok(walks >= 2, `too few walks planned on the synthetic stroke (${walks})`);
+    assert.equal(off, 0, `a walk planned past where the stroke falls: ${at}`);
+  } finally { L.length = 0; L.push(...keep); }
+});
+
 /* (the hub's re-review 3, #227) a bird riding the pointer, the pointer round a 60 px circle at 90 px/s (the cursor
    scene's own 28 px/s is too slow to show it), drawn at 144 Hz: posed at the frame's time, its body moves every frame
    within the bound (posed from the step's pointer it stood still on 56 % of frames and jumped on the rest: 2.69x).
