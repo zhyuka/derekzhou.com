@@ -162,14 +162,21 @@ function strokePx(D, W, H) {
 }
 /* at their measure with 230's bank drawn shallower near the ray (on main f2777232, before it: 960x600 +6.5 seed 5 26.6 px before
    its flare, seed 7 31.9; 820x1180 +6.5 seed 3 56.9, seed 5 38.2 and 32.5 back in view; 360x640 +6.5 seed 1 24.3 back in
-   view; 2560x1440 +6.5 seed 3 42.2, -6.5 seeds 2, 4 and 6 86.2, 73.6 and 89.0). The rest, the banked flat pair across the
-   view in an approach turn (the hub's (p2)), at their measure on main */
+   view; 2560x1440 +6.5 seed 3 42.2, -6.5 seeds 2, 4 and 6 86.2, 73.6 and 89.0). With the flat pair's line drawn leaning no more
+   than 30 deg in the approach (230's leanBank, the hub's (p2a); on main 0dcd22ca, before it: 960x600 -6.5 seed 6 57.5 and
+   seed 8 30.0; 820x1180 +6.5 seed 8 59.7, -6.5 seeds 2, 5, 6 and 8 58.5, 50.5, 56.5 and 73.5; 360x640 +6.5 seed
+   1 31.8, seed 5 31.0 back in view; 2560x1440 -6.5 seed 8 110.2, +6.5 seeds 1, 2 and 5 54.4, 76.6 and 80.2, now 43.1, 41.6 and
+   59.8; 960x600 +6.5 seed 7 31.0, now 28.1; 960x600 -6.5 seed 8 back in view 18.2, now 21.3: its re-entering steep stroke drawn flatter and a later frame's piece
+   3 px longer). The rest at their measure: the line leaning past 30 deg drawn level too (the view's tilt, not the bank's), and
+   the wings near the ray past RAY_BANK's reach. The flare itself (its land phase) is not barred, its strokes named at their
+   measure (the hub, 2026-12-11 21:55Z, (p2b) (a)): its pair drawn level, the pitch-up and the turn into the perched attitude acting
+   only in its last ~0.6 s (each drawn as 0, the strokes move a few px either way). 390x844 -6.5 seed 1, 54.5 px 1.2-0.3 s before
+   the touch: the view's tilt of a level pair near the window's corner, as a real gull there would show. 820x1180 -6.5 seed 3,
+   67.5; 960x600 -6.5 seed 8, 43.3; 1440x900 +6.5 seed 1, 50.1: the braking beat's start, 0.5-0.2 s before the touch */
 const STROKE = {   // [before the flare, after a re-entry] px
-  '6.5 7': [31, 0], '-6.5 6': [57.5, 0], '-6.5 8': [30, 18.2], '820x1180 6.5 3': [55.5, 42.6],
-  '820x1180 6.5 7': [34.9, 0], '820x1180 6.5 8': [59.7, 0], '820x1180 -6.5 2': [58.5, 0], '820x1180 -6.5 5': [50.5, 0],
-  '820x1180 -6.5 6': [56.5, 0], '820x1180 -6.5 8': [73.5, 0], '360x640 6.5 1': [31.8, 20], '360x640 6.5 5': [0, 31],
-  '360x640 -6.5 6': [21.7, 0], '2560x1440 6.5 1': [54.4, 0], '2560x1440 6.5 2': [76.6, 0], '2560x1440 6.5 5': [80.2, 0],
-  '2560x1440 -6.5 2': [55.9, 0], '2560x1440 -6.5 6': [78.5, 0], '2560x1440 -6.5 8': [110.2, 0] };
+  '6.5 7': [28.1, 0], '-6.5 8': [0, 21.3], '820x1180 6.5 3': [55.5, 42.6], '820x1180 6.5 7': [34.9, 0], '360x640 6.5 1': [0, 20],
+  '360x640 -6.5 6': [21.7, 0], '2560x1440 6.5 1': [43.1, 0], '2560x1440 6.5 2': [41.6, 0], '2560x1440 6.5 5': [59.8, 0],
+  '2560x1440 -6.5 2': [55.9, 0], '2560x1440 -6.5 6': [78.5, 0] };
 function uprightPx(D, W = Infinity, H = Infinity) {   // (the hub, 2026-12-11 17:57Z: only what lies in the window, each line clipped to it: a part drawn past the edge is never seen)
   let best = 0, bx = 0; const n = D.length / 2;
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
