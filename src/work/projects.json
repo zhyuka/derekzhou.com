@@ -1,13 +1,13 @@
 {
-  "_": "/work's projects, the one source (docs/content.md, 'Adding a project to /work'), each a plain card. Each: title (required: the project's own name, or a short noun phrase of what was delivered, in Title Case; never a sentence), client (optional: who it was for) and years (optional: \"2025\" or \"2022–2023\", an en dash); the subline is client · years, without what is missing. The page shows them in this order, the owner's. After an edit: npm run work, then npm run check.",
+  "_": "/work's projects, the one source (docs/content.md, 'Adding a project to /work'), each a plain card. Each: title (required: a 2-4 word noun phrase naming what was built, in the words a recruiter or client would use; never a sentence, never internal shorthand), client (optional: who it was for) and years (optional: \"2025\" or \"2022–2023\", an en dash); the subline is client · years, without what is missing. The page shows them in this order, the owner's. After an edit: npm run work, then npm run check.",
   "projects": [
-    {"title": "Token Efficiency Coach", "client": "Accenture Advanced Intelligence Group", "years": "2026"},
-    {"title": "Agent Demo Builder", "client": "Accenture Advanced Intelligence Group", "years": "2026"},
+    {"title": "AI Usage Coach", "client": "Accenture Advanced Intelligence Group", "years": "2026"},
+    {"title": "Agentic Design System", "client": "Accenture Advanced Intelligence Group", "years": "2026"},
     {"title": "Lab Scheduling Agents", "client": "Accenture AI Refinery", "years": "2025"},
-    {"title": "AI Strategy & Operations", "client": "Cisco 360 Partner Program", "years": "2025"},
-    {"title": "Generative AI Newsletters", "client": "AT&T Marketing", "years": "2023"},
-    {"title": "AI HR Platform & Chat", "client": "Allstate", "years": "2024"},
-    {"title": "Employee Experience & Personalization", "client": "Norfolk Southern", "years": "2022–2023"},
-    {"title": "B2B Commerce Platform", "client": "ExxonMobil Mexico", "years": "2022"}
+    {"title": "Partner Program AI Strategy", "client": "Cisco 360 Partner Program", "years": "2025"},
+    {"title": "AI Newsletter Automation", "client": "AT&T Marketing", "years": "2023"},
+    {"title": "AI HR Assistant", "client": "Allstate", "years": "2024"},
+    {"title": "Employee Experience Platform", "client": "Norfolk Southern", "years": "2022–2023"},
+    {"title": "B2B Ecommerce Platform", "client": "ExxonMobil Mexico", "years": "2022"}
   ]
 }

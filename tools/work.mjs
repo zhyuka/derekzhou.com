@@ -4,8 +4,9 @@
 // (2026-12-11, the owner: "For work page, should just be cards for different projects"; then, of the popovers and the
 // two lines: "Remove all the popover crap. And does the way these projects headlines and subline parts even make sense
 // lol... seems inconsistent and off for general audiences") Each project is a plain card, a list item that does nothing:
-// its title the project's own name or a short noun phrase of what was delivered, never a sentence (2026-12-12, the
-// owner: "Those card titles sound so dorky tho."); its subline who it was for, then when.
+// its title a 2-4 word noun phrase naming what was built, in a recruiter's or a client's words, never a sentence or
+// internal shorthand (2026-12-12, the owner: "Those card titles sound so dorky tho."; "Y did u just repeat my
+// slop..?"); its subline who it was for, then when.
 //   npm run work                       check the source, write its projects into site/work.html, and when the page
 //                                      now shows a letter a served font lacks, re-cut the fonts (tools/fonts.mjs)
 //   node tools/work.mjs --check [DIR]  exit 1 unless the source is whole and DIR/work.html (default site; CI reads the
@@ -13,7 +14,7 @@
 //   node tools/work.mjs --source FILE --out FILE   render another source's projects (a test fixture's) into a copy of
 //                                      site/work.html written to FILE: never into site/
 // With no projects the page has no cards and no comment (the render of [] is site/work.html's frame).
-// Each project: title (required: the project's name or a short noun phrase), client (optional: who it was for) and years
+// Each project: title (required: a short noun phrase naming what was built), client (optional: who it was for) and years
 // (optional: "2025" or "2022–2023", an en dash); the subline is "client · years", without what is missing, and none
 // when both are. Plain text: the page escapes it; every letter must be in its face (the title Geist, the client and
 // years Geist Mono), so nothing draws in another font.

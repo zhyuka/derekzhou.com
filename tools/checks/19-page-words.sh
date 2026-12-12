@@ -3,7 +3,7 @@
 # enforces: page-words
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # plant: {"file": "build/site/index.html", "find": "Product&nbsp;Development.", "with": "Product&nbsp;Development!", "why": "the line under the name changed"}
-# plant: {"file": "src/work/projects.json", "find": "\"title\": \"B2B Commerce Platform\"", "with": "\"title\": \"B2B Commerce Hub\"", "why": "a title the source has and the page does not say"}
+# plant: {"file": "src/work/projects.json", "find": "\"projects\": [\n    {\"title\": \"", "with": "\"projects\": [\n    {\"title\": \"Planted ", "why": "a title the source has and the page does not say"}
 cd build/site
 # The words on the page and in its search and share text, exactly:
 # the line under the name (in its own span), the credit,

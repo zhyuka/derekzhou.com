@@ -67,8 +67,8 @@ Efficiency Coach). So a card is plain, and every card follows one rule.
 Each card is a project of src/work/projects.json (2026-12-02, the owner: "Nothing yet.
 Will have Projects I'll send. Just get everything setup will have another Claude account
 work on and add those"), in the file's order, the owner's. It is a list item that does
-nothing: no button, no link, no popover. Its title is the project's own name, or a short
-noun phrase of what was delivered, never a sentence (the rule below); its subline says
+nothing: no button, no link, no popover. Its title is a short noun phrase naming what was
+built, never a sentence or internal shorthand (the rule below); its subline says
 who it was for, then when: client · years, without what is missing, and no subline when
 both are. Client and company names are welcome (the owner,
 2026-12-02: "Client names ok"); this site itself is not described on /work for now (the
@@ -78,30 +78,30 @@ Generative AI, Platform Engineering, and Product Development."; canonical
 https://derekzhou.com/work; its JSON-LD a WebPage about the home page's Person (@id
 https://derekzhou.com/#person).
 
-The rule for the words (2026-12-12): a title is the project's own name, or a short noun
-phrase of what was delivered (two to four words, Title Case), never a sentence; the
-subline is client · years. The owner, on titles written as sentences ("AI Agents That
-Build On-Brand Client Demos"): "Those card titles sound so dorky tho. R u sure that's
-most standardized and max optimized way to describe/say them?" A portfolio or
-case-study index names each piece the way its owners do, and says for whom and when
-under it.
+The rule for the words (2026-12-12): a title is a two-to-four-word noun phrase naming
+what was built, in the words a recruiter or a client would use; never a sentence, and
+never the owner's internal shorthand. The subline is client · years. The owner, on titles
+written as sentences ("AI Agents That Build On-Brand Client Demos"): "Those card titles
+sound so dorky tho. R u sure that's most standardized and max optimized way to
+describe/say them?"; and on titles that gave back his own shorthand ("Token Efficiency
+Coach", "Agent Demo Builder"): "Y did u just repeat my slop..?"
 
 The owner's eight, as the cards say them (title / subline). From the owner's answers
-(2026-12-12): the Token Efficiency Coach is a desktop app that gathers a person's AI
-usage from Copilot, ChatGPT and Claude (rolled up to a server if they opt in) and
-coaches better model choice; the Agent Demo Builder's design system is the kit AI coding
-agents build client demos with; the lab agents schedule lab work; Cisco was AI strategy
-and launch operations. Of the first two, "Those first 2 for Accenture Advanced
-Intelligence Group." and "And ya both were 2026".
+(2026-12-12): the usage coach is a desktop app that gathers a person's AI usage from
+Copilot, ChatGPT and Claude (rolled up to a server if they opt in) and coaches better
+model choice; the design system is the kit AI coding agents build client demos with; the
+lab agents schedule lab work; Cisco was AI strategy and launch operations. Of the first
+two, "Those first 2 for Accenture Advanced Intelligence Group." and "And ya both were
+2026".
 
-* Token Efficiency Coach / Accenture Advanced Intelligence Group · 2026
-* Agent Demo Builder / Accenture Advanced Intelligence Group · 2026
+* AI Usage Coach / Accenture Advanced Intelligence Group · 2026
+* Agentic Design System / Accenture Advanced Intelligence Group · 2026
 * Lab Scheduling Agents / Accenture AI Refinery · 2025
-* AI Strategy & Operations / Cisco 360 Partner Program · 2025
-* Generative AI Newsletters / AT&T Marketing · 2023
-* AI HR Platform & Chat / Allstate · 2024
-* Employee Experience & Personalization / Norfolk Southern · 2022–2023
-* B2B Commerce Platform / ExxonMobil Mexico · 2022
+* Partner Program AI Strategy / Cisco 360 Partner Program · 2025
+* AI Newsletter Automation / AT&T Marketing · 2023
+* AI HR Assistant / Allstate · 2024
+* Employee Experience Platform / Norfolk Southern · 2022–2023
+* B2B Ecommerce Platform / ExxonMobil Mexico · 2022
 
 ## Adding a project to /work
 
@@ -117,9 +117,10 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
    { "title": "Generative AI Newsletter Production", "client": "AT&T Marketing", "years": "2023" }
    ```
 
-   - `title` (required): the project's own name, or a short noun phrase of what was
-     delivered: two to four words, Title Case, never a sentence ("Token Efficiency
-     Coach", "B2B Commerce Platform"); up to 60 characters.
+   - `title` (required): a two-to-four-word noun phrase naming what was built, in the
+     words a recruiter or a client would use, Title Case; never a sentence, never the
+     owner's internal shorthand ("AI Usage Coach", "B2B Ecommerce Platform"); up to 60
+     characters.
    - `client` (optional): who it was for, up to 60 characters. Leave the field out when
      it is not known yet; never write it empty.
    - `years` (optional): `"2025"`, or a range with an en dash, `"2022–2023"` (text, in

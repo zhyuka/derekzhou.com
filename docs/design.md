@@ -140,8 +140,8 @@ button in bottom left should turn to Home. Figure out best design/layout/structu
 etc. to fit with everything else cleanly, simply ..."; and, of the first cards: "Remove all the popover
 crap. And does the way these projects headlines and subline parts even make sense lol... seems
 inconsistent and off for general audiences". So /work is the paper's cards and nothing else, each a
-plain card that does nothing: its title, the project's own name or a short noun phrase of what was
-delivered (2026-12-12: "Those card titles sound so dorky tho."), in the ink over its subline, who it
-was for and when, in the dimmed mono; a thin border (the ink at 30 %), no fill, no
+plain card that does nothing: its title, a short noun phrase naming what was built in a recruiter's
+or a client's words (2026-12-12: "Those card titles sound so dorky tho."; "Y did u just repeat my
+slop..?"), in the ink over its subline, who it was for and when, in the dimmed mono; a thin border (the ink at 30 %), no fill, no
 shadow; one column, two on a wider window, in one centred column with the name and the footer. Home
 stands at the bottom left where the home page's Work link stands (docs/content.md, docs/css.md).
