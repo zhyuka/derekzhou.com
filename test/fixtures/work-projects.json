@@ -1,17 +1,17 @@
 {
-  "_": "Sample projects for tools/work.mjs's tests (test/unit/work.mjs; docs/content.md): invented, never shipped. Twelve, the size the budgets are sized for, with every field, the client or the years left out somewhere, a card with neither, a range, and letters the pages do not show yet.",
-  "projects": [
-    {"title": "Agent console for claims review", "client": "Northbeam Insurance", "years": "2026"},
-    {"title": "Retrieval platform", "client": "Harbor & Pine", "years": "2025"},
-    {"title": "Voice ordering pilot", "client": "Quarry Foods", "years": "2025"},
-    {"title": "Design system migration"},
-    {"title": "Model evaluation harness", "client": "Kestrel Labs", "years": "2024"},
-    {"title": "Café loyalty app (MVP)", "client": "Brûlerie Juniper", "years": "2023"},
-    {"title": "Platform engineering org", "client": "Lumen Collective", "years": "2022–2023"},
-    {"title": "Checkout rewrite", "client": "Yellowpine Outdoor", "years": "2022"},
-    {"title": "Data contracts", "years": "2021"},
-    {"title": "Remote-first onboarding", "client": "Ferrous Group", "years": "2020"},
-    {"title": "Mobile banking", "client": "Oxbow Credit Union", "years": "2017–2019"},
-    {"title": "Inventory forecasting", "client": "Vantage Wholesale", "years": "2014–2016"}
+  "_": "Sample paragraphs for tools/work.mjs's tests (test/unit/work.mjs; docs/content.md): invented, never shipped. Twelve, the size the budgets are sized for, short and long, with an ampersand to escape, an en dash, parentheses, a percent sign, accents and other letters the pages do not show yet.",
+  "paragraphs": [
+    "I lead the platform group at Northbeam Insurance, where claims adjusters review agent drafts before anything reaches a customer.",
+    "For Harbor & Pine in 2025, I built a retrieval platform over forty years of contracts, so a lawyer’s question finds the clause, the page and the precedent behind it.",
+    "At Quarry Foods I ran a voice ordering pilot in six stores: what people said, what they meant, and why the kitchen still trusted a printed ticket.",
+    "I moved a design system from three frameworks to one, without a freeze, a rewrite or a single week of broken screens.",
+    "With Kestrel Labs in 2024, I designed a model evaluation harness: 1,200 graded tasks, re-run on every release, scored against last month’s best.",
+    "Brûlerie Juniper’s café loyalty app (an MVP, built in nine weeks) reached 30% of its regulars before the first winter was over.",
+    "From 2022 to 2023, at Lumen Collective, I grew a platform engineering org from four people to twenty-two, and wrote down how it decides.",
+    "Yellowpine Outdoor’s checkout rewrite cut abandoned carts by a quarter; the old one had seven steps, the new one has two.",
+    "In 2021 I set up data contracts between twelve teams, so a renamed column broke a build instead of a board report.",
+    "Ferrous Group asked for remote-first onboarding in 2020; new hires now ship on day three, and nobody prints a binder.",
+    "At Oxbow Credit Union, 2017 to 2019, I led mobile banking: deposits by photo, alerts that mean something, and a login that doesn’t lock out grandparents. Why make it hard?",
+    "Vantage Wholesale’s inventory forecasting (2014–2016) taught me the rule I still use: forecast less, re-order more often, and say what you don’t know."
   ]
 }

@@ -42,7 +42,7 @@ src/                         The scripts the site serves minified, as written (t
                              sound.js and score.js whole under their served names, the world and the ink
                              birds in sections (src/world/, src/birds/inkbirds/; the world's read-only feed
                              for the score is src/world/512-score-feed.js)
-src/work/projects.json       /work's projects, the one source (never served; npm run work writes them into site/work.html as cards: docs/content.md)
+src/work/projects.json       /work's projects as prose, the one source (never served; npm run work writes its paragraphs into site/work.html: docs/content.md)
 src/birds/model/             The ink birds' wing model, six scripts served as written (copied by the build):
                              facetform.js (the tattoo's M as a faceted solid; generated), facetpose.js (the
                              faceted M posed), wingmodel.js (the measured wingbeat driving the M's rig),
@@ -88,7 +88,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              skies), test/unit/sound.mjs (the score), test/unit/still-pick.mjs (hour.js's still), test/unit/hold.mjs (the first-paint hold's gates, by browser), test/unit/paint.mjs (the paint trend's runners pooled and judged),
                              test/unit/stills.mjs (the baked stills), test/unit/streams.mjs (the random streams and
                              hashes), test/unit/t1.mjs (T1's DOM hash), test/unit/verdict.mjs (the gate's verdict), test/unit/virga.mjs (virga's strands: the share by sky, the lowest point, the tilt by the air against its body),
-                             test/unit/where.mjs (tools/where.mjs), test/unit/work.mjs (/work: the paper's contrasts, site.js where home's elements are absent, no sky or hour; its cards checked and rendered, the fixture's twelve, test/fixtures/work-projects.json), test/unit/ruler.mjs (the visit ruler), test/unit/seams.mjs (no seam round the circle in any shader: every atan audited, every read by an angle whole periods)
+                             test/unit/where.mjs (tools/where.mjs), test/unit/work.mjs (/work: the paper's contrasts, site.js where home's elements are absent, no sky or hour; its paragraphs checked and rendered, the fixture's twelve, test/fixtures/work-projects.json), test/unit/ruler.mjs (the visit ruler), test/unit/seams.mjs (no seam round the circle in any shader: every atan audited, every read by an angle whole periods)
 test/fakepage.cjs            The one fake browser the static checks and the shader census share (devices, the page's scripts)
 test/sims/boot.mjs           The boot on the fake page, each device profile once: its frames to the show and its GPU work before it
                              (3D texels, draws; test/golden/boot-bakes.json) (tools/checks/39-boot-frames.sh)
@@ -226,7 +226,7 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/sound/cpu.mjs)
                              tools/checks/50-props.sh (the ink birds' renamed properties cross no script boundary: tools/props.mjs; the shipped birds the source's, frame for frame: tools/birds/twin.mjs; two parts, the twin's cases halved)
                              tools/checks/51-footer.sh (the footer: Work, Email, LinkedIn and the sound icon on six windows: tools/footer.mjs)
-                             tools/checks/53-work.sh (/work's projects whole, and the page's cards exactly src/work/projects.json's render: tools/work.mjs)
+                             tools/checks/53-work.sh (/work's paragraphs whole, and the page's prose exactly src/work/projects.json's render: tools/work.mjs)
                              tools/checks/54-pre-veil.sh (over the still before the show, the birds alone: a --side twin, one sidecar baked, tools/pre-veil.mjs)
                              tools/checks/55-pre-gap.sh (PRE on the real clock: no freeze over the boot's own longest frame, never on a CPU renderer: tools/pre-gap.mjs)
                              tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:

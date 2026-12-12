@@ -5,7 +5,7 @@
 Served fonts are cut to the letters the pages show (.sub3, load-perf,
 2026-11-07; Geist .sub4, 2026-11-30: the Work link's W and the letters /work
 shows, one cut shared by index.html, 404.html and work.html, 5,652 B; .sub2 were Latin basic and · – — ‘ ’ “ ” …: 10,932 + 9,320 B):
-Geist to every page's text, Geist Mono to the credit row's and /work's facts
+Geist to every page's text, Geist Mono to the credit row's (/work, prose since 2026-12-12, sets none)
 (tools/fontglyphs.mjs says which). ./download-fonts.sh fetches the sources
 from Vercel's own geist package (pinned) into site/assets/fonts;
 ./subset-fonts.sh cuts the subsets there. Geist is one variable file cut to
@@ -18,7 +18,9 @@ pages show is in its font" (tools/checks/40-font-glyphs.sh) fails then.
 When the words gain a letter, run `npm run fonts` (tools/fonts.mjs, 2026-12-02): it re-cuts
 each font that lacks one, renames it .subN+1, repoints every tracked file that names it and
 removes the old file, for one commit (it needs python3's fonttools and brotli, and says how
-to install them). `npm run work` runs it when /work's projects bring a letter. A font cut
+to install them). `npm run work` runs it when /work's paragraphs bring a letter. (2026-12-12: Geist's instancing keeps the source's own timestamp, so the same letters cut
+again are the same bytes and keep their name; Geist Mono went back to the credit row's 23 letters, 4,556 B, once
+/work stopped setting mono.) A font cut
 to all of printable Latin-1 and the common punctuation would hold any project's words, but
 weighs 15.9 + 13.6 KB (measured 2026-12-02), past the first paint's budget: so the cut
 follows the words, and the load budget's font lines grow with the letters the pages show

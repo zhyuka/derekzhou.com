@@ -1,13 +1,14 @@
 {
-  "_": "/work's projects, the one source (docs/content.md, 'Adding a project to /work'), each a plain card. Each: title (required: a 2-4 word noun phrase naming what was built, in the words a recruiter or client would use; never a sentence, never internal shorthand), client (optional: who it was for) and years (optional: \"2025\" or \"2022–2023\", an en dash); the subline is client · years, without what is missing. The page shows them in this order, the owner's. After an edit: npm run work, then npm run check.",
-  "projects": [
-    {"title": "AI Usage Coach", "client": "Accenture Advanced Intelligence Group", "years": "2026"},
-    {"title": "Agentic Design System", "client": "Accenture Advanced Intelligence Group", "years": "2026"},
-    {"title": "Lab Scheduling Agents", "client": "Accenture AI Refinery", "years": "2025"},
-    {"title": "Partner Program AI Strategy", "client": "Cisco 360 Partner Program", "years": "2025"},
-    {"title": "AI Newsletter Automation", "client": "AT&T Marketing", "years": "2023"},
-    {"title": "AI HR Assistant", "client": "Allstate", "years": "2024"},
-    {"title": "Employee Experience Platform", "client": "Norfolk Southern", "years": "2022–2023"},
-    {"title": "B2B Ecommerce Platform", "client": "ExxonMobil Mexico", "years": "2022"}
+  "_": "/work's words, the one source (docs/content.md, 'Adding a project to /work'): the projects told as prose, one string a paragraph, in the page's order. Plain text: the page escapes it (write & as &), client names stay plain (no links), and every letter must be in Geist. After an edit: npm run work, then npm run check.",
+  "paragraphs": [
+    "I lead product teams at Accenture, building with agentic and generative AI.",
+    "Right now, with Accenture’s Advanced Intelligence Group, I’m building an AI usage coach. It reads how people use tools like Copilot, ChatGPT and Claude, and shows them which model fits each job, so the same work takes fewer tokens.",
+    "I’m also building a design system for coding agents: the components, tokens and rules they follow, so the agent interfaces they build come out polished and on brand.",
+    "In 2025, on Accenture AI Refinery, I led product for agents that schedule laboratory research. They plan a lab’s people, equipment and experiments, and explain each plan they make.",
+    "That year I also worked with the Cisco 360 Partner Program, mapping how partners join, sell and earn, and where AI and automation could take out the friction.",
+    "At Allstate in 2024, I owned an HR portal that brought 55,000 employees across seven companies onto one self-service site, with an AI assistant built in.",
+    "For AT&T Marketing in 2023, I designed a generative AI pipeline that drafts a monthly newsletter, words and images, in minutes instead of days.",
+    "From 2022 to 2023 at Norfolk Southern, I owned the backlog for an employee portal that grew to 21,000 people, with content tailored to each role.",
+    "And in 2022, for ExxonMobil in Mexico, I designed a mobile-first B2B store where distributors and retailers order, pay and earn rewards."
   ]
 }

@@ -15,7 +15,7 @@
 
 @font-face {
   font-family: 'Geist';
-  src: url('/assets/fonts/Geist-400-500.sub5.woff2') format('woff2');
+  src: url('/assets/fonts/Geist-400-500.sub6.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: optional;
@@ -23,7 +23,7 @@
 
 @font-face {
   font-family: 'Geist Mono';
-  src: url('/assets/fonts/GeistMono-Regular.sub5.woff2') format('woff2');
+  src: url('/assets/fonts/GeistMono-Regular.sub6.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: optional;
@@ -514,7 +514,7 @@ footer a, .back-link {
 
 :root.paper body {
   background: #fdfcf7;
-  padding: 0 clamp(1.5rem, 4vw, 3rem);
+  padding: 0 clamp(1.5rem, 4vw, 3.625rem);
 }
 
 :root.paper ::selection {
@@ -522,17 +522,9 @@ footer a, .back-link {
   color: #fdfcf7;
 }
 
-/* (2026-12-11, the hub's review of the cards) the page one column, 52rem at most, centred as the home page's composition
-   is: the name, the cards and the footer share its edges. On a phone the column is the window less the body's gutters,
-   as before. */
-.paper header,
-.paper main,
-.paper footer {
-  width: 100%;
-  max-width: 52rem;
-  margin-inline: auto;
-}
-
+/* (2026-12-12, the owner: "No cards. Research what these projects are/could be and make like this", a page of large
+   prose) the page one column anchored left: the lettered name, the paragraphs and the footer all start at the body's
+   gutter (58 px at 1440 wide, 24 on a phone). */
 .paper header .home {
   display: block;
   width: 7.5rem;
@@ -548,43 +540,32 @@ footer a, .back-link {
   aspect-ratio: 1310 / 314;
 }
 
+/* the first paragraph about 45 % down a desktop's first screen (y 444 of 900 at 1440 by 900; 660 of 1440 at 2560) and
+   about a fifth down a phone's (171 of 844 at 390 by 844): the height's 40 %, but never more than 28 % of the width */
 .paper main {
   display: block;
   place-items: normal;   /* (main's centring, home's: in block layout too, in today's browsers) */
-  padding: clamp(3rem, 10vh, 8rem) 0 0;
+  padding: max(5rem, min(40vh, 28vw)) 0 0;
 }
 
-/* /work's cards (2026-12-11, the owner: "For work page, should just be cards for different projects"; then: "Remove all
-   the popover crap"): their words src/work/projects.json, their markup tools/work.mjs's (docs/content.md). Each card a
-   plain list item that does nothing: its headline in the words' ink over its subline (who it was for, then when) in
-   mono, dimmed: the site's roles, emphasis by colour, never by weight. Its border the ink at 30 % on the paper; no
-   shadow, no fill. One column, two from 40rem, each row's cards one height (the grid's stretch). */
-.paper .cards {
-  list-style: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  max-width: 52rem;
-  margin-bottom: clamp(3rem, 8vh, 5rem);
+/* /work's prose (src/work/projects.json, written into the page by tools/work.mjs: docs/content.md): every paragraph a
+   plain <p> in Geist 400, the paper's ink, large (28 px on a phone, 58 at 1440 wide and over), 20 of its em wide at
+   most, a blank line between paragraphs and five lines after the last. Line-height 1: the tallest of its letters reach
+   0.726 em over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between one line's
+   descenders and the next line's capitals (measured on Geist, 2026-12-12). text-wrap: pretty keeps a last line from
+   ending on one word where it can; a browser without it wraps as before. */
+.paper .prose {
+  max-width: 20em;
+  margin-bottom: 5em;
+  font-size: clamp(1.75rem, 1rem + 2.9vw, 3.625rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
 }
 
-.paper .cards li {
-  padding: 1.25rem;
-  border: 1px solid #b8c2cb;
-  border-radius: .375rem;
-}
-
-.paper .cards .title {
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  text-wrap: balance;   /* (a headline's lines even, so none ends on one word; a browser without it wraps as before) */
-}
-
-.paper .fact {
-  margin-top: .25rem;
-  font-family: var(--font-mono);
-  font-size: .8125rem;
-  color: var(--color-dimmed);
+.paper .prose p + p {
+  margin-top: 1em;
 }
 
 .paper footer {
@@ -594,10 +575,6 @@ footer a, .back-link {
 
 @media (min-width: 48rem) {
   .paper header .home { width: 9.5rem; }
-}
-
-@media (min-width: 40rem) {
-  .paper .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ------------------------------------------------

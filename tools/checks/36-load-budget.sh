@@ -25,21 +25,21 @@
 # growth raises its line here, in the PR that grows it, with the reason. Measure a change in under a minute:
 #   node tools/build.mjs --plain build/site && node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11
 # The runner's Chrome, driven by playwright-core (pinned as W7's; PW_CORE and CHROME_PATH name others where set).
-# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub5.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
+# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub6.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
 # plant: {"file": "build/site/index.html", "find": "<script data-cfasync=\"false\" src=\"/hour.js\"></script>", "with": "<script data-cfasync=\"false\" src=\"/hour.js\"></script><script data-cfasync=\"false\" src=\"/world.js\"></script>", "why": "the world's script in the head: the first paint waits for it"}
 # plant: {"file": "build/site/hour.js", "find": "hold.remove()", "with": "void 0", "why": "the first-paint hold left on for the phone profile"}
 if [ -z "${PW_CORE:-}" ]; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1 >/dev/null
   export PW_CORE="$RUNNER_TEMP/w7/node_modules/playwright-core"
 fi
-# (2026-12-02) the fonts' budgets grow with the letters the pages show: /work's projects (src/work/projects.json) may
+# (2026-12-02) the fonts' budgets grow with the letters the pages show: /work's paragraphs (src/work/projects.json) may
 # bring new ones, and the fonts re-cut for them (npm run fonts) grow about 100 B a letter in Geist and 70 in Geist Mono.
 # Geist's line is 6.5 K at the 47 letters of 2026-12-02 and 120 B a letter more, Geist Mono's 5.5 K at its 23 and 80 B
 # more; the first paint's and the total's budgets (the home page's and /work's) grow by as much, and /work's document by
-# 100 B a project. Sized so twelve projects fit with room (test/fixtures/work-projects.json, re-cut: Geist 8,756 B for 78
-# letters, Geist Mono 6,892 for 57; /work's document 5,231 B, its first paint's bytes 23,724), and a full face never does.
+# 100 B a paragraph. Sized so twelve paragraphs fit with room (test/fixtures/work-projects.json, 2026-12-12, re-cut:
+# Geist 8,696 B for 77 letters; /work's document 4,936 B), and a full face never does.
 SANS_N=$(node tools/fontglyphs.mjs --count sans build/site); MONO_N=$(node tools/fontglyphs.mjs --count mono build/site)
-PROJECTS=$( (grep -o '<li>' build/site/work.html || true) | wc -l)   # (2026-12-11: a project a card, a list item)
+PROJECTS=$( (grep -o '<p>' build/site/work.html || true) | wc -l)   # (2026-12-12: the projects as prose, a paragraph a plain <p>)
 export SANS_N MONO_N PROJECTS
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --json "$RUNNER_TEMP/load.json"
 # (a first paint over its budget is measured once more, and the earlier of the two medians kept: a runner busy for a
@@ -130,8 +130,8 @@ if (!(m.fcp <= PAINT)) err(`the first paint at ${Math.round(m.fcp)} ms, later th
 if (!fail) console.log(`load budget: ${m.res.length + 1} files, ${(total / K).toFixed(1)} KB of ${TOTAL / K}, the first paint's ${(first / K).toFixed(1)} KB of ${FIRST / K}, painted at ${Math.round(m.fcp)} ms of ${PAINT}`);
 process.exit(fail);
 JS
-# /work (2026-11-30, the paper page): its document at most 6 KB as sent and 100 B a project (2026-12-11, the cards: 4,620 B
-# with the owner's eight as cards and popovers, 2026-12-11; plain cards since), the bytes its first paint waits for (the document, the stylesheet, the fonts) at most 20 KB and
+# /work (2026-11-30, the paper page): its document at most 6 KB as sent and 100 B a paragraph (2026-12-12, the projects
+# as prose: 4,742 B with the owner's nine; the cards were 4,620 with popovers), the bytes its first paint waits for (the document, the stylesheet, the fonts) at most 20 KB and
 # the fonts' growth (above), nothing from another origin, and its largest contentful paint (the median of 3, the same
 # mobile profile) by 1,000 ms (496 ms here, 2026-11-30)
 node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11 --path /work --json "$RUNNER_TEMP/work.json"
@@ -140,13 +140,13 @@ const m = require(process.argv[2])['mobile cold'], K = 1024;
 const grow = (base, at, per, n) => base + per * Math.max(0, n - at), N = +process.env.PROJECTS;
 const MORE = grow(6.5 * K, 47, 120, +process.env.SANS_N) + grow(5.5 * K, 23, 80, +process.env.MONO_N) - 12 * K, DOC = 6 * K + 100 * N, FIRST = 20 * K + MORE;
 let fail = 0, first = m.doc.encoded;
-if (!(MORE >= 0 && N >= 0)) { console.log('::error::/work: the pages\' letters or its projects were not counted'); process.exit(1); }
+if (!(MORE >= 0 && N >= 0)) { console.log('::error::/work: the pages\' letters or its paragraphs were not counted'); process.exit(1); }
 const err = (s) => { console.log('::error::/work: ' + s); fail = 1; };
-if (m.doc.encoded > DOC) err(`the document is ${m.doc.encoded} B, over its ${DOC} B (6 KB and 100 B for each of its ${N} project(s))`);
+if (m.doc.encoded > DOC) err(`the document is ${m.doc.encoded} B, over its ${DOC} B (6 KB and 100 B for each of its ${N} paragraph(s))`);
 for (const r of m.res) { if (/^[a-z]+:/.test(r.name)) err(`a file from another origin: ${r.name}`); if (/\.woff2$/.test(r.name) || r.name === '/style.css') first += r.encoded; }
 if (first > FIRST) err(`the first paint waits for ${first} B, over its ${FIRST} B (20 KB and the fonts' growth)`);
 if (m.res.some((r) => /^\/(hour|world|realm-|inkbirds|sound|score|plan)/.test(r.name))) err('loads the home page\'s hour, world, birds or sound');
 if (!(m.lcp <= 1000)) err(`the largest contentful paint at ${Math.round(m.lcp)} ms, later than 1,000 ms`);
-console.log(`/work: ${N} project(s); the document ${m.doc.encoded} B of ${DOC}, the first paint's ${first} B of ${FIRST}, LCP ${Math.round(m.lcp)} ms`);
+console.log(`/work: ${N} paragraph(s); the document ${m.doc.encoded} B of ${DOC}, the first paint's ${first} B of ${FIRST}, LCP ${Math.round(m.lcp)} ms`);
 process.exit(fail);
 JS

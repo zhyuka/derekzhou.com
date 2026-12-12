@@ -27,7 +27,7 @@ const INSTANCE = `
 import sys
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
-f = TTFont(sys.argv[1])
+f = TTFont(sys.argv[1], recalcTimestamp=False)   # (the source's own head.modified kept: the same letters cut again are the same bytes)
 f.flavor = None
 instancer.instantiateVariableFont(f, {'wght': (400, 500)}).save(sys.argv[2])
 `;
