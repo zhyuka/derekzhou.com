@@ -142,8 +142,9 @@ screen readers, find and copy read whole words):
   sweep's was); at ten windows, over every pixel of the scroll, no line ever lightens from one pixel to the next; in
   both faces lines run ink, then at most one filling, then faint (test/unit/work.mjs pins the rule and the geometry). A
   page that does not scroll has no active timeline, and the base value (2) puts the front past the last letter.
-  Frames, 390x844 at 3x with the CPU slowed 4x: half under 16.7 ms, 1 to 8 of 238 over 20 ms (the first sweep had
-  none); unslowed, none over 20 ms.
+  Frames, 390x844 at 3x with the CPU slowed 4x: half under 16.7 ms, 13 to 22 of 238 over 20 ms (none over 50; the
+  first sweep had none over 20, a four-layer mask nearly all); unslowed, none over 20 ms. Most of a frame is style
+  (about 3.8 ms of 7.5 at 4x); registering the derived properties did not lower it (measured).
 Only under `@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none)` and `@supports`
 scroll timelines, `mask-composite` and `rem()` (every engine with them has `round()`, `atan2()` and `cqi`): reduced
 motion, print, forced colours (a mask would dim the forced palette) and a browser without them (Firefox today) show the
