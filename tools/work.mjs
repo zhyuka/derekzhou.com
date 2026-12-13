@@ -3,14 +3,17 @@
 // "Will have Projects I'll send" and "Client names ok pls remove that assumption from root completely" (2026-12-02); cards
 // (2026-12-11), their popovers gone ("Remove all the popover crap"), their titles renamed twice; then (2026-12-12): "No
 // cards. Research what these projects are/could be and make like this", a page of large prose. So /work is now
-// paragraphs: one column of plain <p>, the projects told in sentences, client names plain text (no link, no list).
+// paragraphs: one column of plain <p>, the projects told in sentences (no list). (2026-12-13, the owner: "And hyperlink
+// stuff too") A paragraph may link words to a page about the work: [words](https://...) in the source, a plain
+// <a href> in the page (same tab, no target, no script).
 //   npm run work                       check the source, write its paragraphs into site/work.html, and when the page
 //                                      now shows a letter a served font lacks, re-cut the fonts (tools/fonts.mjs)
 //   node tools/work.mjs --check [DIR]  exit 1 unless the source is whole and DIR/work.html (default site; CI reads the
 //                                      plain build, build/site) is exactly its render (tools/checks/53-work.sh)
 //   node tools/work.mjs --source FILE --out FILE   render another source's paragraphs (a test fixture's) into a copy of
 //                                      site/work.html written to FILE: never into site/
-// The source: {"paragraphs": ["...", ...]}, each one paragraph of plain text (the page escapes it), in the page's order.
+// The source: {"paragraphs": ["...", ...]}, each one paragraph of plain text (the page escapes it), in the page's order;
+// a link is marked in it as [words](https://...), the words the page shows and the https address they go to.
 // With none the page has no prose and no comment (the render of [] is site/work.html's frame). Every letter must be in
 // Geist, the paragraphs' face, so nothing draws in another font. The render keeps a one-letter word (I, a) on the line
 // of the word after it, and a paragraph's last two words on one line when they are short, by no-break spaces (the hub,
@@ -43,6 +46,35 @@ export function bind(s) {
 }
 const hex = (c) => 'U+' + c.toString(16).toUpperCase().padStart(4, '0');
 
+// a link in a paragraph (2026-12-13, the owner: "And hyperlink stuff too"): [words](address), the words as the page
+// shows them; validate() holds the address to https and the words to plain text. parts() is the paragraph in runs,
+// {text} or {text, href}; plain() its words alone, as the page says them (what every check of the words reads)
+const LINK = /\[([^[\]]*)\]\(([^()\s]*)\)/g;
+export const URL_OK = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#][^\s"'<>\\`^{}|]*)?$/i;
+export function parts(s) {
+  const out = [];
+  let at = 0;
+  for (const m of s.matchAll(LINK)) {
+    if (m.index > at) out.push({ text: s.slice(at, m.index) });
+    out.push({ text: m[1], href: m[2] });
+    at = m.index + m[0].length;
+  }
+  if (at < s.length) out.push({ text: s.slice(at) });
+  return out;
+}
+export const plain = (s) => s.replace(LINK, '$1');
+
+// one paragraph as the page's HTML: bound (bind() swaps a space for a no-break space, one for one, so the runs keep
+// their places), escaped, each link a plain <a href>
+export function markup(s) {
+  const runs = parts(s), b = bind(runs.map((r) => r.text).join(''));
+  let i = 0;
+  return runs.map(({ text, href }) => {
+    const t = esc(b.slice(i, (i += text.length))).replace(/ /g, '&nbsp;');
+    return href ? `<a href="${esc(href)}">${t}</a>` : t;
+  }).join('');
+}
+
 // the paragraphs' face's letters, for the check that every letter is in it
 export function faces(site = path.join(ROOT, 'site')) {
   const by = (role) => cmap(path.join(site, FONTS.find((f) => f.role === role).full));
@@ -66,14 +98,23 @@ export function validate(data, face) {
     if (v !== v.trim()) err.push(`${at}: starts or ends with a space`);
     if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|[^\S ]/u.test(v)) err.push(`${at}: holds a line break, a tab or an unusual space (one paragraph is one string, plain spaces)`);
     if (/ {2}/.test(v)) err.push(`${at}: has two spaces in a row`);
-    if ([...v].length > MAX) err.push(`${at}: is ${[...v].length} characters, over ${MAX}`);
-    if (/&#?[a-z0-9]+;|<\/?[a-z!]/i.test(v)) err.push(`${at}: looks like HTML; write plain text (the page escapes it: & is &, not &amp;; no links)`);
-    if (/[←-⇿➔-➿⟰-⟿⤀-⥿⬀-⯿]/u.test(v)) err.push(`${at}: holds an arrow; the page has none (RULES.json absence-chrome): write it in words`);
+    // the links: each [words](https://...), its words plain and trimmed; no other [ or ]; then the words alone are read
+    for (const { text, href } of parts(v).filter((r) => r.href !== undefined)) {
+      const l = `[${text}](${href})`;
+      if (!text.trim()) err.push(`${at}: a link with no words: ${l}`);
+      else if (text !== text.trim()) err.push(`${at}: a link's words start or end with a space: ${l}`);
+      if (!URL_OK.test(href)) err.push(`${at}: a link's address is not a whole https:// address: ${l}`);
+    }
+    const w = plain(v);
+    if (/[[\]]/.test(w)) err.push(`${at}: holds a [ or ] that is not a link (a link is [words](https://...), the words in brackets, then the address)`);
+    if ([...w].length > MAX) err.push(`${at}: is ${[...w].length} characters, over ${MAX} (its words; a link's address is not counted)`);
+    if (/&#?[a-z0-9]+;|<\/?[a-z!]/i.test(w)) err.push(`${at}: looks like HTML; write plain text (the page escapes it: & is &, not &amp;; a link is [words](https://...), never <a>)`);
+    if (/[←-⇿➔-➿⟰-⟿⤀-⥿⬀-⯿]/u.test(w)) err.push(`${at}: holds an arrow; the page has none (RULES.json absence-chrome): write it in words`);
     if (face) {
-      const out = [...new Set([...v].map((c) => c.codePointAt(0)))].filter((c) => c !== 32 && !face.sans.has(c));
+      const out = [...new Set([...w].map((c) => c.codePointAt(0)))].filter((c) => c !== 32 && !face.sans.has(c));
       if (out.length) err.push(`${at}: holds ${out.map((c) => `${hex(c)} ${JSON.stringify(String.fromCodePoint(c))}`).join(', ')}, which Geist does not have (it would draw in another font): use another character`);
     }
-    if (seen.has(v)) err.push(`${at}: the same words as paragraphs[${seen.get(v)}]`); else seen.set(v, i);
+    if (seen.has(w)) err.push(`${at}: the same words as paragraphs[${seen.get(w)}]`); else seen.set(w, i);
   });
   return err;
 }
@@ -84,13 +125,13 @@ export function render(html, paragraphs) {
   const at = html.search(/\n(?: {4}<!-- the projects: [^\n]*-->\n)? {4}<div class="prose">/);
   const frame = at < 0 ? html : html.slice(0, at) + html.slice(html.indexOf(END));
   if (!paragraphs.length) return frame;
-  const block = [NOTE, '    <div class="prose">', ...paragraphs.map((p) => `      <p>${esc(bind(p)).replace(/ /g, '&nbsp;')}</p>`), '    </div>'].join('\n');
+  const block = [NOTE, '    <div class="prose">', ...paragraphs.map((p) => `      <p>${markup(p)}</p>`), '    </div>'].join('\n');
   return frame.replace(END, '\n' + block + END);
 }
 
 // the words the paragraphs add to the page, in its order (what "The page says what it says" reads)
 export function words(paragraphs) {
-  return paragraphs.join(' ');
+  return paragraphs.map(plain).join(' ');
 }
 
 export function load(file = path.join(ROOT, SOURCE)) {

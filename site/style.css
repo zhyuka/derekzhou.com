@@ -569,19 +569,35 @@ footer a, .back-link {
   margin-top: 1em;
 }
 
+/* (2026-12-13, the owner: "And hyperlink stuff too") a link in the prose, a plain <a href> (tools/work.mjs writes
+   [words](https://...) so; same tab): as the reference page's inline links, measured headless (2026-12-13, at 390, 1440
+   and 2560 wide): the text's own ink, underlined in it, the line about 0.09 em thick and its top about 0.05 em under the
+   baseline, so it ends 0.14 em down, above the deepest descender (0.162 em) and clear of the next line. Visited the same
+   ink; no hover reply; the ring is the page's :focus-visible. */
+.paper .prose a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: .09em;
+  text-underline-offset: .05em;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* /work's sweep (2026-12-13, the owner: "Start new sessions to get a by-letter or whatever fade marquee type look and
    feel maxed out that goes across the copy as you scroll"; RULES.json no-fades, its third exception, /work's words
    only). A soft band runs across the prose in reading order as the page scrolls: the words behind it are the ink, the
    words ahead the faint ink, #7b8fa6 (the ink taken 54 % of the way to the paper in OKLab: 3.23 : 1 on #fdfcf7, over
    the 3 : 1 of large text; the prose is 28 px and up). The paper never changes: only the letters' own colour moves.
-   How: one gradient, clipped to the prose's letters (background-clip: text; every descendant's letters and a link's
-   underline with them), its colour stops eased in OKLab (smoothstep: 5 stops). It is tilted by atan2(1em, the column's
+   How: one gradient a paragraph, clipped to its letters (-webkit-background-clip: text, as every engine with scroll
+   timelines takes it; a link's letters and underline with them), its colour stops eased in OKLab (smoothstep: 5). It is tilted by atan2(1em, the column's
    width), so one line height down the page is one column across: the band's edge crosses a line from left to right and
    goes on at the start of the next, letter by letter, with no markup per letter (screen readers, find and copy read the
    words as they are). The band, 0.9 em of the tilt wide (about one line of letters), stands on the window where a line
-   meets it: --work-lift is the prose's top's distance above the window's top (the prose's own view timeline, exact by
-   construction), --work-tide the band's height on the window, 55 % down at the top of the page, easing to 4 em above
-   the window's bottom at its end (the root's scroll timeline). At the end of the scroll the last line stands 5 em and
+   meets it: --work-lift is the paragraph's top's distance above the window's top (its own view timeline, exact by
+   construction), --work-tide the band's height on the window, the same for every paragraph, 70 % down at the top of
+   the page (where the reference's fog is half white), easing to 4 em above the window's bottom at its end (the root's
+   scroll timeline). The band only ever moves on through the copy as the page scrolls down, and the first paragraph is
+   not swept at all (the hub, 2026-12-13: "The first thing a visitor reads must be whole"): plain ink, painted once,
+   on every window; the band starts after it. At the end of the scroll the last line stands 5 em and
    the footer above the window's bottom, so every letter is ink there, on every window; a page that does not scroll has
    no timeline, and its base values put the band past the last letter: all ink. Reduced motion, print, forced colours
    (which drop the gradient: below) and a browser without scroll-driven animations or a text clip: the prose as above,
@@ -606,22 +622,23 @@ footer a, .back-link {
 }
 
 @keyframes work-tide {
-  from { --work-tide: 55vh; }
+  from { --work-tide: 70vh; }
   to { --work-tide: calc(100vh - 4em); }
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  @supports ((background-clip: text) or (-webkit-background-clip: text)) and (animation-timeline: view()) {
+  @supports (-webkit-background-clip: text) and (animation-timeline: view()) {
     .paper main {
       container-type: inline-size;
     }
 
-    /* (the text clip paints only inside the prose's box, and at line-height 1 a descender hangs 0.14 em below the last
-       line's: a quarter em of padding over and under, given back by the margins, so no letter is cut and nothing
-       moves) */
-    .paper .prose {
+    /* (the text clip paints only inside a paragraph's box, and at line-height 1 a descender hangs 0.14 em below its
+       last line's: a quarter em of padding over and under each, given back by the margins (.75 em over, the blank
+       line between paragraphs kept; -.25 em under, the five lines after the last kept), so no letter is cut and
+       nothing moves) */
+    .paper .prose p + p {
       padding-block: .25em;
-      margin-block: -.25em 4.75em;
+      margin-block: .75em -.25em;
       --work-lift: 100%;
       --work-tide: 100vh;
       --work-t: calc(var(--work-lift) + var(--work-tide));
@@ -633,15 +650,10 @@ footer a, .back-link {
         #6b819b calc(var(--work-t) + var(--work-b) / 2),
         #7b8fa6 calc(var(--work-t) + var(--work-b)));
       -webkit-background-clip: text;
-      background-clip: text;
       color: transparent;
       animation-name: work-lift, work-tide;
       animation-timing-function: linear;
       animation-timeline: view(), scroll(root);
-    }
-
-    .paper .prose a {
-      color: inherit;
     }
   }
 }

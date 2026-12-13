@@ -1,7 +1,8 @@
 // fades.mjs: RULES.json no-fades, read from the stylesheet (its comments blanked: nocomments.mjs). Nothing in it fades
 // or moves, but /work's sweep (2026-12-13, the owner: "a by-letter or whatever fade marquee type look and feel maxed
 // out that goes across the copy as you scroll"; docs/css.md): no transition anywhere, and an animation only
-//   - in the one rule `.paper .prose` (/work's prose: the home page, the 404 and every other rule have none),
+//   - in the one rule `.paper .prose p + p` (/work's paragraphs after the first: the home page, the 404 and every other
+//     rule have none),
 //   - inside @media screen and (prefers-reduced-motion: no-preference) (reduced motion and print: a still page),
 //   - by longhands only (name, timing function, fill mode, timeline, range): no shorthand, duration, delay or count,
 //   - on scroll-driven timelines only, view() or scroll(), one for each name (never the clock's: a fade in time),
@@ -13,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SWEEP = '.paper .prose';
+export const SWEEP = '.paper .prose p + p';   // (the paragraphs after the first: the first is not swept)
 const LONGHANDS = new Set(['animation-name', 'animation-timing-function', 'animation-fill-mode', 'animation-timeline',
   'animation-range', 'animation-range-start', 'animation-range-end']);
 const ws = (s) => s.replace(/\s+/g, ' ').trim();
