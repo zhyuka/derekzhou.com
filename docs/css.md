@@ -75,5 +75,16 @@ one-letter word and no paragraph's last line is one word: tools/work.mjs puts a 
 pretty wrapping alone left "rewards." alone; 15 characters at 28 px still fit the narrowest phone's column). Line-height 1 is the tightest the
 spec's 1.0 to 1.05 allows and still clear: measured on Geist (2026-12-12), the prose's tallest letters reach 0.726 em
 over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between a descender and the next
-line's capitals. No box, border, fill or list; nothing on it answers the pointer or takes focus, and nothing fades (the
+line's capitals. No box, border, fill or list; nothing on it answers the pointer, and nothing fades (the
 reference's scroll-linked grey is not taken: no-fades).
+
+A link in the prose (2026-12-13, the owner: "And hyperlink stuff too"; `.paper .prose a`, a plain `<a href>` that
+tools/work.mjs writes from `[words](https://...)`) is the reference page's inline link in the paper's ink, measured
+headless on the reference (2026-12-13, at 390, 1440 and 2560 wide): the link the text's own colour, its underline the
+same colour (currentColor), about 0.09 em thick (3 px at its 32 px, 5 at 58, 9 at 93) and its top about 0.05 em under
+the baseline. Here: `color: inherit` (#173a63, visited too), `text-decoration-thickness: .09em`,
+`text-underline-offset: .05em`, ink skipped round descenders as the reference's is; measured on the plain build, 3 px at
+28 px, 5 at 58 and 8 at 90, its top 0.04 to 0.06 em under the baseline. It ends 0.14 em under the baseline, above the
+deepest descender's 0.162, so the 0.11 em to the next line's capitals holds. No hover reply, no cursor rule, no tap
+flash (`-webkit-tap-highlight-color: transparent`, as the footer's links); focus shows the page's `:focus-visible` ring
+(2 px of the ink, 3 px out), which at line-height 1 touches the lines above and below while it shows.

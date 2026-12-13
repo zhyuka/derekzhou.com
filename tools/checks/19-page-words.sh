@@ -10,7 +10,8 @@ cd build/site
 # the three links (Work, Email, LinkedIn, in that order) and the noscript address; the JSON-LD's role. /work (2026-11-30)
 # says exactly its words: the lettered name (its home link), Work (its h1, for readers), its paragraphs and the
 # footer's three links. (2026-12-12) The paragraphs are src/work/projects.json's, in the source's order (tools/work.mjs
-# writes them; the words come from the source, not here). The footer: Home, Email, LinkedIn.
+# writes them; the words come from the source, not here), each link's mark, [words](https://...), read as its words
+# (2026-12-13, the owner: "And hyperlink stuff too"). The footer: Home, Email, LinkedIn.
 python3 - <<'PY'
 import html as H, json, re, sys
 src = open('index.html', encoding='utf-8').read()
@@ -40,7 +41,7 @@ need(ld.get('jobTitle') == 'Team Lead' and ld.get('sameAs') == ['https://www.lin
 w = open('work.html', encoding='utf-8').read()
 body = re.sub(r'<svg\b.*?</svg>', '', w.split('<body>', 1)[1], flags=re.S)
 body = re.sub(r'<noscript>.*?</noscript>', '', re.sub(r'<!--.*?-->', '', body, flags=re.S), flags=re.S)
-P = json.load(open('../../src/work/projects.json', encoding='utf-8'))['paragraphs']
+P = [re.sub(r'\[([^\[\]]*)\]\(([^()\s]*)\)', r'\1', p) for p in json.load(open('../../src/work/projects.json', encoding='utf-8'))['paragraphs']]
 WORDS = re.sub(r'\s+', ' ', ' '.join(['Derek Zhou Work'] + P + ['Home Email LinkedIn']))
 need(text(body) == WORDS, '/work must say exactly its words (its paragraphs: src/work/projects.json, npm run work), "%s", not "%s"' % (WORDS, text(body)))
 need([text(x) for x in re.findall(r'<p>(.*?)</p>', w)] == P, '/work: each paragraph of src/work/projects.json its own <p>, in order (npm run work)')

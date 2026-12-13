@@ -569,6 +569,19 @@ footer a, .back-link {
   margin-top: 1em;
 }
 
+/* (2026-12-13, the owner: "And hyperlink stuff too") a link in the prose, a plain <a href> (tools/work.mjs writes
+   [words](https://...) so; same tab): as the reference page's inline links, measured headless (2026-12-13, at 390, 1440
+   and 2560 wide): the text's own ink, underlined in it, the line about 0.09 em thick and its top about 0.05 em under the
+   baseline, so it ends 0.14 em down, above the deepest descender (0.162 em) and clear of the next line. Visited the same
+   ink; no hover reply; the ring is the page's :focus-visible. */
+.paper .prose a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: .09em;
+  text-underline-offset: .05em;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .paper footer {
   padding-left: max(0px, env(safe-area-inset-left, 0px));
   padding-right: max(0px, env(safe-area-inset-right, 0px));

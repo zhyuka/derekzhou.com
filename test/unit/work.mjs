@@ -38,10 +38,11 @@ test('work: the page has no sky, no world, no hour and no entropy: site.js alone
 
 // ------------------------------------------------------------------ /work's paragraphs (2026-12-02; 2026-12-12: tools/work.mjs)
 // One source, src/work/projects.json; npm run work writes it into the page, the projects told as prose: every paragraph
-// a plain <p>, in the source's order, client names plain text. The fixture's twelve are invented and never shipped
-// (test/fixtures/work-projects.json): the budgets were sized on them.
+// a plain <p>, in the source's order; a link marked in it ([words](https://...), 2026-12-13: "And hyperlink stuff too")
+// a plain <a href>. The fixture's twelve are invented and never shipped (test/fixtures/work-projects.json): the budgets
+// were sized on them.
 import os from 'node:os';
-import { validate, render, words, faces, load, bind, TAIL, SOURCE, MAX } from '../../tools/work.mjs';
+import { validate, render, words, faces, load, bind, parts, plain, markup, TAIL, SOURCE, MAX } from '../../tools/work.mjs';
 import { letters } from '../../tools/fontglyphs.mjs';
 import { nextName } from '../../tools/fonts.mjs';
 
@@ -76,7 +77,7 @@ test('work: the fixture\'s twelve are whole', () => {
   assert.deepEqual(validate(FIXTURE, FACES), []);
 });
 
-test('work: each paragraph a plain <p>, escaped, in order; nothing to press, no link, no list, no script', () => {
+test('work: each paragraph a plain <p>, escaped, in order; nothing to press but a marked link, no list, no script', () => {
   const full = render(FRAME, FIXTURE.paragraphs), P = FIXTURE.paragraphs;
   assert.equal(full.match(/<div class="prose">/g).length, 1);
   assert.ok(full.indexOf('<div class="prose">') > full.indexOf('<h1 class="visually-hidden">Work</h1>') && full.indexOf('</div>') < full.indexOf('</main>'));
@@ -85,7 +86,7 @@ test('work: each paragraph a plain <p>, escaped, in order; nothing to press, no 
   assert.deepEqual([...prose.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]), P.map(html));
   assert.equal(prose, '\n' + P.map((x) => `      <p>${html(x)}</p>`).join('\n') + '\n    ');
   const main = full.split('<main>')[1].split('</main>')[0];
-  assert.ok(!/<button|popover|<a |<ul|<li|<script|\son[a-z]+=|style=|tabindex|class="(?:cards|fact|title)"/.test(main), 'nothing to press, no link, no list, no script, handler or style');
+  assert.ok(!/<button|popover|<a |<ul|<li|<script|\son[a-z]+=|style=|tabindex|class="(?:cards|fact|title)"/.test(main), 'nothing to press (the fixture marks no link), no list, no script, handler or style');
   const evil = render(FRAME, ['A <b>bold</b> "claim" & co']);
   assert.ok(evil.includes('<p>A&nbsp;&lt;b&gt;bold&lt;/b&gt; "claim" &amp;&nbsp;co</p>'));
 });
@@ -105,7 +106,7 @@ test('work: no line ends on a one-letter word, and no paragraph on one word: no-
   // the page: every one-letter word followed by a word is bound, and every short last pair, in the owner's and the fixture's
   for (const [html, P] of [[PAGE, load().data.paragraphs], [render(FRAME, FIXTURE.paragraphs), FIXTURE.paragraphs]]) {
     const ps = [...html.split('<div class="prose">')[1].split('</div>')[0].matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]);
-    assert.deepEqual(ps, P.map((x) => esc(bind(x)).replace(/ /g, '&nbsp;')));
+    assert.deepEqual(ps, P.map(markup));
     for (const p of ps) {
       assert.ok(!/(?:^|[\s(“‘"])\p{L} \S/u.test(p), 'a one-letter word with a plain space after it: ' + p);
       const tail = p.split(' ').slice(-2).join(' ').replace(/&[a-z]+;/g, '.');
@@ -114,6 +115,27 @@ test('work: no line ends on a one-letter word, and no paragraph on one word: no-
   }
   assert.ok(PAGE.includes('Previously, I&nbsp;led') && PAGE.includes('building a&nbsp;design system') && PAGE.includes('employees&nbsp;grow.</p>'));
   assert.ok(!/ |&nbsp;/.test(fs.readFileSync(path.join(ROOT, SOURCE), 'utf8')), 'the source keeps plain spaces');
+});
+
+test('work: a link is [words](https://...) in the source and a plain <a href> in the page: same tab, nothing else on it', () => {
+  const u = 'https://example.com/a?b=1&c=2';
+  assert.deepEqual(parts(`at [Accenture](${u}), where`), [{ text: 'at ' }, { text: 'Accenture', href: u }, { text: ', where' }]);
+  assert.deepEqual(parts('no link here'), [{ text: 'no link here' }]);
+  assert.deepEqual(parts('[One](https://example.com/)'), [{ text: 'One', href: 'https://example.com/' }]);
+  assert.equal(plain(`at [Accenture](${u}) and [Norfolk Southern](https://example.com/).`), 'at Accenture and Norfolk Southern.');
+  assert.equal(markup(`I lead at [Accenture](${u}), where we are.`), 'I&nbsp;lead at <a href="https://example.com/a?b=1&amp;c=2">Accenture</a>, where we&nbsp;are.', 'the address escaped, the words bound as ever');
+  assert.equal(markup('building a [design system](https://example.com/) that'), 'building a&nbsp;<a href="https://example.com/">design system</a>&nbsp;that', 'the binding runs across a link\'s edges');
+  assert.equal(markup('worked at [Norfolk Southern](https://example.com/).'), 'worked at <a href="https://example.com/">Norfolk Southern</a>.');
+  assert.equal(markup('A <b> & [x &](https://example.com/) co'), 'A&nbsp;&lt;b&gt; &amp; <a href="https://example.com/">x&nbsp;&amp;</a>&nbsp;co', 'the words escaped inside a link too');
+  // the owner's (2026-12-13): the four links, and nothing on any but its href
+  const main = PAGE.split('<main>')[1].split('</main>')[0];
+  assert.deepEqual([...main.matchAll(/<a ([^>]*)>(.*?)<\/a>/g)].map((m) => [m[2], m[1]]), [
+    ['Accenture', 'href="https://newsroom.accenture.com/blogs/2026/accenture-launches-advanced-intelligence-group-to-help-clients-solve-their-most-complex-ai-challenges"'],
+    ['AI agents', 'href="https://www.accenture.com/en/services/ai-data/ai-refinery"'],
+    ['Allstate', 'href="https://myconnection2.allstate.com/"'],
+    ['Norfolk Southern', 'href="https://www.norfolksouthern.com/en/employees"'],
+  ]);
+  assert.ok(!/target=|rel=|\son[a-z]+=|tabindex|style=/.test(main), 'same tab: no target, no rel, no handler, no tabindex, no style');
 });
 
 test('work: the page says the source\'s words, in its order', () => {
@@ -155,7 +177,21 @@ test('work: a paragraph that is not whole is refused, and the refusal says why',
     [{ paragraphs: ['A soft­hyphen.'] }, /unusual space/],
     [{ paragraphs: ['Two  spaces.'] }, /two spaces/],
     [{ paragraphs: ['R&amp;D'] }, /looks like HTML/],
-    [{ paragraphs: ['For <a href="https://example.com/">a client</a>.'] }, /looks like HTML.*no links/],
+    [{ paragraphs: ['For <a href="https://example.com/">a client</a>.'] }, /looks like HTML.*a link is \[words\]\(https:\/\/\.\.\.\), never <a>/],
+    [{ paragraphs: ['For [a client](http://example.com/).'] }, /not a whole https:\/\/ address: \[a client\]\(http:\/\/example\.com\/\)/],
+    [{ paragraphs: ['For [a client](example.com).'] }, /not a whole https:\/\/ address/],
+    [{ paragraphs: ['For [a client](https://exa"mple.com/).'] }, /not a whole https:\/\/ address/],
+    [{ paragraphs: ['For [a client](https://).'] }, /not a whole https:\/\/ address/],
+    [{ paragraphs: ['For [](https://example.com/) a client.'] }, /a link with no words/],
+    [{ paragraphs: ['For [ a client](https://example.com/).'] }, /a link's words start or end with a space/],
+    [{ paragraphs: ['For [a client] (https://example.com/).'] }, /a \[ or \] that is not a link/],
+    [{ paragraphs: ['For [a client](javascript:alert(1)).'] }, /a \[ or \] that is not a link/],
+    [{ paragraphs: ['For [a client](https://example.com/a b).'] }, /a \[ or \] that is not a link/],
+    [{ paragraphs: ['A stray ] bracket.'] }, /a \[ or \] that is not a link/],
+    [{ paragraphs: ['For [a <b>client</b>](https://example.com/).'] }, /looks like HTML/],
+    [{ paragraphs: ['From [A → B](https://example.com/).'] }, /an arrow/],
+    [{ paragraphs: ['[A](https://example.com/) b.', 'A b.'] }, /the same words as paragraphs\[0\]/],
+    [{ paragraphs: ['x'.repeat(MAX) + ' [y](https://example.com/)'] }, new RegExp('is ' + (MAX + 2) + ' characters, over ' + MAX)],
     [{ paragraphs: ['From A → B.'] }, /an arrow/],
     [{ paragraphs: ['A 中 project.'] }, /Geist does not have/],
     [{ paragraphs: ['x'.repeat(MAX + 1)] }, new RegExp('over ' + MAX)],
@@ -167,6 +203,7 @@ test('work: a paragraph that is not whole is refused, and the refusal says why',
   }
   assert.deepEqual(validate({ _: 'notes', paragraphs: [ok, 'For AT&T Marketing in 2023, words and images, in minutes instead of days.', 'From 2022–2023 at Norfolk Southern, 21,000 people.', 'x'.repeat(MAX)] }, FACES), []);
   assert.deepEqual(validate({ paragraphs: [] }, FACES), [], 'none is whole: the page has no prose');
+  assert.deepEqual(validate({ paragraphs: ['x'.repeat(MAX - 2) + ' [y](https://example.com/' + 'z'.repeat(300) + ')', 'At [Accenture](https://example.com/a-b/c?d=1&e=2#f), [two](https://example.com:8443/) links.'] }, FACES), [], 'a link\'s address is not counted in the 400');
 });
 
 test('work: a re-cut font takes the next name', () => {

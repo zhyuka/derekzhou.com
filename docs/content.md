@@ -66,9 +66,19 @@ slop..?"). Then, 2026-12-12, the owner, with a link to a reference page (a perso
 site, named nowhere here: RULES.json "naming"): "No cards. Research what these projects
 are/could be and make like this". So /work is prose: one left-aligned column of large
 paragraphs, each a plain <p>, the projects told in sentences, in the owner's order. No
-cards, no boxes, no list, no link: client names are plain text. The reference's grey
-scroll-linked fade, its written-out date and its inline links are not taken (no-fades,
-one-entropy-one-clock, nothing focusable added).
+cards, no boxes, no list. The reference's grey scroll-linked fade and its written-out date
+are not taken (no-fades, one-entropy-one-clock).
+
+Its links (2026-12-13, the owner: "And hyperlink stuff too like" four pages, "etc."): a
+paragraph may link words to a page about the work, as the reference's inline links do.
+The source marks one as `[words](https://...)`; tools/work.mjs writes it as a plain
+`<a href>` (same tab: no target, no rel, no script), the words bound and escaped as all
+the prose is. Today's four: line 1's "Accenture" (the Advanced Intelligence Group's
+launch on Accenture's newsroom), line 3's "AI agents" (Accenture's AI Refinery page), line
+5's "Allstate" (its employees' MyHR portal) and "Norfolk Southern" (its employees' page).
+The owner also sent Cisco's partner program post; Cisco is no longer in the text, so it
+has no link. The look is the reference's, in the paper's ink (docs/css.md, the paper's
+prose).
 
 The paragraphs are src/work/projects.json's (2026-12-02, the owner: "Nothing yet. Will
 have Projects I'll send. Just get everything setup will have another Claude account work
@@ -106,11 +116,15 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
    One string is one paragraph: plain sentences, first person, saying who it was for,
    when, and what was built and why it mattered, in the words a recruiter or a client
    would use (never the owner's internal shorthand). Up to 400 characters. Plain text
-   only: write `&` and `’` as themselves, never as HTML; no links, no line breaks, no
+   only: write `&` and `’` as themselves, never as HTML; no line breaks, no
    arrows, no person's name but the owner's (RULES.json "naming": a company is fine, a
    colleague is not). Write the owner's words as the owner sent them, in the rule above. Write plain
    spaces: the render itself keeps a one-letter word (I, a) with the word after it and a short last pair together,
    with no-break spaces, so no line ends on "I" and no paragraph ends on one word.
+   To link words to a page about the work, mark them in place: `[Accenture](https://...)`,
+   the words exactly as the page shows them, then the whole https:// address in round
+   brackets (never `<a>`; no other `[` or `]` in a paragraph). The page shows the words,
+   underlined; the address is not counted in the 400.
 3. Run one command: `npm ci --no-audit --no-fund --ignore-scripts` once, then
    `npm run work`. It checks every paragraph (and says exactly what is wrong), writes them
    into site/work.html, and, when the new words bring a letter the served fonts lack,
