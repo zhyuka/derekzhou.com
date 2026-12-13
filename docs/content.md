@@ -69,7 +69,10 @@ paragraphs, each a plain <p>, the projects told in sentences, in the owner's ord
 cards, no boxes, no list. The reference's grey scroll-linked fade was not taken then (no-fades);
 since 2026-12-13 it is, as /work's sweep (the owner: "Start new sessions to get a by-letter or
 whatever fade marquee type look and feel maxed out that goes across the copy as you scroll";
-docs/css.md, the paper's prose: the sweep). Its written-out date is not taken (one-entropy-one-clock).
+docs/css.md, the paper's prose: the sweep), its front running through the copy on the scroll (the owner,
+2026-12-13: "But this just feels like a fade that's just staying in one place lol ?"). For it, tools/work.mjs writes
+the paragraphs after the first in one `<div class="rest">` (no word changes; one paragraph has none). Its written-out
+date is not taken (one-entropy-one-clock).
 
 Its links (2026-12-13, the owner: "And hyperlink stuff too like" four pages, "etc."): a
 paragraph may link words to a page about the work, as the reference's inline links do.

@@ -125,7 +125,10 @@ export function render(html, paragraphs) {
   const at = html.search(/\n(?: {4}<!-- the projects: [^\n]*-->\n)? {4}<div class="prose">/);
   const frame = at < 0 ? html : html.slice(0, at) + html.slice(html.indexOf(END));
   if (!paragraphs.length) return frame;
-  const block = [NOTE, '    <div class="prose">', ...paragraphs.map((p) => `      <p>${markup(p)}</p>`), '    </div>'].join('\n');
+  // the first paragraph alone, then the rest in one <div class="rest"> (2026-12-13, the sweep's front: one mask runs
+  // through every paragraph after the first, in order, and the first is never swept; docs/css.md). No words change.
+  const p = (x, i) => `${i ? '        ' : '      '}<p>${markup(x)}</p>`, rest = paragraphs.slice(1).map((x) => p(x, 1));
+  const block = [NOTE, '    <div class="prose">', p(paragraphs[0], 0), ...(rest.length ? ['      <div class="rest">', ...rest, '      </div>'] : []), '    </div>'].join('\n');
   return frame.replace(END, '\n' + block + END);
 }
 

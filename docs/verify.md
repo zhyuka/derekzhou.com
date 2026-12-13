@@ -56,13 +56,17 @@ Before a change to the world, its kits or the ink birds:
   decide what is drawn when).
 - /work's sweep (docs/css.md; 2026-12-13): frames of the plain build at
   390x844 (2x), 1440x900 and 2560x1440, at the top, mid-scroll and the end,
-  and at small scroll steps (4 px on a phone, 8 on a desktop) through a band;
-  the end frame and a page that does not scroll equal to the reduced-motion
-  frame (every letter ink; anti-aliasing aside); the faint stems' rendered
-  colour against the paper (3 : 1 or more); the accessibility tree, the
-  copied text and innerText the same with the sweep on and off; frame times
-  under a 4x CPU throttle at 3x density (60 fps); and Safari on a real iPhone
-  (its text clip leaves out any descendant with a layer of its own).
+  and ten small scroll steps while the front crosses one line in mid-scroll
+  (its px across a line for each px of scroll, from the pixels); every pixel
+  of the scroll with no line lightening from one to the next (a line change
+  the two kinds of mask layer see a pixel apart flashes a whole line); the
+  first paragraph at the top of the page and the prose at the scroll's end
+  equal to the all-ink render, on windows from 360x640 to 2560x1440; every
+  letter in the same place with the sweep on and off (its box is rounded to
+  whole pixels, never its column); the faint ink against the paper (3 : 1 or
+  more); the accessibility tree, the copied text and innerText the same with
+  the sweep on and off; frame times under a 4x CPU throttle at 3x density;
+  and Safari on a real iPhone.
 - The live check after a deploy: the page's words, the world drawing at a
   day and a night hour, the still skies with no WebGL2 and no script; the
   home page served from the build (/build.txt names the commit), and /CLAUDE.md, /%43LAUDE.md,

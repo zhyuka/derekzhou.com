@@ -155,3 +155,11 @@ that goes across the copy as you scroll." So a soft band runs across the prose l
 the page scrolls: the words behind it in the ink, the words ahead in a faint ink still readable on the paper; the paper
 itself never changes, every letter is ink at the end of the scroll, and under reduced motion the page is still and all
 ink (RULES.json no-fades, its third exception; docs/css.md).
+
+Then (2026-12-13, the owner, by the hub, of that band, which stood still on the window while the words rose through
+it): "But this just feels like a fade that's just staying in one place lol ?" So the ink's front now runs through the
+copy on the scroll's progress, not at a place on the window: at the top of the page it stands at the second paragraph's
+start, at the end of the scroll past the last letter, and between it fills each line letter by letter, many times
+faster than the page moves, like a karaoke highlight, then goes on to the next line; the words ahead are the ink at
+56 %, still readable. The scroll is longer while it runs (70 % of the window's height of paper after the last line), so
+each line has time to be seen filling (docs/css.md).

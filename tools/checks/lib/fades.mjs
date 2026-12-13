@@ -1,20 +1,23 @@
 // fades.mjs: RULES.json no-fades, read from the stylesheet (its comments blanked: nocomments.mjs). Nothing in it fades
 // or moves, but /work's sweep (2026-12-13, the owner: "a by-letter or whatever fade marquee type look and feel maxed
-// out that goes across the copy as you scroll"; docs/css.md): no transition anywhere, and an animation only
-//   - in the one rule `.paper .prose p + p` (/work's paragraphs after the first: the home page, the 404 and every other
-//     rule have none),
-//   - inside @media screen and (prefers-reduced-motion: no-preference) (reduced motion and print: a still page),
+// out that goes across the copy as you scroll"; then "But this just feels like a fade that's just staying in one place
+// lol ?": its front runs through the copy; docs/css.md): no transition anywhere, and an animation only
+//   - in the one rule `.paper .rest` (/work's paragraphs after the first, in one <div>: the home page, the 404 and every
+//     other rule have none),
+//   - inside @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) (reduced motion and
+//     print: a still page; a forced palette: the prose whole, never dimmed by the sweep's mask),
 //   - by longhands only (name, timing function, fill mode, timeline, range): no shorthand, duration, delay or count,
 //   - on scroll-driven timelines only, view() or scroll(), one for each name (never the clock's: a fade in time),
 //   - of the stylesheet's own @keyframes, which set custom properties of the sweep's (--work-*) and nothing else,
-//   - with the rule's background clipped to its letters (background-clip: text): the paper never changes;
+//   - on the letters alone: a mask over the rule's own letters (mask-image), with no background, opacity or filter of
+//     its own, or its background clipped to its letters (background-clip: text): the paper never changes;
 // and every @keyframes is one the sweep runs.
 //   node tools/checks/lib/fades.mjs FILE   exit 1, each problem on a line, unless FILE holds no fade but the sweep
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SWEEP = '.paper .prose p + p';   // (the paragraphs after the first: the first is not swept)
+export const SWEEP = '.paper .rest';   // (the paragraphs after the first, in one <div>: the first is not swept)
 const LONGHANDS = new Set(['animation-name', 'animation-timing-function', 'animation-fill-mode', 'animation-timeline',
   'animation-range', 'animation-range-start', 'animation-range-end']);
 const ws = (s) => s.replace(/\s+/g, ' ').trim();
@@ -61,8 +64,8 @@ export function fades(css) {
     if (!/^animation(-|$)/.test(d.prop) || d.at.some((p) => /^@(-webkit-)?keyframes\s/i.test(p))) continue;
     const sel = d.at[d.at.length - 1] || '', media = d.at.filter((p) => /^@media\b/i.test(p));
     if (sel !== SWEEP) { err.push(`line ${d.line}: ${d.prop} in "${sel}": only /work's prose (${SWEEP}) has a sweep`); continue; }
-    if (!media.some((m) => /\bscreen\b/.test(m) && /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/.test(m)))
-      err.push(`line ${d.line}: ${d.prop} outside @media screen and (prefers-reduced-motion: no-preference): reduced motion and print are still`);
+    if (!media.some((m) => /\bscreen\b/.test(m) && /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/.test(m) && /\(\s*forced-colors\s*:\s*none\s*\)/.test(m)))
+      err.push(`line ${d.line}: ${d.prop} outside @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none): reduced motion and print are still, a forced palette whole`);
     if (!LONGHANDS.has(d.prop)) err.push(`line ${d.line}: ${d.prop}: the sweep sets only ${[...LONGHANDS].join(', ')} (no shorthand, duration, delay or count: it runs on the scroll, never the clock)`);
     const key = d.at.join(' | ');
     if (!rules.has(key)) rules.set(key, { line: d.line, decls: decls.filter((e) => e.at.join(' | ') === key) });
@@ -76,8 +79,13 @@ export function fades(css) {
     if (timelines.length !== names.length || !timelines.every((t) => /^(view|scroll)\(.*\)$/.test(t)))
       err.push(`line ${line}: animation-timeline "${get('animation-timeline') || ''}": one view() or scroll() timeline for each of ${names.length} name(s) (no clock: a fade in time)`);
     for (const n of names) if (!frames.has(n)) err.push(`line ${line}: animation-name ${n}: no such @keyframes in the stylesheet`);
-    if (!ds.some((e) => /^(-webkit-)?background-clip$/.test(e.prop) && e.value === 'text'))
-      err.push(`line ${line}: the sweep's background is not clipped to its letters (background-clip: text): the paper never changes`);
+    const clip = ds.some((e) => /^(-webkit-)?background-clip$/.test(e.prop) && e.value === 'text'), mask = ds.some((e) => /^(-webkit-)?mask-image$/.test(e.prop));
+    if (!clip && !mask)
+      err.push(`line ${line}: the sweep moves neither a mask over its letters (mask-image) nor a background clipped to them (background-clip: text): the paper never changes`);
+    for (const e of ds) {
+      if (/^(opacity|filter|backdrop-filter)$/.test(e.prop)) err.push(`line ${e.line}: the sweep sets ${e.prop}: only its letters change, by its mask or its clip`);
+      if (mask && !clip && /^background(-image|-color)?$/.test(e.prop)) err.push(`line ${e.line}: the sweep's rule has a background (${e.prop}) under its mask: the mask would dim it, and the paper never changes`);
+    }
   }
   for (const [n, ds] of frames) {
     if (!used.has(n)) err.push(`@keyframes ${n}: no sweep runs it (an animation is the sweep's or none)`);
@@ -91,5 +99,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const err = fades(fs.readFileSync(file, 'utf8'));
   for (const e of err) console.log(`::error::${path.basename(file)} ${e}`);
   if (err.length) process.exit(1);
-  console.log(`${path.basename(file)}: no transition, and no animation but /work's sweep (${SWEEP}, scroll-driven, motion allowed, on screen)`);
+  console.log(`${path.basename(file)}: no transition, and no animation but /work's sweep (${SWEEP}, scroll-driven, motion allowed, on screen, colours not forced)`);
 }

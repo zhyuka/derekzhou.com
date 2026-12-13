@@ -19,8 +19,8 @@ change it. The standing rules are data in RULES.json, checked in CI.
 - No fades anywhere: no keyframes, no transitions, no fading sun, moon or
   bird (no-fades), but the owner's three exceptions: short shooting stars and
   the far storm's soft flicker, both under the light ceiling, and /work's
-  sweep (a scroll-driven band across its prose, the letters' colour only,
-  CSS alone: docs/css.md). Nothing glitters (no-glitter).
+  sweep (the ink's front run through its prose by the scroll, the letters'
+  own opacity only, CSS alone: docs/css.md). Nothing glitters (no-glitter).
 - Reduced motion is one still frame; only a drag steers (reduced-motion-still,
   steer-only-by-drag).
 - One entropy read (hour.js's: it picks one of the openings), one clock; only the

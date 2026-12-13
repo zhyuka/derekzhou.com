@@ -90,48 +90,58 @@ flash (`-webkit-tap-highlight-color: transparent`, as the footer's links); focus
 (2 px of the ink, 3 px out), which at line-height 1 touches the lines above and below while it shows.
 
 The sweep (2026-12-13, the owner: "Start new sessions to get a by-letter or whatever fade marquee type look and feel
-maxed out that goes across the copy as you scroll"; RULES.json no-fades, its third exception, /work's prose only): a
-soft band runs across the prose letter by letter, in reading order, as the page scrolls; the words behind it are the
-ink, #173a63, the words ahead a faint ink, #7b8fa6 (the ink 54 % of the way to the paper in OKLab: 3.23 : 1 on the
-paper, over large text's 3 : 1). The paper never changes: the letters' own colour is all that moves. It is CSS alone,
-in style.css after the prose's rules, with no script and no markup per letter (the page's words are as tools/work.mjs
-writes them, so screen readers, find and copy read whole words):
-- one linear gradient on each paragraph after the first (`.paper .prose p + p`), clipped to its letters
-  (`-webkit-background-clip: text`, which every engine with scroll timelines takes; `color: transparent`, which a
-  link's `color: inherit` takes too, so a link's letters and underline are clipped with its words and sweep as they
-  do), five colour stops from the ink to the faint ink eased by smoothstep in OKLab, 0.9 em of the gradient wide
-  (±0.45 em: about one line of letters in between);
-- tilted by `atan2(1em, min(17em, 100cqi))` from the vertical (`.paper main` is an inline-size container for
-  `cqi`): one line height down is one column across, so the band's edge crosses each line from left to right and
-  goes on at the start of the next. Anything lower on a line meets the band a little later: a link's underline, 0.3 em
-  under its letters' middle, reaches the ink half a line of scroll after them (measured: 22 to 28 px at 1440x900, 8 to
-  10 px at 390x844), as a descender does;
-- its place on each paragraph's gradient is `--work-lift + --work-tide`, two registered custom properties:
-  `--work-lift`, from the paragraph's own view timeline (`view()`, its cover range, linear), is its top's distance
-  above the window's top, so the band stands still on the window while the words rise through it; `--work-tide`, from
-  the root's scroll timeline (`scroll(root)`), is the band's height on the window, the same for every paragraph, 70 %
-  down at the top of the page (where the reference's fog is half white), easing to 4 em above the window's bottom at
-  its end;
-- the first paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole": at the top of
-  the page, on every window from 360x640 to 2560x1440, the first paragraph fully ink and the band after it): plain
-  ink, painted once (an ink of its own over the gradient would paint its letters' edges twice, 57 levels heavier).
-  The band only ever moves on through the copy as the page scrolls down. Measured at thirteen windows from 360x640 to
-  2560x1440: at the top of the page the first paragraph equals the all-ink render exactly and the first letter not
-  ink is the second paragraph's or later (test/unit/work.mjs pins the rule);
-- at the scroll's end the last line stands the prose's 5 em and the footer above the window's bottom, so every
-  letter is ink there, on every window (measured: the end frame equals the all-ink one within 6 levels at
-  390x844, 1440x900 and 2560x1440); a page that does not scroll has no active timeline and the base values put the
-  band past the last letter: all ink;
-- a quarter em of padding over and under each swept paragraph, given back by its margins (.75 em over, -.25 em under:
-  the blank line between paragraphs and the five lines after the last kept; the text clip paints only inside the box,
-  and at line-height 1 a descender hangs 0.14 em below its last line's), so no letter is cut and nothing moves.
-Only under `@media screen and (prefers-reduced-motion: no-preference)` and `@supports` the text clip and `view()`
-timelines (every engine with them has `atan2()` and `cqi`): reduced motion, print, a browser without them (Firefox
-today) and forced colours (Chrome's drop the gradient and force the letters' colour opaque: measured, no rule needed)
-show the prose all ink and still. tools/checks/31-no-fades.sh (tools/checks/lib/fades.mjs) holds it there: no
-transition anywhere, and an animation only in `.paper .prose p + p`, by longhands, on view() or scroll() timelines, of keyframes
-that move only the sweep's `--work-*` properties, its background clipped to its letters. The reference page's grey
-(measured 2026-12-13, at 390 and 1440 wide) is not per letter at all: two fixed white inset shadows fog the window's
-top and bottom (half at 29 % and 71 % of its height, blurred over about a third of the window, about 11 % white even
-at its middle), so its words go nearly white at the window's edges; here the faint words stay readable and only the
-copy moves.
+maxed out that goes across the copy as you scroll"; then, of the first sweep, a soft band that stood still on the window
+while the words rose through it: "But this just feels like a fade that's just staying in one place lol ?"; RULES.json
+no-fades, its third exception, /work's prose only): the ink's front runs through the prose as the page scrolls, in
+reading order, letter by letter along a line, then the next line, like a karaoke highlight driven by the scroll. The
+words behind it are the ink, #173a63; the words ahead the same ink at 56 % (#7c8fa4 on the paper: 3.23 : 1, over large
+text's 3 : 1). The paper never changes: the letters' own opacity is all that moves. It is CSS alone, in style.css after
+the prose's rules, with no script and no markup per letter (the page's words are as tools/work.mjs writes them, so
+screen readers, find and copy read whole words):
+- the paragraphs after the first stand in one `<div class="rest">` (tools/work.mjs writes it; a page of one paragraph
+  has none), its letters drawn once in the ink as every paragraph's are, a link's letters and underline with them;
+- `--work-p`, a registered number, is the scroll's progress, 0 at the top of the page to 1 at its end (the root's
+  scroll timeline, `scroll(root)`, linear). p times the lines' height (the box's less its padding: every line is 1 em,
+  a blank line between paragraphs one more) is how far the front is through them, in lines: its whole ems the line
+  under way, the rest its place along that line;
+- a mask over the `div` (`mask-image`, four gradients, `mask-composite: add, intersect, add`): 56 % everywhere, and over
+  it all of it where (above the line under way) or (on it, left of the front). The line bands are 180-degree gradients
+  whose 100 % is the box's height: line k's runs from 0.074 em plus k em under the text's top, so it holds its letters
+  (0.129 to 1.019 em down their 1 em line box, measured on Geist, 2026-12-13) and no other line's. The front is a
+  gradient tilted 10 degrees, so its 100 % is the box's width x cos 10deg plus its height x sin 10deg, from which the
+  same height; it runs from half its edge before a line's start to half its edge past the line's end (its edge 1 em
+  wide, two letters or so, soft), so a line is whole before the next begins, and the tilt leans it 0.16 em across a
+  letter's height, unseen inside the soft edge. A link's underline is under its letters, so it fills with them;
+- the box is a whole number of pixels wide, `round(up, min(17em, 100cqi), 1px)` plus its room (`.paper main` is an
+  inline-size container for `cqi`): the mask is drawn at whole pixels, and a fraction of one sets the two kinds of layer
+  a line apart for a pixel or two of scroll (measured: a line flashed back to faint at 1440x900 and 768x1024 before
+  this). The column's own fraction goes to the right-hand room, so the lines break exactly where they do without the
+  sweep (measured: every letter in the same place at thirteen windows from 360x640 to 2560x1440). 6 px of room all
+  round, given back by the margins, holds a link's focus ring (2 px, 3 px out) and the descenders inside the mask;
+- one mask, not two background layers clipped to the letters: Chrome clips each background layer to the text on its
+  own, so where two meet a letter's edges are painted twice (measured: 71 levels heavier, the three channels summed,
+  against 15 for one layer); a mask sets opacity, so
+  every letter is painted once;
+- so at the top of the page the front stands at the second paragraph's start, and at the scroll's end past the last
+  letter: it runs through the copy about as far as the page moves, and across each line many times faster (measured
+  along a line in mid-scroll: 12 px across for each px of scroll at 1440x900, 9 at 390x844). For a line to be seen
+  filling, the scroll is longer while the sweep runs: 70 % of the window's height of paper after the last paragraph
+  (`max(5em, 70vh)`, 5 em at least, as without it: 271 px more at 1440x900, 420 at 390x844), so a line has about 105 px
+  of scroll at 1440 wide and 40 on a phone, and the front climbs the window as it goes, from the first paragraph's end
+  (half to four fifths down) to the last line, 15 to 24 % down the window at the scroll's end;
+- the first paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole"): plain ink,
+  painted once. Measured at thirteen windows from 360x640 to 2560x1440: at the top of the page the first paragraph
+  equals the all-ink render exactly and the first letter not ink is the second paragraph's first; at the scroll's end,
+  and a pixel before it, the prose equals the all-ink render exactly; over every pixel of the scroll no line ever
+  lightens (test/unit/work.mjs pins the rule and the geometry). A page that does not scroll has no active timeline, and
+  the base value (2) puts the front past the last letter.
+Only under `@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none)` and `@supports`
+scroll timelines, `mask-composite` and `rem()` (every engine with them has `round()`, `atan2()` and `cqi`): reduced
+motion, print, forced colours (a mask would dim the forced palette) and a browser without them (Firefox today) show the
+prose all ink, still, with 5 em after it. tools/checks/31-no-fades.sh (tools/checks/lib/fades.mjs) holds it there: no
+transition anywhere, and an animation only in `.paper .rest`, by longhands, on view() or scroll() timelines, of
+keyframes that move only the sweep's `--work-*` properties, on its letters alone (a mask, with no background, opacity
+or filter of its own). The reference page's grey (measured 2026-12-13, at 390 and 1440 wide) is not per letter at all:
+two fixed white inset shadows fog the window's top and bottom (half at 29 % and 71 % of its height, blurred over about a
+third of the window, about 11 % white even at its middle), so its words go nearly white at the window's edges; here the
+faint words stay readable, and the front moves through the copy.
