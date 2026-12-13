@@ -218,12 +218,14 @@ test('work: a re-cut font takes the next name', () => {
 // ------------------------------------------------------------------ /work's sweep (2026-12-13; docs/css.md, RULES.json no-fades)
 // The owner: "a by-letter or whatever fade marquee type look and feel maxed out that goes across the copy as you
 // scroll"; then, of a band that stood on the window, "But this just feels like a fade that's just staying in one place
-// lol ?". CSS alone: the paragraphs after the first in one <div class="rest">, their letters drawn once in the ink, a
-// mask over them: the ink's front runs through the lines in reading order, placed by the root's scroll progress. The
-// stylesheet fades nothing else.
-// plant: {"file": "site/style.css", "find": "        linear-gradient(#0000008f 0 0),", "with": "        linear-gradient(#0000004d 0 0),", "why": "the words ahead of the front too faint to read on the paper"}
+// lol ?". CSS alone: the paragraphs after the first in one <div class="rest">, its letters' colour one gradient clipped to
+// them (ink down to the line under way, the faint ink below) and a two-layer mask over them (all of it above and below
+// that line, and on it the ink's front): the front runs through the lines in reading order, placed by the root's scroll
+// progress. The stylesheet fades nothing else.
+// plant: {"file": "site/style.css", "find": "      background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);", "with": "      background-image: linear-gradient(#173a63 var(--b), #b3beca 0);", "why": "the words ahead of the front too faint to read on the paper"}
 // plant: {"file": "site/style.css", "find": "    .paper .rest {\n      --c:", "with": "    .paper .prose {\n      --c:", "why": "the first paragraph swept like the rest: it arrives faint"}
 // plant: {"file": "site/style.css", "find": "  to { --work-p: 1; }", "with": "  to { --work-p: .9; }", "why": "the front short of the last line at the scroll's end"}
+// plant: {"file": "site/style.css", "find": "(100% - 11px) - 1px, 1em));", "with": "(100% - 11px), 1em));", "why": "the line bands' lower edge with no margin over the front's: a line can flash at a line change"}
 import { strip } from '../../tools/checks/nocomments.mjs';
 import { fades, declarations, SWEEP } from '../../tools/checks/lib/fades.mjs';
 
@@ -246,34 +248,43 @@ test('work: the stylesheet fades nothing but /work\'s sweep, and the sweep runs 
   bad('from { --work-p: 0; }', 'from { --work-p: 0; opacity: 0; }', 'a keyframe that fades the element itself');
   bad('      animation-timing-function: linear;', '      animation-timing-function: linear;\n      animation: work-front 2s;', 'a shorthand, a duration');
   bad('      animation-timing-function: linear;', '      animation-timing-function: linear;\n      opacity: .5;', 'the whole prose dimmed');
-  bad('      mask-composite: add, intersect, add;', '      mask-composite: add, intersect, add;\n      background: #fdfcf7;', 'a background under the mask: the paper would fade');
+  bad('      animation-timing-function: linear;', '      animation-timing-function: linear;\n      filter: blur(1px);', 'a filter on the prose');
   bad('.paper .prose p + p,\n.paper .rest {\n  margin-top: 1em;\n}', '.paper .prose p + p,\n.paper .rest {\n  margin-top: 1em;\n  transition: color 1s;\n}', 'a transition');
   bad('.paper .prose p + p,\n.paper .rest {\n  margin-top: 1em;\n}', '.paper .prose p + p,\n.paper .rest {\n  margin-top: 1em;\n}\n.paper .prose {\n  animation-name: work-front;\n  animation-timeline: scroll();\n}', 'an animation outside the sweep\'s rule');
-  bad(/\n      mask-image:[^;]*;/.exec(BARE)[0], '', 'nothing on the letters: the animation would move something else');
+  assert.ok(fades(BARE.replace(/\n {6}mask-image:[^;]*;/, '').replace('      -webkit-background-clip: text;\n', '')).length > 0, 'nothing on the letters: the animation would move something else');
+  assert.ok(fades(BARE.replace('      -webkit-background-clip: text;\n', '')).length > 0, 'its colour a background on the paper, not clipped to the letters, under the mask');
   assert.ok(fades(BARE + '\n@keyframes spin { from { --work-x: 0; } to { --work-x: 1; } }').length > 0, 'a keyframes no sweep runs');
   assert.deepEqual(fades('.home a { color: red; }'), [], 'a stylesheet with no animation');
 });
 
-test('work: the words ahead of the front read on the paper (>= 3, large text): the ink at the mask\'s least, and only there', () => {
+test('work: the words ahead of the front read on the paper (>= 3, large text), the same ink however they are drawn', () => {
+  // below the line under way, the letters' own colour is the faint ink; on it, right of the front, they are the ink at
+  // the mask's least: the two the same on the paper, within a level
+  const g = /^linear-gradient\((#[0-9a-f]{6}) var\(--b\), (#[0-9a-f]{6}) 0\)$/.exec(sweep('background-image') || '');
+  assert.ok(g, 'the letters\' colour: the ink down to the line under way\'s foot, the faint ink below: ' + sweep('background-image'));
+  assert.equal(g[1], '#173a63');
+  assert.equal(sweep('-webkit-background-clip'), 'text', 'clipped to the letters: one layer, so each letter is painted once');
+  assert.equal(sweep('color'), 'transparent');
   const L = layers();
-  assert.equal(L.length, 4, 'four layers: ' + L.join(' | '));
-  const least = /^linear-gradient\(#000000([0-9a-f]{2}) 0 0\)$/.exec(L[0]);
-  assert.ok(least, 'the first, the same everywhere: ' + L[0]);
-  const a = parseInt(least[1], 16) / 255, mix = (c, p) => Math.round(c * a + p * (1 - a));
-  const ink = [0x17, 0x3a, 0x63], paper = [0xfd, 0xfc, 0xf7];
-  const faint = '#' + ink.map((c, i) => mix(c, paper[i]).toString(16).padStart(2, '0')).join('');
-  const r = ratio(faint, '#fdfcf7');
-  assert.ok(r >= 3, `the ink at ${(a * 100).toFixed(1)} % on the paper, ${faint}: ${r.toFixed(2)} : 1 (the prose is 34 px and up: large text)`);
+  assert.equal(L.length, 2, 'two mask layers (three or more drew at 30 fps on a phone: docs/css.md): ' + L.join(' | '));
+  assert.deepEqual([...new Set(L[0].match(/#[0-9a-f]+/g))].sort(), ['#000', '#0000'], 'the bands whole or nothing: ' + L[0]);
+  const least = /^linear-gradient\(100deg, #000 calc\(var\(--x\) - \.5em\), #000000([0-9a-f]{2}) calc\(var\(--x\) \+ \.5em\)\)$/.exec(L[1]);
+  assert.ok(least, 'the front: all of the ink, then its least: ' + L[1]);
+  const a = parseInt(least[1], 16) / 255, ink = [0x17, 0x3a, 0x63], paper = [0xfd, 0xfc, 0xf7];
+  const masked = ink.map((c, i) => c * a + paper[i] * (1 - a)), faint = g[2].match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16));
+  assert.ok(faint.every((c, i) => Math.abs(c - masked[i]) <= 1), `the faint ink ${g[2]} is the ink at ${(a * 100).toFixed(1)} % on the paper (${masked.map(Math.round).join(', ')})`);
+  const r = ratio(g[2], '#fdfcf7');
+  assert.ok(r >= 3, `the faint ink on the paper ${r.toFixed(2)} : 1 (the prose is 34 px and up: large text)`);
   assert.ok(r < ratio('#173a63', '#fdfcf7') / 2, 'and far enough from the ink to be seen: ' + r.toFixed(2));
-  for (const l of L.slice(1)) assert.deepEqual([...new Set(l.match(/#[0-9a-f]+/g))].sort(), ['#000', '#0000'], 'the other layers whole or nothing: ' + l);
-  assert.equal(sweep('mask-composite'), 'add, intersect, add', 'the least, over (above the line or left of the front) within the line\'s end');
-  assert.equal(sweep('color'), undefined, 'the letters\' own colour is the paper\'s ink');
+  assert.equal(sweep('mask-composite'), undefined, 'the two layers added (the default)');
 });
 
 test('work: the front runs through the lines in reading order, a line whole before the next, on the scroll\'s progress', () => {
   // --work-p is the root's scroll progress; p x the lines' height (the box's, less its padding) is the front's place,
-  // in lines (1 em each); the line bands (180deg) and the front (tilted 10deg, its length the box's width x cos 10deg +
-  // its height x sin 10deg) both take the lines' height from their own 100 %, the same number
+  // in lines (1 em each). The bands (180deg) and the front (tilted 10deg: its length the box's width x cos 10deg + its
+  // height x sin 10deg) each take the lines' height from their own 100 %; at a line change the bands' upper edge moves
+  // a pixel before the front's line does and their lower edge a pixel after, so in between the finishing line is ink
+  // and the next faint whatever the front's layer says (a whole line flashed without it, at 1920x1080)
   assert.equal(frame('from'), '0'); assert.equal(frame('to'), '1');
   assert.equal(sweep('animation-timeline'), 'scroll(root)'); assert.equal(sweep('animation-timing-function'), 'linear');
   assert.match(BARE, /@property --work-p \{\s*syntax: '<number>';\s*inherits: false;\s*initial-value: 2;\s*\}/, 'no timeline (a page that does not scroll): the front past the last line');
@@ -285,15 +296,21 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.equal(sweep('--c'), 'min(17em, 100cqi)', 'the column as the prose has it (max-width 17em), so the lines break where they did');
   assert.equal(sweep('--w'), `calc(round(up, var(--c), 1px) + ${2 * P}px)`, 'the box a whole number of pixels: the column rounded up, and the room');
   assert.equal(sweep('width'), 'var(--w)');
-  const lines = /round\(down, var\(--work-p\) \* \(100% - (\d+)px\), 1em\)/.exec(sweep('--a')), q = /^calc\(var\(--work-p\) \* \(\(100% - var\(--w\) \* ([\d.]+)\) \* ([\d.]+) - (\d+)px\)\)$/.exec(sweep('--q'));
-  assert.ok(lines && q, 'the line under way and the front from the same progress: ' + sweep('--a') + ' | ' + sweep('--q'));
-  assert.equal(lines[1], q[3], 'both from the same lines\' height');
-  assert.ok(+lines[1] < 2 * P, 'at the scroll\'s end the front a little past the last line (the lines\' height over the text\'s)');
+  assert.equal(sweep('mask-size'), 'var(--w) round(up, 100%, 1px)', 'the mask a whole number of pixels both ways');
+  const band = (v) => /^calc\(([\d]+)px \+ ([\d.]+)em \+ round\(down, var\(--work-p\) \* \(100% - (\d+)px\) ([-+]) (\d+)px, 1em\)\)$/.exec(v || '');
+  const A = band(sweep('--a')), B = band(sweep('--b')), q = /^calc\(var\(--work-p\) \* \(\(100% - var\(--w\) \* ([\d.]+)\) \* ([\d.]+) - (\d+)px\)\)$/.exec(sweep('--q'));
+  assert.ok(A && B && q, 'the bands and the front from the same progress: ' + [sweep('--a'), sweep('--b'), sweep('--q')].join(' | '));
+  assert.ok(A[3] === B[3] && B[3] === q[3], 'all three from the same lines\' height');
+  assert.ok(+A[3] < 2 * P, 'at the scroll\'s end the front a little past the last line (the lines\' height over the text\'s)');
+  assert.ok(+A[1] === P && +B[1] === P && Math.abs(+B[2] - +A[2] - 1) < 1e-9, 'the band one line tall, from the text\'s top');
+  // line k's band from A[2] + k em under the text's top: the letters, 0.129 to 1.019 em down their 1 em line box in
+  // Geist and 0.092 to 1.088 in its fallback (measured 2026-12-13), never cross it
+  assert.ok(+A[2] > 0.088 - 0.001 && +A[2] < 0.092 + 0.001 && +A[2] < 0.129, 'the bands\' edges between the lines, for both faces: ' + A[2] + ' em');
+  assert.ok(A[4] === '+' && B[4] === '-' && +A[5] >= 1 && +B[5] >= 1 && +A[5] <= 2 && +B[5] <= 2, 'the upper edge a pixel ahead, the lower a pixel behind');
   const rad = (d) => d * Math.PI / 180;
-  assert.match(layers()[3], /^linear-gradient\(100deg, /, 'the front\'s layer tilted 10 degrees');
+  assert.match(layers()[1], /^linear-gradient\(100deg, /, 'the front\'s layer tilted 10 degrees');
   assert.ok(Math.abs(+q[1] - Math.cos(rad(10))) < 1e-5 && Math.abs(+q[2] - 1 / Math.sin(rad(10))) < 1e-4, 'cos 10deg and 1 / sin 10deg');
   assert.match(sweep('--x'), new RegExp(`\\* ${q[1].replace('.', '\\.')} \\+ \\(var\\(--q\\) \\+ ${P}px \\+ \\.574em\\) \\* \\.17365\\)$`), 'the front\'s place along its tilt (sin 10deg)');
-  assert.match(sweep('--a'), new RegExp(`^calc\\(${P}px \\+ \\.074em \\+ `), 'line k\'s band from 0.074 em + k em under the text\'s top (its letters 0.129 to 1.019 em down)');
   assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: 5em;/, 'five lines under the last, still');
   assert.equal(declarations(BARE).filter((d) => IN_SWEEP(d) && d.at[d.at.length - 1] === '.paper .prose').map((d) => d.prop + ': ' + d.value).join(), 'margin-bottom: max(5em, 70vh)', 'while it runs, 70 % of the window of paper after the last line');
 });

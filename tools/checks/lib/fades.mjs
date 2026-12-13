@@ -9,8 +9,9 @@
 //   - by longhands only (name, timing function, fill mode, timeline, range): no shorthand, duration, delay or count,
 //   - on scroll-driven timelines only, view() or scroll(), one for each name (never the clock's: a fade in time),
 //   - of the stylesheet's own @keyframes, which set custom properties of the sweep's (--work-*) and nothing else,
-//   - on the letters alone: a mask over the rule's own letters (mask-image), with no background, opacity or filter of
-//     its own, or its background clipped to its letters (background-clip: text): the paper never changes;
+//   - on the letters alone: its background clipped to its letters (background-clip: text), a mask over them
+//     (mask-image), or both; no opacity or filter, and under a mask no background that is not clipped to the letters:
+//     the paper never changes;
 // and every @keyframes is one the sweep runs.
 //   node tools/checks/lib/fades.mjs FILE   exit 1, each problem on a line, unless FILE holds no fade but the sweep
 import fs from 'node:fs';

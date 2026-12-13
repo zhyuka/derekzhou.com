@@ -95,33 +95,39 @@ while the words rose through it: "But this just feels like a fade that's just st
 no-fades, its third exception, /work's prose only): the ink's front runs through the prose as the page scrolls, in
 reading order, letter by letter along a line, then the next line, like a karaoke highlight driven by the scroll. The
 words behind it are the ink, #173a63; the words ahead the same ink at 56 % (#7c8fa4 on the paper: 3.23 : 1, over large
-text's 3 : 1). The paper never changes: the letters' own opacity is all that moves. It is CSS alone, in style.css after
+text's 3 : 1). The paper never changes: the letters' own colour is all that moves. It is CSS alone, in style.css after
 the prose's rules, with no script and no markup per letter (the page's words are as tools/work.mjs writes them, so
 screen readers, find and copy read whole words):
 - the paragraphs after the first stand in one `<div class="rest">` (tools/work.mjs writes it; a page of one paragraph
-  has none), its letters drawn once in the ink as every paragraph's are, a link's letters and underline with them;
+  has none), each letter painted once, a link's letters and underline with them;
 - `--work-p`, a registered number, is the scroll's progress, 0 at the top of the page to 1 at its end (the root's
   scroll timeline, `scroll(root)`, linear). p times the lines' height (the box's less its padding: every line is 1 em,
   a blank line between paragraphs one more) is how far the front is through them, in lines: its whole ems the line
   under way, the rest its place along that line;
-- a mask over the `div` (`mask-image`, four gradients, `mask-composite: add, intersect, add`): 56 % everywhere, and over
-  it all of it where (above the line under way) or (on it, left of the front). The line bands are 180-degree gradients
-  whose 100 % is the box's height: line k's runs from 0.074 em plus k em under the text's top, so it holds its letters
-  (0.129 to 1.019 em down their 1 em line box, measured on Geist, 2026-12-13) and no other line's. The front is a
-  gradient tilted 10 degrees, so its 100 % is the box's width x cos 10deg plus its height x sin 10deg, from which the
-  same height; it runs from half its edge before a line's start to half its edge past the line's end (its edge 1 em
-  wide, two letters or so, soft), so a line is whole before the next begins, and the tilt leans it 0.16 em across a
-  letter's height, unseen inside the soft edge. A link's underline is under its letters, so it fills with them;
+- two things show the front. The letters' colour is one gradient clipped to them (`-webkit-background-clip: text`,
+  `color: transparent`, which a link's `color: inherit` takes, so a link's letters and underline go with its words):
+  the ink down to the foot of the line under way, the faint ink below. Over them, a mask of two layers, added: all of
+  it above and below the line under way, and on it the front, all of it to its left and 56 % to its right, its edge
+  1 em wide (two letters or so), soft. Line k's band runs from 0.09 em plus k em under the text's top, between its
+  letters and the next line's in both faces (measured, 2026-12-13: Geist's letters 0.129 to 1.019 em down their 1 em
+  line box, its fallback's, which a first visit may draw in, 0.092 to 1.088). The bands are 180-degree gradients, whose
+  100 % is the box's height; the front's layer is tilted 10 degrees, so its 100 % is the box's width x cos 10deg plus
+  its height x sin 10deg, from which the same height. It runs from half its edge before a line's start to half past
+  its end, so a line is whole before the next begins; the tilt leans it 0.16 em across a letter's height, unseen
+  inside the soft edge;
+- why so: two background layers clipped to the letters paint a letter's edges twice (Chrome clips each layer on its
+  own: measured 71 levels heavier, the three channels summed, against 15 for one), so the colour is one layer; and a
+  mask of three or more layers drew at 30 fps on a phone (390x844 at 3x, even unthrottled), two at 60;
+- the two layers' heights differ by a hair (Chrome measures them apart), so at a line change the bands' upper edge
+  moves a pixel of progress ahead of the front's line and their lower edge a pixel behind it: for that moment the
+  finishing line is ink and the next faint whatever the front's layer says (without it a whole line flashed for a
+  pixel of scroll at 1920x1080), and a line's last few pixels go ink a moment early;
 - the box is a whole number of pixels wide, `round(up, min(17em, 100cqi), 1px)` plus its room (`.paper main` is an
-  inline-size container for `cqi`): the mask is drawn at whole pixels, and a fraction of one sets the two kinds of layer
-  a line apart for a pixel or two of scroll (measured: a line flashed back to faint at 1440x900 and 768x1024 before
+  inline-size container for `cqi`), and the mask whole pixels both ways (`mask-size`): the mask is drawn at whole
+  pixels, and a fraction set its layers a line apart (a line flashed back to faint at 1440x900 and 768x1024 before
   this). The column's own fraction goes to the right-hand room, so the lines break exactly where they do without the
   sweep (measured: every letter in the same place at thirteen windows from 360x640 to 2560x1440). 6 px of room all
-  round, given back by the margins, holds a link's focus ring (2 px, 3 px out) and the descenders inside the mask;
-- one mask, not two background layers clipped to the letters: Chrome clips each background layer to the text on its
-  own, so where two meet a letter's edges are painted twice (measured: 71 levels heavier, the three channels summed,
-  against 15 for one layer); a mask sets opacity, so
-  every letter is painted once;
+  round, given back by the margins, holds a link's focus ring (2 px, 3 px out) and the descenders;
 - so at the top of the page the front stands at the second paragraph's start, and at the scroll's end past the last
   letter: it runs through the copy about as far as the page moves, and across each line many times faster (measured
   along a line in mid-scroll: 12 px across for each px of scroll at 1440x900, 9 at 390x844). For a line to be seen
@@ -132,16 +138,19 @@ screen readers, find and copy read whole words):
 - the first paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole"): plain ink,
   painted once. Measured at thirteen windows from 360x640 to 2560x1440: at the top of the page the first paragraph
   equals the all-ink render exactly and the first letter not ink is the second paragraph's first; at the scroll's end,
-  and a pixel before it, the prose equals the all-ink render exactly; over every pixel of the scroll no line ever
-  lightens (test/unit/work.mjs pins the rule and the geometry). A page that does not scroll has no active timeline, and
-  the base value (2) puts the front past the last letter.
+  and a pixel before it, the prose is the all-ink render within 6 levels (the text clip's anti-aliasing, as the first
+  sweep's was); at ten windows, over every pixel of the scroll, no line ever lightens from one pixel to the next; in
+  both faces lines run ink, then at most one filling, then faint (test/unit/work.mjs pins the rule and the geometry). A
+  page that does not scroll has no active timeline, and the base value (2) puts the front past the last letter.
+  Frames, 390x844 at 3x with the CPU slowed 4x: half under 16.7 ms, 1 to 8 of 238 over 20 ms (the first sweep had
+  none); unslowed, none over 20 ms.
 Only under `@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none)` and `@supports`
 scroll timelines, `mask-composite` and `rem()` (every engine with them has `round()`, `atan2()` and `cqi`): reduced
 motion, print, forced colours (a mask would dim the forced palette) and a browser without them (Firefox today) show the
 prose all ink, still, with 5 em after it. tools/checks/31-no-fades.sh (tools/checks/lib/fades.mjs) holds it there: no
 transition anywhere, and an animation only in `.paper .rest`, by longhands, on view() or scroll() timelines, of
-keyframes that move only the sweep's `--work-*` properties, on its letters alone (a mask, with no background, opacity
-or filter of its own). The reference page's grey (measured 2026-12-13, at 390 and 1440 wide) is not per letter at all:
+keyframes that move only the sweep's `--work-*` properties, on its letters alone (its colour clipped to them and a mask
+over them; no opacity or filter). The reference page's grey (measured 2026-12-13, at 390 and 1440 wide) is not per letter at all:
 two fixed white inset shadows fog the window's top and bottom (half at 29 % and 71 % of its height, blurred over about a
 third of the window, about 11 % white even at its middle), so its words go nearly white at the window's edges; here the
 faint words stay readable, and the front moves through the copy.

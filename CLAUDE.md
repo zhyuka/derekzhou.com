@@ -20,7 +20,7 @@ change it. The standing rules are data in RULES.json, checked in CI.
   bird (no-fades), but the owner's three exceptions: short shooting stars and
   the far storm's soft flicker, both under the light ceiling, and /work's
   sweep (the ink's front run through its prose by the scroll, the letters'
-  own opacity only, CSS alone: docs/css.md). Nothing glitters (no-glitter).
+  own colour only, CSS alone: docs/css.md). Nothing glitters (no-glitter).
 - Reduced motion is one still frame; only a drag steers (reduced-motion-still,
   steer-only-by-drag).
 - One entropy read (hour.js's: it picks one of the openings), one clock; only the

@@ -55,8 +55,9 @@ const K = 1024;
 // each file the page loads: its budget in bytes, as sent (by its plain name: the deploy build adds the content hash)
 const BUDGET = {
   '/': 6 * K,                      // 4,650 (the document; Cloudflare sends it at about Brotli 4: ~5.6 KB)
-  '/style.css': 3.25 * K,          // 3,181 (2026-12-13: /work's sweep, its front run through the copy by the scroll: a mask over the
-                                   // paragraphs after the first, +113 B over the band it replaced; 2,151 served comment-free since #135; 4,995 with its notes)
+  '/style.css': 3.25 * K,          // 3,209 (2026-12-13: /work's sweep, its front run through the copy by the scroll: a colour clipped
+                                   // to the paragraphs after the first and a mask over them, +141 B over the band it replaced; 2,151 served comment-free
+                                   // since #135; 4,995 with its notes)
   '/hour.js': 2.5 * K,             // 1,262; 2,125 with the still's sidecar's preload (the owner, 2026-12-10: "Yes go ahead with both")
   '/site.js': 1 * K,               // 134
   '/sound.js': 1.5 * K,            // 922 (2,240 before Brotli) (the sound icon's switch, 2026-11-07). Its sheet of notes,
@@ -101,7 +102,7 @@ for (const [k, [at, per, n]] of Object.entries(GROW)) {
   if (!(n >= 0)) { console.log('::error::the pages\' letters were not counted (tools/fontglyphs.mjs --count)'); process.exit(1); }
   BUDGET[k] += per * Math.max(0, n - at); MORE += per * Math.max(0, n - at);
 }
-const FIRST = 20 * K + 256 + MORE;   // (+ the fonts' growth, above; + 256 B, 2026-12-13, for /work's sweep in the stylesheet: 20,868) 18,117 (31,269 before #135's stylesheet and #150's fonts): the document, the stylesheet, the hour and both fonts (the first paint waits for them)
+const FIRST = 20 * K + 256 + MORE;   // (+ the fonts' growth, above; + 256 B, 2026-12-13, for /work's sweep in the stylesheet: 20,896) 18,117 (31,269 before #135's stylesheet and #150's fonts): the document, the stylesheet, the hour and both fonts (the first paint waits for them)
 const TOTAL = 315 * K + MORE;  // (+ the fonts' growth) 211,968: everything, cold; + the opening's still, its largest budget (80 K, 2026-11-12)
 const PAINT = 4000;     // ms, the first paint's median
 const key = (p) => p.startsWith('/assets/fonts/') ? Object.keys(BUDGET).find((k) => k.startsWith('/assets/fonts/') && p.startsWith(k))

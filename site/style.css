@@ -589,21 +589,26 @@ footer a, .back-link {
    /work's words only). The ink's front runs through the prose as the page scrolls, in reading order: along a line,
    letter by letter, then the next line; the words behind it the paper's ink, the words ahead the same ink at 56 %
    (#7c8fa4 on the paper: 3.23 : 1, over the 3 : 1 of large text; the prose is 34 px and up). The paper never
-   changes: only the letters' own opacity moves.
-   How: the paragraphs after the first stand in one <div class="rest"> (tools/work.mjs), its letters drawn once, in the
-   ink, as every paragraph's are; a mask over it sets how much of them shows. --work-p is the scroll's progress, 0 to 1
-   (the root's scroll timeline, linear), so p times the lines' height is how far the front is through them, in lines
-   (every line is 1 em): its whole ems the line under way, the rest its place along that line. The mask's layers: 56 %
-   everywhere, and over it all of it where (above the line under way) or (on it, left of the front), the front's edge
-   1 em wide (two letters or so), soft. Line k's band runs from 0.074 em plus k em down the text, so it holds its
-   letters (0.129 to 1.019 em down their line box, measured on Geist, 2026-12-13) and no other line's. The front's
-   layer is tilted 10 degrees, so its length (100 %) is the box's width x cos 10deg plus its height x sin 10deg, from
-   which its height; the front runs from half an edge before a line's start to half an edge past its end, so a line is
-   whole before the next begins. The box is a whole number of pixels wide (the mask is drawn at whole pixels: a
-   fraction would set its two kinds of layer a line apart for a pixel of scroll): the column's own fraction of a pixel
-   goes to the right-hand room, so the lines break where they do without the sweep. 6 px of room all round, given back
-   by the margins, holds a link's focus ring and the descenders. No markup per letter: screen readers, find and copy
-   read the words as they are.
+   changes: only the letters' own colour moves.
+   How: the paragraphs after the first stand in one <div class="rest"> (tools/work.mjs). --work-p is the scroll's
+   progress, 0 to 1 (the root's scroll timeline, linear), so p times the lines' height is how far the front is through
+   them, in lines (every line is 1 em): its whole ems the line under way, the rest its place along that line. Two
+   things show it. The letters' colour, one gradient clipped to them (-webkit-background-clip: text; one layer, so each
+   letter is painted once; a link's letters and underline with them): the ink down to the foot of the line under way,
+   the faint ink below. And a mask of two layers over them, added: all of it above and below that line, and on it the
+   front, all of it to its left and 56 % to its right, its edge 1 em wide (two letters or so), soft. (Two layers: three
+   or more drew at 30 fps on a phone; one colour layer: two clipped layers paint a letter's edges twice, 71 levels
+   heavier, measured.) Line k's band runs from 0.09 em plus k em down the text, between its letters and the next line's
+   in both faces (Geist's 0.129 to 1.019 em down their line box, its fallback's 0.092 to 1.088: measured, 2026-12-13).
+   The front's layer is tilted 10 degrees, so its length (100 %) is the box's width x cos 10deg plus its height x sin
+   10deg, from which its height; it runs from half its edge before a line's start to half past its end. At a line
+   change the bands' upper edge moves a pixel of progress ahead of the front's line and their lower edge a pixel
+   behind it, so for that moment the finishing line is ink and the next faint whatever the front's layer says (the two
+   layers' heights differ by a hair: without the margin a whole line flashed, at 1920 wide). The box is a whole number
+   of pixels wide and the mask whole pixels both ways (the mask is drawn at whole pixels: a fraction set its layers a
+   line apart at 1440 and 768 wide); the column's own fraction of a pixel goes to the right-hand room, so the lines
+   break where they do without the sweep. 6 px of room all round, given back by the margins, holds a link's focus ring
+   and the descenders. No markup per letter: screen readers, find and copy read the words as they are.
    So: at the top of the page the front stands at the start of the second paragraph, at the end of the scroll past the
    last letter; it runs through the copy about as far as the page moves, and across each line many times faster (12 px
    for each px of scroll at 1440 wide, 9 on a phone). For a line to be seen filling, the scroll is longer when the
@@ -643,15 +648,17 @@ footer a, .back-link {
       width: var(--w);
       padding: 6px calc(var(--w) - var(--c) - 6px) 6px 6px;
       margin: calc(1em - 6px) -6px -6px;
-      --a: calc(6px + .074em + round(down, var(--work-p) * (100% - 11px), 1em));
+      --a: calc(6px + .09em + round(down, var(--work-p) * (100% - 11px) + 1px, 1em));
+      --b: calc(6px + 1.09em + round(down, var(--work-p) * (100% - 11px) - 1px, 1em));
       --q: calc(var(--work-p) * ((100% - var(--w) * .98481) * 5.7588 - 11px));
       --x: calc((rem(var(--q), 1em) * tan(atan2(var(--w) - 12px + 1em, 1em)) + 6px - .5em) * .98481 + (var(--q) + 6px + .574em) * .17365);
+      background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);
+      -webkit-background-clip: text;
+      color: transparent;
       mask-image:
-        linear-gradient(#0000008f 0 0),
-        linear-gradient(#000 calc(var(--a) + 1em), #0000 0),
-        linear-gradient(#000 var(--a), #0000 0),
-        linear-gradient(100deg, #000 calc(var(--x) - .5em), #0000 calc(var(--x) + .5em));
-      mask-composite: add, intersect, add;
+        linear-gradient(#000 var(--a), #0000 0 var(--b), #000 0),
+        linear-gradient(100deg, #000 calc(var(--x) - .5em), #0000008f calc(var(--x) + .5em));
+      mask-size: var(--w) round(up, 100%, 1px);
       animation-name: work-front;
       animation-timing-function: linear;
       animation-timeline: scroll(root);
