@@ -25,7 +25,7 @@
 # growth raises its line here, in the PR that grows it, with the reason. Measure a change in under a minute:
 #   node tools/build.mjs --plain build/site && node tools/loadperf.mjs build/site --profiles mobile --runs 3 --cold-only --br 11
 # The runner's Chrome, driven by playwright-core (pinned as W7's; PW_CORE and CHROME_PATH name others where set).
-# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub6.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
+# plant: {"file": "build/site/style.css", "find": "Geist-400-500.sub7.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"}
 # plant: {"file": "build/site/index.html", "find": "<script data-cfasync=\"false\" src=\"/hour.js\"></script>", "with": "<script data-cfasync=\"false\" src=\"/hour.js\"></script><script data-cfasync=\"false\" src=\"/world.js\"></script>", "why": "the world's script in the head: the first paint waits for it"}
 # plant: {"file": "build/site/hour.js", "find": "hold.remove()", "with": "void 0", "why": "the first-paint hold left on for the phone profile"}
 if [ -z "${PW_CORE:-}" ]; then

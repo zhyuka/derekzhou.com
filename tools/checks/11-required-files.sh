@@ -33,7 +33,7 @@ files=(
   assets/favicon.png
   assets/favicon.svg
   assets/apple-touch-icon.png
-  assets/fonts/Geist-400-500.sub6.woff2
+  assets/fonts/Geist-400-500.sub7.woff2
   assets/fonts/GeistMono-Regular.sub6.woff2
   assets/sound/$(grep -o 'notes-[0-9]*\.mp3' ../src/sound.js | head -1)
   assets/fonts/OFL.txt

@@ -112,7 +112,7 @@ test('work: no line ends on a one-letter word, and no paragraph on one word: no-
       assert.ok(p.split(' ').pop().includes('&nbsp;') || [...tail].length > TAIL, 'a short last pair left to break: ' + p);
     }
   }
-  assert.ok(PAGE.includes('Southern, I&nbsp;owned') && PAGE.includes('Mexico, I&nbsp;designed a&nbsp;mobile-first') && PAGE.includes('earn&nbsp;rewards.</p>'));
+  assert.ok(PAGE.includes('Previously, I&nbsp;led') && PAGE.includes('building a&nbsp;design system') && PAGE.includes('employees&nbsp;grow.</p>'));
   assert.ok(!/ |&nbsp;/.test(fs.readFileSync(path.join(ROOT, SOURCE), 'utf8')), 'the source keeps plain spaces');
 });
 
