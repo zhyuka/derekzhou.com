@@ -32,8 +32,8 @@ for the Dinamo faces is bought:
   400, .8125rem, dimmed; no uppercase, no tracking
 * /work (2026-11-30; prose 2026-12-12, the owner: "No cards. ... make like this", of a
   reference page of large prose): its h1 "Work" kept for readers and drawn for no one;
-  its paragraphs the one large role, Geist 400 in ink at clamp(1.75rem, 1rem + 2.9vw,
-  6rem) (28 px on a phone, 58 at 1440, 90 at 2560), line height 1, -0.015em, a 20em measure, text-wrap pretty
+  its paragraphs the one large role, Geist 400 in ink at clamp(2.125rem, 1.25rem + 3.6vw,
+  7rem) (34 px on a phone, 72 at 1440, 112 at 2560), line height 1, -0.015em, a 17em measure, text-wrap pretty
   (docs/css.md, the paper's prose); no mono on the page
 
 As the site grows, new pages reuse these roles and nothing else: two

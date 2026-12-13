@@ -66,9 +66,10 @@ max(5rem, min(40vh, 28vw)) puts the first paragraph about 45 % down a desktop's 
 
 The paper's prose (2026-12-12, the owner: "No cards. Research what these projects are/could be and make like this"; the
 words src/work/projects.json, the markup tools/work.mjs's: docs/content.md): `div.prose`, every paragraph a plain `p` in
-Geist 400, the ink, at font-size clamp(1.75rem, 1rem + 2.9vw, 6rem) (28 px at 390, 40 at 820, 58 at 1440, 72 at 1920,
-90 at 2560: the reference's 58, 70 and 93, measured by the hub; 96 at most), line-height 1, letter-spacing -0.015em, at
-most 20em wide, so the column grows with the type (1,155 px at 1440: the reference's 1,140 of 1,440; 1,805 at 2560), 1em
+Geist 400, the ink, at font-size clamp(2.125rem, 1.25rem + 3.6vw, 7rem) (34 px at 390, 50 at 820, 72 at 1440, 89 at
+1920, 112 at 2560, the most: the owner, 2026-12-13, "Larger text maybe?", about a fifth over the reference's 58, 70 and
+93), line-height 1, letter-spacing -0.015em, at most 17em wide, so the column grows with the type and keeps air on its
+right (1,221 px at 1440; 1,904 at 2560), 1em
 between paragraphs and 5em (five lines) after the last before the footer, `text-wrap: pretty`. No line ends on a
 one-letter word and no paragraph's last line is one word: tools/work.mjs puts a no-break space after each one-letter word
 (I, a) and between a paragraph's last two words when together they are at most 15 characters (at 2560 the browser's
@@ -100,7 +101,7 @@ writes them, so screen readers, find and copy read whole words):
   link's `color: inherit` takes too, so a link's letters and underline are clipped with its words and sweep as they
   do), five colour stops from the ink to the faint ink eased by smoothstep in OKLab, 0.9 em of the gradient wide
   (±0.45 em: about one line of letters in between);
-- tilted by `atan2(1em, min(20em, 100cqi))` from the vertical (`.paper main` is an inline-size container for
+- tilted by `atan2(1em, min(17em, 100cqi))` from the vertical (`.paper main` is an inline-size container for
   `cqi`): one line height down is one column across, so the band's edge crosses each line from left to right and
   goes on at the start of the next. Anything lower on a line meets the band a little later: a link's underline, 0.3 em
   under its letters' middle, reaches the ink half a line of scroll after them (measured: 22 to 28 px at 1440x900, 8 to

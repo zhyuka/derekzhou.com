@@ -255,7 +255,7 @@ test('work: the sweep\'s faint ink reads on the paper (>= 3, large text), its st
   const r = stops.map((s) => ratio(s.c, '#fdfcf7'));
   assert.ok(r.every((x, i) => !i || x < r[i - 1]), 'every stop lighter than the one before: ' + r.map((x) => x.toFixed(2)).join(' '));
   assert.ok(r[4] >= 3, 'the faint ink ' + r[4].toFixed(2) + ' : 1 on the paper (the prose is 28 px and up: large text)');
-  assert.match(g, /^linear-gradient\(calc\(180deg - atan2\(1em, min\(20em, 100cqi\)\)\),/, 'tilted one line down a column across');
+  assert.match(g, /^linear-gradient\(calc\(180deg - atan2\(1em, min\(17em, 100cqi\)\)\),/, 'tilted one line down a column across');
   assert.equal(sweep('color'), 'transparent');
   assert.equal(sweep('-webkit-background-clip'), 'text', 'the text clip as every engine with scroll timelines takes it');
 });
