@@ -240,6 +240,7 @@ tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (ev
                              tools/checks/lib/one-air.mjs (the air's names and literals, for 42-one-air.sh),
                              tools/checks/lib/gust-glsl.mjs (the shaders' gust rendered and held to the JS's, for 44-gust-glsl.sh),
                              tools/checks/lib/citations.mjs (no author-style citation in a tracked file, for 45-citations.sh),
+                             tools/checks/lib/fades.mjs (no transition, and no animation but /work's scroll-driven sweep, for 31-no-fades.sh),
                              tools/checks/lib/workflows_yaml.py (every workflow and action parses, for 55-workflows-yaml.sh and check:quick),
                              tools/checks/lib/birds-parts.mjs (35-birds' tests dealt to its parts by their seconds, longest first)
 

@@ -54,6 +54,15 @@ Before a change to the world, its kits or the ink birds:
   faked and its fences and parallel compiles report done (or llvmpipe
   would rightly get the still sky, and this shared machine's timing would
   decide what is drawn when).
+- /work's sweep (docs/css.md; 2026-12-13): frames of the plain build at
+  390x844 (2x), 1440x900 and 2560x1440, at the top, mid-scroll and the end,
+  and at small scroll steps (4 px on a phone, 8 on a desktop) through a band;
+  the end frame and a page that does not scroll equal to the reduced-motion
+  frame (every letter ink; anti-aliasing aside); the faint stems' rendered
+  colour against the paper (3 : 1 or more); the accessibility tree, the
+  copied text and innerText the same with the sweep on and off; frame times
+  under a 4x CPU throttle at 3x density (60 fps); and Safari on a real iPhone
+  (its text clip leaves out any descendant with a layer of its own).
 - The live check after a deploy: the page's words, the world drawing at a
   day and a night hour, the still skies with no WebGL2 and no script; the
   home page served from the build (/build.txt names the commit), and /CLAUDE.md, /%43LAUDE.md,

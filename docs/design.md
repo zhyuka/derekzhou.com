@@ -145,6 +145,13 @@ link to a reference page (a personal site, named nowhere here): "No cards. Resea
 are/could be and make like this". So /work is prose on the paper: one column of large Geist paragraphs
 in the ink (28 px on a phone, 58 at 1440 wide, 90 at 2560), anchored left with the lettered name and the
 footer, the first paragraph about 45 % down a desktop's first screen and a fifth down a phone's, lots
-of empty paper above it; no card, box, list or link, and nothing fades (the reference's scroll-linked
-grey is not taken). Home stands at the bottom left where the home page's Work link stands
+of empty paper above it; no card, box, list or link (the reference's scroll-linked grey was not taken
+then). Home stands at the bottom left where the home page's Work link stands
 (docs/content.md, docs/css.md).
+
+/work's sweep (2026-12-13, the owner, by the hub, of the same reference page, whose copy goes from grey to full
+colour as it scrolls): "Start new sessions to get a by-letter or whatever fade marquee type look and feel maxed out
+that goes across the copy as you scroll." So a soft band runs across the prose letter by letter, in reading order, as
+the page scrolls: the words behind it in the ink, the words ahead in a faint ink still readable on the paper; the paper
+itself never changes, every letter is ink at the end of the scroll, and under reduced motion the page is still and all
+ink (RULES.json no-fades, its third exception; docs/css.md).

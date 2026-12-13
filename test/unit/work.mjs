@@ -174,3 +174,72 @@ test('work: a re-cut font takes the next name', () => {
   assert.equal(nextName('FaceMono-Regular.sub9.woff2'), 'FaceMono-Regular.sub10.woff2');
   assert.throws(() => nextName('Face.woff2'));
 });
+
+// ------------------------------------------------------------------ /work's sweep (2026-12-13; docs/css.md, RULES.json no-fades)
+// The owner: "a by-letter or whatever fade marquee type look and feel maxed out that goes across the copy as you
+// scroll". CSS alone: a gradient clipped to the prose's letters, tilted so its edge runs along the lines in reading
+// order, placed by the prose's view timeline and the root's scroll timeline. The stylesheet fades nothing else.
+// plant: {"file": "site/style.css", "find": "        #7b8fa6 calc(var(--work-t) + var(--work-b)));", "with": "        #b3beca calc(var(--work-t) + var(--work-b)));", "why": "the sweep's faint ink too faint to read on the paper"}
+// plant: {"file": "site/style.css", "find": "  to { --work-tide: calc(100vh - 4em); }", "with": "  to { --work-tide: calc(100vh - 8em); }", "why": "the sweep's band at the scroll's end short of the last line"}
+import { strip } from '../../tools/checks/nocomments.mjs';
+import { fades, declarations, SWEEP } from '../../tools/checks/lib/fades.mjs';
+
+const BARE = strip(CSS, true);
+const SWEEPS = declarations(BARE).filter((d) => d.at[d.at.length - 1] === SWEEP && d.at.some((p) => /prefers-reduced-motion: no-preference/.test(p)));
+const sweep = (p) => (SWEEPS.filter((d) => d.prop === p).pop() || {}).value;
+const frame = (name, at) => (new RegExp('@keyframes ' + name + ' \\{\\s*from \\{ --' + name + ': ([^;]+); \\}\\s*to \\{ --' + name + ': ([^;]+); \\}').exec(BARE) || [])[at === 'from' ? 1 : 2];
+const em = (s) => +(/^([\d.]+)em$/.exec(s) || [])[1];
+
+test('work: the stylesheet fades nothing but /work\'s sweep, and the sweep runs on the scroll alone', () => {
+  assert.deepEqual(fades(BARE), [], 'the shipped stylesheet');
+  const bad = (a, b, why) => { assert.equal(BARE.split(a).length, 2, 'once: ' + a); assert.ok(fades(BARE.replace(a, b)).length > 0, why); };
+  bad('animation-timeline: view(), scroll(root);', 'animation-timeline: auto, scroll(root);', 'a timeline of the clock: a fade in time');
+  bad('animation-timeline: view(), scroll(root);', 'animation-timeline: view();', 'a name with no timeline of its own');
+  bad('@media screen and (prefers-reduced-motion: no-preference) {', '@media screen {', 'the sweep under reduced motion');
+  bad('@media screen and (prefers-reduced-motion: no-preference) {', '@media (prefers-reduced-motion: no-preference) {', 'the sweep in print');
+  bad('from { --work-tide: 55vh; }', 'from { --work-tide: 55vh; opacity: 0; }', 'a keyframe that fades the element itself');
+  bad('      animation-timing-function: linear;', '      animation-timing-function: linear;\n      animation: work-tide 2s;', 'a shorthand, a duration');
+  bad('.paper .prose p + p {', '.paper .prose p + p {\n  transition: color 1s;', 'a transition');
+  bad('.paper .prose p + p {', '.paper .prose p + p {\n  animation-name: work-tide;\n  animation-timeline: scroll();', 'an animation outside the prose\'s rule');
+  bad('      -webkit-background-clip: text;\n      background-clip: text;', '', 'a gradient painted on the paper');
+  assert.ok(fades(BARE + '\n@keyframes spin { from { --work-x: 0; } to { --work-x: 1; } }').length > 0, 'a keyframes no sweep runs');
+  assert.deepEqual(fades('.home a { color: red; }'), [], 'a stylesheet with no animation');
+});
+
+test('work: the sweep\'s faint ink reads on the paper (>= 3, large text), its stops run evenly from the ink to it', () => {
+  const g = sweep('background-image') || '';
+  const stops = [...g.matchAll(/(#[0-9a-f]{6}) (calc\(var\(--work-t\)(?: ([-+]) var\(--work-b\)(?: \/ (\d))?)?\)|var\(--work-t\))/g)]
+    .map((m) => ({ c: m[1], at: !m[3] ? 0 : (m[3] === '-' ? -1 : 1) / (m[4] ? +m[4] : 1) }));
+  assert.equal(stops.length, 5, 'five stops: ' + g.slice(0, 80));
+  assert.deepEqual(stops.map((s) => s.at), [-1, -0.5, 0, 0.5, 1], 'even, about the band\'s middle');
+  assert.equal(stops[0].c, '#173a63', 'behind the band, the paper\'s ink');
+  assert.equal(stops[4].c, '#7b8fa6', 'ahead of it, the faint ink');
+  const r = stops.map((s) => ratio(s.c, '#fdfcf7'));
+  assert.ok(r.every((x, i) => !i || x < r[i - 1]), 'every stop lighter than the one before: ' + r.map((x) => x.toFixed(2)).join(' '));
+  assert.ok(r[4] >= 3, 'the faint ink ' + r[4].toFixed(2) + ' : 1 on the paper (the prose is 28 px and up: large text)');
+  assert.match(g, /^linear-gradient\(calc\(180deg - atan2\(1em, min\(20em, 100cqi\)\)\),/, 'tilted one line down a column across');
+  assert.equal(sweep('color'), 'transparent');
+  assert.equal(sweep('background-clip'), 'text');
+});
+
+test('work: every letter is ink at the scroll\'s end and on a page that does not scroll', () => {
+  // at the end the last line stands the prose's 5 em (its margin and padding) and the footer (at least 1 em of the
+  // prose: 101 px under the largest type, 96 px) above the window's bottom; the band's middle stands its end inset
+  // above it, so the inset, the band's half, the tilt's line (1 em) and a descender (0.14 em) must fit in 6 em
+  const tide = /^calc\(100vh - ([\d.]+em)\)$/.exec(frame('work-tide', 'to') || '');
+  assert.ok(tide, 'the band ends a fixed inset above the window\'s bottom: ' + frame('work-tide', 'to'));
+  const inset = em(tide[1]), half = em(sweep('--work-b')), under = /^-([\d.]+)em ([\d.]+)em$/.exec(sweep('margin-block') || '');
+  assert.ok(under && em(sweep('padding-block')) === +under[1], 'the padding given back: ' + sweep('margin-block'));
+  assert.equal(+under[1] + +under[2], 5, 'five lines under the last, as before the sweep');
+  assert.ok(inset + half + 1 + 0.14 <= 5 + 1, `${inset} + ${half} + 1.14 em past the last letter's line within 6 em`);
+  assert.equal(frame('work-lift', 'from'), '-100vh');
+  assert.equal(frame('work-lift', 'to'), 'calc(100% - 1em)', 'the prose\'s top above the window\'s, through its cover range');
+  assert.equal(sweep('--work-lift'), '100%', 'no timeline (a page that does not scroll): the band past the last letter');
+  assert.equal(sweep('--work-tide'), '100vh');
+});
+
+test('work: the sweep needs no markup: the prose is the source\'s words, no span or style per letter', () => {
+  const prose = PAGE.split('<div class="prose">')[1].split('</div>')[0];
+  assert.ok(!/<span|style=/.test(prose), 'no per-letter markup');
+  assert.ok(!/<style|\sstyle=/.test(PAGE), 'no inline style (CSP style-src \'self\')');
+});

@@ -44,7 +44,7 @@
     {
       "id": "light-words-only",
       "area": "words",
-      "rule": "Over the world (every page with a sky: the home page, the 404) the words are always light, one set of colours on every sky and at every moment (text #fdfcf7, dimmed #ebeffa, ring #f4e2b0, selection #3b3f55), the same in style.css and the world. The world draws only skies they read on, under the light ceiling (OKLab L 0.53); no sky with dark words is kept, no ink is read from the ground or flips. One page has no sky: /work, on paper. There the words are ink on #fdfcf7, one fixed set (text #173a63, dimmed #544460, ring #173a63, selection #173a63 under #fdfcf7), as print sets black on white.",
+      "rule": "Over the world (every page with a sky: the home page, the 404) the words are always light, one set of colours on every sky and at every moment (text #fdfcf7, dimmed #ebeffa, ring #f4e2b0, selection #3b3f55), the same in style.css and the world. The world draws only skies they read on, under the light ceiling (OKLab L 0.53); no sky with dark words is kept, no ink is read from the ground or flips. One page has no sky: /work, on paper. There the words are ink on #fdfcf7, one fixed set (text #173a63, dimmed #544460, ring #173a63, selection #173a63 under #fdfcf7), as print sets black on white; the prose's sweep (no-fades, 2026-12-13) shows the words ahead of its band in a faint ink, #7b8fa6 (3.23 : 1, large text), and every word ink behind it.",
       "source": [
         {
           "quote": "lets only use white text for everything so never use any scenes that dont pass white text (anything that makes the text turn black should be removed entirely)",
@@ -110,7 +110,7 @@
     {
       "id": "no-fades",
       "area": "motion",
-      "rule": "No fade-ins or fade-outs anywhere: no keyframes and no transitions in the stylesheet; the world's show is a cut, its frame drawn whole first; a sun or moon never fades where it stands; no bird fades in time (it shows by crossing the window's edge or out of the distance); the sound icon's two states swap at once. The score's level rising over 4 s and falling over 1.5 s, and its notes swelling in and out, are sound, not fades: nothing seen fades. Two exceptions, the owner's (2026-11-15), and only these: short shooting stars that appear and vanish mid-sky (\"Allow short ones too\": short, soft, under the light ceiling, a few a night), and a soft flicker inside the far storm cloud (\"Soft distant flicker\": dim and slow, under the light ceiling, under 3 flashes a second). Neither shows under reduced motion or in a still.",
+      "rule": "No fade-ins or fade-outs anywhere: no transitions in the stylesheet, and no keyframes but /work's sweep's; the world's show is a cut, its frame drawn whole first; a sun or moon never fades where it stands; no bird fades in time (it shows by crossing the window's edge or out of the distance); the sound icon's two states swap at once. The score's level rising over 4 s and falling over 1.5 s, and its notes swelling in and out, are sound, not fades: nothing seen fades. Three exceptions, the owner's, and only these: short shooting stars that appear and vanish mid-sky (2026-11-15, \"Allow short ones too\": short, soft, under the light ceiling, a few a night), a soft flicker inside the far storm cloud (2026-11-15, \"Soft distant flicker\": dim and slow, under the light ceiling, under 3 flashes a second), and /work's sweep (2026-12-13): a soft band that runs across /work's prose letter by letter, in reading order, as the page scrolls, the words behind it the paper's ink and the words ahead a faint ink still readable on the paper (#7b8fa6, 3.23 : 1), tied to the scroll alone (scroll-driven: never the clock, nothing moves while the page is still), the letters' own colour only (the paper never changes or darkens), every letter ink at the scroll's end and on a page that does not scroll; only in the rule .paper .prose, nowhere on the home page, the 404 or the world. None shows under reduced motion or in a still; the sweep not in print, in forced colours or where a browser lacks scroll-driven animations (the prose all ink).",
       "source": [
         {
           "quote": "There shouldn't be any fade-ins/outs at all",
@@ -138,6 +138,12 @@
         {
           "quote": "move the sound button to bottom right. And add a \"Work\" text link thing to left of Email and create a /work page where clicking/navigating to work page makes the screen fill up w birds until full page is white",
           "date": "2026-11-30"
+        },
+        {
+          "quote": "Start new sessions to get a by-letter or whatever fade marquee type look and feel maxed out that goes across the copy as you scroll.",
+          "date": "2026-12-13",
+          "via": "the hub, relaying the owner, with a reference page whose copy goes from grey to full colour as it scrolls",
+          "doc": "docs/css.md (the paper's prose: the sweep); docs/content.md"
         }
       ],
       "enforced_by": []
@@ -161,7 +167,7 @@
     {
       "id": "reduced-motion-still",
       "area": "motion",
-      "rule": "Under prefers-reduced-motion the world is one still frame (drawn again when the words move, live both ways), the steering is inert and no click starts a gull. It is the page's stop for its motion (the owner chose no pause control). The score is sound, not motion: pressed, it still plays (a world held still holds it in its sky). The Work link goes to /work, which is still.",
+      "rule": "Under prefers-reduced-motion the world is one still frame (drawn again when the words move, live both ways), the steering is inert and no click starts a gull. It is the page's stop for its motion (the owner chose no pause control). The score is sound, not motion: pressed, it still plays (a world held still holds it in its sky). The Work link goes to /work, which is still (its sweep off: every letter ink).",
       "source": [
         {
           "doc": "docs/world.md: FALLBACKS; THE FLIGHT AND THE CAMERA; docs/birds.md"

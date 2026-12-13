@@ -67,8 +67,10 @@ site, named nowhere here: RULES.json "naming"): "No cards. Research what these p
 are/could be and make like this". So /work is prose: one left-aligned column of large
 paragraphs, each a plain <p>, the projects told in sentences, in the owner's order. No
 cards, no boxes, no list, no link: client names are plain text. The reference's grey
-scroll-linked fade, its written-out date and its inline links are not taken (no-fades,
-one-entropy-one-clock, nothing focusable added).
+scroll-linked fade was not taken then (no-fades); since 2026-12-13 it is, as /work's sweep (the owner:
+"Start new sessions to get a by-letter or whatever fade marquee type look and feel maxed out that goes across
+the copy as you scroll"; docs/css.md, the paper's prose: the sweep). Its written-out date and its inline links are not taken
+(one-entropy-one-clock, nothing focusable added).
 
 The paragraphs are src/work/projects.json's (2026-12-02, the owner: "Nothing yet. Will
 have Projects I'll send. Just get everything setup will have another Claude account work

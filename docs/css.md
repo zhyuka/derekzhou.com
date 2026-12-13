@@ -26,8 +26,8 @@ exactly once each, and fails below 4.5 and 3). The canvas
 (100lvh: a phone's toolbar coming and going never resizes the world),
 unseen until drawn; touch-action pinch-zoom (pan-y too where the page
 scrolls, everything the browser's while zoomed: data-touch), no text
-selected while a drag steers (data-steer). No keyframes and no
-transitions (the owner: "There shouldn't be any fade-ins/outs at
+selected while a drag steers (data-steer). No transitions, and no
+keyframes but /work's sweep's (below; the owner: "There shouldn't be any fade-ins/outs at
 all"): the canvas shows at once (`.sky.on`: opacity 1, a cut, its
 frame drawn whole first). Under forced colours the stylesheet keeps
 the canvas laid out and sets color: CanvasText and background-color:
@@ -75,5 +75,41 @@ one-letter word and no paragraph's last line is one word: tools/work.mjs puts a 
 pretty wrapping alone left "rewards." alone; 15 characters at 28 px still fit the narrowest phone's column). Line-height 1 is the tightest the
 spec's 1.0 to 1.05 allows and still clear: measured on Geist (2026-12-12), the prose's tallest letters reach 0.726 em
 over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between a descender and the next
-line's capitals. No box, border, fill or list; nothing on it answers the pointer or takes focus, and nothing fades (the
-reference's scroll-linked grey is not taken: no-fades).
+line's capitals. No box, border, fill or list; nothing on it answers the pointer or takes focus.
+
+The sweep (2026-12-13, the owner: "Start new sessions to get a by-letter or whatever fade marquee type look and feel
+maxed out that goes across the copy as you scroll"; RULES.json no-fades, its third exception, /work's prose only): a
+soft band runs across the prose letter by letter, in reading order, as the page scrolls; the words behind it are the
+ink, #173a63, the words ahead a faint ink, #7b8fa6 (the ink 54 % of the way to the paper in OKLab: 3.23 : 1 on the
+paper, over large text's 3 : 1). The paper never changes: the letters' own colour is all that moves. It is CSS alone,
+in style.css after the prose's rules, with no script and no markup per letter (the page's words are as tools/work.mjs
+writes them, so screen readers, find and copy read whole words):
+- one linear gradient on `.prose`, clipped to its letters (`background-clip: text`, `color: transparent`; a link's
+  letters and underline inside it are clipped with them, so a link sweeps as its words do), five colour stops from
+  the ink to the faint ink eased by smoothstep in OKLab, 0.9 em of the gradient wide (±0.45 em: about one line of
+  letters in between);
+- tilted by `atan2(1em, min(20em, 100cqi))` from the vertical (`.paper main` is an inline-size container for
+  `cqi`): one line height down is one column across, so the band's edge crosses each line from left to right and
+  goes on at the start of the next;
+- its place on the gradient is `--work-lift + --work-tide`, two registered custom properties: `--work-lift`, from
+  the prose's own view timeline (`view()`, its cover range, linear), is the prose's top's distance above the
+  window's top, so the band stands still on the window while the words rise through it; `--work-tide`, from the
+  root's scroll timeline (`scroll(root)`), is the band's height on the window, 55 % down at the top of the page,
+  easing to 4 em above the window's bottom at its end;
+- at the scroll's end the last line stands the prose's 5 em and the footer above the window's bottom, so every
+  letter is ink there, on every window (measured: the end frame equals the all-ink one within 6 levels at
+  390x844, 1440x900 and 2560x1440); a page that does not scroll has no active timeline and the base values put the
+  band past the last letter: all ink;
+- a quarter em of padding over and under the prose, given back by its margins (the text clip paints only inside
+  the box, and at line-height 1 a descender hangs 0.14 em below the last line's), so no letter is cut and nothing
+  moves.
+Only under `@media screen and (prefers-reduced-motion: no-preference)` and `@supports` the text clip and `view()`
+timelines (every engine with them has `atan2()` and `cqi`): reduced motion, print, a browser without them (Firefox
+today) and forced colours (Chrome's drop the gradient and force the letters' colour opaque: measured, no rule needed)
+show the prose all ink and still. tools/checks/31-no-fades.sh (tools/checks/lib/fades.mjs) holds it there: no
+transition anywhere, and an animation only in this rule, by longhands, on view() or scroll() timelines, of keyframes
+that move only the sweep's `--work-*` properties, its background clipped to its letters. The reference page's grey
+(measured 2026-12-13, at 390 and 1440 wide) is not per letter at all: two fixed white inset shadows fog the window's
+top and bottom (half at 29 % and 71 % of its height, blurred over about a third of the window, about 11 % white even
+at its middle), so its words go nearly white at the window's edges; here the faint words stay readable and only the
+copy moves.
