@@ -1,0 +1,41 @@
+// tools/android/summary.mjs DIR [LABEL]: the boot by stage per phone, as Markdown, from a Test Lab run's pulled files.
+// DIR holds one folder a phone (the model id), each with the WebView app's wv-cold.txt and wv-return.txt. Each file's
+// last "dz" line is assets/observe.js's readout (window.__dz). Prints a table: words, the still, PRE's first bird, the
+// world shown, the world moving (ms from navigation), and for each stage the GPU-side share (the thread's waits in
+// synchronous GL calls) and the jank (frame gaps over 50 ms), against the stage's length; then the counts before the show.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const DIR = process.argv[2], LABEL = process.argv[3] || '';
+if (!DIR) { console.error('usage: summary.mjs DIR [LABEL]'); process.exit(2); }
+const last = (file) => {
+  if (!fs.existsSync(file)) return null;
+  const lines = fs.readFileSync(file, 'utf8').split('\n').filter((l) => / dz "/.test(l));
+  for (let i = lines.length - 1; i >= 0; i--) {
+    try { const v = JSON.parse(JSON.parse(lines[i].slice(lines[i].indexOf(' dz ') + 4))); if (v) return v; } catch (e) { /* a partial line */ }
+  }
+  return null;
+};
+const ms = (x) => (x ? x.toLocaleString('en-US') : '-');
+const share = (a, len) => (len > 0 ? Math.round((100 * a) / len) + '%' : '-');
+const out = [`### The boot on real phones${LABEL ? ': ' + LABEL : ''}`, ''];
+const phones = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((d) => fs.statSync(path.join(DIR, d)).isDirectory()) : [];
+if (!phones.length) out.push('No phone returned results.');
+for (const ph of phones) {
+  for (const visit of ['cold', 'return']) {
+    const d = last(path.join(DIR, ph, `wv-${visit}.txt`));
+    if (!d) { out.push(`**${ph}, ${visit} visit:** no readout.`, ''); continue; }
+    const t = d.t, end = t.pre || t.shown;
+    const len = { boot: end || 0, pre: t.pre && t.shown ? t.shown - t.pre : 0, move: t.shown && t.moving ? t.moving - t.shown : 0 };
+    out.push(`**${ph}, ${visit} visit** (${d.gl || 'GPU not read'})`, '',
+      '| words | the still | PRE\'s first bird | the world shown | the world moving | moving after the still |',
+      '|---|---|---|---|---|---|',
+      `| ${ms(t.words)} | ${ms(t.still)} | ${ms(t.pre)} | ${ms(t.shown)} | ${ms(t.moving)} | ${t.moving && t.still ? ms(t.moving - t.still) : '-'} |`, '',
+      '| stage | length (ms) | GPU-side waits (blocking calls) | GPU busy (fences pending) | jank |', '|---|---|---|---|---|',
+      `| boot (to ${t.pre ? 'PRE' : 'the show'}) | ${ms(Math.round(len.boot))} | ${Math.round(d.gpu.boot)} ms (${share(d.gpu.boot, len.boot)}) | ${Math.round(d.fence.boot)} ms (${share(d.fence.boot, len.boot)}) | ${d.jank.boot} ms (${share(d.jank.boot, len.boot)}) |`,
+      `| PRE to the show | ${ms(Math.round(len.pre))} | ${Math.round(d.gpu.pre)} ms (${share(d.gpu.pre, len.pre)}) | ${Math.round(d.fence.pre)} ms (${share(d.fence.pre, len.pre)}) | ${d.jank.pre} ms (${share(d.jank.pre, len.pre)}) |`,
+      `| the show to moving | ${ms(Math.round(len.move))} | ${Math.round(d.gpu.move)} ms (${share(d.gpu.move, len.move)}) | ${Math.round(d.fence.move)} ms (${share(d.fence.move, len.move)}) | ${d.jank.move} ms (${share(d.jank.move, len.move)}) |`, '',
+      `Before the show: ${d.n.links} programs linked, ${d.n.pipes} pipelines first drawn, ${d.n.rb} synchronous read-backs.`, '');
+  }
+}
+console.log(out.join('\n'));
