@@ -28,6 +28,21 @@ WORLD SHOWN, long frames, fps, the governor's rung, the compile path, whether th
 and the renderer. On Android, the readout's browser label and its cache line are not reliable (it says "Safari" in a
 WebView, and WARM on a WebView's first visit).
 
+## From CI (2026-12-18)
+
+`.github/workflows/testlab.yml` builds both APKs and runs the WebView arm on the A15 (or `mid`, the Nord CE 3 Lite, or
+both) against live or a pull request's preview. Run it by hand (workflow_dispatch), or add the `testlab` label to a pull
+request. The app injects `app/src/main/assets/observe.js` as each page starts. It only watches, and logs its readout
+(`window.__dz`) each second as a `dz` line. `summary.mjs` turns the last line of each visit into the table posted as the
+job's summary and on the pull request:
+- words, the still, PRE's first bird, the world shown and the world moving;
+- per stage: the thread's waits in blocking GL calls, the GPU-busy time (the page's fences from set to signalled), and
+  the jank;
+- before the show: programs linked, pipelines first drawn, synchronous read-backs.
+
+The key is the repository secret `GCP_TESTLAB_KEY`, a service account's JSON in the lab's project, and it is never
+printed. Each phone is one of Spark's 5 physical runs a day. A spent quota (`TEST_QUOTA_EXCEEDED`) says so in the summary.
+
 ## Build (WSL Ubuntu, or any Linux)
 
 JDK 17, a system Gradle 8.10, and the Android command-line tools with `platforms;android-34` and

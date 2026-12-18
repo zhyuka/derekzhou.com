@@ -1,0 +1,134 @@
+# The boot on real phones (the hub, 2026-12-18; the owner: "The world itself starts moving 9s - this needs to be instant").
+# Builds tools/android's two APKs, runs the WebView arm in Firebase Test Lab (the free Spark plan: 5 physical-device runs
+# a day), and posts the boot by stage per phone (tools/android/summary.mjs, from assets/observe.js's readout) as the
+# job's summary and, on a pull request, as a comment. The key is the repository secret GCP_TESTLAB_KEY (a service
+# account's JSON in the lab's project); it reaches google-github-actions/auth only and is never printed.
+#   workflow_dispatch: url (default live), phones (a15, mid, or a15+mid), pr (a pull request to comment on).
+#   pull_request labelled "testlab": the head's preview (claude-<branch>.derekzhou.pages.dev), the A15 only. Previews are
+#   built without stills, so they show no still and no PRE.
+name: Test Lab
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: The page to time
+        default: https://derekzhou.com/
+        required: false
+      phones:
+        description: a15 (the default), mid, or a15+mid (each phone is one of the day's 5 physical runs)
+        default: a15
+        required: false
+      pr:
+        description: A pull request number to comment on (optional)
+        default: ''
+        required: false
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: testlab
+  cancel-in-progress: false
+jobs:
+  phones:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'testlab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HAS_KEY: ${{ secrets.GCP_TESTLAB_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The page and the phones
+        id: plan
+        env:
+          IN_URL: ${{ inputs.url }}
+          IN_PHONES: ${{ inputs.phones }}
+          IN_PR: ${{ inputs.pr }}
+          HEAD_REF: ${{ github.head_ref }}
+          EV_PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            alias=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g' | cut -c1-28 | sed 's/-*$//')
+            url="https://$alias.derekzhou.pages.dev/"; phones=a15; pr="$EV_PR"
+          else
+            url="${IN_URL:-https://derekzhou.com/}"; phones="${IN_PHONES:-a15}"; pr="$IN_PR"
+          fi
+          case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
+          case "$phones" in a15|mid|a15+mid) ;; *) echo "::error::phones: a15, mid or a15+mid, not $phones"; exit 1 ;; esac
+          { echo "url=$url"; echo "phones=$phones"; echo "pr=$pr"; } >> "$GITHUB_OUTPUT"
+      - name: No key yet
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "### The boot on real phones" >> "$GITHUB_STEP_SUMMARY"
+          echo "Not run: the repository secret GCP_TESTLAB_KEY is not set." >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::GCP_TESTLAB_KEY is not set; nothing ran"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: The two APKs (built with or without the key, so a dispatch proves they still build)
+        working-directory: tools/android
+        run: gradle --no-daemon -q :app:assembleDebug :lab:assembleDebug
+      - uses: google-github-actions/auth@v2
+        if: env.HAS_KEY == 'true'
+        with:
+          credentials_json: ${{ secrets.GCP_TESTLAB_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: env.HAS_KEY == 'true'
+      - name: The phones in Test Lab
+        if: env.HAS_KEY == 'true'
+        id: run
+        env:
+          URL: ${{ steps.plan.outputs.url }}
+          PHONES: ${{ steps.plan.outputs.phones }}
+        run: |
+          mkdir -p out
+          A=tools/android/app/build/outputs/apk/debug/app-debug.apk; T=tools/android/lab/build/outputs/apk/debug/lab-debug.apk
+          for ph in $(echo "$PHONES" | tr '+' ' '); do
+            case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; esac
+            set +e
+            gcloud firebase test android run --type instrumentation --app "$A" --test "$T" \
+              --test-targets "class com.derekzhou.lab.test.Arms#webview" --device "$dev" \
+              --environment-variables "url=$URL,cold=40,hold=30" \
+              --directories-to-pull /sdcard/Android/data/com.derekzhou.lab/files \
+              --results-dir "dz-$GITHUB_RUN_ID-$ph" --timeout 10m --no-auto-google-login > "out/$ph.log" 2>&1
+            code=$?; set -e
+            grep -v -i 'key\|token' "out/$ph.log" | tail -25
+            if grep -q 'TEST_QUOTA_EXCEEDED' "out/$ph.log"; then
+              echo "::error::Test Lab's daily quota for physical devices is spent (Spark: 5 a day). Try again tomorrow (UTC), or run on one phone."
+              echo "Not run on $ph: Test Lab's daily physical-device quota is spent (Spark: 5 runs a day)." >> out/notes.md
+              continue
+            fi
+            bucket=$(grep -o 'storage/browser/[^]]*' "out/$ph.log" | head -1 | sed 's#storage/browser/##; s#/$##')
+            if [ -z "$bucket" ]; then echo "::warning::$ph: no results folder in gcloud's output (exit $code)"; echo "No results from $ph (gcloud exit $code)." >> out/notes.md; continue; fi
+            mkdir -p "out/res/$ph"
+            gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/wv-*.txt" "out/res/$ph/" || echo "No readout files from $ph." >> out/notes.md
+          done
+      - name: The summary
+        if: env.HAS_KEY == 'true'
+        env:
+          URL: ${{ steps.plan.outputs.url }}
+        run: |
+          node tools/android/summary.mjs out/res "$URL" > out/summary.md
+          [ -f out/notes.md ] && { echo; cat out/notes.md; } >> out/summary.md
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The pull request's comment
+        if: env.HAS_KEY == 'true' && steps.plan.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.plan.outputs.pr }}
+        run: |
+          { cat out/summary.md; printf '\n[The run](%s/%s/actions/runs/%s)\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"; } > out/comment.md
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@out/comment.md > /dev/null
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true' && always()
+        with:
+          name: testlab-${{ github.run_id }}
+          path: |
+            out/res
+            out/summary.md
+          if-no-files-found: ignore
