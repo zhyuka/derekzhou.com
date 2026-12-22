@@ -497,7 +497,8 @@ footer a, .back-link {
    /work, on paper (2026-11-30). The one page with no sky: the sky
    becomes the ink and the birds the ground. One fixed set:
    text #173a63, dimmed #544460, the ring #173a63, selection #173a63
-   under #fdfcf7 (11.2 : 1, 8.6 : 1, 11.2 : 1). No dark mode; it scrolls.
+   under #fdfcf7 (11.2 : 1, 8.6 : 1, 11.2 : 1). No dark mode; its copy
+   scrolls, between the name and the links, which stand still.
    ------------------------------------------------ */
 
 :root.paper {
@@ -505,6 +506,12 @@ footer a, .back-link {
   --color-dimmed: #544460;
   --color-focus: #173a63;
   --color-selection: #173a63;
+  --logo: 7.5rem;
+  --gutter: clamp(1.5rem, 3.6vw, 6rem);
+  --top: clamp(1rem, 3vw, 2rem);
+  --fog: min(12vh, 24vw);
+  --air: clamp(.5rem, 3vh, 2rem);
+  scroll-padding: 25vh 0;   /* (a focused link comes to rest clear of the fades) */
 }
 
 :root.paper,
@@ -514,7 +521,7 @@ footer a, .back-link {
 
 :root.paper body {
   background: #fdfcf7;
-  padding: 0 clamp(1.5rem, 3.6vw, 6rem);
+  padding: 0 var(--gutter);
 }
 
 :root.paper ::selection {
@@ -527,9 +534,9 @@ footer a, .back-link {
    gutter, which grows with the window as the type does (24 px on a phone, 52 at 1440 wide, 92 at 2560). */
 .paper header .home {
   display: block;
-  width: 7.5rem;
+  width: var(--logo);
   padding: .5rem 0;
-  margin-top: clamp(1rem, 3vw, 2rem);
+  margin-top: var(--top);
   color: var(--color-text);
 }
 
@@ -540,24 +547,80 @@ footer a, .back-link {
   aspect-ratio: 1310 / 314;
 }
 
-/* the first paragraph about 45 % down a desktop's first screen (y 444 of 900 at 1440 by 900; 660 of 1440 at 2560) and
-   about a fifth down a phone's (171 of 844 at 390 by 844): the height's 40 %, but never more than 28 % of the width */
+/* (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom
+   of screen when on work too ... Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main
+   text on work") the lettered name stands at the window's top and the links at its bottom, on the paper; the copy alone
+   scrolls, between them, and goes into the paper before it reaches either: past --air of clear paper beside each bar (3 %
+   of the window's height, 25 px on a phone: "Little more spacing above and below pls"), over --fog (12 % of the height,
+   24 % of the width at most: 94 px at 390 by 844, 108 at 1440 by 900) a gradient of the paper's own colour lies over the
+   words, whole at the bar's side and nothing at the other end. The paper never changes, and nothing moves in time: a
+   word's fade is its place on the window. The shadow is more paper past the window's edge (a phone browser's own bars
+   can show what is there). Print: the name at the page's top, no fades; forced colours: the bars on the system's
+   Canvas, no fades. */
+@media screen {
+  .paper header,
+  .paper footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    background: #fdfcf7;
+  }
+
+  .paper header {
+    top: 0;
+    padding: 0 var(--gutter);
+    box-shadow: 0 -5rem #fdfcf7;
+  }
+
+  .paper footer {
+    bottom: 0;
+    box-shadow: 0 5rem #fdfcf7;
+  }
+}
+
+@media screen and (forced-colors: none) {
+  .paper header::after,
+  .paper footer::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--air) + var(--fog));
+    background: linear-gradient(#fdfcf7 var(--air), #fdfcf7bf calc(var(--air) + var(--fog) * .35), #fdfcf740 calc(var(--air) + var(--fog) * .7), #fdfcf700);
+    pointer-events: none;
+  }
+
+  .paper header::after {
+    top: calc(100% - 1px);   /* (over the bar's edge, so no row of the words shows between) */
+  }
+
+  .paper footer::before {
+    bottom: calc(100% - 1px);
+    transform: scaleY(-1);
+  }
+}
+
+/* the first paragraph under the name's bar (its height: --top, the link's 1 rem of padding, the drawing's 314 / 1310 of
+   its width) and the clear paper by 20 % of the window's height, 28 % of its width at most: clear of both fades when the page opens, on every
+   window from 360x640 to 2560x1440 (y 196 of 844 on a phone, 291 of 900 at 1440 wide) */
 .paper main {
   display: block;
   place-items: normal;   /* (main's centring, home's: in block layout too, in today's browsers) */
-  padding: max(5rem, min(40vh, 28vw)) 0 0;
+  padding: calc(var(--top) + 1rem + var(--logo) * .24 + var(--air) + max(5rem, min(20vh, 28vw))) 0 0;
 }
 
 /* /work's prose (src/work/projects.json, written into the page by tools/work.mjs: docs/content.md): every paragraph a
    plain <p> in Geist 400, the paper's ink, large and growing with the window (34 px on a phone, 72 at 1440 wide, 89 at
    1920, 112 at 2560, the most: the owner, 2026-12-13, "Larger text maybe?", a fifth over the reference's 58, 70 and
-   93), 17 of its em wide at most, so the column grows with the type and keeps air on its right (1,221 px at 1440), a blank line between paragraphs and five lines after the last. Line-height 1: the tallest of its letters reach
+   93), 17 of its em wide at most, so the column grows with the type and keeps air on its right (1,221 px at 1440), a blank line between paragraphs, and 29 % of the
+   window's height of paper after the last, so at the end of the scroll the last paragraph stands whole between the two fades. Line-height 1: the tallest of its letters reach
    0.726 em over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between one line's
    descenders and the next line's capitals (measured on Geist, 2026-12-12). text-wrap: pretty keeps a last line from
    ending on one word where it can; a browser without it wraps as before. */
 .paper .prose {
   max-width: 17em;
-  margin-bottom: 5em;
+  margin-bottom: 29vh;
   font-size: clamp(2.125rem, 1.25rem + 3.6vw, 7rem);
   font-weight: 400;
   line-height: 1;
@@ -610,17 +673,14 @@ footer a, .back-link {
    break where they do without the sweep. 6 px of room all round, given back by the margins, holds a link's focus ring
    and the descenders. No markup per letter: screen readers, find and copy read the words as they are.
    So: at the top of the page the front stands at the start of the second paragraph, at the end of the scroll past the
-   last letter; it runs through the copy about as far as the page moves, and across each line many times faster (12 px
-   for each px of scroll at 1440 wide, 9 on a phone). For a line to be seen filling, the scroll is longer when the
-   sweep runs: 70 % of the window's height of paper after the last paragraph (5 em at least, as without it), so a line
-   has about 40 px of scroll on a phone (105 at 1440 wide), and the front climbs the window as it goes, from the first
-   paragraph's end (half to four fifths down) to the last line, about a fifth down at the scroll's end. The first
+   last letter; it runs across each line many times faster than the page moves (docs/css.md), and stays between the two
+   fades, in the clear. The first
    paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole"). At the end of the
    scroll every letter is ink, on every window; a page that does not scroll has no timeline, and the base value (2)
    puts the front past the last letter. Reduced motion, print, forced colours and a browser without scroll-driven
-   animations or masks: the prose as above, all ink, still, and the paper after it 5 em. The reference page's grey
-   (measured 2026-12-13) is a fixed white fog over the window's top and bottom thirds; here the faint words stay
-   readable, and the front moves through the copy. */
+   animations or masks: the prose as above, all ink, still. The reference page's grey
+   (measured 2026-12-13) is a fixed white fog over the window's top and bottom thirds; here the fades are at the bars'
+   edges only, the faint words between them stay readable, and the front moves through the copy. */
 @property --work-p {
   syntax: '<number>';
   inherits: false;
@@ -636,10 +696,6 @@ footer a, .back-link {
   @supports (animation-timeline: scroll()) and (mask-composite: intersect) and (width: rem(1px, 1px)) {
     .paper main {
       container-type: inline-size;
-    }
-
-    .paper .prose {
-      margin-bottom: max(5em, 70vh);
     }
 
     .paper .rest {
@@ -667,12 +723,12 @@ footer a, .back-link {
 }
 
 .paper footer {
-  padding-left: max(0px, env(safe-area-inset-left, 0px));
-  padding-right: max(0px, env(safe-area-inset-right, 0px));
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
 }
 
 @media (min-width: 48rem) {
-  .paper header .home { width: 9.5rem; }
+  :root.paper { --logo: 9.5rem; }
 }
 
 /* ------------------------------------------------
@@ -705,6 +761,11 @@ footer a, .back-link {
     padding-top: max(clamp(0.5rem, 4vh, 1.25rem), env(safe-area-inset-top, 0px));
     padding-bottom: max(clamp(0.5rem, 4vh, 1.25rem), env(safe-area-inset-bottom, 0px));
   }
+
+  /* /work between its two bars on a phone held sideways: a phone's type and a smaller name, so its first paragraph fits */
+  :root.paper { --logo: 6rem; --top: .25rem; }
+  .paper main { padding-top: calc(var(--top) + 1rem + var(--logo) * .24 + var(--air) + var(--fog)); }
+  .paper .prose { font-size: 2.125rem; }
 }
 
 /* ------------------------------------------------

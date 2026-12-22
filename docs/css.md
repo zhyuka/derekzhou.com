@@ -129,12 +129,10 @@ screen readers, find and copy read whole words):
   sweep (measured: every letter in the same place at thirteen windows from 360x640 to 2560x1440). 6 px of room all
   round, given back by the margins, holds a link's focus ring (2 px, 3 px out) and the descenders;
 - so at the top of the page the front stands at the second paragraph's start, and at the scroll's end past the last
-  letter: it runs through the copy about as far as the page moves, and across each line many times faster (measured
-  along a line in mid-scroll: 12 px across for each px of scroll at 1440x900, 9 at 390x844). For a line to be seen
-  filling, the scroll is longer while the sweep runs: 70 % of the window's height of paper after the last paragraph
-  (`max(5em, 70vh)`, 5 em at least, as without it: 271 px more at 1440x900, 420 at 390x844), so a line has about 105 px
-  of scroll at 1440 wide and 40 on a phone, and the front climbs the window as it goes, from the first paragraph's end
-  (half to four fifths down) to the last line, 15 to 24 % down the window at the scroll's end;
+  letter, and across each line many times faster than the page moves (by the geometry, about 18 px across for
+  each px of scroll at 1440x900 and 13 at 390x844; until 2026-12-22, with 70 % of the window's height of paper after the
+  last paragraph, 12 and 9). The line under way stays in the clear between the two fades (below), but for the first few on
+  a short, wide window (1280x640);
 - the first paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole"): plain ink,
   painted once. Measured at thirteen windows from 360x640 to 2560x1440: at the top of the page the first paragraph
   equals the all-ink render exactly and the first letter not ink is the second paragraph's first; at the scroll's end,
@@ -148,10 +146,26 @@ screen readers, find and copy read whole words):
 Only under `@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none)` and `@supports`
 scroll timelines, `mask-composite` and `rem()` (every engine with them has `round()`, `atan2()` and `cqi`): reduced
 motion, print, forced colours (a mask would dim the forced palette) and a browser without them (Firefox today) show the
-prose all ink, still, with 5 em after it. tools/checks/31-no-fades.sh (tools/checks/lib/fades.mjs) holds it there: no
+prose all ink, still. tools/checks/31-no-fades.sh (tools/checks/lib/fades.mjs) holds it there: no
 transition anywhere, and an animation only in `.paper .rest`, by longhands, on view() or scroll() timelines, of
 keyframes that move only the sweep's `--work-*` properties, on its letters alone (its colour clipped to them and a mask
 over them; no opacity or filter). The reference page's grey (measured 2026-12-13, at 390 and 1440 wide) is not per letter at all:
 two fixed white inset shadows fog the window's top and bottom (half at 29 % and 71 % of its height, blurred over about a
 third of the window, about 11 % white even at its middle), so its words go nearly white at the window's edges; here the
-faint words stay readable, and the front moves through the copy.
+fades are at the two bars only, the faint words between them stay readable, and the front moves through the copy.
+
+The two bars and their fades (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom of screen when on work too so the text on work shouldn't look like it reaches bottom of page either. Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main text on work"): the header and the footer are
+`position: fixed` on the paper (`@media screen`), so the lettered name and the links never move and the copy alone
+scrolls between them (the root still scrolls: the wheel, keys, a phone's own bars and the sweep's `scroll(root)` as
+before). Beside each bar stands a strip of clear paper (`--air`, 3 % of the window's height: 25 px on a phone, 27 at
+1440x900; the owner, the same day: "Little more spacing above and below pls"), then a gradient of the paper's own colour
+(both in `header::after`, `footer::before`; `--fog`, 12 % of the window's height, 24 % of its width at most) over the
+words, whole at the strip and nothing at its far end, so the copy
+goes into the paper before it reaches either. It overlaps the bar by 1 px: at a fractional edge a row of the words
+showed between them. It takes no presses (`pointer-events: none`), is off in forced colours and print, and stays under
+reduced motion: nothing moves in time, a word's fade is its place on the window. `scroll-padding` keeps a focused link
+clear of it. The first paragraph starts under that strip by 20 % of the window's height (40 % before: the bottom
+fade would have covered its last line on a 1366x768 laptop), and 29 % of the window's height of paper follows the last,
+with the sweep or without: measured at thirteen windows from 360x640 to 2560x1440 and 844x390, the first paragraph is
+wholly in the clear when the page opens, and the last at the scroll's end (on 640 px of height its first or last
+line's outer 10 px stand in the fade's last, clearest part). Under 500 px of height the name, its margin and the prose are smaller, so both fit.

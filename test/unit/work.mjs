@@ -292,7 +292,7 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.ok(pad && new Set(pad.slice(1)).size === 1, 'the same room all round, in whole pixels, the column\'s fraction of a pixel on the right: ' + sweep('padding'));
   const P = +pad[1];
   assert.ok(P >= 5, 'room for a link\'s focus ring (2 px, 3 px out)');
-  assert.equal(sweep('margin'), `calc(1em - ${P}px) -${P}px -${P}px`, 'the room given back: the blank line and the five under the last kept');
+  assert.equal(sweep('margin'), `calc(1em - ${P}px) -${P}px -${P}px`, 'the room given back: the blank line and the paper under the last kept');
   assert.equal(sweep('--c'), 'min(17em, 100cqi)', 'the column as the prose has it (max-width 17em), so the lines break where they did');
   assert.equal(sweep('--w'), `calc(round(up, var(--c), 1px) + ${2 * P}px)`, 'the box a whole number of pixels: the column rounded up, and the room');
   assert.equal(sweep('width'), 'var(--w)');
@@ -311,8 +311,7 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.match(layers()[1], /^linear-gradient\(100deg, /, 'the front\'s layer tilted 10 degrees');
   assert.ok(Math.abs(+q[1] - Math.cos(rad(10))) < 1e-5 && Math.abs(+q[2] - 1 / Math.sin(rad(10))) < 1e-4, 'cos 10deg and 1 / sin 10deg');
   assert.match(sweep('--x'), new RegExp(`\\* ${q[1].replace('.', '\\.')} \\+ \\(var\\(--q\\) \\+ ${P}px \\+ \\.574em\\) \\* \\.17365\\)$`), 'the front\'s place along its tilt (sin 10deg)');
-  assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: 5em;/, 'five lines under the last, still');
-  assert.equal(declarations(BARE).filter((d) => IN_SWEEP(d) && d.at[d.at.length - 1] === '.paper .prose').map((d) => d.prop + ': ' + d.value).join(), 'margin-bottom: max(5em, 70vh)', 'while it runs, 70 % of the window of paper after the last line');
+  assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: 29vh;/, 'the last paragraph whole between the two fades at the scroll\'s end, with the sweep and without');
 });
 
 test('work: the sweep needs no markup per letter: the prose is the source\'s words, no span or style', () => {
@@ -328,8 +327,35 @@ test('work: the first thing a visitor reads is whole: the first paragraph is not
   assert.equal(SWEEP, '.paper .rest');
   assert.ok(SWEEPS.some((d) => d.prop === 'mask-image'), 'the mask is the paragraphs\' after the first');
   const inBlock = declarations(BARE).filter(IN_SWEEP);
-  assert.deepEqual([...new Set(inBlock.map((d) => d.at[d.at.length - 1]))].sort(), ['.paper .prose', '.paper .rest', '.paper main'], 'nothing else in the block: the first paragraph as it is');
+  assert.deepEqual([...new Set(inBlock.map((d) => d.at[d.at.length - 1]))].sort(), ['.paper .rest', '.paper main'], 'nothing else in the block: the first paragraph as it is');
   assert.equal(frame('from'), '0', 'the front at the second paragraph\'s start at the top of the page');
   const prose = PAGE.split('<div class="prose">')[1];
   assert.match(prose, /^\n {6}<p>[^\n]*<\/p>\n {6}<div class="rest">\n/, 'the prose\'s first paragraph, then the rest in one <div class="rest">');
+});
+
+// ------------------------------------------------------------------ /work's two bars and their fades (2026-12-22; docs/css.md)
+// The owner: "the bottom nav part thing should be at bottom of screen when on work too ... Same w the Derek Zhou logo. -
+// shouldn't move. And add a fade to above and below the main text on work".
+// plant: {"file": "site/style.css", "find": "  .paper footer {\n    bottom: 0;", "with": "  .paper footer {\n    position: static;\n    bottom: 0;", "why": "the links scroll away with the copy"}
+// plant: {"file": "site/style.css", "find": "    pointer-events: none;\n  }\n\n  .paper header::after {", "with": "  }\n\n  .paper header::after {", "why": "the fades take the presses meant for the links under them"}
+test('work: the name and the links stand still, and the copy fades into the paper before it reaches either', () => {
+  const D = declarations(BARE), get = (sel, prop, media) => D.filter((d) => d.prop === prop && d.at.some((a) => a.split(/,\s*/).includes(sel)) && (!media || d.at.includes(media))).map((d) => d.value);
+  for (const s of ['.paper header', '.paper footer']) {
+    assert.deepEqual(get(s, 'position'), ['fixed'], s + ' never moves');
+    assert.deepEqual(get(s, 'position', '@media screen'), ['fixed'], s + ': on screen only (print has it in the page)');
+    assert.deepEqual(get(s, 'background'), ['#fdfcf7'], s + ' on the paper: no word shows behind it');
+  }
+  assert.deepEqual([get('.paper header', 'top')[0], get('.paper footer', 'bottom')[0]], ['0', '0']);
+  const M = '@media screen and (forced-colors: none)';
+  for (const s of ['.paper header::after', '.paper footer::before']) {
+    const bg = get(s, 'background', M);
+    assert.equal(bg.length, 1, s + ' has its fade');
+    assert.deepEqual([...new Set(bg[0].match(/#[0-9a-f]{6}/g))], ['#fdfcf7'], 'the paper\'s own colour at every stop: nothing darkens');
+    assert.match(bg[0], /#fdfcf700\)$/, 'nothing left at its far end');
+    assert.deepEqual(get(s, 'pointer-events'), ['none'], 'a link under a fade still takes its press');
+    assert.match(bg[0], /^linear-gradient\(#fdfcf7 var\(--air\), /, 'clear paper beside the bar first ("Little more spacing above and below pls")');
+    assert.deepEqual(get(s, 'height'), ['calc(var(--air) + var(--fog))']);
+  }
+  assert.equal(get('.paper header::after', 'top')[0], 'calc(100% - 1px)', 'over the bar\'s edge: no row of the words between');
+  assert.equal(get('.paper footer::before', 'bottom')[0], 'calc(100% - 1px)');
 });

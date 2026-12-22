@@ -67,6 +67,10 @@ Before a change to the world, its kits or the ink birds:
   more); the accessibility tree, the copied text and innerText the same with
   the sweep on and off; frame times under a 4x CPU throttle at 3x density;
   and Safari on a real iPhone.
+- /work's two bars (docs/css.md; 2026-12-22): on the same windows and 844x390,
+  the name and the links at the same place at every scroll step, the first
+  paragraph clear of both fades when the page opens, the last at the end, and
+  no row of the words between a fade and its bar.
 - The live check after a deploy: the page's words, the world drawing at a
   day and a night hour, the still skies with no WebGL2 and no script; the
   home page served from the build (/build.txt names the commit), and /CLAUDE.md, /%43LAUDE.md,

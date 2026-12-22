@@ -144,8 +144,8 @@ inconsistent and off for general audiences". The cards that followed were rename
 link to a reference page (a personal site, named nowhere here): "No cards. Research what these projects
 are/could be and make like this". So /work is prose on the paper: one column of large Geist paragraphs
 in the ink (34 px on a phone, 72 at 1440 wide, 112 at 2560; the owner, 2026-12-13: "Larger text maybe?"), anchored left with the lettered name and the
-footer, the first paragraph about 45 % down a desktop's first screen and a fifth down a phone's, lots
-of empty paper above it; no card, box, list or link (the reference's scroll-linked grey was not taken
+footer, the first paragraph about a third down a desktop's first screen and a fifth down a phone's,
+empty paper above it; no card, box, list or link (the reference's scroll-linked grey was not taken
 then). Home stands at the bottom left where the home page's Work link stands
 (docs/content.md, docs/css.md).
 
@@ -161,5 +161,8 @@ it): "But this just feels like a fade that's just staying in one place lol ?" So
 copy on the scroll's progress, not at a place on the window: at the top of the page it stands at the second paragraph's
 start, at the end of the scroll past the last letter, and between it fills each line letter by letter, many times
 faster than the page moves, like a karaoke highlight, then goes on to the next line; the words ahead are the ink at
-56 %, still readable. The scroll is longer while it runs (70 % of the window's height of paper after the last line), so
-each line has time to be seen filling (docs/css.md).
+56 %, still readable (docs/css.md).
+
+Then (2026-12-22, the owner): "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom of screen when on work too so the text on work shouldn't look like it reaches bottom of page either. Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main text on work". So the lettered name stands at the window's top and the links at its bottom, still,
+and the copy alone scrolls between them, going into the paper just before it reaches either (docs/css.md, the two bars). And, the same day: "Little more spacing above and below
+pls": a strip of clear paper between each bar and the copy's fade.
