@@ -7,6 +7,19 @@ import UIKit
 import WebKit
 import XCTest
 
+/* (the first Simulator run: the cold visit read null for 41 s while the return visit read its stages) the page's own
+   state and any failed navigation are logged too, so a visit that never reaches the page says why */
+final class Nav: NSObject, WKNavigationDelegate {
+  let say: (String) -> Void
+  init(_ say: @escaping (String) -> Void) { self.say = say }
+  func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { say("nav started") }
+  func webView(_ w: WKWebView, didCommit n: WKNavigation!) { say("nav committed") }
+  func webView(_ w: WKWebView, didFinish n: WKNavigation!) { say("nav finished") }
+  func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { say("nav failed: \(e.localizedDescription)") }
+  func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { say("nav failed early: \(e.localizedDescription)") }
+  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { say("web content process ended") }
+}
+
 final class BootTests: XCTestCase {
   func testBoot() throws {
     let observe = try String(contentsOf: Bundle(for: BootTests.self).url(forResource: "observe", withExtension: "js")!, encoding: .utf8)
@@ -27,15 +40,18 @@ final class BootTests: XCTestCase {
     let t0 = Date()
     func say(_ s: String) { print(String(format: "DZLAB %@ %.0f %@", visit, Date().timeIntervalSince(t0) * 1000, s)) }
     say("visit \(LAB_URL), \(UIDevice.current.model) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+    let nav = Nav(say); web.navigationDelegate = nav
     web.load(URLRequest(url: URL(string: LAB_URL)!))
     func poll() {
       web.evaluateJavaScript("JSON.stringify(window.__dz||null)") { r, _ in
         if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { say("dz " + q) }
       }
+      web.evaluateJavaScript("document.readyState+' '+location.href+' '+document.querySelectorAll('canvas.sky').length") { r, e in say("page " + ((r as? String) ?? "(none: \(e?.localizedDescription ?? "?"))")) }
       if Date().timeIntervalSince(t0) < LAB_SECS { DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: poll) }
       else { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { say("done"); web.removeFromSuperview(); done.fulfill() } }
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: poll)
     wait(for: [done], timeout: LAB_SECS + 60)
+    _ = nav
   }
 }
