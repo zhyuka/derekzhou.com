@@ -509,8 +509,12 @@ footer a, .back-link {
   --logo: 7.5rem;
   --gutter: clamp(1.5rem, 3.6vw, 6rem);
   --top: clamp(1rem, 3vw, 2rem);
-  --fog: min(12vh, 24vw);
-  --air: clamp(.5rem, 3vh, 2rem);
+  --type: clamp(2.125rem, 1.25rem + 3.6vw, 7rem);
+  --head: calc(var(--top) + 1rem + var(--logo) * .24);
+  --foot: calc(2 * clamp(1.25rem, 3vw, 2.5rem) + 1.3rem);
+  --edge: max(18vh, (100svh - var(--head) - var(--foot) - max(14.5rem, 3.5 * var(--type))) / 2);
+  --air: calc(var(--edge) * .2);
+  --fog: calc(var(--edge) * .8);
   scroll-padding: 25vh 0;   /* (a focused link comes to rest clear of the fades) */
 }
 
@@ -550,10 +554,15 @@ footer a, .back-link {
 /* (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom
    of screen when on work too ... Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main
    text on work") the lettered name stands at the window's top and the links at its bottom, on the paper; the copy alone
-   scrolls, between them, and goes into the paper before it reaches either: past --air of clear paper beside each bar (3 %
-   of the window's height, 25 px on a phone: "Little more spacing above and below pls"), over --fog (12 % of the height,
-   24 % of the width at most: 94 px at 390 by 844, 108 at 1440 by 900) a gradient of the paper's own colour lies over the
-   words, whole at the bar's side and nothing at the other end. The paper never changes, and nothing moves in time: a
+   scrolls, between them, and goes into the paper before it reaches either: past --air of clear paper beside each bar ("Little
+   more spacing above and below pls"; since 2026-12-23, "Bring in the top/bottom though so less of the main text shows as
+   once", the copy's clear part is three and a half lines, or
+   14.5 rem, nearly seven on a phone), over --fog (four fifths of what is left beside it: "make the fade larger - I still
+   feel like it cuts off too suddenly"; 197 px at 390 by 844, 186 at 1440 by 900) a gradient of the paper's own colour lies over the
+   words, whole at the bar's side and nothing at the other end. (2026-12-23, the owner: "make the fade above/below the main
+   text better, smoother, maybe a little larger") its stops follow a curve, not a line: what is left of the ink at a share t
+   of the way out is smoothstep(t) to the power 1.5, so it leaves full ink without a corner and nears the paper slowly,
+   where the eye still sees a few per cent of ink as an edge (a line's top looked cut before). The paper never changes, and nothing moves in time: a
    word's fade is its place on the window. The shadow is more paper past the window's edge (a phone browser's own bars
    can show what is there). Print: the name at the page's top, no fades; forced colours: the bars on the system's
    Canvas, no fades. */
@@ -587,7 +596,7 @@ footer a, .back-link {
     left: 0;
     right: 0;
     height: calc(var(--air) + var(--fog));
-    background: linear-gradient(#fdfcf7 var(--air), #fdfcf7bf calc(var(--air) + var(--fog) * .35), #fdfcf740 calc(var(--air) + var(--fog) * .7), #fdfcf700);
+    background: linear-gradient(#fdfcf7 var(--air), #fdfcf7f7 calc(var(--air) + var(--fog) * .2), #fdfcf7d9 calc(var(--air) + var(--fog) * .35), #fdfcf7a5 calc(var(--air) + var(--fog) * .5), #fdfcf764 calc(var(--air) + var(--fog) * .65), #fdfcf727 calc(var(--air) + var(--fog) * .8), #fdfcf700);
     pointer-events: none;
   }
 
@@ -602,26 +611,26 @@ footer a, .back-link {
 }
 
 /* the first paragraph under the name's bar (its height: --top, the link's 1 rem of padding, the drawing's 314 / 1310 of
-   its width) and the clear paper by 20 % of the window's height, 28 % of its width at most: clear of both fades when the page opens, on every
-   window from 360x640 to 2560x1440 (y 196 of 844 on a phone, 291 of 900 at 1440 wide) */
+   its width), the clear paper and the fade, by half a rem: clear of both fades when the page opens, on every
+   window from 360x640 to 2560x1440 (y 314 of 844 on a phone, 324 of 900 at 1440 wide) */
 .paper main {
   display: block;
   place-items: normal;   /* (main's centring, home's: in block layout too, in today's browsers) */
-  padding: calc(var(--top) + 1rem + var(--logo) * .24 + var(--air) + max(5rem, min(20vh, 28vw))) 0 0;
+  padding: calc(var(--head) + var(--air) + var(--fog) + .5rem) 0 0;
 }
 
 /* /work's prose (src/work/projects.json, written into the page by tools/work.mjs: docs/content.md): every paragraph a
    plain <p> in Geist 400, the paper's ink, large and growing with the window (34 px on a phone, 72 at 1440 wide, 89 at
    1920, 112 at 2560, the most: the owner, 2026-12-13, "Larger text maybe?", a fifth over the reference's 58, 70 and
-   93), 17 of its em wide at most, so the column grows with the type and keeps air on its right (1,221 px at 1440), a blank line between paragraphs, and 29 % of the
-   window's height of paper after the last, so at the end of the scroll the last paragraph stands whole between the two fades. Line-height 1: the tallest of its letters reach
+   93), 17 of its em wide at most, so the column grows with the type and keeps air on its right (1,221 px at 1440), a blank line between paragraphs, and after the
+   last the links' bar, its clear paper and its fade, so at the end of the scroll the last paragraph stands whole between the two fades. Line-height 1: the tallest of its letters reach
    0.726 em over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between one line's
    descenders and the next line's capitals (measured on Geist, 2026-12-12). text-wrap: pretty keeps a last line from
    ending on one word where it can; a browser without it wraps as before. */
 .paper .prose {
   max-width: 17em;
-  margin-bottom: 29vh;
-  font-size: clamp(2.125rem, 1.25rem + 3.6vw, 7rem);
+  margin-bottom: calc(var(--foot) + var(--air) + var(--fog) + .5rem);
+  font-size: var(--type);
   font-weight: 400;
   line-height: 1;
   letter-spacing: -0.015em;
@@ -664,7 +673,8 @@ footer a, .back-link {
    things show it. The letters' colour, one gradient clipped to them (-webkit-background-clip: text; one layer, so each
    letter is painted once; a link's letters and underline with them): the ink down to the foot of the line under way,
    the faint ink below. And a mask of two layers over them, added: all of it above and below that line, and on it the
-   front, all of it to its left and 56 % to its right, its edge 1 em wide (two letters or so), soft. (Two layers: three
+   front, all of it to its left and 56 % to its right, its edge 3 em wide (six letters or so; 1 until
+   2026-12-23, the owner: "feels too fast overall"), soft. (Two layers: three
    or more drew at 30 fps on a phone; one colour layer: two clipped layers paint a letter's edges twice, 71 levels
    heavier, measured.) Line k's band runs from 0.09 em plus k em down the text, between its letters and the next line's
    in both faces (Geist's 0.129 to 1.019 em down their line box, its fallback's 0.092 to 1.088: measured, 2026-12-13).
@@ -712,13 +722,13 @@ footer a, .back-link {
       --a: calc(6px + .09em + round(down, var(--work-p) * (100% - 11px) + 1px, 1em));
       --b: calc(6px + 1.09em + round(down, var(--work-p) * (100% - 11px) - 1px, 1em));
       --q: calc(var(--work-p) * ((100% - var(--w) * .98481) * 5.7588 - 11px));
-      --x: calc((rem(var(--q), 1em) * tan(atan2(var(--w) - 12px + 1em, 1em)) + 6px - .5em) * .98481 + (var(--q) + 6px + .574em) * .17365);
+      --x: calc((rem(var(--q), 1em) * tan(atan2(var(--w) - 12px + 3em, 1em)) + 6px - 1.5em) * .98481 + (var(--q) + 6px + .574em) * .17365);
       background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);
       -webkit-background-clip: text;
       color: transparent;
       mask-image:
         linear-gradient(#000 var(--a), #0000 0 var(--b), #000 0),
-        linear-gradient(100deg, #000 calc(var(--x) - .5em), #0000008f calc(var(--x) + .5em));
+        linear-gradient(100deg, #000 calc(var(--x) - 1.5em), #0000008f calc(var(--x) + 1.5em));
       mask-size: var(--w) round(up, 100%, 1px);
       animation-name: work-front;
       animation-timing-function: linear;
@@ -768,9 +778,7 @@ footer a, .back-link {
   }
 
   /* /work between its two bars on a phone held sideways: a phone's type and a smaller name, so its first paragraph fits */
-  :root.paper { --logo: 6rem; --top: .25rem; }
-  .paper main { padding-top: calc(var(--top) + 1rem + var(--logo) * .24 + var(--air) + var(--fog)); }
-  .paper .prose { font-size: 2.125rem; }
+  :root.paper { --logo: 6rem; --top: .25rem; --foot: 3.3rem; --type: 2.125rem; }
 }
 
 /* ------------------------------------------------

@@ -10,8 +10,9 @@
 
 /* /work's ink follows the scroll with some weight (the owner, 2026-12-23: "should keep going a bit when the page stops
    scrolling depending how fast/strong u scrolled"). The stylesheet's sweep gives the place the scroll asks for; the
-   ink closes in on it, half a second behind, so the faster the page went the farther it still has to run when the page
-   stops. It never leaves the window's middle, and once there the stylesheet's own value holds. Where the sweep does
+   ink closes in on it at its own pace, so the faster the page went the farther it still has to run when the page stops:
+   gently over the last stretch, and never over 36 of its letters' em a second (about 3.5 lines on a phone: "too fast
+   overall", the same day). It never leaves the window's middle, and once there the stylesheet's own value holds. Where the sweep does
    not run (reduced motion, no scroll timelines) there is no animation, and this does nothing. docs/js.md */
 (function () {
   var rest = document.querySelector('.paper .rest'), at = null, last = 0, on = false;
@@ -22,9 +23,11 @@
   }
   function step(t) {
     var g = goal(), box = rest.getBoundingClientRect(), h = box.height, v = innerHeight;
+    var em = parseFloat(getComputedStyle(rest).fontSize), dt = last ? Math.min(t - last, 100) : 16, gap;
     if (g !== null && at !== null) {
-      at = g + (at - g) * Math.exp((last ? Math.max(last - t, -100) : -16) / 500);
-      at = Math.max(Math.min(g, (v * .22 - box.top) / h), Math.min(at, Math.max(g, (v * .78 - box.top) / h)));
+      gap = g - at;
+      at += gap * Math.min(1, dt / (450 + Math.abs(gap) * h * box.width * 1000 / (36 * em * em)));
+      at = Math.max(Math.min(g, (v * .28 - box.top) / h), Math.min(at, Math.max(g, (v * .72 - box.top) / h)));
     } else at = g;
     last = t;
     on = g !== null && at !== null && Math.abs(at - g) * h > .15;
