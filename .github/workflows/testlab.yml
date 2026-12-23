@@ -124,7 +124,7 @@ jobs:
           A=tools/android/app/build/outputs/apk/debug/app-debug.apk; T=tools/android/lab/build/outputs/apk/debug/lab-debug.apk
           for ph in $(echo "$PHONES" | tr '+' ' '); do
             case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; esac
-            if [ -n "$WB" ]; then arm=ab; envs="url=$URL,a=$WA,b=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
+            if [ -n "$WB" ]; then arm=ab; envs="url=$URL,worlda=$WA,worldb=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
             set +e
             gcloud firebase test android run --type instrumentation --app "$A" --test "$T" \
               --test-targets "class com.derekzhou.lab.test.Arms#$arm" --device "$dev" \

@@ -146,14 +146,14 @@ public class LabRunner extends Instrumentation {
   }
 
   /**
-   * (SPEED, 2026-12-23) Arms#ab: the live page with two world scripts, a and b (URLs: live's own world.<hash>.js and a
+   * (SPEED, 2026-12-23) Arms#ab: the live page with two world scripts, worlda and worldb (URLs; gcloud refused a one-letter name: live's own world.<hash>.js and a
    * preview's), each served from memory by LabActivity in place of the page's own; pairs visits, a then b, each cold
    * (LabActivity's "clear": the WebView's data and caches deleted first), cold seconds each. Readouts in wv-a1.txt,
    * wv-b1.txt, wv-a2.txt and so on.
    */
   void ab() throws Exception {
     open("ab.txt");
-    String url = arg("url", "https://derekzhou.com/"), a = arg("a", ""), b = arg("b", "");
+    String url = arg("url", "https://derekzhou.com/"), a = arg("worlda", ""), b = arg("worldb", "");
     long secs = num("cold", 40), pairs = num("pairs", 2);
     device();
     mode(false);
