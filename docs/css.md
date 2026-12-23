@@ -166,7 +166,7 @@ gradient of the paper's own colour (`header::after`, `footer::before`) lies over
 middle, so the copy goes into the paper on the way to either. It is the reference page's fade (2026-12-23, the owner:
 "do u see how huge and nice this top/bottom fade is. We need that", after two shorter ones: "I still feel like it 'cuts
 off' too suddenly"). Measured there at 390x844 and 1440x900: two inset white shadows, half at 29 % of the window's
-height from its edge, a Gaussian of 14.5 % of it, about 14 % white left on the middle line. Here the ink left is
+height from its edge, a bell-shaped blur whose spread is 14.5 % of it, about 14 % white left on the middle line. Here the ink left is
 smoothstep(t), t from the bar to the middle, in nine even stops after 8 % of clear paper beside the bar: half at about the same place, nothing at the bar
 (the name and the links stay on clean paper) and all of it on the middle line. It overlaps the bar by 1 px: at a fractional edge a row of the words
 showed between them. It takes no presses (`pointer-events: none`), is off in forced colours and print, and stays under
