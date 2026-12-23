@@ -1,0 +1,125 @@
+# The boot on a real iPhone (the hub, 2026-12-23: "iPhone before Android tomorrow ... a real iPhone in Test Lab").
+# tools/ios/device: a host app and a hosted XCTest (BootTests) that times the page in a WKWebView with tools/android's
+# observe.js, a cold visit then a return visit, printing its readings to the test's log. Each run first proves the test
+# on the iOS Simulator (free); with `device` set it also builds for iphoneos unsigned (ad hoc signed; Test Lab re-signs
+# with its own profile), runs it in Firebase Test Lab (one of Spark's 5 physical runs a day), lifts the readings from the
+# xcodebuild log in the results bucket (tools/ios/device/lift.mjs) and posts tools/android/summary.mjs's table.
+# The key is GCP_TESTLAB_KEY, as testlab.yml: it reaches google-github-actions/auth only and is never printed.
+name: iPhone lab
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: The page to time, default: 'https://derekzhou.com/', required: false }
+      device: { description: "none (the Simulator only), auto (the newest iPhone Test Lab lists) or a model id", default: none, required: false }
+      secs: { description: Seconds a visit, default: '40', required: false }
+  pull_request:
+    paths: [tools/ios/device/**, .github/workflows/iphone-lab.yml]
+permissions:
+  contents: read
+concurrency:
+  group: iphone-lab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  iphone:
+    runs-on: macos-15-intel   # (arm64 macOS runners had no capacity twice on 2026-12-23: ios-sim.yml)
+    timeout-minutes: 60
+    env:
+      HAS_KEY: ${{ secrets.GCP_TESTLAB_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The page
+        id: plan
+        env:
+          IN_URL: ${{ inputs.url }}
+          IN_DEVICE: ${{ inputs.device }}
+          IN_SECS: ${{ inputs.secs }}
+        run: |
+          url="${IN_URL:-https://derekzhou.com/}"; device="${IN_DEVICE:-none}"; secs="${IN_SECS:-40}"
+          case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
+          case "$device" in none|auto|[a-z0-9]*) ;; *) echo "::error::device: none, auto or a model id"; exit 1 ;; esac
+          case "$secs" in [0-9]|[0-9][0-9]|1[0-9][0-9]) ;; *) echo "::error::secs: 1-199"; exit 1 ;; esac
+          printf 'let LAB_URL = "%s"\nlet LAB_SECS: Double = %s\n' "$url" "$secs" > tools/ios/device/BootTests/Config.swift
+          { echo "url=$url"; echo "device=$device"; echo "secs=$secs"; } >> "$GITHUB_OUTPUT"
+      - name: The project
+        working-directory: tools/ios/device
+        run: |
+          command -v xcodegen > /dev/null || brew install xcodegen
+          xcodegen generate --quiet
+          xcodebuild -version | head -1
+      - name: The test on the Simulator
+        working-directory: tools/ios/device
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          d=json.load(sys.stdin)["devices"]
+          num=lambda n:int(re.search(r"iPhone (\d+)",n).group(1)) if re.search(r"iPhone \d+",n) else 0
+          c=[(k,x) for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone") and "Plus" not in x["name"] and "Max" not in x["name"]]
+          c.sort(key=lambda kx:([int(n) for n in kx[0].split("iOS-")[1].split("-")],num(kx[1]["name"]),"Pro" not in kx[1]["name"]))
+          print(c[-1][1]["udid"])')
+          set -o pipefail
+          xcodebuild test -project Lab.xcodeproj -scheme BootTests -destination "platform=iOS Simulator,id=$udid" CODE_SIGNING_ALLOWED=NO 2>&1 | tee sim.log | grep -E "DZLAB .* (visit|done)|error:|\*\* TEST" || true
+          node lift.mjs sim.log ../../../out/sim/simulator
+          node ../../android/summary.mjs ../../../out/sim "${{ steps.plan.outputs.url }}, the iOS Simulator (the runner's GPU, not a phone's)" | sed 's/### The boot on real phones/### The boot on the iOS Simulator/' >> "$GITHUB_STEP_SUMMARY"
+          grep -q "\*\* TEST SUCCEEDED" sim.log
+      - name: The test built for an iPhone (unsigned; ad hoc signed)
+        if: steps.plan.outputs.device != 'none' && env.HAS_KEY == 'true'
+        working-directory: tools/ios/device
+        run: |
+          xcodebuild build-for-testing -project Lab.xcodeproj -scheme BootTests -sdk iphoneos -derivedDataPath dd CODE_SIGNING_ALLOWED=NO -quiet
+          cd dd/Build/Products
+          for b in Debug-iphoneos/LabHost.app/PlugIns/BootTests.xctest Debug-iphoneos/LabHost.app; do codesign -s - --force --deep "$b"; done
+          codesign --verify --deep --verbose Debug-iphoneos/LabHost.app
+          zip -qr ../../../BootTests.zip Debug-iphoneos *.xctestrun
+          ls -la ../../../BootTests.zip
+      - uses: google-github-actions/auth@v2
+        if: steps.plan.outputs.device != 'none' && env.HAS_KEY == 'true'
+        with:
+          credentials_json: ${{ secrets.GCP_TESTLAB_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.plan.outputs.device != 'none' && env.HAS_KEY == 'true'
+      - name: The iPhone in Test Lab
+        if: steps.plan.outputs.device != 'none' && env.HAS_KEY == 'true'
+        env:
+          DEVICE: ${{ steps.plan.outputs.device }}
+          URL: ${{ steps.plan.outputs.url }}
+        run: |
+          mkdir -p out
+          gcloud firebase test ios models list --format='value(id,name,supportedVersionIds.list())' 2>/dev/null | grep -i iphone | tee out/models.txt
+          if [ "$DEVICE" = auto ]; then
+            pick=$(python3 -c '
+          import sys
+          best=None
+          for l in open("out/models.txt"):
+            p=l.rstrip("\n").split("\t")
+            if len(p)<3 or not p[2]: continue
+            v=max(p[2].split(","), key=lambda s:[int(x) for x in s.split(".") if x.isdigit()])
+            k=[int(x) for x in v.split(".") if x.isdigit()]
+            if best is None or k>best[0]: best=(k,p[0],v)
+          print(best[1]+" "+best[2] if best else "")')
+          else
+            v=$(awk -F'\t' -v m="$DEVICE" '$1==m{print $3}' out/models.txt | tr ',' '\n' | sort -t. -k1,1n -k2,2n | tail -1); pick="$DEVICE $v"
+          fi
+          set -- $pick; [ -n "${2:-}" ] || { echo "::error::no iPhone model to run ($DEVICE)"; exit 1; }
+          echo "model $1, iOS $2"
+          set +e
+          gcloud firebase test ios run --test tools/ios/device/BootTests.zip --device "model=$1,version=$2" \
+            --results-dir "dz-ios-$GITHUB_RUN_ID" --timeout 15m --client-details=matrixLabel=iphone-boot > out/ios.log 2>&1
+          code=$?; set -e
+          grep -v -i 'key\|token' out/ios.log | tail -30
+          if grep -q 'TEST_QUOTA_EXCEEDED' out/ios.log; then echo "::error::Test Lab's daily quota for physical devices is spent (Spark: 5 a day)"; exit 1; fi
+          bucket=$(grep -o 'storage/browser/[^]]*' out/ios.log | head -1 | sed 's#storage/browser/##; s#/$##')
+          [ -n "$bucket" ] || { echo "::error::no results folder in gcloud's output (exit $code)"; exit 1; }
+          mkdir -p out/logs && gcloud storage cp -r "gs://$bucket/*" out/logs/ > /dev/null 2>&1 || true
+          find out/logs -type f | sed 's#^out/logs/##' | head -40
+          cat $(find out/logs -type f \( -name '*.log' -o -name '*.txt' \)) > out/all.log 2>/dev/null || true
+          node tools/ios/device/lift.mjs out/all.log "out/res/iphone-$1-$2"
+          node tools/android/summary.mjs out/res "$URL, a real iPhone ($1, iOS $2)" | sed 's/### The boot on real phones/### The boot on a real iPhone/' >> "$GITHUB_STEP_SUMMARY"
+          ls out/res/*/wv-*.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-lab-${{ github.run_id }}
+          path: |
+            out
+            tools/ios/device/sim.log
+          if-no-files-found: ignore

@@ -1,0 +1,81 @@
+// BootTests: the page's boot on an iPhone, by stage (tools/android's observe.js, injected at document start). One test:
+// a cold visit (a fresh, empty website data store), then a return visit (the same store), each SECS long, in a
+// WKWebView filling the host app's window. Every second the readout (window.__dz) is printed as
+// "DZLAB <visit> <ms> dz <json string>", which the workflow lifts from the test's log into wv-<visit>.txt for
+// tools/android/summary.mjs. The URL is LAB_URL (Config.swift, written by the workflow).
+import UIKit
+import WebKit
+import XCTest
+
+/* (the first Simulator run: the cold visit read null for 41 s while the return visit read its stages) the page's own
+   state and any failed navigation are logged too, so a visit that never reaches the page says why */
+final class Nav: NSObject, WKNavigationDelegate {
+  let say: (String) -> Void
+  init(_ say: @escaping (String) -> Void) { self.say = say }
+  func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { say("nav started") }
+  func webView(_ w: WKWebView, didCommit n: WKNavigation!) { say("nav committed") }
+  func webView(_ w: WKWebView, didFinish n: WKNavigation!) { say("nav finished") }
+  func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { say("nav failed: \(e.localizedDescription)") }
+  func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { say("nav failed early: \(e.localizedDescription)") }
+  func webViewWebContentProcessDidTerminate(_ w: WKWebView) { say("web content process ended") }
+}
+
+final class BootTests: XCTestCase {
+  func testBoot() throws {
+    let observe = try String(contentsOf: Bundle(for: BootTests.self).url(forResource: "observe", withExtension: "js")!, encoding: .utf8)
+    warmUp()
+    let store = WKWebsiteDataStore.nonPersistent()
+    for visit in ["cold", "return"] { run(visit, store: store, observe: observe) }
+  }
+
+  /* (the second Simulator run) WebKit's own processes started cold took 11 s to begin the cold visit's navigation and
+     26 s more to commit it: the OS's process start, not the page. A phone with a browser in use has them running, so
+     a throwaway view (its own empty store) loads about:blank first; the cold visit's store is still a fresh one */
+  func warmUp() {
+    let done = expectation(description: "warm-up")
+    let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent()
+    let w = WKWebView(frame: CGRect(x: 0, y: 0, width: 10, height: 10), configuration: c)
+    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }.first?.rootViewController?.view
+    root?.addSubview(w)   // (in the window: a view outside one may never start its web process; the first Simulator try never answered)
+    let t0 = Date()
+    var over = false
+    func finish(_ why: String) { if over { return }; over = true; print(String(format: "DZLAB warm %.0f %@", Date().timeIntervalSince(t0) * 1000, why)); w.removeFromSuperview(); done.fulfill() }
+    w.loadHTMLString("<p>.</p>", baseURL: nil)
+    func check() {
+      if over { return }
+      w.evaluateJavaScript("document.readyState") { r, _ in if (r as? String) == "complete" { finish("ready") } }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: check)
+    }
+    check()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 60) { finish("gave up waiting") }
+    wait(for: [done], timeout: 90)
+  }
+
+  func run(_ visit: String, store: WKWebsiteDataStore, observe: String) {
+    let done = expectation(description: visit)
+    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }.first?.rootViewController?.view
+    XCTAssertNotNil(root, "the host app's window")
+    let c = WKWebViewConfiguration()
+    c.websiteDataStore = store
+    c.userContentController.addUserScript(WKUserScript(source: observe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    let web = WKWebView(frame: root?.bounds ?? UIScreen.main.bounds, configuration: c)
+    web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    root?.addSubview(web)
+    let t0 = Date()
+    func say(_ s: String) { print(String(format: "DZLAB %@ %.0f %@", visit, Date().timeIntervalSince(t0) * 1000, s)) }
+    say("visit \(LAB_URL), \(UIDevice.current.model) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+    let nav = Nav(say); web.navigationDelegate = nav
+    web.load(URLRequest(url: URL(string: LAB_URL)!))
+    func poll() {
+      web.evaluateJavaScript("JSON.stringify(window.__dz||null)") { r, _ in
+        if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { say("dz " + q) }
+      }
+      web.evaluateJavaScript("document.readyState+' '+location.href+' '+document.querySelectorAll('canvas.sky').length") { r, e in say("page " + ((r as? String) ?? "(none: \(e?.localizedDescription ?? "?"))")) }
+      if Date().timeIntervalSince(t0) < LAB_SECS { DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: poll) }
+      else { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { say("done"); web.removeFromSuperview(); done.fulfill() } }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: poll)
+    wait(for: [done], timeout: LAB_SECS + 60)
+    _ = nav
+  }
+}
