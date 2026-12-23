@@ -311,7 +311,7 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.match(layers()[1], /^linear-gradient\(100deg, /, 'the front\'s layer tilted 10 degrees');
   assert.ok(Math.abs(+q[1] - Math.cos(rad(10))) < 1e-5 && Math.abs(+q[2] - 1 / Math.sin(rad(10))) < 1e-4, 'cos 10deg and 1 / sin 10deg');
   assert.match(sweep('--x'), new RegExp(`\\* ${q[1].replace('.', '\\.')} \\+ \\(var\\(--q\\) \\+ ${P}px \\+ \\.574em\\) \\* \\.17365\\)$`), 'the front\'s place along its tilt (sin 10deg)');
-  assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: calc\(var\(--foot\) \+ var\(--air\) \+ var\(--fog\) \+ \.5rem\);/, 'the last paragraph whole between the two fades at the scroll\'s end, with the sweep and without');
+  assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: calc\(50svh - max\(6\.4rem, 1\.5 \* var\(--type\)\)\);/, 'the last paragraph about the window\'s middle at the scroll\'s end, with the sweep and without');
 });
 
 test('work: the sweep needs no markup per letter: the prose is the source\'s words, a span only about a hyphenated word', () => {
@@ -356,8 +356,11 @@ test('work: the name and the links stand still, and the copy fades into the pape
     assert.deepEqual([...new Set(bg[0].match(/#[0-9a-f]{6}/g))], ['#fdfcf7'], 'the paper\'s own colour at every stop: nothing darkens');
     assert.match(bg[0], /#fdfcf700\)$/, 'nothing left at its far end');
     assert.deepEqual(get(s, 'pointer-events'), ['none'], 'a link under a fade still takes its press');
-    assert.match(bg[0], /^linear-gradient\(#fdfcf7 var\(--air\), /, 'clear paper beside the bar first ("Little more spacing above and below pls")');
-    assert.deepEqual(get(s, 'height'), ['calc(var(--air) + var(--fog))']);
+// ("do u see how huge and nice this top/bottom fade is. We need that": from its bar to the window's middle, on a curve)
+    const left = bg[0].match(/#fdfcf7[0-9a-f]{0,2}/g).map((h) => 1 - (h.length > 7 ? parseInt(h.slice(7), 16) / 255 : 1));
+    assert.equal(left.length, 9);
+    left.forEach((v, i) => { const x = i / 8; assert.ok(Math.abs(v - x * x * (3 - 2 * x)) < 0.004, 'the ink left at stop ' + i + ': ' + v.toFixed(3)); });
+    assert.deepEqual(get(s, 'height'), ['calc(50svh - var(--' + (/header/.test(s) ? 'head' : 'foot') + '))']);
   }
   assert.equal(get('.paper header::after', 'top')[0], 'calc(100% - 1px)', 'over the bar\'s edge: no row of the words between');
   assert.equal(get('.paper footer::before', 'bottom')[0], 'calc(100% - 1px)');
@@ -391,7 +394,7 @@ const flick = (px, ms, sweep = true) => {
 };
 
 test('work: the ink runs on when the page stops, longer the faster it went, then rests at the scroll\'s place', () => {
-  const slow = flick(200, 1600), fast = flick(200, 160);
+  const slow = flick(200, 4800), fast = flick(200, 160);
   assert.ok(slow.left > 0.01 && fast.left > 1.3 * slow.left, `left to run at the stop: ${slow.left.toFixed(3)} slow, ${fast.left.toFixed(3)} fast`);
   for (const r of [slow, fast]) {
     assert.ok(r.after > 300 && r.after < 6000, 'it goes on for a moment and ends: ' + r.after + ' ms');

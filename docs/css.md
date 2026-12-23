@@ -132,8 +132,8 @@ screen readers, find and copy read whole words):
 - so at the top of the page the front stands at the second paragraph's start, and at the scroll's end past the last
   letter, and across each line many times faster than the page moves (by the geometry, about 18 px across for
   each px of scroll at 1440x900 and 13 at 390x844; until 2026-12-22, with 70 % of the window's height of paper after the
-  last paragraph, 12 and 9). The line under way stays in the clear between the two fades (below), but for the first few on
-  a short, wide window (1280x640);
+  last paragraph, 12 and 9). The line under way
+  stays about the window's middle, where the fades (below) leave the ink;
 - the first paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole"): plain ink,
   painted once. Measured at thirteen windows from 360x640 to 2560x1440: at the top of the page the first paragraph
   equals the all-ink render exactly and the first letter not ink is the second paragraph's first; at the scroll's end,
@@ -161,21 +161,15 @@ page moves, and lets it run on when the page stops (docs/js.md). The geometry ab
 The two bars and their fades (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom of screen when on work too so the text on work shouldn't look like it reaches bottom of page either. Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main text on work"): the header and the footer are
 `position: fixed` on the paper (`@media screen`), so the lettered name and the links never move and the copy alone
 scrolls between them (the root still scrolls: the wheel, keys, a phone's own bars and the sweep's `scroll(root)` as
-before). Beside each bar stands a strip of clear paper (`--air`; the owner, the same day: "Little more spacing above and below
-pls"; then, 2026-12-23: "Bring in the top/bottom though so less of the main text shows as once": the
-copy's clear part is three and a half lines of the prose, or 14.5 rem, nearly seven lines on a phone; of what is left on
-each side, `--edge`, 18 % of the window's height at least, the strip takes a fifth), then a gradient of the paper's own colour
-(both in `header::after`, `footer::before`; `--fog`, the other four fifths, about five lines on a phone: "make the fade larger - I still feel like it cuts off
-too suddenly") over the
-words, whole at the strip and nothing at its far end, so the copy
-goes into the paper before it reaches either. Its seven stops follow a curve (2026-12-23, the owner: "make the fade
-above/below the main text better, smoother, maybe a little larger"): the ink left at a share t of the way out is
-smoothstep(t) ^ 1.5. A straight ramp left a corner at full ink and an edge at the paper, where the eye still sees a few
-per cent of ink: a line's top looked cut. Four curves were compared at 390x844. It overlaps the bar by 1 px: at a fractional edge a row of the words
+before). Beside each bar a
+gradient of the paper's own colour (`header::after`, `footer::before`) lies over the words, from the bar to the window's
+middle, so the copy goes into the paper on the way to either. It is the reference page's fade (2026-12-23, the owner:
+"do u see how huge and nice this top/bottom fade is. We need that", after two shorter ones: "I still feel like it 'cuts
+off' too suddenly"). Measured there at 390x844 and 1440x900: two inset white shadows, half at 29 % of the window's
+height from its edge, a bell-shaped blur whose spread is 14.5 % of it, about 14 % white left on the middle line. Here the ink left is
+smoothstep(t), t from the bar to the middle, in nine even stops after 8 % of clear paper beside the bar: half at about the same place, nothing at the bar
+(the name and the links stay on clean paper) and all of it on the middle line. It overlaps the bar by 1 px: at a fractional edge a row of the words
 showed between them. It takes no presses (`pointer-events: none`), is off in forced colours and print, and stays under
 reduced motion: nothing moves in time, a word's fade is its place on the window. `scroll-padding` keeps a focused link
-clear of it. The first paragraph starts half a rem under the name's fade (40 % of the window's
-height before: the bottom fade would have covered its last line on a 1366x768 laptop), and after the last
-come the links' bar, its strip, its fade and half a rem, with the sweep or without: measured at thirteen windows from 360x640 to 2560x1440 and 844x390, the first paragraph is
-wholly in the clear when the page opens, and the last at the scroll's end (on 640 px of height its first or last
-line's outer 10 px stand in the fade's last, clearest part). Under 500 px of height the name, its margin and the prose are smaller, so both fit.
+clear of it. The first paragraph stands about the window's middle when the page opens, and the
+last at the scroll's end: at thirteen windows from 360x640 to 2560x1440 and 844x390. Under 500 px of height the name, its margin and the prose are smaller, so both fit.
