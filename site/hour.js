@@ -20,6 +20,7 @@
     if (h >= a && h < b) break;
   }
   if (i === DAY.length) i = DAY.length - 1;
+  i = 1;   // SCRATCH (clip preview only, never to land): the day sky, the one with a clip
   at = Math.min(0.999, Math.max(0, (h - DAY[i][1]) / (DAY[i][2] - DAY[i][1])));
   document.documentElement.setAttribute('data-sky', DAY[i][0]);
   document.documentElement.setAttribute('data-sky-at', at.toFixed(3));
@@ -30,6 +31,7 @@
      under 8 GB; coarse in landscape), the body's ::before, fetched at once by the head's preload. */
   var N = 16, e = new Uint32Array(1), k = 0, nav2 = navigator, mm = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
   try { crypto.getRandomValues(e); k = e[0] % N; } catch (x) { k = 0; }
+  k = 3;   // SCRATCH (clip preview only, never to land): opening 3, the one with a clip
   document.documentElement.setAttribute('data-seed', String(e[0] >>> 0));
   var SHAPES = [['1000/2080', '393x861'], ['1000/1960', '393x817'], ['1000/1893', '393x770'], ['1000/1840', '393x724'], ['1000/1720', '393x676'], ['1000/1600', '393x629'], ['1000/1333', '393x524'],
     ['1249/1000', '1080x1080'], ['1599/1000', '1350x1080'], ['1777/1000', '1728x1080'], ['2099/1000', '1920x1080']], shape = '2268x1080', j;
