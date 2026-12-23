@@ -98,7 +98,7 @@
     if (!defs.length) return src;
     for (i = 0; i < defs.length && defs[i].name !== 'main'; i++);
     if (i === defs.length) return src;   // (no main found at the top level: the text as it was)
-    var stmts = pruneStmts(src, defs), units = defs.slice(), decl = {};
+    var stmts = pruneStmts(src, defs), units = /** @type {any[]} */ (defs.slice()), decl = {};
     for (i = 0; i < stmts.length; i++) units.push(stmts[i]);
     units.sort(function (x, y) { return x.a - y.a; });
     for (i = 0; i < units.length; i++) { rest += src.slice(at, units[i].a); at = units[i].b; }
