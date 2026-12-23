@@ -13,16 +13,10 @@
      not yet presented when the world is ready is dropped (the world shows over the still as before) */
   var CLIP = { v: null, on: false, seen: false, drag: false, t0: -1, k: 0, passes: 0, catchMs: 0, at: -1 }, CLIP_MS = 8, CLIP_LEAD = 1 / 60;
   function clipInit() {
-    var v = /** @type {HTMLVideoElement | null} */ (document.querySelector('video.clip')), m = /"(\/assets\/clip\/[a-z]+-\d+-(\d+)x(\d+))"/.exec(getComputedStyle(root).getPropertyValue('--clip') || '');
+    var v = /** @type {HTMLVideoElement | null} */ (document.querySelector('video.clip')), m = /"(\/assets\/clip\/[a-z]+-\d+-\d+x\d+)"/.exec(getComputedStyle(root).getPropertyValue('--clip') || '');
     if (!v || !m || reduced()) return;
     CLIP.v = v; CLIP.on = true; v.muted = true;
-    /* the codec: AV1 (10-bit) where the browser says it decodes it smoothly and power-efficiently (in hardware), else
-       H.264 (every browser). The master's size picks AV1's level (4.0, or 5.0 over 2,228,224 samples) */
-    var dpr = +m[2] * +m[3] > 400000 ? 1.5 : 2, w = Math.round(+m[2] * dpr), h = Math.round(+m[3] * dpr), mc = /** @type {any} */ (navigator).mediaCapabilities;
-    var go = function (av1) { if (!CLIP.on) return; v.setAttribute('src', m[1] + (av1 ? '.av1.mp4' : '.mp4')); clipPlay(v); };
-    if (!mc || !mc.decodingInfo) { go(false); return; }
-    mc.decodingInfo({ type: 'file', video: { contentType: 'video/mp4; codecs="av01.0.' + (w * h > 2228224 ? '12' : '08') + 'M.10"', width: w, height: h, bitrate: 1500000, framerate: 30 } })
-      .then(function (r) { go(!!(r && r.supported && r.smooth && r.powerEfficient)); }, function () { go(false); });
+    v.setAttribute('src', m[1] + '.mp4'); clipPlay(v);   // (H.264 at a fixed QP: one file every browser plays; the hub, 2026-12-23)
   }
   function clipPlay(v) {
     var p = null;
