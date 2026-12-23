@@ -35,15 +35,19 @@ final class BootTests: XCTestCase {
     let done = expectation(description: "warm-up")
     let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent()
     let w = WKWebView(frame: CGRect(x: 0, y: 0, width: 10, height: 10), configuration: c)
+    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }.first?.rootViewController?.view
+    root?.addSubview(w)   // (in the window: a view outside one may never start its web process; the first Simulator try never answered)
     let t0 = Date()
+    var over = false
+    func finish(_ why: String) { if over { return }; over = true; print(String(format: "DZLAB warm %.0f %@", Date().timeIntervalSince(t0) * 1000, why)); w.removeFromSuperview(); done.fulfill() }
     w.loadHTMLString("<p>.</p>", baseURL: nil)
     func check() {
-      w.evaluateJavaScript("document.readyState") { r, _ in
-        if (r as? String) == "complete" || Date().timeIntervalSince(t0) > 60 { print(String(format: "DZLAB warm %.0f ready", Date().timeIntervalSince(t0) * 1000)); done.fulfill() }
-        else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: check) }
-      }
+      if over { return }
+      w.evaluateJavaScript("document.readyState") { r, _ in if (r as? String) == "complete" { finish("ready") } }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: check)
     }
     check()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 60) { finish("gave up waiting") }
     wait(for: [done], timeout: 90)
   }
 
