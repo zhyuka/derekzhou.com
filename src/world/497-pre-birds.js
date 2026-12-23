@@ -122,13 +122,18 @@
      finish, their warm entries alone drawn (pfWarm) and, the frame after, PRE begins from them; the world's programs are issued in
      the frame after PRE's first, or once PRE cannot be (no sidecar, reduced motion, forced colours) or after PF_MAX ms.
      The world's own frames, its order and its show are unchanged: only when its programs are issued moves */
-  var PF_MAX = 3000, PREF = { on: false, decided: false, rel: false, t0: 0, warmF: -1 };
+  var PF_MAX = 3000, PREF = { on: false, decided: false, late: false, rel: false, t0: 0, warmF: -1 };
   function pfBird(P) { return P.name.indexOf('birds:') === 0; }
   function pfDecide() {   // once, at the parallel path's first issue
     if (PREF.decided) return; PREF.decided = true;
     var b = 0; for (var i = 0; i < PROGS.length; i++) if (pfBird(PROGS[i]) && PROGS[i].st === 0) b++;
-    PREF.on = !!((EXT.parAll || EXT.issueAll) && PRE.want && PRE.asked && BIRDS && WARMX.length && b && !BOOT.restore && !STILLMODE && !reduced() && !forced() && !shown);
-    PREF.t0 = clockNow(); if (PREF.on) bootMark('C PRE first (' + b + ' bird programs first)');
+    /* (Test Lab A15, run 51283265122) there the ink birds' file arrives after the boot's start: the module is made late
+       (BIRDL, 495) and links, warms and starts flying on its own path, which the world's batch, issued in the same
+       frame, held behind every compile; so a late module (or its file in hand: BIRDF) holds the world's programs too,
+       until it flies (BIRDS) */
+    PREF.late = !BIRDS && !LATEB.dead && !!(BIRDL || BIRDF);
+    PREF.on = !!((EXT.parAll || EXT.issueAll) && PRE.want && PRE.asked && ((BIRDS && WARMX.length && b) || PREF.late) && !BOOT.restore && !STILLMODE && !reduced() && !forced() && !shown);
+    PREF.t0 = clockNow(); if (PREF.on) bootMark('C PRE first (' + (PREF.late ? 'the ink birds made late' : b + ' bird programs') + ' first)');
   }
   function pfHold(P) {   // a world program held back while the birds' go first
     if (!PREF.on || PREF.rel) return false;
@@ -136,7 +141,7 @@
     return !pfBird(P);
   }
   function pfWarm(dl) {   // in stage C: once every bird program is finished, their warm entries drawn (the world's wait for theirs)
-    if (!PREF.on || PREF.rel || PREF.warmF >= 0) return;
+    if (!PREF.on || PREF.late || PREF.rel || PREF.warmF >= 0) return;
     for (var i = 0; i < PROGS.length; i++) if (pfBird(PROGS[i]) && PROGS[i].st !== 3) return;
     if (!WARM.list) { WARM.list = warmTable(); WARM.i = 0; WARM.keysF = WARM.list.length; }
     var L = WARM.list, T = WARM.tg;
@@ -144,4 +149,4 @@
     for (i = 0; i < L.length; i++) { var x = L[i]; if (x.p && pfBird(x.p) && x.p.ok && !x.done) { x.done = true; warmDraw(x, T); } }   // (the birds' entries only; stage F passes over a done one)
     warmReset(); PREF.warmF = FRAMEN;
   }
-  function pfWarmed() { return PREF.on && PREF.warmF >= 0 && PREF.warmF < FRAMEN; }
+  function pfWarmed() { return PREF.on && ((PREF.warmF >= 0 && PREF.warmF < FRAMEN) || (PREF.late && !!BIRDS && !BIRDL)); }   // (made late: linked, warmed and handed over by birdsLate)
