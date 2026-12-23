@@ -55,6 +55,7 @@
     if (BOOT.st === 'B') {   // (Fix 3: and the first program issued in this frame: no frame of the boot is idle)
       bootMark('B objects'); bootObjects(); if (BIRDS && BIRDS.boot) BIRDS.boot();
       BOOT.st = 'C'; bootMark('C programs');
+      if (STILLHOLD) progPrepSlice(dl);   // (SPEED: the programs' text made ready while the still is awaited: 068)
       var r0 = STILLHOLD ? false : progStep(false, dl); if (r0 === LOSTP) return;   // (the programs' batch waits for the opening's still on screen: STILLHOLD, 520-start)
       bootSlice(t0, 'B C' + (PROGX.cur ? ':' + PROGX.cur.name : '')); return;
     }
@@ -63,6 +64,7 @@
     if (afterC && !wkWait) { rbPoll(); if (RB.lagged) BOOT.bake = Math.max(6, BOOT.bake >> 1); else if (BOOT.dBaked >= BOOT.bake) BOOT.bake = Math.min(BOOT_BAKE_MAX, BOOT.bake * 2); BOOT.dBaked = 0; }   // (fast500 step 10: a slow start, doubled after a frame that spent it)
     // C: the programs
     if (!BOOT.cDone && !wkWait) {
+      if (STILLHOLD) progPrepSlice(dl);   // (SPEED: 068)
       var pd = PROGX.cur, r = STILLHOLD ? false : progStep(false, dl);
       label += r === true ? ' C-done' + (pd ? '<' + pd.name : '') : (PROGX.cur && PROGX.cur !== pd ? ' C:' + PROGX.cur.name : PROGX.cur ? ' C?' + PROGX.cur.name : pd ? ' C<' + pd.name : ' C');   // (Fix 3: C:x issued, C?x asked, C<x read: one of them a frame)
       if (r === LOSTP) return;

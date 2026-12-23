@@ -48,10 +48,33 @@
     }
     return a.concat(b, c);
   }
+  /* (SPEED, row 37, 2026-12-23: the hub's option B) a program's text made ready for its issue, a shader at a time: the
+     folds and the vertex shader's prune (which = 'v'), the fragment shader's prune ('f'). The prune is about 160 ms of
+     main thread at CPU 4x over the boot's 40 programs (the probe's phone, both paths), all of it in the one frame that
+     issues them; so while that frame waits for the opening's still (STILLHOLD) the boot does it a shader a frame
+     (progPrepSlice), and progIssue does whatever is left, as before. The text given is the same, byte for byte */
+  var PREPX = { n: 0, ms: 0, max: 0 };
+  function progPrep(P, which) {
+    if (P.vs === null) return;
+    var dx = DEFS + defsA();
+    if (which === 'v' && !P.pv) { foldIssue(P); P.vs = glslPrune(P.vs, dx); P.pv = true; }   // (fast500 lane E: the folds, before the text is given; load-perf: the functions main never reaches left out: 071)
+    else if (which === 'f' && !P.pf) { if (!P.pv) progPrep(P, 'v'); P.fs = glslPrune(P.fs, dx); P.pf = true; }
+  }
+  function progPrepSlice(deadline) {   // (STILLHOLD) one shader at least, then more while the frame's slice lasts
+    var i, P, k, t, d, did = false;
+    for (i = 0; i < PROGS.length; i++) {
+      P = PROGS[i]; if (P.st !== 0 || P.vs === null) continue;
+      for (k = 0; k < 2; k++) {
+        if (k === 0 ? P.pv : P.pf) continue;
+        if (did && clockNow() > deadline) return;
+        t = clockNow(); progPrep(P, k === 0 ? 'v' : 'f'); d = clockNow() - t;
+        PREPX.n++; PREPX.ms += d; if (d > PREPX.max) PREPX.max = d; did = true;
+      }
+    }
+  }
   function progIssue(P) {
     var tc = clockNow();
-    foldIssue(P);   // (fast500 lane E: the folds, before the text is given)
-    var dx = DEFS + defsA(); P.vs = glslPrune(P.vs, dx); P.fs = glslPrune(P.fs, dx);   // (load-perf: the functions main never reaches left out: 071)
+    progPrep(P, 'v'); progPrep(P, 'f');   // (what the wait for the still did not do: progPrepSlice)
     P.kb = Math.round((P.vs.length + P.fs.length) / 1024);
     P.p = gl.createProgram();
     P.v = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(P.v, P.vs.replace('#version 300 es\n', '#version 300 es\n' + DEFS + defsA())); gl.compileShader(P.v);
