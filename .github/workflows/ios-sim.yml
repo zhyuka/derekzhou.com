@@ -46,8 +46,8 @@ jobs:
           URL: ${{ steps.plan.outputs.url }}
         run: |
           xcodebuild -version | head -1
-          tools/ios/run.sh "$URL" out/res 30
-          tools/ios/run.sh "$URL" out/res2 30
+          tools/ios/run.sh "$URL" out/res 60
+          tools/ios/run.sh "$URL" out/res2 60
       - name: The summary
         env:
           URL: ${{ steps.plan.outputs.url }}

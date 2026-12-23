@@ -13,8 +13,10 @@ codesign -s - --force "$app" >/dev/null
 udid=${SIM_UDID:-$(xcrun simctl list devices available -j | python3 -c '
 import json,sys
 d=json.load(sys.stdin)["devices"]
-c=[(k,x) for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
-c.sort(key=lambda kx:[int(n) for n in kx[0].split("iOS-")[1].split("-")])
+import re
+num=lambda n:int((re.search(r"iPhone (\d+)",n) or [0,0])[1]) if re.search(r"iPhone \d+",n) else 0
+c=[(k,x) for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone") and "Plus" not in x["name"] and "Max" not in x["name"]]
+c.sort(key=lambda kx:([int(n) for n in kx[0].split("iOS-")[1].split("-")],num(kx[1]["name"]),"Pro" not in kx[1]["name"]))
 print(c[-1][1]["udid"])')}
 name=$(xcrun simctl list devices -j | python3 -c "
 import json,sys
