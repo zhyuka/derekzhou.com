@@ -179,6 +179,10 @@ tools/android/               The Android lab: the boot timed on real phones in F
 tools/ios/                   The iPhone lab: Lab.swift (a bare WKWebView, a cold and a return visit, tools/android's observe.js
                              injected), Info.plist, run.sh (swiftc, no Xcode project; the iOS Simulator); from CI in
                              .github/workflows/ios-sim.yml, with summary.mjs's table. Counts and ratios, not a phone's ms
+tools/ios/device/            The iPhone in Firebase Test Lab: project.yml (XcodeGen, in CI), a bare host app, BootTests (a
+                             hosted XCTest: a cold and a return visit, observe.js, readings printed to the test's log),
+                             lift.mjs (the log to summary.mjs's files); .github/workflows/iphone-lab.yml (the Simulator,
+                             then with device set a real iPhone: unsigned, ad hoc signed, re-signed by Test Lab)
 tools/tsc.mjs                tsc --checkJs over the assembled world, src/realm-*.js, src/sound.js, src/score.js and
                              site/*.js (copies, cast from the side: never a byte in site/), by npx typescript (pinned;
                              not a dependency), with tools/types/world.d.ts for what TypeScript's DOM types lack and the

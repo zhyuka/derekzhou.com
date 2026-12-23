@@ -1,0 +1,41 @@
+// BootTests: the page's boot on an iPhone, by stage (tools/android's observe.js, injected at document start). One test:
+// a cold visit (a fresh, empty website data store), then a return visit (the same store), each SECS long, in a
+// WKWebView filling the host app's window. Every second the readout (window.__dz) is printed as
+// "DZLAB <visit> <ms> dz <json string>", which the workflow lifts from the test's log into wv-<visit>.txt for
+// tools/android/summary.mjs. The URL is LAB_URL (Config.swift, written by the workflow).
+import UIKit
+import WebKit
+import XCTest
+
+final class BootTests: XCTestCase {
+  func testBoot() throws {
+    let observe = try String(contentsOf: Bundle(for: BootTests.self).url(forResource: "observe", withExtension: "js")!, encoding: .utf8)
+    let store = WKWebsiteDataStore.nonPersistent()
+    for visit in ["cold", "return"] { run(visit, store: store, observe: observe) }
+  }
+
+  func run(_ visit: String, store: WKWebsiteDataStore, observe: String) {
+    let done = expectation(description: visit)
+    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }.first?.rootViewController?.view
+    XCTAssertNotNil(root, "the host app's window")
+    let c = WKWebViewConfiguration()
+    c.websiteDataStore = store
+    c.userContentController.addUserScript(WKUserScript(source: observe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    let web = WKWebView(frame: root?.bounds ?? UIScreen.main.bounds, configuration: c)
+    web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    root?.addSubview(web)
+    let t0 = Date()
+    func say(_ s: String) { print(String(format: "DZLAB %@ %.0f %@", visit, Date().timeIntervalSince(t0) * 1000, s)) }
+    say("visit \(LAB_URL), \(UIDevice.current.model) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+    web.load(URLRequest(url: URL(string: LAB_URL)!))
+    func poll() {
+      web.evaluateJavaScript("JSON.stringify(window.__dz||null)") { r, _ in
+        if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { say("dz " + q) }
+      }
+      if Date().timeIntervalSince(t0) < LAB_SECS { DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: poll) }
+      else { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { say("done"); web.removeFromSuperview(); done.fulfill() } }
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: poll)
+    wait(for: [done], timeout: LAB_SECS + 60)
+  }
+}
