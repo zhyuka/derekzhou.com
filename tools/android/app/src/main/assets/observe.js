@@ -60,8 +60,9 @@
     var ids = new WeakMap(), k = 0, pid = 0, fid = 0, seen = {}, cur = null;
     function id(x) { if (!x) return 0; if (!ids.has(x)) ids.set(x, ++k); return ids.get(x); }
     function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
-    var src = new WeakMap(), att = new WeakMap(), rec = new WeakMap(), par = new WeakSet(), pend = [], gpp = G.getProgramParameter, gsp = G.getShaderParameter;
-    var ssrc = G.shaderSource; G.shaderSource = function (sh, t) { src.set(sh, { n: String(t).length, h: fnv(String(t)), f: gsp.call(this, sh, 0x8B4F) === 0x8B30 }); return ssrc.apply(this, arguments); };
+    var src = new WeakMap(), att = new WeakMap(), rec = new WeakMap(), par = new WeakSet(), pend = [], gpp = G.getProgramParameter;
+    var typ = new WeakMap(), cs = G.createShader; G.createShader = function (t) { var sh = cs.apply(this, arguments); if (sh) typ.set(sh, t); return sh; };   // (the type from the page's own call: a query here would wait for the GPU process, and did, on the A15)
+    var ssrc = G.shaderSource; G.shaderSource = function (sh, t) { src.set(sh, { n: String(t).length, h: fnv(String(t)), f: typ.get(sh) === 0x8B30 }); return ssrc.apply(this, arguments); };
     var ats = G.attachShader; G.attachShader = function (p, sh) { var a = att.get(p) || []; a.push(sh); att.set(p, a); return ats.apply(this, arguments); };
     var gx = G.getExtension; G.getExtension = function (n) { var r = gx.apply(this, arguments); if (r && n === 'KHR_parallel_shader_compile') par.add(this); return r; };
     var lp = G.linkProgram; G.linkProgram = function (p) {
