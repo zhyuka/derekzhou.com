@@ -82,7 +82,7 @@ test('work: each paragraph a plain <p>, escaped, in order; nothing to press but 
   assert.equal(full.match(/<div class="prose">/g).length, 1);
   assert.ok(full.indexOf('<div class="prose">') > full.indexOf('<h1 class="visually-hidden">Work</h1>') && full.indexOf('</div>') < full.indexOf('</main>'));
   const prose = full.split('<div class="prose">')[1].split('\n    </div>\n  </main>')[0];
-  const html = (x) => esc(bind(x)).replace(/ /g, '&nbsp;');
+  const html = (x) => esc(bind(x)).replace(/ /g, '&nbsp;').replace(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu, '<span>$&</span>');
   assert.deepEqual([...prose.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]), P.map(html));
   // (2026-12-13, the sweep's front: the first paragraph alone, the rest in one <div class="rest"> the sweep runs
   // through in order; docs/css.md) no word changes, and one paragraph has no <div class="rest">
@@ -116,7 +116,7 @@ test('work: no line ends on a one-letter word, and no paragraph on one word: no-
       assert.ok(p.split(' ').pop().includes('&nbsp;') || [...tail].length > TAIL, 'a short last pair left to break: ' + p);
     }
   }
-  assert.ok(PAGE.includes('Previously, I&nbsp;led') && PAGE.includes('building a&nbsp;design system') && PAGE.includes('employees&nbsp;grow.</p>'));
+  assert.ok(PAGE.includes('Previously, I&nbsp;led') && PAGE.includes('<p>I&nbsp;also build agentic') && PAGE.includes('employees&nbsp;grow.</p>'));
   assert.ok(!/ |&nbsp;/.test(fs.readFileSync(path.join(ROOT, SOURCE), 'utf8')), 'the source keeps plain spaces');
 });
 
@@ -268,7 +268,7 @@ test('work: the words ahead of the front read on the paper (>= 3, large text), t
   const L = layers();
   assert.equal(L.length, 2, 'two mask layers (three or more drew at 30 fps on a phone: docs/css.md): ' + L.join(' | '));
   assert.deepEqual([...new Set(L[0].match(/#[0-9a-f]+/g))].sort(), ['#000', '#0000'], 'the bands whole or nothing: ' + L[0]);
-  const least = /^linear-gradient\(100deg, #000 calc\(var\(--x\) - \.5em\), #000000([0-9a-f]{2}) calc\(var\(--x\) \+ \.5em\)\)$/.exec(L[1]);
+  const least = /^linear-gradient\(100deg, #000 calc\(var\(--x\) - 1\.5em\), #000000([0-9a-f]{2}) calc\(var\(--x\) \+ 1\.5em\)\)$/.exec(L[1]);
   assert.ok(least, 'the front: all of the ink, then its least: ' + L[1]);
   const a = parseInt(least[1], 16) / 255, ink = [0x17, 0x3a, 0x63], paper = [0xfd, 0xfc, 0xf7];
   const masked = ink.map((c, i) => c * a + paper[i] * (1 - a)), faint = g[2].match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16));
@@ -311,12 +311,15 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.match(layers()[1], /^linear-gradient\(100deg, /, 'the front\'s layer tilted 10 degrees');
   assert.ok(Math.abs(+q[1] - Math.cos(rad(10))) < 1e-5 && Math.abs(+q[2] - 1 / Math.sin(rad(10))) < 1e-4, 'cos 10deg and 1 / sin 10deg');
   assert.match(sweep('--x'), new RegExp(`\\* ${q[1].replace('.', '\\.')} \\+ \\(var\\(--q\\) \\+ ${P}px \\+ \\.574em\\) \\* \\.17365\\)$`), 'the front\'s place along its tilt (sin 10deg)');
-  assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: 29vh;/, 'the last paragraph whole between the two fades at the scroll\'s end, with the sweep and without');
+  assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: calc\(var\(--foot\) \+ var\(--air\) \+ var\(--fog\) \+ \.5rem\);/, 'the last paragraph whole between the two fades at the scroll\'s end, with the sweep and without');
 });
 
-test('work: the sweep needs no markup per letter: the prose is the source\'s words, no span or style', () => {
+test('work: the sweep needs no markup per letter: the prose is the source\'s words, a span only about a hyphenated word', () => {
   const prose = PAGE.split('<div class="prose">')[1].split('\n    </div>\n  </main>')[0];
-  assert.ok(!/<span|style=/.test(prose), 'no per-letter markup');
+  for (const m of prose.matchAll(/<span([^>]*)>(.*?)<\/span>/g)) assert.ok(m[1] === '' && /^[\p{L}\p{N}]+(-[\p{L}\p{N}]+)+$/u.test(m[2]), 'a bare <span> holds one hyphenated word whole, nothing else: ' + m[0]);
+  assert.ok(!/style=/.test(prose), 'no style in the markup');
+  assert.ok(PAGE.includes('<span>high-performing</span>') && PAGE.includes('<span>AI-powered</span>'), 'the hyphenated words stand whole');
+  assert.match(BARE, /\.paper \.prose span \{\s*white-space: nowrap;\s*\}/);
   assert.ok(!/<style|\sstyle=/.test(PAGE), 'no inline style (CSP style-src \'self\')');
 });
 
@@ -358,4 +361,46 @@ test('work: the name and the links stand still, and the copy fades into the pape
   }
   assert.equal(get('.paper header::after', 'top')[0], 'calc(100% - 1px)', 'over the bar\'s edge: no row of the words between');
   assert.equal(get('.paper footer::before', 'bottom')[0], 'calc(100% - 1px)');
+});
+
+// ------------------------------------------------------------------ the ink's weight (site.js, 2026-12-23; docs/js.md)
+// The owner: "The marquee effect should keep going a bit when the page stops scrolling depending how fast/strong u scrolled".
+// plant: {"file": "site/site.js", "find": "dt / (450 +", "with": "600 / (1 +", "why": "the ink stuck to the scroll: nothing left to run when the page stops"}
+// plant: {"file": "site/site.js", "find": "      rest.style.removeProperty('--work-p');", "with": "", "why": "the script's value left over the stylesheet's sweep"}
+const flick = (px, ms, sweep = true) => {
+  const H = 1000, V = 800, MAX = 1000, q = [], set = [];
+  let y = 0, now = 0, fire = null, val = null;
+  const rest = {
+    getAnimations: () => (sweep ? [{ effect: { getComputedTiming: () => ({ progress: y / MAX }) } }] : []),
+    getBoundingClientRect: () => ({ top: 400 - y, height: H, width: 350 }),
+    style: { setProperty: (n, v, i) => { assert.deepEqual([n, i], ['--work-p', 'important']); val = +v; set.push(val); }, removeProperty: () => { val = null; } },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8'), {
+    document: { getElementById: () => null, querySelector: () => rest }, innerHeight: V, getComputedStyle: () => ({ fontSize: '34px' }),
+    requestAnimationFrame: (f) => q.push(f), addEventListener: (e, f, o) => { assert.equal(e, 'scroll'); assert.equal(o.passive, true); fire = f; },
+  });
+  const frame = () => { now += 16; for (const f of q.splice(0)) f(now); };
+  frame(); frame(); frame();
+  assert.equal(set.length, 0, 'nothing moves until the page does');
+  for (let t = 0; t < ms; t += 16) { y = Math.min(px, px * (t + 16) / ms); fire(); frame(); }
+  const left = val === null ? 0 : y / MAX - val;
+  const stop = set.length;
+  let after = 0;
+  while (q.length && after < 10000) { frame(); after += 16; }
+  return { left, after, val, set, stop };
+};
+
+test('work: the ink runs on when the page stops, longer the faster it went, then rests at the scroll\'s place', () => {
+  const slow = flick(200, 1600), fast = flick(200, 160);
+  assert.ok(slow.left > 0.01 && fast.left > 1.3 * slow.left, `left to run at the stop: ${slow.left.toFixed(3)} slow, ${fast.left.toFixed(3)} fast`);
+  for (const r of [slow, fast]) {
+    assert.ok(r.after > 300 && r.after < 6000, 'it goes on for a moment and ends: ' + r.after + ' ms');
+    assert.equal(r.val, null, 'the stylesheet\'s own value holds at rest');
+    assert.ok(r.set.every((v, i) => !i || v >= r.set[i - 1] - 1e-9) && r.set[r.set.length - 1] <= 0.2, 'letter by letter toward its place, never past it or back');
+  }
+  // ("The ink effect feels too fast overall": at most 36 em a second along its lines, however hard the flick)
+  const run = fast.set.slice(fast.stop), steps = run.slice(1).map((v, i) => (v - run[i]) * 1000 * 350 / 34 / 34 / 0.016);
+  assert.ok(Math.max(...steps) <= 36.01 && Math.max(...steps) > 10, 'the ink\'s pace, em a second: ' + Math.max(...steps).toFixed(1));
+  const none = flick(200, 160, false);
+  assert.deepEqual([none.set.length, none.val], [0, null], 'no sweep running (reduced motion): nothing moves');
 });

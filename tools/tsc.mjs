@@ -77,7 +77,8 @@ const SITE_CASTS = {
     ["['night', 21, 29, '#17234f']];", "['night', 21, 29, '#17234f']]);"],
     ["ab = SHAPES[j][0].split('/');", "ab = /** @type {any} */ (SHAPES[j][0].split('/'));"],
     ["pre = document.querySelector('link.still');", "pre = /** @type {HTMLLinkElement | null} */ (document.querySelector('link.still'));"]],
-  'site/site.js': [["var link = document.getElementById('email-link');", "var link = /** @type {HTMLAnchorElement | null} */ (document.getElementById('email-link'));"]],
+  'site/site.js': [["var link = document.getElementById('email-link');", "var link = /** @type {HTMLAnchorElement | null} */ (document.getElementById('email-link'));"],
+    ["var rest = document.querySelector('.paper .rest'),", "var rest = /** @type {HTMLElement | null} */ (document.querySelector('.paper .rest')),"]],
 };
 const siteCopies = [];
 for (const [f, casts] of Object.entries(SITE_CASTS)) {

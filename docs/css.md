@@ -71,7 +71,8 @@ Geist 400, the ink, at font-size clamp(2.125rem, 1.25rem + 3.6vw, 7rem) (34 px a
 93), line-height 1, letter-spacing -0.015em, at most 17em wide, so the column grows with the type and keeps air on its
 right (1,221 px at 1440; 1,904 at 2560), 1em
 between paragraphs and 5em (five lines) after the last before the footer, `text-wrap: pretty`. No line ends on a
-one-letter word and no paragraph's last line is one word: tools/work.mjs puts a no-break space after each one-letter word
+one-letter word, no paragraph's last line is one word and no hyphenated word breaks (since 2026-12-23 a bare `<span>`,
+`white-space: nowrap`): tools/work.mjs puts a no-break space after each one-letter word
 (I, a) and between a paragraph's last two words when together they are at most 15 characters (at 2560 the browser's
 pretty wrapping alone left "rewards." alone; 15 characters at 28 px still fit the narrowest phone's column). Line-height 1 is the tightest the
 spec's 1.0 to 1.05 allows and still clear: measured on Geist (2026-12-12), the prose's tallest letters reach 0.726 em
@@ -108,7 +109,7 @@ screen readers, find and copy read whole words):
   `color: transparent`, which a link's `color: inherit` takes, so a link's letters and underline go with its words):
   the ink down to the foot of the line under way, the faint ink below. Over them, a mask of two layers, added: all of
   it above and below the line under way, and on it the front, all of it to its left and 56 % to its right, its edge
-  1 em wide (two letters or so), soft. Line k's band runs from 0.09 em plus k em under the text's top, between its
+  3 em wide (six letters or so; 1 em until 2026-12-23, "The ink effect feels too fast overall"), soft. Line k's band runs from 0.09 em plus k em under the text's top, between its
   letters and the next line's in both faces (measured, 2026-12-13: Geist's letters 0.129 to 1.019 em down their 1 em
   line box, its fallback's, which a first visit may draw in, 0.092 to 1.088). The bands are 180-degree gradients, whose
   100 % is the box's height; the front's layer is tilted 10 degrees, so its 100 % is the box's width x cos 10deg plus
@@ -154,18 +155,27 @@ two fixed white inset shadows fog the window's top and bottom (half at 29 % and 
 third of the window, about 11 % white even at its middle), so its words go nearly white at the window's edges; here the
 fades are at the two bars only, the faint words between them stay readable, and the front moves through the copy.
 
+Since 2026-12-23 the ink also has some weight: site.js holds `--work-p` a little behind the scroll's progress while the
+page moves, and lets it run on when the page stops (docs/js.md). The geometry above is the same; only the progress lags.
+
 The two bars and their fades (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom of screen when on work too so the text on work shouldn't look like it reaches bottom of page either. Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main text on work"): the header and the footer are
 `position: fixed` on the paper (`@media screen`), so the lettered name and the links never move and the copy alone
 scrolls between them (the root still scrolls: the wheel, keys, a phone's own bars and the sweep's `scroll(root)` as
-before). Beside each bar stands a strip of clear paper (`--air`, 3 % of the window's height: 25 px on a phone, 27 at
-1440x900; the owner, the same day: "Little more spacing above and below pls"), then a gradient of the paper's own colour
-(both in `header::after`, `footer::before`; `--fog`, 12 % of the window's height, 24 % of its width at most) over the
+before). Beside each bar stands a strip of clear paper (`--air`; the owner, the same day: "Little more spacing above and below
+pls"; then, 2026-12-23: "Bring in the top/bottom though so less of the main text shows as once": the
+copy's clear part is three and a half lines of the prose, or 14.5 rem, nearly seven lines on a phone; of what is left on
+each side, `--edge`, 18 % of the window's height at least, the strip takes a fifth), then a gradient of the paper's own colour
+(both in `header::after`, `footer::before`; `--fog`, the other four fifths, about five lines on a phone: "make the fade larger - I still feel like it cuts off
+too suddenly") over the
 words, whole at the strip and nothing at its far end, so the copy
-goes into the paper before it reaches either. It overlaps the bar by 1 px: at a fractional edge a row of the words
+goes into the paper before it reaches either. Its seven stops follow a curve (2026-12-23, the owner: "make the fade
+above/below the main text better, smoother, maybe a little larger"): the ink left at a share t of the way out is
+smoothstep(t) ^ 1.5. A straight ramp left a corner at full ink and an edge at the paper, where the eye still sees a few
+per cent of ink: a line's top looked cut. Four curves were compared at 390x844. It overlaps the bar by 1 px: at a fractional edge a row of the words
 showed between them. It takes no presses (`pointer-events: none`), is off in forced colours and print, and stays under
 reduced motion: nothing moves in time, a word's fade is its place on the window. `scroll-padding` keeps a focused link
-clear of it. The first paragraph starts under that strip by 20 % of the window's height (40 % before: the bottom
-fade would have covered its last line on a 1366x768 laptop), and 29 % of the window's height of paper follows the last,
-with the sweep or without: measured at thirteen windows from 360x640 to 2560x1440 and 844x390, the first paragraph is
+clear of it. The first paragraph starts half a rem under the name's fade (40 % of the window's
+height before: the bottom fade would have covered its last line on a 1366x768 laptop), and after the last
+come the links' bar, its strip, its fade and half a rem, with the sweep or without: measured at thirteen windows from 360x640 to 2560x1440 and 844x390, the first paragraph is
 wholly in the clear when the page opens, and the last at the scroll's end (on 640 px of height its first or last
 line's outer 10 px stand in the fade's last, clearest part). Under 500 px of height the name, its margin and the prose are smaller, so both fit.

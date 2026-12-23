@@ -66,11 +66,14 @@ export const plain = (s) => s.replace(LINK, '$1');
 
 // one paragraph as the page's HTML: bound (bind() swaps a space for a no-break space, one for one, so the runs keep
 // their places), escaped, each link a plain <a href>
+// (2026-12-23) a hyphenated word stands whole on its line, in a bare <span> (style.css: white-space: nowrap): "AI-powered"
+// broke after its hyphen on a phone, "high-performing" on a laptop too. The word itself is unchanged, for find and copy
+const HYPHENED = /[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
 export function markup(s) {
   const runs = parts(s), b = bind(runs.map((r) => r.text).join(''));
   let i = 0;
   return runs.map(({ text, href }) => {
-    const t = esc(b.slice(i, (i += text.length))).replace(/ /g, '&nbsp;');
+    const t = esc(b.slice(i, (i += text.length))).replace(/ /g, '&nbsp;').replace(HYPHENED, '<span>$&</span>');
     return href ? `<a href="${esc(href)}">${t}</a>` : t;
   }).join('');
 }
