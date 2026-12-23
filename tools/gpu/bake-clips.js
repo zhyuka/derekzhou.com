@@ -8,9 +8,10 @@
 //   xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa
 //        --url http://127.0.0.1:PORT/ --twin DIR --out clips --h264enc PATH [--skies day,sunset,dusk,night] [--ks 0,1..]
 //        [--masters 393x861,1080x1080,1350x1080] [--secs 16] [--shard I/N] [--procs P] [--limit K] [--force]
-// Each clip: <sky>-<k>-<master>.mp4, the name hour.js asks for (dawn's first frames are day's and rain's sunset's, the
+// Each clip: <sky>-<k>-<master>.mp4 (H.264) and .av1.mp4, the names world.js asks for (dawn's first frames are day's and rain's sunset's, the
 // stills' --same measured it, so four skies). The masters: portrait (393x861, the Apple GPU's tier at 2x: 786x1722),
-// squarish (1080x1080) and landscape (1350x1080), both at 1.5x; hour.js shows each cropped as its still is (cover).
+// squarish (1080x1080) and landscape (1350x1080), both at 1.5x; every phone band portrait (393 wide, 2x) its own (the
+// hub, 2026-12-23: Safari's shorter windows must not move at the cut); hour.js shows each cropped as its still is.
 // The encode: the frames to Y'CbCr 4:2:0 here (BT.709, full range, rounded to nearest: never darker than the canvas),
 // OpenH264's h264enc (BSD-2; built by the workflow from a pinned tag), then muxed to MP4 with its colour marked (ffmpeg,
 // stream copy: the bytes are OpenH264's). A fixed QP (portrait 24: 12 s 547 KB, 16 s about 730 KB, under 1 MB on
@@ -33,12 +34,13 @@ const DAYR = { dawn: [5, 8], day: [8, 13], rain: [13, 16], sunset: [16, 19], dus
 for (const k in DAYR) SKYH[k] = DAYR[k][0] + 0.5 * (DAYR[k][1] - DAYR[k][0]);
 const SKIES = A.skies ? String(A.skies).split(',') : ['day', 'sunset', 'dusk', 'night'];
 const KS = A.ks ? String(A.ks).split(',').map(Number) : Array.from({ length: N }, (_, i) => i);
-const MASTERS = { '393x861': [393, 861, 2, true, 8, 'Apple GPU', 24], '1080x1080': [1080, 1080, 1.5, false, 8, null, 26], '1350x1080': [1350, 1080, 1.5, false, 8, null, 26] };   // (the last: the encode's QP)
+const MASTERS = { '1080x1080': [1080, 1080, 1.5, false, 8, null, 26], '1350x1080': [1350, 1080, 1.5, false, 8, null, 26] };   // (the last: OpenH264's QP)
+for (const s of ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524']) MASTERS[s] = [393, +s.split('x')[1], 2, true, 8, 'Apple GPU', 24];   // (each phone band its own: their frusta and lifts differ)
 const MS = A.masters ? String(A.masters).split(',') : Object.keys(MASTERS);
 const SECS = +(A.secs || 16), FPS = 30, NF = SECS * FPS + 1;
 const DT = 68267 / 4096, SETTLE = { t: 4000, extra: 0, quiet: 8, boot: 1 };   // (bake-stills.js's: the same first frame)
 const NOBIRDS = new RegExp('/(' + ['inkbirds', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].join('|') + ')\\.js(\\?|$)');
-const ENC = { v: 2, rgb2yuv: 'bt709 full round', h264: 'openh264 fixed QP, an IDR every 32 frames, complexity 2', fps: FPS };
+const ENC = { v: 3, av1: 'svt-av1 10-bit crf 36 preset 6 keyint 32', rgb2yuv: 'bt709 full round', h264: 'openh264 fixed QP, an IDR every 32 frames, complexity 2', fps: FPS };
 const H264 = path.resolve(A.h264enc), CFG = path.join(path.dirname(H264), 'testbin');
 fs.mkdirSync(TMP, { recursive: true });
 function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); }
@@ -86,8 +88,15 @@ function encode(j, yuv, ew, eh) {
   if (r.status !== 0 || !fs.existsSync(bs)) throw new Error(j.name + ': h264enc failed: ' + (r.stdout + r.stderr).slice(-400));
   const m = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-r', String(FPS), '-i', bs, '-c', 'copy', '-bsf:v', 'h264_metadata=video_full_range_flag=1:colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1', '-movflags', '+faststart', '-f', 'mp4', mp4], { encoding: 'utf8' });
   if (m.status !== 0) throw new Error(j.name + ': mux failed: ' + m.stderr.slice(-400));
-  fs.renameSync(mp4, path.join(OUT, j.name)); fs.rmSync(bs, { force: true }); fs.rmSync(yuv, { force: true });
-  MAN[j.name] = { key: j.key, sha: sha(path.join(OUT, j.name)) };
+  fs.renameSync(mp4, path.join(OUT, j.name)); fs.rmSync(bs, { force: true });
+  // and AV1 (SVT-AV1, BSD; 10-bit from the same frames, full range kept): where the browser decodes it in hardware
+  const an = j.name.replace(/\.mp4$/, '.av1.mp4'), at = path.join(OUT, an + '.tmp.mp4');
+  const a = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', ew + 'x' + eh, '-r', String(FPS), '-i', yuv,
+    '-vf', 'scale=in_range=full:out_range=full,format=yuv420p10le', '-c:v', 'libsvtav1', '-preset', '6', '-crf', '36', '-svtav1-params', 'keyint=32',
+    '-color_range', 'pc', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-f', 'mp4', at], { encoding: 'utf8' });
+  if (a.status !== 0) throw new Error(an + ': AV1 encode failed: ' + a.stderr.slice(-400));
+  fs.renameSync(at, path.join(OUT, an)); fs.rmSync(yuv, { force: true });
+  MAN[j.name] = { key: j.key, sha: sha(path.join(OUT, j.name)) }; MAN[an] = { key: j.key, sha: sha(path.join(OUT, an)) };
 }
 
 (async () => {

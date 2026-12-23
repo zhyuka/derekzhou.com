@@ -14,7 +14,7 @@ on:
     inputs:
       skies: { description: "the skies (day, sunset, dusk, night: dawn's are day's and rain's sunset's)", required: false, default: 'day,sunset,dusk,night' }
       ks: { description: "the openings, e.g. 0,3 (empty: all)", required: false, default: '' }
-      masters: { description: "the masters", required: false, default: '393x861,1080x1080,1350x1080' }
+      masters: { description: "the masters (empty: all nine: the seven phone bands, 1080x1080, 1350x1080)", required: false, default: '' }
       secs: { description: "seconds a clip", required: false, default: '16' }
 
 permissions:
@@ -62,14 +62,14 @@ jobs:
           I: ${{ matrix.shard }}
           SKIES: ${{ inputs.skies || 'day,sunset,dusk,night' }}
           KS: ${{ inputs.ks }}
-          MASTERS: ${{ inputs.masters || '393x861,1080x1080,1350x1080' }}
+          MASTERS: ${{ inputs.masters }}
           SECS: ${{ inputs.secs || '16' }}
         run: |
           node tools/gpu/cfserve.js served/head-twin 9690 > "$RUNNER_TEMP/cfserve.log" 2>&1 &
           for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9690/ && break; sleep 0.2; done
           xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa --procs 2 --shard "$I/16" \
             --url http://127.0.0.1:9690/ --twin served/head-twin --out "$RUNNER_TEMP/clips" --h264enc "$RUNNER_TEMP/openh264/h264enc" \
-            --skies "$SKIES" ${KS:+--ks "$KS"} --masters "$MASTERS" --secs "$SECS"
+            --skies "$SKIES" ${KS:+--ks "$KS"} ${MASTERS:+--masters "$MASTERS"} --secs "$SECS"
       - uses: actions/upload-artifact@v4
         with: { name: 'clips-${{ matrix.shard }}', path: '${{ runner.temp }}/clips/', if-no-files-found: ignore, retention-days: 14 }
 

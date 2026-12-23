@@ -45,14 +45,14 @@
   var still = mm('(prefers-reduced-motion: reduce)') || mm('(forced-colors: active)'), side = /** @type {HTMLLinkElement | null} */ (document.querySelector('link.side'));
   /* (SPEED, 2026-12-23: "Ok go instant everywhere pls") the clip: the world's own first seconds (world.js starts it and
      cuts to the world, 456), for an opening the build baked one for (CLIPS), where motion is wanted and
-     data is not saved, on the high tier: three masters (portrait, squarish, landscape), each cropped as the still is,
-     and the still the master's own, so the clip's first frame sits on it (the world opens at its view and settles to
-     the window's). Dawn's first frames are day's and rain's sunset's, so their clips are too. CLIPS: the openings with
+     data is not saved, on the high tier: each phone band its own clip on its own still; 1080x1080; and one landscape
+     master (1350x1080) for every wider window, cropped as the still is, its still the master's own, so the clip's first
+     frame sits on it (the frustum is the same at every width from 1.2:1: no move at the cut). Dawn's first frames are day's and rain's sunset's, so their clips are too. CLIPS: the openings with
      clips; the clip's address goes to world.js as --clip (the video is not yet parsed here) */
   var CLIPS = ' 3 ', cn = /** @type {any} */ (nav2).connection;
   if (document.querySelector('link.still') && !still && !(cn && cn.saveData) && tier == 'hi' && CLIPS.indexOf(' ' + k + ' ') >= 0) {
-    shape = +q[1] > +q[0] ? '393x861' : shape == '1080x1080' ? '1080x1080' : '1350x1080';
-    document.documentElement.style.setProperty('--clip', '"/assets/clip/' + ({ dawn: 'day', rain: 'sunset' }[DAY[i][0]] || DAY[i][0]) + '-' + k + '-' + shape + '.mp4"');
+    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';   // (every window 1.2:1 or wider: the same framing, 72 deg across: a crop of this master is its own view)
+    document.documentElement.style.setProperty('--clip', '"/assets/clip/' + ({ dawn: 'day', rain: 'sunset' }[DAY[i][0]] || DAY[i][0]) + '-' + k + '-' + shape + '"');
   }
   var url = '/assets/still/' + DAY[i][0] + '-' + k + '-' + tier + '-' + shape + '.avif', pre = document.querySelector('link.still');
   if (pre) { document.documentElement.style.setProperty('--still', 'url("' + url + '")'); pre.href = url; }   // (no preload: a build with no stills)
