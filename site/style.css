@@ -512,10 +512,7 @@ footer a, .back-link {
   --type: clamp(2.125rem, 1.25rem + 3.6vw, 7rem);
   --head: calc(var(--top) + 1rem + var(--logo) * .24);
   --foot: calc(2 * clamp(1.25rem, 3vw, 2.5rem) + 1.3rem);
-  --edge: max(18vh, (100svh - var(--head) - var(--foot) - max(14.5rem, 3.5 * var(--type))) / 2);
-  --air: calc(var(--edge) * .2);
-  --fog: calc(var(--edge) * .8);
-  scroll-padding: 25vh 0;   /* (a focused link comes to rest clear of the fades) */
+  scroll-padding: 33vh 0;   /* (a focused link comes to rest clear of the fades) */
 }
 
 :root.paper,
@@ -554,15 +551,12 @@ footer a, .back-link {
 /* (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom
    of screen when on work too ... Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main
    text on work") the lettered name stands at the window's top and the links at its bottom, on the paper; the copy alone
-   scrolls, between them, and goes into the paper before it reaches either: past --air of clear paper beside each bar ("Little
-   more spacing above and below pls"; since 2026-12-23, "Bring in the top/bottom though so less of the main text shows as
-   once", the copy's clear part is three and a half lines, or
-   14.5 rem, nearly seven on a phone), over --fog (four fifths of what is left beside it: "make the fade larger - I still
-   feel like it cuts off too suddenly"; 197 px at 390 by 844, 186 at 1440 by 900) a gradient of the paper's own colour lies over the
-   words, whole at the bar's side and nothing at the other end. (2026-12-23, the owner: "make the fade above/below the main
-   text better, smoother, maybe a little larger") its stops follow a curve, not a line: what is left of the ink at a share t
-   of the way out is smoothstep(t) to the power 1.5, so it leaves full ink without a corner and nears the paper slowly,
-   where the eye still sees a few per cent of ink as an edge (a line's top looked cut before). The paper never changes, and nothing moves in time: a
+   scrolls, between them, and goes into the paper on the way to either. (2026-12-23, the owner, after two shorter fades,
+   "make the fade larger - I still feel like it cuts off too suddenly", of the reference page: "do u see how huge and
+   nice this top/bottom fade is. We need that") each fade runs from its bar to the window's middle, a gradient of the
+   paper's own colour over the words: what is left of the ink is smoothstep(t), 0 at the bar, half about 29 % of the
+   window from its edge, as the reference's, all of it on the middle line; nine stops, evenly spaced after 8 % of clear paper beside the
+   bar ("Little more spacing above and below pls"). The paper never changes, and nothing moves in time: a
    word's fade is its place on the window. The shadow is more paper past the window's edge (a phone browser's own bars
    can show what is there). Print: the name at the page's top, no fades; forced colours: the bars on the system's
    Canvas, no fades. */
@@ -595,41 +589,41 @@ footer a, .back-link {
     position: absolute;
     left: 0;
     right: 0;
-    height: calc(var(--air) + var(--fog));
-    background: linear-gradient(#fdfcf7 var(--air), #fdfcf7f7 calc(var(--air) + var(--fog) * .2), #fdfcf7d9 calc(var(--air) + var(--fog) * .35), #fdfcf7a5 calc(var(--air) + var(--fog) * .5), #fdfcf764 calc(var(--air) + var(--fog) * .65), #fdfcf727 calc(var(--air) + var(--fog) * .8), #fdfcf700);
+    background: linear-gradient(#fdfcf7 8%, #fdfcf7f4, #fdfcf7d7, #fdfcf7ae, #fdfcf780, #fdfcf751, #fdfcf728, #fdfcf70b, #fdfcf700);
     pointer-events: none;
   }
 
   .paper header::after {
+    height: calc(50svh - var(--head));
     top: calc(100% - 1px);   /* (over the bar's edge, so no row of the words shows between) */
   }
 
   .paper footer::before {
+    height: calc(50svh - var(--foot));
     bottom: calc(100% - 1px);
     transform: scaleY(-1);
   }
 }
 
-/* the first paragraph under the name's bar (its height: --top, the link's 1 rem of padding, the drawing's 314 / 1310 of
-   its width), the clear paper and the fade, by half a rem: clear of both fades when the page opens, on every
-   window from 360x640 to 2560x1440 (y 314 of 844 on a phone, 324 of 900 at 1440 wide) */
+/* the first paragraph about the window's middle when the page opens, where the fades leave the ink nearly whole (five
+   lines on a phone, three on a wider window: half of them above the middle) */
 .paper main {
   display: block;
   place-items: normal;   /* (main's centring, home's: in block layout too, in today's browsers) */
-  padding: calc(var(--head) + var(--air) + var(--fog) + .5rem) 0 0;
+  padding: calc(50svh - max(5.3rem, 1.5 * var(--type))) 0 0;
 }
 
 /* /work's prose (src/work/projects.json, written into the page by tools/work.mjs: docs/content.md): every paragraph a
    plain <p> in Geist 400, the paper's ink, large and growing with the window (34 px on a phone, 72 at 1440 wide, 89 at
    1920, 112 at 2560, the most: the owner, 2026-12-13, "Larger text maybe?", a fifth over the reference's 58, 70 and
    93), 17 of its em wide at most, so the column grows with the type and keeps air on its right (1,221 px at 1440), a blank line between paragraphs, and after the
-   last the links' bar, its clear paper and its fade, so at the end of the scroll the last paragraph stands whole between the two fades. Line-height 1: the tallest of its letters reach
+   last enough paper that at the end of the scroll it stands about the window's middle. Line-height 1: the tallest of its letters reach
    0.726 em over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between one line's
    descenders and the next line's capitals (measured on Geist, 2026-12-12). text-wrap: pretty keeps a last line from
    ending on one word where it can; a browser without it wraps as before. */
 .paper .prose {
   max-width: 17em;
-  margin-bottom: calc(var(--foot) + var(--air) + var(--fog) + .5rem);
+  margin-bottom: calc(50svh - max(6.4rem, 1.5 * var(--type)));
   font-size: var(--type);
   font-weight: 400;
   line-height: 1;
@@ -688,8 +682,8 @@ footer a, .back-link {
    break where they do without the sweep. 6 px of room all round, given back by the margins, holds a link's focus ring
    and the descenders. No markup per letter: screen readers, find and copy read the words as they are.
    So: at the top of the page the front stands at the start of the second paragraph, at the end of the scroll past the
-   last letter; it runs across each line many times faster than the page moves (docs/css.md), and stays between the two
-   fades, in the clear. The first
+   last letter; it runs across each line many times faster than the page moves (docs/css.md), and stays about the window's
+   middle, where the fades leave the ink. The first
    paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole"). At the end of the
    scroll every letter is ink, on every window; a page that does not scroll has no timeline, and the base value (2)
    puts the front past the last letter. Reduced motion, print, forced colours and a browser without scroll-driven

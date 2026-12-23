@@ -22,8 +22,8 @@ data-cfasync="false", so Rocket Loader leaves the order as served):
    stretch, and however hard the flick the ink never runs over 36 of its letters' em a
    second (about 3.5 lines a second on a phone, 2 at 1440 wide; the owner, the same day:
    "The ink effect feels too fast overall"). So it trails a moving page and runs on when
-   it stops, longer the farther it fell behind. The ink's line is kept between 28 % and
-   72 % of the window's height, or at the scroll's own place where that is outside, so
+   it stops, longer the farther it fell behind. The ink's line is kept between 34 % and
+   66 % of the window's height, or at the scroll's own place where that is outside, so
    words already gone up are ink. Once there the loop stops and the inline value is
    removed: the stylesheet's sweep holds. No animation running (reduced motion, print,
    forced colours, no scroll timelines): nothing happens; with JS off the ink sticks to

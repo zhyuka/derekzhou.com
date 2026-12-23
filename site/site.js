@@ -27,7 +27,7 @@
     if (g !== null && at !== null) {
       gap = g - at;
       at += gap * Math.min(1, dt / (450 + Math.abs(gap) * h * box.width * 1000 / (36 * em * em)));
-      at = Math.max(Math.min(g, (v * .28 - box.top) / h), Math.min(at, Math.max(g, (v * .72 - box.top) / h)));
+      at = Math.max(Math.min(g, (v * .34 - box.top) / h), Math.min(at, Math.max(g, (v * .66 - box.top) / h)));
     } else at = g;
     last = t;
     on = g !== null && at !== null && Math.abs(at - g) * h > .15;

@@ -169,4 +169,5 @@ pls": a strip of clear paper between each bar and the copy's fade. Then (2026-12
 overall... and pls make the fade above/below the main text better, smoother, maybe a little larger - idk figure out what
 is best possible optical visual there": the ink has a top speed and a softer edge, and the fades are longer, on a curve. And: "Bring in the
 top/bottom though so less of the main text shows as once": about four lines stand clear, seven on a phone. And: "make the fade larger - I still
-feel like it 'cuts off' too suddenly": it takes four fifths of the paper left beside them.
+feel like it 'cuts off' too suddenly": longer again. Then, of the reference page: "do u see how huge and
+nice this top/bottom fade is. We need that": each fade now runs from its bar to the window's middle, as there.
