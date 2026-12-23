@@ -155,6 +155,9 @@ two fixed white inset shadows fog the window's top and bottom (half at 29 % and 
 third of the window, about 11 % white even at its middle), so its words go nearly white at the window's edges; here the
 fades are at the two bars only, the faint words between them stay readable, and the front moves through the copy.
 
+Since 2026-12-23 the ink also has some weight: site.js holds `--work-p` a little behind the scroll's progress while the
+page moves, and lets it run on when the page stops (docs/js.md). The geometry above is the same; only the progress lags.
+
 The two bars and their fades (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom of screen when on work too so the text on work shouldn't look like it reaches bottom of page either. Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main text on work"): the header and the footer are
 `position: fixed` on the paper (`@media screen`), so the lettered name and the links never move and the copy alone
 scrolls between them (the root still scrolls: the wheel, keys, a phone's own bars and the sweep's `scroll(root)` as

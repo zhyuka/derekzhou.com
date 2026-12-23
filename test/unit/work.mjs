@@ -362,3 +362,41 @@ test('work: the name and the links stand still, and the copy fades into the pape
   assert.equal(get('.paper header::after', 'top')[0], 'calc(100% - 1px)', 'over the bar\'s edge: no row of the words between');
   assert.equal(get('.paper footer::before', 'bottom')[0], 'calc(100% - 1px)');
 });
+
+// ------------------------------------------------------------------ the ink's weight (site.js, 2026-12-23; docs/js.md)
+// The owner: "The marquee effect should keep going a bit when the page stops scrolling depending how fast/strong u scrolled".
+// plant: {"file": "site/site.js", "find": "/ 500);", "with": "/ 1);", "why": "the ink stuck to the scroll: nothing left to run when the page stops"}
+// plant: {"file": "site/site.js", "find": "      rest.style.removeProperty('--work-p');", "with": "", "why": "the script's value left over the stylesheet's sweep"}
+const flick = (px, ms, sweep = true) => {
+  const H = 1000, V = 800, MAX = 1000, q = [], set = [];
+  let y = 0, now = 0, fire = null, val = null;
+  const rest = {
+    getAnimations: () => (sweep ? [{ effect: { getComputedTiming: () => ({ progress: y / MAX }) } }] : []),
+    getBoundingClientRect: () => ({ top: 400 - y, height: H }),
+    style: { setProperty: (n, v, i) => { assert.deepEqual([n, i], ['--work-p', 'important']); val = +v; set.push(val); }, removeProperty: () => { val = null; } },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8'), {
+    document: { getElementById: () => null, querySelector: () => rest }, innerHeight: V,
+    requestAnimationFrame: (f) => q.push(f), addEventListener: (e, f, o) => { assert.equal(e, 'scroll'); assert.equal(o.passive, true); fire = f; },
+  });
+  const frame = () => { now += 16; for (const f of q.splice(0)) f(now); };
+  frame(); frame(); frame();
+  assert.equal(set.length, 0, 'nothing moves until the page does');
+  for (let t = 0; t < ms; t += 16) { y = Math.min(px, px * (t + 16) / ms); fire(); frame(); }
+  const left = val === null ? 0 : y / MAX - val;
+  let after = 0;
+  while (q.length && after < 10000) { frame(); after += 16; }
+  return { left, after, val, set };
+};
+
+test('work: the ink runs on when the page stops, longer the faster it went, then rests at the scroll\'s place', () => {
+  const slow = flick(200, 1600), fast = flick(200, 160);
+  assert.ok(slow.left > 0.01 && fast.left > 2 * slow.left, `left to run at the stop: ${slow.left.toFixed(3)} slow, ${fast.left.toFixed(3)} fast`);
+  for (const r of [slow, fast]) {
+    assert.ok(r.after > 300 && r.after < 6000, 'it goes on for a moment and ends: ' + r.after + ' ms');
+    assert.equal(r.val, null, 'the stylesheet\'s own value holds at rest');
+    assert.ok(r.set.every((v, i) => !i || v >= r.set[i - 1] - 1e-9) && r.set[r.set.length - 1] <= 0.2, 'letter by letter toward its place, never past it or back');
+  }
+  const none = flick(200, 160, false);
+  assert.deepEqual([none.set.length, none.val], [0, null], 'no sweep running (reduced motion): nothing moves');
+});
