@@ -55,3 +55,28 @@ test('prune: comments and preprocessor lines are boundaries, not headers', () =>
   assert.deepEqual(names(src), ['real', 'main']);
   assert.ok(!P.prune(src, '').includes('float real()'));
 });
+// (SPEED, 2026-12-23) the declarations nothing live reads: forward declarations of dead functions, uniforms, constants
+test('prune: a dead function goes with its forward declaration; a live one keeps both', () => {
+  const src = 'vec3 sea(vec3 p);\nvec3 land(vec3 p);\nvec3 land(vec3 p) { return p; }\nvec3 sea(vec3 p) { return -p; }\nout vec4 o;\nvoid main() { o = vec4(land(vec3(1.0)), 1.0); }\n';
+  const out = P.prune(src, '');
+  assert.ok(!out.includes('sea('), 'the dead one and its declaration go');
+  assert.ok(out.includes('vec3 land(vec3 p);') && out.includes('vec3 land(vec3 p) {'), 'the live one and its declaration stay');
+});
+test('prune: a uniform or const nothing live reads goes; one read by a live function, a live const or a global stays', () => {
+  const src = [
+    'uniform float uDead;', 'uniform vec3 uLive;', 'uniform highp sampler2D uTex;', 'uniform vec4 uA, uB;',
+    'const float K_DEAD = 2.0;', 'const float K_BASE = 3.0;', 'const float K_LIVE = K_BASE * 2.0;', 'const vec2 K_ARR[2] = vec2[2](vec2(1.0), vec2(2.0));',
+    'float gSeed = 1.0;', 'uniform float uByGlobal;', 'float gG = uByGlobal;',
+    'float f(float x) { return x * K_LIVE + texture(uTex, vec2(0.0)).r; }', 'float g() { return uDead + K_DEAD; }',
+    'out vec4 o;', 'void main() { o = vec4(uLive * f(gSeed), uB.x); }', '',
+  ].join('\n');
+  const out = P.prune(src, '');
+  for (const gone of ['uDead', 'K_DEAD', 'K_ARR', 'float g()']) assert.ok(!out.includes(gone), gone + ' goes');
+  for (const kept of ['uniform vec3 uLive;', 'uniform highp sampler2D uTex;', 'uniform vec4 uA, uB;', 'const float K_BASE', 'const float K_LIVE', 'uniform float uByGlobal;']) assert.ok(out.includes(kept), kept + ' stays');
+  assert.equal(P.prune(out, ''), out, 'pruning again changes nothing');
+});
+test('prune: a uniform block, in/out and precision lines are never units; a name in the defines keeps a uniform', () => {
+  const src = 'precision highp float;\nlayout(std140) uniform B { vec4 x; };\nin vec3 vN;\nout vec4 o;\nuniform float uDef;\nvoid main() { o = vec4(0.0); }\n';
+  const out = P.prune(src, '#define D uDef\n');
+  assert.ok(out.includes('uniform B {') && out.includes('in vec3 vN;') && out.includes('uniform float uDef;'));
+});

@@ -481,7 +481,10 @@ ink birds stay deferred and join after the show.
 (The programs' text, load-perf 2026-11-15: each shader is handed to WebGL
 without the functions its main never reaches (src/world/071-glsl-prune.js:
 whole top-level definitions only, the rest byte for byte; about a third of
-the batch's text), and with the parallel compile the programs the show never
+the batch's text; SPEED 2026-12-23: also the forward declarations of dead
+functions and the uniforms and constants nothing live reads, 22% of the rest,
+the landmark's link about 30% shorter on the lab's proxy; glsl_guard fails a
+shipped source that still carries any), and with the parallel compile the programs the show never
 waits for (LATE_ALWAYS) are issued last: the lab's phones compile the batch
 one program after another, 4.1-4.5 s on the A15, and every GPU job waits
 behind it.) (The owner: "should load instantly make it 10x faster"): without the

@@ -137,6 +137,21 @@ function compare(old, text) {
   if (!out.length && want.length !== got.length) out.push(`the manifest has ${want.length} lines, the site gives ${got.length} (a line listed twice?)`);
   return out;
 }
+/* (SPEED, 2026-12-23) no shipped program carries text nothing reads: a function its mains never reach, a forward
+   declaration of one, a uniform or a const nothing live reads. The world strips them at run time (071-glsl-prune.js);
+   each source as handed to shaderSource must be what that strip leaves (the A15 compiles every character: the lab's
+   link-time proxy, r 0.94 against the phone, found the landmark's text 36-38% dead and its link 30% longer for it) */
+const PRUNE = vm.runInThisContext('(function () {\n' + fs.readFileSync(path.join(__dirname, '../../../src/world/071-glsl-prune.js'), 'utf8') + '\nreturn glslPrune;\n})')();
+function deadText(runs) {
+  const errs = [], seen = new Set();
+  for (const { v, P } of runs) for (const p of P) for (const [kind, src] of [['vertex', p.vs], ['fragment', p.fs]]) {
+    if (!src || seen.has(src)) continue; seen.add(src);
+    const out = PRUNE(src, '');
+    if (out !== src) errs.push(`${p.name || 'a program'} (${tagOf(v)}): its ${kind} source carries ${src.length - out.length} characters nothing reads (dead functions, forward declarations, uniforms or constants): give it to glslPrune (src/world/071-glsl-prune.js)`);
+  }
+  return errs;
+}
+
 /* the guard's own proof (--selftest, as CI runs it): the same visits with a fault planted in what the fake recorded;
    each must fail. A per-visit literal (a constant from the visit's entropy in one fragment source), a per-window one
    (the window's width), and one program's text changed on every visit alike (the manifest must catch it). Each is
@@ -157,6 +172,8 @@ function selftest(runs, labels, oldLabels, text) {
   res.push(['a per-window literal', !!hit(b, 'GG_SELFTEST_WIN'), hit(b, 'GG_SELFTEST_WIN') || b.errs[0]]);
   const c = judge(plant((s) => s + '\n// (selftest: one program\'s text changed)\n'), labels, oldLabels);
   const cm = compare(text, c.text);   // (against the manifest of the run as it is: one line gone, one new)
+  const dd = deadText(plant((s) => s + '\nfloat GG_SELFTEST_DEAD(float x) { return x; }\n').map((x) => ({ v: x.v, P: x.P }))).length > deadText(runs).length;
+  res.push(['a dead function in a shipped program', dd, dd ? '' : 'deadText found nothing more']);
   res.push(['one program changed, its manifest line not', cm.length === 2 && c.errs.length === judge(runs, labels, oldLabels).errs.length, cm[0] || c.errs[0]]);
   return res;
 }
@@ -197,7 +214,9 @@ function selftest(runs, labels, oldLabels, text) {
     process.exit(runs.length === 1 && runs[0].P.length ? 0 : 1);
   }
   const J = judge(runs, page.labels, oldLabels);
-  const fails = J.errs.slice();
+  const fails = J.errs.slice(), dead = deadText(runs);
+  fails.push(...dead);
+  console.log(dead.length ? `glsl_guard: FAIL: ${dead.length} shipped source(s) carry text nothing reads` : `glsl_guard: no shipped source carries text nothing reads (${new Set(runs.flatMap(({ P }) => P.flatMap((p) => [p.vs, p.fs]))).size} sources)`);
   if (A.manifest) { if (old === null) fails.push(`no manifest at ${A.manifest}: write it with --write and commit it`); else fails.push(...compare(old, J.text)); }
   let proof = null;
   if (A.selftest) proof = selftest(runs, page.labels, oldLabels, J.text);
