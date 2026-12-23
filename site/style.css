@@ -628,6 +628,11 @@ footer a, .back-link {
   text-wrap: pretty;
 }
 
+/* a hyphenated word, whole on its line (tools/work.mjs) */
+.paper .prose span {
+  white-space: nowrap;
+}
+
 .paper .prose p + p,
 .paper .rest {
   margin-top: 1em;

@@ -71,7 +71,8 @@ Geist 400, the ink, at font-size clamp(2.125rem, 1.25rem + 3.6vw, 7rem) (34 px a
 93), line-height 1, letter-spacing -0.015em, at most 17em wide, so the column grows with the type and keeps air on its
 right (1,221 px at 1440; 1,904 at 2560), 1em
 between paragraphs and 5em (five lines) after the last before the footer, `text-wrap: pretty`. No line ends on a
-one-letter word and no paragraph's last line is one word: tools/work.mjs puts a no-break space after each one-letter word
+one-letter word, no paragraph's last line is one word and no hyphenated word breaks (since 2026-12-23 a bare `<span>`,
+`white-space: nowrap`): tools/work.mjs puts a no-break space after each one-letter word
 (I, a) and between a paragraph's last two words when together they are at most 15 characters (at 2560 the browser's
 pretty wrapping alone left "rewards." alone; 15 characters at 28 px still fit the narrowest phone's column). Line-height 1 is the tightest the
 spec's 1.0 to 1.05 allows and still clear: measured on Geist (2026-12-12), the prose's tallest letters reach 0.726 em

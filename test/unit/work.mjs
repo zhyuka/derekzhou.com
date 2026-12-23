@@ -82,7 +82,7 @@ test('work: each paragraph a plain <p>, escaped, in order; nothing to press but 
   assert.equal(full.match(/<div class="prose">/g).length, 1);
   assert.ok(full.indexOf('<div class="prose">') > full.indexOf('<h1 class="visually-hidden">Work</h1>') && full.indexOf('</div>') < full.indexOf('</main>'));
   const prose = full.split('<div class="prose">')[1].split('\n    </div>\n  </main>')[0];
-  const html = (x) => esc(bind(x)).replace(/ /g, '&nbsp;');
+  const html = (x) => esc(bind(x)).replace(/ /g, '&nbsp;').replace(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu, '<span>$&</span>');
   assert.deepEqual([...prose.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]), P.map(html));
   // (2026-12-13, the sweep's front: the first paragraph alone, the rest in one <div class="rest"> the sweep runs
   // through in order; docs/css.md) no word changes, and one paragraph has no <div class="rest">
@@ -314,9 +314,12 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.match(CSS, /\.paper \.prose \{[^}]*margin-bottom: 29vh;/, 'the last paragraph whole between the two fades at the scroll\'s end, with the sweep and without');
 });
 
-test('work: the sweep needs no markup per letter: the prose is the source\'s words, no span or style', () => {
+test('work: the sweep needs no markup per letter: the prose is the source\'s words, a span only about a hyphenated word', () => {
   const prose = PAGE.split('<div class="prose">')[1].split('\n    </div>\n  </main>')[0];
-  assert.ok(!/<span|style=/.test(prose), 'no per-letter markup');
+  for (const m of prose.matchAll(/<span([^>]*)>(.*?)<\/span>/g)) assert.ok(m[1] === '' && /^[\p{L}\p{N}]+(-[\p{L}\p{N}]+)+$/u.test(m[2]), 'a bare <span> holds one hyphenated word whole, nothing else: ' + m[0]);
+  assert.ok(!/style=/.test(prose), 'no style in the markup');
+  assert.ok(PAGE.includes('<span>high-performing</span>') && PAGE.includes('<span>AI-powered</span>'), 'the hyphenated words stand whole');
+  assert.match(BARE, /\.paper \.prose span \{\s*white-space: nowrap;\s*\}/);
   assert.ok(!/<style|\sstyle=/.test(PAGE), 'no inline style (CSP style-src \'self\')');
 });
 
