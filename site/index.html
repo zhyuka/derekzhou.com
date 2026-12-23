@@ -46,6 +46,8 @@
 </head>
 <body>
   <!-- The world, drawn behind everything by the world's script (hidden until it is drawn). -->
+  <!-- The world's own first seconds, baked at build time, shown over the still while the world starts (its source set by the hour's script). -->
+  <video class="clip" muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
   <canvas class="sky" aria-hidden="true"></canvas>
 
   <main>

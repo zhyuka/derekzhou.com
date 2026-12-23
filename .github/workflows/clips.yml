@@ -1,0 +1,98 @@
+name: Clips
+
+# (SPEED, 2026-12-23; the owner: "Ok go instant everywhere pls") the openings' clips, the world's own first seconds
+# (tools/gpu/bake-clips.js: the stills' llvmpipe path, the canvas read back, OpenH264), baked on GitHub's hosted runners
+# from a PR's head when it carries the label `clips` (or by hand). Each shard's clips and clips.json come out as an
+# artifact, and the last job joins them as one artifact, `clips`. Nothing is released and nothing waits on it: live
+# never waits for clips (a world with no clips opens on its still, as today). Max 8 runners at once (the hub's), 12 of
+# the account's 20 left for the gates.
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+    inputs:
+      skies: { description: "the skies (day, sunset, dusk, night: dawn's are day's and rain's sunset's)", required: false, default: 'day,sunset,dusk,night' }
+      ks: { description: "the openings, e.g. 0,3 (empty: all)", required: false, default: '' }
+      masters: { description: "the masters (empty: all nine: the seven phone bands, 1080x1080, 1350x1080)", required: false, default: '' }
+      secs: { description: "seconds a clip", required: false, default: '16' }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clips-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bake:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'clips')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    name: bake (${{ matrix.shard }}/16)
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: ./.github/actions/playwright
+        with: { full: 'true' }
+      - name: ffmpeg (the MP4 mux only, a stream copy) and nasm
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg nasm xvfb > /dev/null
+      - uses: actions/cache@v4
+        id: oh264
+        with: { path: '${{ runner.temp }}/openh264', key: 'openh264-v2.7.0-1bca62311e447fd9c39fc93de2c4b96cd5ce971c' }
+      - name: OpenH264 v2.7.0 (BSD-2), built from its pinned commit
+        if: steps.oh264.outputs.cache-hit != 'true'
+        run: |
+          git clone -q https://github.com/cisco/openh264 "$RUNNER_TEMP/openh264"
+          cd "$RUNNER_TEMP/openh264" && git checkout -q 1bca62311e447fd9c39fc93de2c4b96cd5ce971c && make -j4 > /dev/null
+      - name: The build and its settled twin
+        run: |
+          node tools/build.mjs --plain served/head > /dev/null
+          node tools/gpu/twin.js "$(pwd)" served/head served/head-twin
+      - name: Bake this shard's clips
+        env:
+          I: ${{ matrix.shard }}
+          SKIES: ${{ inputs.skies || 'day,sunset,dusk,night' }}
+          KS: ${{ inputs.ks }}
+          MASTERS: ${{ inputs.masters }}
+          SECS: ${{ inputs.secs || '16' }}
+        run: |
+          node tools/gpu/cfserve.js served/head-twin 9690 > "$RUNNER_TEMP/cfserve.log" 2>&1 &
+          for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9690/ && break; sleep 0.2; done
+          xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa --procs 2 --shard "$I/16" \
+            --url http://127.0.0.1:9690/ --twin served/head-twin --out "$RUNNER_TEMP/clips" --h264enc "$RUNNER_TEMP/openh264/h264enc" \
+            --skies "$SKIES" ${KS:+--ks "$KS"} ${MASTERS:+--masters "$MASTERS"} --secs "$SECS"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'clips-${{ matrix.shard }}', path: '${{ runner.temp }}/clips/', if-no-files-found: ignore, retention-days: 14 }
+
+  join:
+    needs: bake
+    if: always() && needs.bake.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'clips-*', path: shards }
+      - name: One set, one clips.json
+        run: |
+          mkdir -p clips
+          node -e "
+            const fs = require('fs'), path = require('path'); const man = {};
+            for (const d of fs.readdirSync('shards')) {
+              const dir = path.join('shards', d), m = path.join(dir, 'clips.json');
+              if (fs.existsSync(m)) Object.assign(man, JSON.parse(fs.readFileSync(m, 'utf8')));
+              for (const f of fs.readdirSync(dir)) if (f.endsWith('.mp4')) fs.copyFileSync(path.join(dir, f), path.join('clips', f));
+            }
+            fs.writeFileSync('clips/clips.json', JSON.stringify(man, null, 1));
+            const n = Object.keys(man).length, b = fs.readdirSync('clips').filter((f) => f.endsWith('.mp4')).reduce((s, f) => s + fs.statSync(path.join('clips', f)).size, 0);
+            console.log(n + ' clips, ' + b + ' B');"
+      - uses: actions/upload-artifact@v4
+        with: { name: clips, path: clips/, retention-days: 30 }
