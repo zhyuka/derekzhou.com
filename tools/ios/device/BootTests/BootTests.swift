@@ -23,8 +23,28 @@ final class Nav: NSObject, WKNavigationDelegate {
 final class BootTests: XCTestCase {
   func testBoot() throws {
     let observe = try String(contentsOf: Bundle(for: BootTests.self).url(forResource: "observe", withExtension: "js")!, encoding: .utf8)
+    warmUp()
     let store = WKWebsiteDataStore.nonPersistent()
     for visit in ["cold", "return"] { run(visit, store: store, observe: observe) }
+  }
+
+  /* (the second Simulator run) WebKit's own processes started cold took 11 s to begin the cold visit's navigation and
+     26 s more to commit it: the OS's process start, not the page. A phone with a browser in use has them running, so
+     a throwaway view (its own empty store) loads about:blank first; the cold visit's store is still a fresh one */
+  func warmUp() {
+    let done = expectation(description: "warm-up")
+    let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent()
+    let w = WKWebView(frame: CGRect(x: 0, y: 0, width: 10, height: 10), configuration: c)
+    let t0 = Date()
+    w.loadHTMLString("<p>.</p>", baseURL: nil)
+    func check() {
+      w.evaluateJavaScript("document.readyState") { r, _ in
+        if (r as? String) == "complete" || Date().timeIntervalSince(t0) > 60 { print(String(format: "DZLAB warm %.0f ready", Date().timeIntervalSince(t0) * 1000)); done.fulfill() }
+        else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: check) }
+      }
+    }
+    check()
+    wait(for: [done], timeout: 90)
   }
 
   func run(_ visit: String, store: WKWebsiteDataStore, observe: String) {
