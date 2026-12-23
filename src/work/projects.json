@@ -2,9 +2,9 @@
   "_": "/work's words, the one source (docs/content.md, 'Adding a project to /work'): the projects told as prose, one string a paragraph, in the page's order. Plain text: the page escapes it (write & as &), and every letter must be in Geist. A link is [words](https://...): the words as the page shows them, then the address they go to (a plain link, same tab). After an edit: npm run work, then npm run check.",
   "paragraphs": [
     "I lead product for AI efficiency at [Accenture](https://newsroom.accenture.com/blogs/2026/accenture-launches-advanced-intelligence-group-to-help-clients-solve-their-most-complex-ai-challenges), where we’re shaping the economics of AI.",
-    "I’m also building a design system that teaches AI coding agents to work the way our designers do.",
+    "I also build agentic design systems that let whole companies ship software like one great team.",
     "Previously, I led product for life sciences at Accenture, building [AI agents](https://www.accenture.com/en/services/ai-data/ai-refinery) that help research labs move faster.",
-    "I’m happiest taking something new in AI and making it simple enough for anyone to use.",
-    "Before that, I led talent technology at [Allstate](https://myconnection2.allstate.com/) and [Norfolk Southern](https://www.norfolksouthern.com/en/employees), building personalized, AI-powered experiences that help employees grow."
+    "Before that, I led talent technology at [Allstate](https://myconnection2.allstate.com/) and [Norfolk Southern](https://www.norfolksouthern.com/en/employees), building personalized, AI-powered experiences that help employees grow.",
+    "I’m happiest taking something new in AI and making it simple enough for anyone to use."
   ]
 }
