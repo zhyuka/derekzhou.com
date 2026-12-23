@@ -15,7 +15,7 @@
      the fragment source, matched to a shader's name off the phone). */
 (function () {
   if (window.__dz) return;
-  var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, gmax: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
+  var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, gmax: { boot: 0, pre: 0, move: 0 }, vid: null, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
   function now() { return P.now(); }
   function stage() { return D.t.shown ? (D.t.moving ? null : 'move') : (D.t.pre ? 'pre' : 'boot'); }
   try {
@@ -37,6 +37,22 @@
     last = t; requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  /* (SPEED, 2026-12-23: the hub's clip question) a <video> on the page (the clip probe's): each frame it presents, by
+     requestVideoFrameCallback; per stage the longest gap between presented frames and their count, and its first */
+  var vEl = null, vLast = 0;
+  function vFrame(t, m) {
+    var s = stage() || 'after', V = D.vid;
+    if (!V.first) V.first = Math.round(t);
+    if (vLast) { var g = Math.round(t - vLast); if (!(s in V.gmax) || g > V.gmax[s]) V.gmax[s] = g; }
+    V.n[s] = (V.n[s] || 0) + 1; vLast = t;
+    vEl.requestVideoFrameCallback(vFrame);
+  }
+  (function vFind() {
+    vEl = document.querySelector('video');
+    if (vEl && vEl.requestVideoFrameCallback) { D.vid = { first: 0, gmax: {}, n: {} }; vEl.requestVideoFrameCallback(vFrame); }
+    else if (vEl) D.vid = { none: 'no requestVideoFrameCallback' };
+    else if (now() < 15000) setTimeout(vFind, 50);
+  })();
   function wrap(G, name, sync) {
     var o = G[name]; if (!o) return;
     G[name] = function () {

@@ -88,6 +88,7 @@ public class LabActivity extends Activity {
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);   // (as Chrome: muted video autoplays)
     w.setWebViewClient(new WebViewClient() {
       @Override public void onPageStarted(WebView v, String u, Bitmap f) { log("page started " + u); v.evaluateJavascript(observe, null); }
       @Override public void onPageFinished(WebView v, String u) { log("page finished " + u); }
