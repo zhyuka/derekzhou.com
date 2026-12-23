@@ -165,4 +165,8 @@ faster than the page moves, like a karaoke highlight, then goes on to the next l
 
 Then (2026-12-22, the owner): "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom of screen when on work too so the text on work shouldn't look like it reaches bottom of page either. Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main text on work". So the lettered name stands at the window's top and the links at its bottom, still,
 and the copy alone scrolls between them, going into the paper just before it reaches either (docs/css.md, the two bars). And, the same day: "Little more spacing above and below
-pls": a strip of clear paper between each bar and the copy's fade.
+pls": a strip of clear paper between each bar and the copy's fade. Then (2026-12-23): "The ink effect feels too fast
+overall... and pls make the fade above/below the main text better, smoother, maybe a little larger - idk figure out what
+is best possible optical visual there": the ink has a top speed and a softer edge, and the fades are longer, on a curve. And: "Bring in the
+top/bottom though so less of the main text shows as once": about four lines stand clear, seven on a phone. And: "make the fade larger - I still
+feel like it 'cuts off' too suddenly": it takes four fifths of the paper left beside them.

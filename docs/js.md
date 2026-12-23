@@ -14,6 +14,20 @@ data-cfasync="false", so Rocket Loader leaves the order as served):
 2. site.js — email obfuscation: HTML has href="#" id="email-link", JS
    assembles mailto from split parts at runtime so bots cannot scrape the
    address. A \<noscript\> fallback shows the email in HTML entities.
+   On /work it also gives the sweep's ink some weight (2026-12-23, the owner: "The
+   marquee effect should keep going a bit when the page stops scrolling depending how
+   fast/strong u scrolled though"): a passive scroll listener starts a frame loop that
+   reads the place the scroll asks for (the CSS animation's own progress) and moves
+   --work-p toward it, at gap / (0.45 s + gap / top speed): it eases over the last
+   stretch, and however hard the flick the ink never runs over 36 of its letters' em a
+   second (about 3.5 lines a second on a phone, 2 at 1440 wide; the owner, the same day:
+   "The ink effect feels too fast overall"). So it trails a moving page and runs on when
+   it stops, longer the farther it fell behind. The ink's line is kept between 28 % and
+   72 % of the window's height, or at the scroll's own place where that is outside, so
+   words already gone up are ink. Once there the loop stops and the inline value is
+   removed: the stylesheet's sweep holds. No animation running (reduced motion, print,
+   forced colours, no scroll timelines): nothing happens; with JS off the ink sticks to
+   the scroll as before.
 2b. sound.js — the sound icon's switch (src/sound.js, minified; parser-blocking
    right after site.js, so the icon shows before the first paint): shows the icon,
    adds its one click handler, and at the first press makes the audio context,
