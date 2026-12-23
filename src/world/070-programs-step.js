@@ -31,8 +31,8 @@
       return all && (progsDone() || lateCore());
     }
     if (EXT.issueAll) {   // (lane D, Android item 1: EXT.issueAll) all issued in one frame, then one status read a frame
-      var iss = false;
-      for (i = 0; i < PORDER.length; i++) if (PORDER[i].st === 0) { progIssue(PORDER[i]); iss = true; }
+      var iss = false; pfDecide();
+      for (i = 0; i < PORDER.length; i++) if (PORDER[i].st === 0 && !pfHold(PORDER[i])) { progIssue(PORDER[i]); iss = true; }
       if (iss) { progFence(); gl.flush(); if (!BOOT.issuedM) { BOOT.issuedM = true; bootMark('start: issued (' + PROGS.length + ' programs)'); } return false; }
       if (!progFenced()) return false;
       for (i = 0; i < PORDER.length; i++) if (PORDER[i].st === 2) return progDone(PORDER[i]) === LOSTP ? LOSTP : false;

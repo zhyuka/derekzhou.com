@@ -113,13 +113,13 @@
   }
 
   /* (SPEED, row 37, 2026-12-23: the owner's "The world itself starts moving 9s - this needs to be instant") PRE first.
-     On the A15 (Test Lab, Mali-G57) the 21 programs issued in one batch took 5.7 s to compile, the land's three 3.3 s
+     On the A15 (Test Lab, Mali-G57; Android System WebView, no KHR_parallel_shader_compile: EXT.issueAll) the 21 programs issued in one batch took 5.7 s to compile, the land's three 3.3 s
      of it, and the ink birds' own (about 0.5 s) finished among them, so PRE's birds waited for every compile and then
      for the whole warm table: the first bird 9.3 s from navigation, 7.6 s after the still. The page's frames kept
-     coming through those compiles (they run off the GPU process's command thread), so with the parallel compile
-     (EXT.parAll: Chrome, Edge; never WebKit, whose path is its own) and PRE possible, the batch is split: the birds'
-     programs alone first; once they finish, their warm entries drawn (warmStep, in the parallel path's one frame: only
-     the finished programs' entries) and, the frame after, PRE begins from them; the world's programs are issued in
+     coming through those compiles (they run off the GPU process's command thread), so on the paths that issue every
+     program at once (EXT.parAll: Chrome, Edge with the parallel compile; EXT.issueAll: Android without it; never
+     WebKit, whose path is its own) and PRE possible, the batch is split: the birds' programs alone first; once they
+     finish, their warm entries alone drawn (pfWarm) and, the frame after, PRE begins from them; the world's programs are issued in
      the frame after PRE's first, or once PRE cannot be (no sidecar, reduced motion, forced colours) or after PF_MAX ms.
      The world's own frames, its order and its show are unchanged: only when its programs are issued moves */
   var PF_MAX = 3000, PREF = { on: false, decided: false, rel: false, t0: 0, warmF: -1 };
@@ -127,7 +127,7 @@
   function pfDecide() {   // once, at the parallel path's first issue
     if (PREF.decided) return; PREF.decided = true;
     var b = 0; for (var i = 0; i < PROGS.length; i++) if (pfBird(PROGS[i]) && PROGS[i].st === 0) b++;
-    PREF.on = !!(EXT.parAll && PRE.want && PRE.asked && BIRDS && WARMX.length && b && !BOOT.restore && !STILLMODE && !reduced() && !forced() && !shown);
+    PREF.on = !!((EXT.parAll || EXT.issueAll) && PRE.want && PRE.asked && BIRDS && WARMX.length && b && !BOOT.restore && !STILLMODE && !reduced() && !forced() && !shown);
     PREF.t0 = clockNow(); if (PREF.on) bootMark('C PRE first (' + b + ' bird programs first)');
   }
   function pfHold(P) {   // a world program held back while the birds' go first
@@ -138,6 +138,10 @@
   function pfWarm(dl) {   // in stage C: once every bird program is finished, their warm entries drawn (the world's wait for theirs)
     if (!PREF.on || PREF.rel || PREF.warmF >= 0) return;
     for (var i = 0; i < PROGS.length; i++) if (pfBird(PROGS[i]) && PROGS[i].st !== 3) return;
-    warmStep(false, dl); PREF.warmF = FRAMEN;
+    if (!WARM.list) { WARM.list = warmTable(); WARM.i = 0; WARM.keysF = WARM.list.length; }
+    var L = WARM.list, T = WARM.tg;
+    gl.activeTexture(gl.TEXTURE0);
+    for (i = 0; i < L.length; i++) { var x = L[i]; if (x.p && pfBird(x.p) && x.p.ok && !x.done) { x.done = true; warmDraw(x, T); } }   // (the birds' entries only; stage F passes over a done one)
+    warmReset(); PREF.warmF = FRAMEN;
   }
   function pfWarmed() { return PREF.on && PREF.warmF >= 0 && PREF.warmF < FRAMEN; }
