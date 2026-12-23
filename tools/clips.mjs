@@ -4,8 +4,9 @@
 //   key       what a clip can see: the canvas's scripts (the world, the realms, the plan's worker, the hour), by
 //             content, under their plain names. Not the words, the stylesheet, the sound or the ink birds (a clip has
 //             none: they begin at the cut), so a change to those keeps the set.
-//   release   clips-<key>: one asset a clip (<sky>-<k>-<shape>.mp4) and clips.json ({ name: sha256 }), which the bake's
-//             jobs fill as they finish (a set may be used as it fills: an opening and shape with no clip shows its still).
+//   release   clips-<key>: one asset a clip, <sky>-<k>-<shape>.<sha256>.mp4 (its name carries its bytes' sha256, so the
+//             bake's jobs share no manifest), uploaded as each is baked: a set may be used as it fills (an opening and
+//             shape with no clip shows its still).
 //   place     the build puts the clips at assets/clip/ and the page's video back (index.html's, taken out of every build
 //             before the stills' world key is read, as the still's preload is), and marks the still's preload
 //             data-clips (hour.js's cue).
@@ -13,7 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-export const CLIP = /^(day|sunset|dusk|night)-\d+-\d+x\d+\.mp4$/, TAG = (key) => 'clips-' + key, CLIP_DIR = 'assets/clip', MANIFEST = 'clips.json';
+export const CLIP = /^(day|sunset|dusk|night)-\d+-\d+x\d+\.mp4$/, ASSET = /^((?:day|sunset|dusk|night)-\d+-\d+x\d+)\.([0-9a-f]{64})\.mp4$/;
+export const TAG = (key) => 'clips-' + key, CLIP_DIR = 'assets/clip', MANIFEST = 'clips.json';
+export const assetName = (name, bytes) => name.replace(/\.mp4$/, '.' + sha(bytes) + '.mp4');   // (a release asset: its name carries its sha256)
 export const SEEN = /^(world|realm-[a-z]+|plan|hour)(\.[0-9a-f]{8,})?\.js$/;
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
@@ -68,10 +71,9 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
       const a = await r.json(); assets.push(...a); if (a.length < 100) break;
     }
     const get = async (a) => { const r = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accept: 'application/octet-stream' }, signal: AbortSignal.timeout(timeoutMs) }); if (!r.ok) throw new Error(a.name + ': ' + r.status); return Buffer.from(await r.arrayBuffer()); };
-    const ma = assets.find((a) => a.name === MANIFEST); if (!ma) return { clips: null, why: 'the release has no ' + MANIFEST };
-    const man = JSON.parse((await get(ma)).toString('utf8')), want = assets.filter((a) => CLIP.test(a.name) && man[a.name]), clips = new Map();
+    const want = assets.filter((a) => ASSET.test(a.name)), clips = new Map();
     for (let i = 0; i < want.length; i += at) {
-      await Promise.all(want.slice(i, i + at).map(async (a) => { const b = await get(a); if (sha(b) !== (man[a.name].sha || man[a.name])) throw new Error(a.name + ': not the sha256 clips.json names'); clips.set(a.name, b); }));
+      await Promise.all(want.slice(i, i + at).map(async (a) => { const m = ASSET.exec(a.name), b = await get(a); if (sha(b) !== m[2]) throw new Error(a.name + ': not the sha256 its name carries'); clips.set(m[1] + '.mp4', b); }));
     }
     return { clips: clips.size ? clips : null, why: clips.size + ' clips for this world' };
   } catch (e) {
