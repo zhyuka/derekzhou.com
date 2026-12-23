@@ -1,0 +1,63 @@
+# The boot on the iOS Simulator (the hub, 2026-12-23: "The iPhone matters most"; WebKit links one program at a time).
+# tools/ios/run.sh builds a bare WKWebView app with swiftc, runs a cold and a return visit with tools/android's
+# observe.js injected, and tools/android/summary.mjs posts the boot by stage. The Simulator draws WebGL on the runner's
+# GPU, not a phone's: read its counts and its ratios between builds, not its ms as a phone's. Free on a public repo.
+#   workflow_dispatch: url (default live). pull_request touching tools/ios or this file: live, to prove the harness.
+#   pull_request labelled "iphone": the head's preview.
+name: iOS Simulator
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: The page to time
+        default: https://derekzhou.com/
+        required: false
+  pull_request:
+    types: [opened, synchronize, labeled]
+    paths: [tools/ios/**, .github/workflows/ios-sim.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ios-sim-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sim:
+    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'iphone'
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: The page
+        id: plan
+        env:
+          IN_URL: ${{ inputs.url }}
+          HEAD_REF: ${{ github.head_ref }}
+          LABEL: ${{ github.event.label.name }}
+        run: |
+          url="${IN_URL:-https://derekzhou.com/}"
+          if [ "$LABEL" = iphone ]; then
+            alias=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g' | cut -c1-28 | sed 's/-*$//')
+            url="https://$alias.derekzhou.pages.dev/"
+          fi
+          case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: The lab on the Simulator
+        env:
+          URL: ${{ steps.plan.outputs.url }}
+        run: |
+          xcodebuild -version | head -1
+          tools/ios/run.sh "$URL" out/res 30
+          tools/ios/run.sh "$URL" out/res2 30
+      - name: The summary
+        env:
+          URL: ${{ steps.plan.outputs.url }}
+        run: |
+          { node tools/android/summary.mjs out/res "$URL, Simulator, run 1"; node tools/android/summary.mjs out/res2 "$URL, Simulator, run 2"; } | sed 's/### The boot on real phones/### The boot on the iOS Simulator/' > out/summary.md
+          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          ! grep -q 'No phone returned results' out/summary.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-sim-${{ github.run_id }}
+          path: out
+          if-no-files-found: ignore
