@@ -8,10 +8,14 @@
    - fence: per stage, the ms the page's own fences took from being set to being seen signalled, overlaps merged: the
      GPU-bound time a page waits out by polling, which blocks no call;
    - jank: per stage, the ms over 50 of each frame gap;
-   - n: before the show, programs linked, (program, target) pairs first drawn, synchronous read-backs. */
+   - n: before the show, programs linked, (program, target) pairs first drawn, synchronous read-backs;
+   - p: one entry a program, in link order: l (linkProgram called), c (first seen complete, by KHR_parallel_shader_compile's
+     COMPLETION_STATUS polled every 10 ms, only when the page itself enabled the extension, so no query can raise a GL
+     error the page would see), d (its first draw), v and f (vertex and fragment source lengths), h (an FNV-1a hash of
+     the fragment source, matched to a shader's name off the phone). */
 (function () {
   if (window.__dz) return;
-  var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, gl: '' };
+  var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
   function now() { return P.now(); }
   function stage() { return D.t.shown ? (D.t.moving ? null : 'move') : (D.t.pre ? 'pre' : 'boot'); }
   try {
@@ -53,14 +57,33 @@
       if (p === 0x9114 && r === 0x9119 && t0 !== undefined) { made.delete(f); var t = now(); if (s) D.fence[s] += Math.max(0, t - Math.max(t0, lastEnd)); lastEnd = Math.max(lastEnd, t); }
       return r;
     };
-    var lp = G.linkProgram; G.linkProgram = function () { if (!D.t.shown) D.n.links++; return lp.apply(this, arguments); };
-    var ids = new WeakMap(), k = 0, pid = 0, fid = 0, seen = {};
+    var ids = new WeakMap(), k = 0, pid = 0, fid = 0, seen = {}, cur = null;
     function id(x) { if (!x) return 0; if (!ids.has(x)) ids.set(x, ++k); return ids.get(x); }
-    var up = G.useProgram; G.useProgram = function (p) { pid = id(p); return up.apply(this, arguments); };
+    function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+    var src = new WeakMap(), att = new WeakMap(), rec = new WeakMap(), par = new WeakSet(), pend = [], gpp = G.getProgramParameter, gsp = G.getShaderParameter;
+    var ssrc = G.shaderSource; G.shaderSource = function (sh, t) { src.set(sh, { n: String(t).length, h: fnv(String(t)), f: gsp.call(this, sh, 0x8B4F) === 0x8B30 }); return ssrc.apply(this, arguments); };
+    var ats = G.attachShader; G.attachShader = function (p, sh) { var a = att.get(p) || []; a.push(sh); att.set(p, a); return ats.apply(this, arguments); };
+    var gx = G.getExtension; G.getExtension = function (n) { var r = gx.apply(this, arguments); if (r && n === 'KHR_parallel_shader_compile') par.add(this); return r; };
+    var lp = G.linkProgram; G.linkProgram = function (p) {
+      if (!D.t.shown) D.n.links++;
+      var r = lp.apply(this, arguments), e = { l: Math.round(now()), c: 0, d: 0, v: 0, f: 0, h: '' };
+      (att.get(p) || []).forEach(function (sh) { var x = src.get(sh); if (!x) return; if (x.f) { e.f = x.n; e.h = x.h; } else e.v = x.n; });
+      D.p.push(e); rec.set(p, e); pend.push([this, p, e]);
+      return r;
+    };
+    var poll = setInterval(function () {
+      for (var i = pend.length - 1; i >= 0; i--) {
+        var q = pend[i];
+        if (!par.has(q[0])) { if (q[2].d) pend.splice(i, 1); continue; }
+        if (gpp.call(q[0], q[1], 0x91B1)) { q[2].c = Math.round(now()); pend.splice(i, 1); }
+      }
+      if (D.t.moving && now() > D.t.moving + 5000) clearInterval(poll);
+    }, 10);
+    var up = G.useProgram; G.useProgram = function (p) { pid = id(p); cur = rec.get(p) || null; return up.apply(this, arguments); };
     var bf = G.bindFramebuffer; G.bindFramebuffer = function (t, f) { if (t !== 0x8CA8) fid = id(f); return bf.apply(this, arguments); };
     ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'].forEach(function (n) {
       var o = G[n]; if (!o) return;
-      G[n] = function () { if (!D.t.shown) { var key = pid + ':' + fid; if (!seen[key]) { seen[key] = 1; D.n.pipes++; } } return o.apply(this, arguments); };
+      G[n] = function () { if (cur && !cur.d) cur.d = Math.round(now()); if (!D.t.shown) { var key = pid + ':' + fid; if (!seen[key]) { seen[key] = 1; D.n.pipes++; } } return o.apply(this, arguments); };
     });
   });
   setTimeout(function () { try { var g = document.createElement('canvas').getContext('webgl'), e = g.getExtension('WEBGL_debug_renderer_info'); D.gl = g.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch (e) {} }, 20000);
