@@ -79,6 +79,23 @@ jobs:
           credentials_json: ${{ secrets.GCP_TESTLAB_KEY }}
       - uses: google-github-actions/setup-gcloud@v2
         if: env.HAS_KEY == 'true'
+      - name: Test Lab access (no phone is booked here)
+        if: env.HAS_KEY == 'true'
+        run: |
+          sa=$(gcloud config get-value account 2>/dev/null); pj=$(gcloud config get-value project 2>/dev/null)
+          echo "account $sa, project $pj"
+          bad=""
+          roles=$(gcloud projects get-iam-policy "$pj" --flatten='bindings[].members' --filter="bindings.members:serviceAccount:$sa" --format='value(bindings.role)' 2>&1) || roles="(cannot read the project's IAM policy: $roles)"
+          echo "roles: $roles"
+          echo "$roles" | grep -qx 'roles/editor\|roles/owner' || bad="$bad; the account has no Editor role on $pj (has: $(echo $roles | tr '\n' ' '))"
+          for api in testing.googleapis.com toolresults.googleapis.com; do
+            gcloud services list --enabled --project "$pj" --filter="config.name=$api" --format='value(config.name)' 2>/dev/null | grep -q "$api" || bad="$bad; $api is not enabled"
+          done
+          if [ -n "$bad" ]; then
+            echo "::error::Test Lab access${bad}"
+            { echo "### The boot on real phones"; echo "Not run, Test Lab access${bad}. No phone run was spent."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: The phones in Test Lab
         if: env.HAS_KEY == 'true'
         id: run
@@ -103,11 +120,18 @@ jobs:
               echo "Not run on $ph: Test Lab's daily physical-device quota is spent (Spark: 5 runs a day)." >> out/notes.md
               continue
             fi
+            if grep -q 'storage.objects.create' "out/$ph.log"; then
+              echo "::error::$ph: the account cannot write to Test Lab's results bucket (storage.objects.create denied before any phone was booked)"
+              echo "Not run on $ph: the account cannot write to Test Lab's results bucket; no phone run was spent." >> out/notes.md
+              continue
+            fi
             bucket=$(grep -o 'storage/browser/[^]]*' "out/$ph.log" | head -1 | sed 's#storage/browser/##; s#/$##')
             if [ -z "$bucket" ]; then echo "::warning::$ph: no results folder in gcloud's output (exit $code)"; echo "No results from $ph (gcloud exit $code)." >> out/notes.md; continue; fi
             mkdir -p "out/res/$ph"
             gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/wv-*.txt" "out/res/$ph/" || echo "No readout files from $ph." >> out/notes.md
           done
+          [ -d out/res ] || { echo "::error::no phone returned results"; failed=1; }
+          echo "failed=${failed:-}" >> "$GITHUB_OUTPUT"
       - name: The summary
         if: env.HAS_KEY == 'true'
         env:
@@ -116,6 +140,7 @@ jobs:
           node tools/android/summary.mjs out/res "$URL" > out/summary.md
           [ -f out/notes.md ] && { echo; cat out/notes.md; } >> out/summary.md
           cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          [ -z "${{ steps.run.outputs.failed }}" ]
       - name: The pull request's comment
         if: env.HAS_KEY == 'true' && steps.plan.outputs.pr != ''
         env:
