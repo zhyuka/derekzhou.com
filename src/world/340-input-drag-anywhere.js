@@ -27,7 +27,7 @@
   function inert() { return reduced() || DEAD || LOST; }
   function onLink(el) { for (var e = el; e && e !== root; e = e.parentNode) if (e.tagName === 'A' || e.tagName === 'BUTTON') return true; return false; }
   function onDown(e) {
-    if (inert()) return;
+    if (inert() || CLIP.on) return;   // (before the clip's cut: nothing to steer, 456)
     if (DRAG.id !== -1) { if (e.pointerId !== DRAG.id) { DRAG.multi = true; endDrag(false); } return; }   // (a second finger: no steering)
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (e.pointerType === 'touch' && TOUCHMODE === 'zoom') return;   // (zoomed in: the finger is the browser's)

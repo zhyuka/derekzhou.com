@@ -40,9 +40,20 @@
   var q = shape.split('x'), dk = +q[0] >= +q[1];
   if (dk && crs) tier = 'lo';
   document.documentElement.setAttribute('data-look', tier == 'hi' && dk ? 'desk' : 'touch');
+  var still = mm('(prefers-reduced-motion: reduce)') || mm('(forced-colors: active)'), side = /** @type {HTMLLinkElement | null} */ (document.querySelector('link.side'));
+  /* (SPEED, 2026-12-23: "Ok go instant everywhere pls") the clip: the world's own first seconds (world.js starts it and
+     cuts to the world, 456), for an opening the build baked one for (CLIPS), where motion is wanted and
+     data is not saved, on the high tier: three masters (portrait, squarish, landscape), each cropped as the still is,
+     and the still the master's own, so the clip's first frame sits on it (the world opens at its view and settles to
+     the window's). Dawn's first frames are day's and rain's sunset's, so their clips are too. CLIPS: the openings with
+     clips; the clip's address goes to world.js as --clip (the video is not yet parsed here) */
+  var CLIPS = ' 3 ', cn = /** @type {any} */ (nav2).connection;
+  if (document.querySelector('link.still') && !still && !(cn && cn.saveData) && tier == 'hi' && CLIPS.indexOf(' ' + k + ' ') >= 0) {
+    shape = +q[1] > +q[0] ? '393x861' : shape == '1080x1080' ? '1080x1080' : '1350x1080';
+    document.documentElement.style.setProperty('--clip', '"/assets/clip/' + ({ dawn: 'day', rain: 'sunset' }[DAY[i][0]] || DAY[i][0]) + '-' + k + '-' + shape + '.mp4"');
+  }
   var url = '/assets/still/' + DAY[i][0] + '-' + k + '-' + tier + '-' + shape + '.avif', pre = document.querySelector('link.still');
   if (pre) { document.documentElement.style.setProperty('--still', 'url("' + url + '")'); pre.href = url; }   // (no preload: a build with no stills)
-  var still = mm('(prefers-reduced-motion: reduce)') || mm('(forced-colors: active)'), side = /** @type {HTMLLinkElement | null} */ (document.querySelector('link.side'));
   if (pre && side && !still) side.href = url.replace(/\.avif$/, '.side.json');   // (its sidecar: the world's one fetch takes it)
   /* (first-paint preview) the hold: the page's first paint waits for the world's first frame (the link rel=expect in
      the head). Where the odds are low it is taken out here, before the body, so the words paint as soon as they can:
