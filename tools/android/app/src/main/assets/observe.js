@@ -7,7 +7,7 @@
      getBufferSubData, clientWaitSync with a timeout, finish): the GPU-side share, against the stage's length;
    - fence: per stage, the ms the page's own fences took from being set to being seen signalled, overlaps merged: the
      GPU-bound time a page waits out by polling, which blocks no call;
-   - jank: per stage, the ms over 50 of each frame gap;
+   - jank: per stage, the ms over 50 of each frame gap; gmax: per stage, the longest frame gap (a bird held mid-air);
    - n: before the show, programs linked, (program, target) pairs first drawn, synchronous read-backs;
    - p: one entry a program, in link order: l (linkProgram called), c (first seen complete, by KHR_parallel_shader_compile's
      COMPLETION_STATUS polled every 10 ms, only when the page itself enabled the extension, so no query can raise a GL
@@ -15,7 +15,7 @@
      the fragment source, matched to a shader's name off the phone). */
 (function () {
   if (window.__dz) return;
-  var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
+  var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, gmax: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
   function now() { return P.now(); }
   function stage() { return D.t.shown ? (D.t.moving ? null : 'move') : (D.t.pre ? 'pre' : 'boot'); }
   try {
@@ -32,6 +32,7 @@
   function frame() {
     var t = now(), s = stage();
     if (last && s && t - last > 50) D.jank[s] += Math.round(t - last - 50);
+    if (last && s && t - last > D.gmax[s]) D.gmax[s] = Math.round(t - last);
     if (D.t.shown && !D.t.moving && t > D.t.shown) D.t.moving = Math.round(t);
     last = t; requestAnimationFrame(frame);
   }

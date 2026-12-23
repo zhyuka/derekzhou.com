@@ -21,11 +21,15 @@ const share = (a, len) => (len > 0 ? Math.round((100 * a) / len) + '%' : '-');
 const out = [`### The boot on real phones${LABEL ? ': ' + LABEL : ''}`, ''];
 const phones = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((d) => fs.statSync(path.join(DIR, d)).isDirectory()) : [];
 if (!phones.length) out.push('No phone returned results.');
+const ORDER = (v) => (v === 'cold' ? '0' : v === 'return' ? '1' : '2' + v.replace(/^([a-z]+)(\d+)$/, (m, k, n) => n.padStart(3, '0') + k));
+const ab = {};
 for (const ph of phones) {
-  for (const visit of ['cold', 'return']) {
+  const visits = fs.readdirSync(path.join(DIR, ph)).map((f) => /^wv-(.+)\.txt$/.exec(f)).filter(Boolean).map((m) => m[1]).sort((x, y) => (ORDER(x) < ORDER(y) ? -1 : 1));
+  for (const visit of visits.length ? visits : ['cold', 'return']) {
     const d = last(path.join(DIR, ph, `wv-${visit}.txt`));
     if (!d) { out.push(`**${ph}, ${visit} visit:** no readout.`, ''); continue; }
     const t = d.t, end = t.pre || t.shown;
+    { const k = /^([ab])\d+$/.exec(visit); if (k) ((ab[ph] = ab[ph] || { a: [], b: [] })[k[1]]).push({ ...t, gpre: d.gmax ? d.gmax.pre : 0, jpre: d.jank.pre }); }
     const len = { boot: end || 0, pre: t.pre && t.shown ? t.shown - t.pre : 0, move: t.shown && t.moving ? t.moving - t.shown : 0 };
     out.push(`**${ph}, ${visit} visit** (${d.gl || 'GPU not read'})`, '',
       '| words | the still | PRE\'s first bird | the world shown | the world moving | moving after the still |',
@@ -47,5 +51,11 @@ for (const ph of phones) {
       out.push('', '</details>', '');
     }
   }
+}
+const med = (l, k) => { const v = l.map((t) => t[k]).filter((x) => x > 0).sort((x, y) => x - y); return v.length ? v[(v.length - 1) >> 1] : 0; };
+for (const ph of Object.keys(ab)) {
+  const A = ab[ph].a, B = ab[ph].b, row = (n, L) => `| ${n} (${L.length}) | ${['still', 'pre', 'shown', 'moving'].map((k) => ms(med(L, k))).join(' | ')} | ${med(L, 'pre') && med(L, 'still') ? ms(med(L, 'pre') - med(L, 'still')) : '-'} | ${ms(med(L, 'gpre'))} | ${ms(med(L, 'jpre'))} |`;
+  out.splice(2, 0, `**${ph}, A/B** (a: live's world.js, b: the head's; medians, ms from navigation, each visit cold)`, '',
+    '| arm | the still | PRE\'s first bird | the world shown | the world moving | first bird after the still | longest frame in PRE | jank in PRE |', '|---|---|---|---|---|---|---|---|', row('a', A), row('b', B), '');
 }
 console.log(out.join('\n'));

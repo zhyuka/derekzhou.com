@@ -103,3 +103,11 @@ Devices chosen (`gcloud firebase test android models list`):
 |---|---|---|
 | `a15` | Galaxy A15 (MediaTek Helio G99) | Mali-G57 MC2 |
 | `OP5958L1` | OnePlus Nord CE 3 Lite 5G (Snapdragon 695) | Adreno 619 |
+
+## A/B of the world's script (2026-12-23)
+
+`Arms#ab` times the live page (its stills and sidecars, which previews lack) with two world scripts: `a` (live's own
+`world.<hash>.js`) and `b` (a preview's). The lab app fetches each before its visit and serves it from memory in place
+of the page's own, and clears the WebView's data and caches first (a cold visit every time). It alternates a and b for
+`pairs` pairs. From CI: the `testlab` label on a pull request (its preview's world.js), or a dispatch of testlab.yml
+with `preview`. summary.mjs puts the medians of each arm first, with PRE's longest frame and jank.

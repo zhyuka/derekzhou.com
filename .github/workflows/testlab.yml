@@ -4,8 +4,10 @@
 # job's summary and, on a pull request, as a comment. The key is the repository secret GCP_TESTLAB_KEY (a service
 # account's JSON in the lab's project); it reaches google-github-actions/auth only and is never printed.
 #   workflow_dispatch: url (default live), phones (a15, mid, or a15+mid), pr (a pull request to comment on).
-#   pull_request labelled "testlab": the head's preview (claude-<branch>.derekzhou.pages.dev), the A15 only. Previews are
-#   built without stills, so they show no still and no PRE.
+#   pull_request labelled "testlab": an A/B on the A15 (Arms#ab, 2026-12-23): the live page, its stills and sidecars,
+#   with live's world.js (a) and the head's preview's (b: claude-<branch>.derekzhou.pages.dev), each served from memory
+#   by the lab app, cold, alternating, two pairs. Previews are built without stills, so the preview itself would show no
+#   still and no PRE: only its world.js is taken. A dispatch with preview set does the same against that preview.
 name: Test Lab
 on:
   workflow_dispatch:
@@ -17,6 +19,10 @@ on:
       phones:
         description: a15 (the default), mid, or a15+mid (each phone is one of the day's 5 physical runs)
         default: a15
+        required: false
+      preview:
+        description: A preview (https://<alias>.derekzhou.pages.dev/) whose world.js to A/B against live's, on the live page (optional)
+        default: ''
         required: false
       pr:
         description: A pull request number to comment on (optional)
@@ -45,14 +51,23 @@ jobs:
           IN_URL: ${{ inputs.url }}
           IN_PHONES: ${{ inputs.phones }}
           IN_PR: ${{ inputs.pr }}
+          IN_PREVIEW: ${{ inputs.preview }}
           HEAD_REF: ${{ github.head_ref }}
           EV_PR: ${{ github.event.pull_request.number }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             alias=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g' | cut -c1-28 | sed 's/-*$//')
-            url="https://$alias.derekzhou.pages.dev/"; phones=a15; pr="$EV_PR"
+            url="https://derekzhou.com/"; preview="https://$alias.derekzhou.pages.dev/"; phones=a15; pr="$EV_PR"
           else
-            url="${IN_URL:-https://derekzhou.com/}"; phones="${IN_PHONES:-a15}"; pr="$IN_PR"
+            url="${IN_URL:-https://derekzhou.com/}"; phones="${IN_PHONES:-a15}"; pr="$IN_PR"; preview="$IN_PREVIEW"
+          fi
+          if [ -n "$preview" ]; then
+            case "$preview" in https://*.derekzhou.pages.dev/) ;; *) echo "::error::preview: a https://<alias>.derekzhou.pages.dev/ only, not $preview"; exit 1 ;; esac
+            url=https://derekzhou.com/
+            wa=$(curl -fsS "$url" | grep -o '/world\.[0-9a-f]\{8\}\.js' | head -1); wb=$(curl -fsS "$preview" | grep -o '/world\.[0-9a-f]\{8\}\.js' | head -1)
+            [ -n "$wa" ] && [ -n "$wb" ] || { echo "::error::no world.<hash>.js on live ($wa) or the preview ($wb)"; exit 1; }
+            echo "a=https://derekzhou.com$wa" >> "$GITHUB_OUTPUT"; echo "b=${preview%/}$wb" >> "$GITHUB_OUTPUT"
+            echo "A/B: a $wa (live), b $wb ($preview)"
           fi
           case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
           case "$phones" in a15|mid|a15+mid) ;; *) echo "::error::phones: a15, mid or a15+mid, not $phones"; exit 1 ;; esac
@@ -102,15 +117,18 @@ jobs:
         env:
           URL: ${{ steps.plan.outputs.url }}
           PHONES: ${{ steps.plan.outputs.phones }}
+          WA: ${{ steps.plan.outputs.a }}
+          WB: ${{ steps.plan.outputs.b }}
         run: |
           mkdir -p out
           A=tools/android/app/build/outputs/apk/debug/app-debug.apk; T=tools/android/lab/build/outputs/apk/debug/lab-debug.apk
           for ph in $(echo "$PHONES" | tr '+' ' '); do
             case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; esac
+            if [ -n "$WB" ]; then arm=ab; envs="url=$URL,a=$WA,b=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
             set +e
             gcloud firebase test android run --type instrumentation --app "$A" --test "$T" \
-              --test-targets "class com.derekzhou.lab.test.Arms#webview" --device "$dev" \
-              --environment-variables "url=$URL,cold=40,hold=30" \
+              --test-targets "class com.derekzhou.lab.test.Arms#$arm" --device "$dev" \
+              --environment-variables "$envs" \
               --directories-to-pull /sdcard/Android/data/com.derekzhou.lab/files \
               --results-dir "dz-$GITHUB_RUN_ID-$ph" --timeout 10m --no-auto-google-login > "out/$ph.log" 2>&1
             code=$?; set -e

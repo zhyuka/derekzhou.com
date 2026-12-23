@@ -65,7 +65,7 @@ public class LabRunner extends Instrumentation {
     String cls = args.getString("class", "");
     boolean list = "true".equals(args.getString("log"));
     List<String> run = new ArrayList<>();
-    for (String n : new String[] { "chrome", "webview", "plan" })
+    for (String n : new String[] { "chrome", "webview", "plan", "ab" })
       if (cls.isEmpty() || (cls.contains(CLS) && (!cls.contains("#") || cls.contains(CLS + "#" + n)))) run.add(n);
     boolean ok = true;
     for (int i = 0; i < run.size(); i++) {
@@ -82,7 +82,7 @@ public class LabRunner extends Instrumentation {
       int code = 0;
       if (!list) {
         try {
-          if (n.equals("chrome")) chrome(); else if (n.equals("webview")) webview(); else plan();
+          if (n.equals("chrome")) chrome(); else if (n.equals("webview")) webview(); else if (n.equals("ab")) ab(); else plan();
         } catch (Throwable t) {
           code = -2;
           ok = false;
@@ -142,6 +142,34 @@ public class LabRunner extends Instrumentation {
       SystemClock.sleep(3000);
       File f = new File(dir, "wv-" + tag + ".txt");
       log("---- " + f.getName() + "\n" + (f.exists() ? read(f) : "(missing)"));
+    }
+  }
+
+  /**
+   * (SPEED, 2026-12-23) Arms#ab: the live page with two world scripts, a and b (URLs: live's own world.<hash>.js and a
+   * preview's), each served from memory by LabActivity in place of the page's own; pairs visits, a then b, each cold
+   * (LabActivity's "clear": the WebView's data and caches deleted first), cold seconds each. Readouts in wv-a1.txt,
+   * wv-b1.txt, wv-a2.txt and so on.
+   */
+  void ab() throws Exception {
+    open("ab.txt");
+    String url = arg("url", "https://derekzhou.com/"), a = arg("a", ""), b = arg("b", "");
+    long secs = num("cold", 40), pairs = num("pairs", 2);
+    device();
+    mode(false);
+    Context c = getTargetContext();
+    for (int i = 1; i <= pairs; i++) {
+      for (String[] arm : new String[][] { { "a", a }, { "b", b } }) {
+        String tag = arm[0] + i, world = arm[1];
+        visit("ab-" + tag, secs, () -> c.startActivity(new Intent().setClassName(APP, APP + ".LabActivity")
+            .putExtra("url", url).putExtra("tag", tag).putExtra("secs", secs).putExtra("world", world).putExtra("clear", true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)), null);
+        SystemClock.sleep(2000);
+        ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        for (ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses())
+          if (p.processName.equals(APP + ":web")) { log("ending the WebView process " + p.pid); Process.killProcess(p.pid); }
+        SystemClock.sleep(3000);
+      }
     }
   }
 

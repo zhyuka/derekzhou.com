@@ -9,16 +9,22 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.WindowManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Writer;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.regex.Pattern;
 
 /**
  * A bare WebView, standing in for an app's in-app browser. It loads the URL it is given and, every second for the
@@ -38,6 +44,13 @@ public class LabActivity extends Activity {
   static final String DZ = "JSON.stringify(window.__dz||null)";
   String observe = "";
   final Handler h = new Handler(Looper.getMainLooper());
+  /* (SPEED, 2026-12-23) an A/B of the world's script on the live page (its stills and sidecars, which a preview lacks):
+     the extra "world" is a world.js URL, fetched before the visit and served from memory in place of the page's own
+     world.<hash>.js (both arms of an A/B are served so, live's own as A). The extra "clear" deletes the WebView's data
+     and caches first (its HTTP and code caches and its GPU shader cache): a cold visit each time */
+  static final Pattern WORLD = Pattern.compile("^/world\\.[0-9a-f]{8}\\.js$");
+  byte[] world;
+  String pageHost;
   WebView w;
   Writer out;
   long t0, secs;
@@ -62,6 +75,15 @@ public class LabActivity extends Activity {
       while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
       observe = o.toString("UTF-8");
     } catch (IOException e) { throw new RuntimeException(e); }
+    if (getIntent().getBooleanExtra("clear", false)) { wipe(new File(getDataDir(), "app_webview")); wipe(getCacheDir()); log("cleared the WebView's data and caches"); }
+    String wurl = getIntent().getStringExtra("world");
+    pageHost = android.net.Uri.parse(url).getHost();
+    if (wurl != null && !wurl.isEmpty()) {
+      final String[] err = { null };
+      Thread t = new Thread(() -> { try { world = fetch(wurl); } catch (IOException e) { err[0] = e.toString(); } });
+      t.start(); try { t.join(30000); } catch (InterruptedException e) { /* on */ }
+      log(world != null ? "world " + wurl + " (" + world.length + " B, served from memory)" : "world " + wurl + " not fetched: " + err[0]);
+    }
     w = new WebView(this);
     WebSettings s = w.getSettings();
     s.setJavaScriptEnabled(true);
@@ -69,6 +91,10 @@ public class LabActivity extends Activity {
     w.setWebViewClient(new WebViewClient() {
       @Override public void onPageStarted(WebView v, String u, Bitmap f) { log("page started " + u); v.evaluateJavascript(observe, null); }
       @Override public void onPageFinished(WebView v, String u) { log("page finished " + u); }
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+        if (world == null || !pageHost.equals(r.getUrl().getHost()) || !WORLD.matcher(r.getUrl().getPath()).matches()) return null;
+        return new WebResourceResponse("text/javascript", "utf-8", new ByteArrayInputStream(world));
+      }
     });
     setContentView(w);
     PackageInfo p = WebView.getCurrentWebViewPackage();
@@ -85,6 +111,20 @@ public class LabActivity extends Activity {
     if (!glDone && el > 20000) { glDone = true; w.evaluateJavascript(GL, v -> log("gl " + v)); }
     if (el < secs * 1000) h.postDelayed(this::poll, el < 30000 ? 1000 : 5000);
     else log("done");
+  }
+
+  static byte[] fetch(String u) throws IOException {
+    HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+    try (InputStream in = c.getInputStream()) {
+      ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] buf = new byte[65536]; int n;
+      while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+      return o.toByteArray();
+    } finally { c.disconnect(); }
+  }
+
+  static void wipe(File f) {
+    File[] k = f.listFiles();
+    if (k != null) for (File x : k) { wipe(x); x.delete(); }
   }
 
   @Override protected void onDestroy() {
