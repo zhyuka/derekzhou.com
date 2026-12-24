@@ -6,7 +6,7 @@ on:
 permissions: { contents: read }
 jobs:
   film:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 25
     strategy: { fail-fast: false, matrix: { url: ["https://derekzhou.com/work", "https://claude-work-ink-steady.derekzhou.pages.dev/work"] } }
     steps:
@@ -14,7 +14,7 @@ jobs:
       - run: |
           ls -d /Applications/Xcode_*; x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s $x; xcrun simctl list runtimes
           b=$(mktemp -d); app=$b/Lab.app; mkdir -p $app out
-          xcrun -sdk iphonesimulator swiftc -parse-as-library -O -target x86_64-apple-ios16.0-simulator tools/ios/Film.swift -o $app/Lab
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -O -target arm64-apple-ios16.0-simulator tools/ios/Film.swift -o $app/Lab
           cp tools/ios/Info.plist $app/; codesign -s - --force $app
           u=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];c=[(k,x) for k,v in d.items() if "iOS-26" in k for x in v if x["name"].startswith("iPhone 1") and "Max" not in x["name"] and "Plus" not in x["name"]];print(sorted(c,key=lambda k:k[0])[-1][1]["udid"])')
           xcrun simctl list devices | grep $u; xcrun simctl boot $u || true; xcrun simctl bootstatus $u -b >/dev/null
