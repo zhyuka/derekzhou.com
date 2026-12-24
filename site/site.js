@@ -8,6 +8,16 @@
   }
 })();
 
+/* (SPEED, 2026-12-24; the hub) where the clip plays: iOS, iPadOS and desktops (Macs, Windows, Linux, ChromeOS), and no
+   Android phone or tablet until real Chrome on Android is measured with one (on the Galaxy A15's WebView the clip
+   waited for the whole compile). hour.js has asked for it (--clip) on the high tier; here, between hour.js and world.js,
+   an Android browser's ask is taken back, so world.js never starts it and the still stays, as before. The rule lives
+   here, not in hour.js or world.js, because those two are in the clips' key (tools/clips.mjs): opening Android later is
+   this line alone, and keeps the set. docs/world.md, THE CLIP */
+(function () {
+  if (typeof navigator == 'object' && /Android/.test(navigator.userAgent || '')) document.documentElement.style.removeProperty('--clip');
+})();
+
 /* /work's ink follows the scroll with some weight (the owner, 2026-12-23: "should keep going a bit when the page stops
    scrolling depending how fast/strong u scrolled"). The stylesheet's sweep gives the place the scroll asks for; the
    ink closes in on it at its own pace, so the faster the page went the farther it still has to run when the page stops:

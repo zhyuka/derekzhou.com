@@ -9,7 +9,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), zlib =
 const ROOT = fs.realpathSync(process.argv[2]), PORT = +process.argv[3];
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const BRQ = +arg('br', 4), GZL = +arg('gz', 6);
-const MIME = { '.js': 'application/javascript', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8' };
+const MIME = { '.js': 'application/javascript', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8' , '.mp4': 'video/mp4', '.avif': 'image/avif'};
 function patRe(p) { let o = ''; for (let i = 0; i < p.length; i++) { const c = p[i]; if (c === '*') o += '(.*)'; else if (c === ':' && /[A-Za-z]/.test(p[i + 1] || '')) { const m = /^:([A-Za-z]\w*)/.exec(p.slice(i)); o += '([^/]+)'; i += m[0].length - 1; } else o += c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); } return new RegExp('^' + o + '$'); }
 function loadHeaders() { const rules = []; let cur = null; let t; try { t = fs.readFileSync(path.join(ROOT, '_headers'), 'utf8'); } catch (e) { return rules; }
   for (const line of t.split(/\r?\n/)) { if (!line.trim() || line.trimStart().startsWith('#')) continue; if (!/^\s/.test(line)) { cur = [line.trim(), []]; rules.push(cur); } else if (cur) { const i = line.indexOf(':'); cur[1].push([line.slice(0, i).trim(), line.slice(i + 1).trim()]); } }
@@ -34,7 +34,17 @@ function send(req, res, code, body, ctype, p, extra) {
   h['content-length'] = body.length; res.writeHead(code, h); res.end(req.method === 'HEAD' ? undefined : body);
   console.log(JSON.stringify({ t: Date.now(), m: req.method, p: req.url, code, len: body.length, enc: h['content-encoding'] || null }));
 }
-function serveFile(req, res, fsP, p, code) { send(req, res, code || 200, fs.readFileSync(fsP), MIME[path.extname(fsP).toLowerCase()] || 'application/octet-stream', p); }
+function serveFile(req, res, fsP, p, code) {
+  const ctype = MIME[path.extname(fsP).toLowerCase()] || 'application/octet-stream', body = fs.readFileSync(fsP);
+  // (2026-12-23) a video's byte range, as derekzhou.com answers (206; Safari plays a video only from ranged answers)
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && /^video\//.test(ctype) && !code) {
+    const a = m[1] === '' ? Math.max(0, body.length - +m[2]) : +m[1], b = m[1] === '' || m[2] === '' ? body.length - 1 : Math.min(+m[2], body.length - 1);
+    if (a > b || a >= body.length) return send(req, res, 416, Buffer.alloc(0), ctype, p, { 'content-range': 'bytes */' + body.length });
+    return send(req, res, 206, body.subarray(a, b + 1), ctype, p, { 'content-range': `bytes ${a}-${b}/${body.length}`, 'accept-ranges': 'bytes' });
+  }
+  send(req, res, code || 200, body, ctype, p, /^video\//.test(ctype) ? { 'accept-ranges': 'bytes' } : undefined);
+}
 function notFound(req, res, p) { const nf = path.join(ROOT, '404.html'); if (fs.existsSync(nf)) return serveFile(req, res, nf, p, 404); send(req, res, 404, Buffer.from('not found'), 'text/plain', p); }
 http.createServer((req, res) => {
   const raw = req.url.split('?')[0];

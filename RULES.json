@@ -843,7 +843,7 @@
     {
       "id": "no-frameworks",
       "area": "build",
-      "rule": "Pure HTML, CSS and JS, no frameworks; no Unreal or streamed engine: the world is drawn in the page itself, in WebGL2, generated in code (no model file); its only pictures are its own first frames, made by the same code at build time and shown until the live world cuts in.",
+      "rule": "Pure HTML, CSS and JS, no frameworks; no Unreal or streamed engine: the world is drawn in the page itself, in WebGL2, generated in code (no model file); its only pictures are its own first frames and its own first seconds (the openings' stills and clips), made by the same code at build time and shown until the live world cuts in.",
       "source": [
         {
           "quote": "keep iterating through literally every possible method/frameworks/etc until it's seamless",
@@ -853,6 +853,11 @@
           "quote": "Yes to both, go with 96",
           "date": "2026-11-12",
           "doc": "docs/world.md: THE WEATHER; .work/hub/RESUME.md (the bake: the openings as a set, their stills)"
+        },
+        {
+          "quote": "Ok go instant everywhere pls",
+          "date": "2026-12-23",
+          "doc": "docs/world.md: THE CLIP; docs/deploy.md: The clips (the openings' first seconds, baked as the stills are)"
         }
       ],
       "enforced_by": []
