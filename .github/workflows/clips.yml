@@ -86,7 +86,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main, persist-credentials: false }
+        with: { ref: claude/clips-check-scratch, persist-credentials: false }   # (SCRATCH: the carry tool from this branch, for the reproducibility check)
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci --no-audit --no-fund --ignore-scripts
