@@ -319,6 +319,11 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
   over a placed set of stills. It puts the page's video back (taken out of every build before the stills' world key
   is read, like the still's preload) and marks the still's preload data-clips, which is hour.js's cue. An opening
   and shape with no clip shows its still.
+- **Carry-over.** A world change the bake never runs (the clip's catch-up, the cut) still makes a new clip key. For a
+  fresh key, clips.yml's carry job first bakes seven sample clips at 393x629 (day at lands 0, 4, 7, 11, 12 and 15, night
+  at 15). If every one is byte for byte the last set's clip of that name, it copies that whole set to the new release
+  (tools/clips-carry.mjs), and the bake bakes only what is still missing. If any differs, nothing is carried over and
+  the bake bakes the set as before. The hub approved this on 2026-12-24, with lands 4, 11 and 15 in the sample.
 - **Addresses.** Each placed set gets a folder of its own, /assets/still/<8 hex>/ and /assets/clip/<8 hex>/
   (docs/caching.md), because /assets/* is cached for a year.
 - **Going live.** Live picks a set up only when it is next built, and Cloudflare builds only a commit that touches a
