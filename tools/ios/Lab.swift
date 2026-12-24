@@ -68,7 +68,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
 
   func poll() {
     if clip {
-      web?.evaluateJavaScript("(function(){var v=document.querySelector('video.clip'),c=document.querySelector('canvas.sky'),r=document.documentElement;return JSON.stringify(v?[v.classList.contains('on'),v.currentTime,v.paused,!!v.getAttribute('src'),v.error?v.error.code:0,getComputedStyle(r).getPropertyValue('--clip'),c?c.className:'',document.readyState]:null)})()") { [weak self] r, _ in
+      web?.evaluateJavaScript("(function(){var v=document.querySelector('video.clip'),c=document.querySelector('canvas.sky'),r=document.documentElement;return JSON.stringify(v?[v.classList.contains('on'),v.currentTime,v.paused,!!v.getAttribute('src'),v.error?v.error.code:0,getComputedStyle(r).getPropertyValue('--clip'),c?c.className:'',document.readyState,r.getAttribute('data-sky'),matchMedia('(prefers-reduced-motion: reduce)').matches,(function(){try{var g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info');return g?String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)):'no webgl2'}catch(x){return 'error'}})()]:null)})()") { [weak self] r, _ in
         self?.log("clip " + ((r as? String) ?? "null"))
       }
       if Date().timeIntervalSince(t0) < secs { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.poll() } }

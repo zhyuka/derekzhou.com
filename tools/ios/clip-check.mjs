@@ -30,13 +30,17 @@ for (let k = 0; k < 16; k++) for (const b of BANDS) {
 fs.writeFileSync(path.join(sd, 'bake.json'), JSON.stringify(bake)); fs.writeFileSync(path.join(cd, 'clips.json'), JSON.stringify(man));
 const site = path.join(tmp, 'site');
 execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs'), '--plain', site], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, STILLS_DIR: sd, CLIPS_DIR: cd } });
+// The check's own copy of the page's _headers drops upgrade-insecure-requests, and only that: the check serves plain http
+// on 127.0.0.1 (a Simulator trusts no certificate of ours), and a browser that upgrades those requests to https would
+// load nothing but the document (the hub's first suspect, 2026-12-24). Live is https, where the directive changes nothing.
+{ const hf = path.join(site, '_headers'), h = fs.readFileSync(hf, 'utf8'); fs.writeFileSync(hf, h.replace(/;\s*upgrade-insecure-requests/g, '')); }
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
 if (!/<video class="clip"/.test(html) || !/class="still" data-clips/.test(html)) { console.error('clip-check: the build did not place the set (no video, or no data-clips cue)'); process.exit(1); }
 
 // served as Cloudflare serves it, opened in the Simulator
 const PORT = 9799, srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'gpu', 'cfserve.js'), site, String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
-const ranged = [];
-srv.stdout.on('data', (d) => { for (const l of String(d).split('\n')) { try { const j = JSON.parse(l); if (/\.mp4/.test(j.p || '')) ranged.push(j.code); } catch (e) { /* not a request line */ } } });
+const ranged = [], seen = [];
+srv.stdout.on('data', (d) => { for (const l of String(d).split('\n')) { try { const j = JSON.parse(l); if (!j.p) continue; seen.push(j.code + ' ' + j.p); if (/\.mp4/.test(j.p)) ranged.push(j.code); } catch (e) { /* not a request line */ } } });
 await new Promise((ok) => setTimeout(ok, 800));
 try {   // (60 s: on the Intel runner's Simulator the page itself took 18 s to appear, 2026-12-24)
   execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
@@ -52,7 +56,10 @@ console.log(`clip-check (${dev}): ${rows.length} readings; the video's requests 
   (first ? `on at ${first[0]} ms (time ${first[1][1].toFixed(2)} s), then ${adv.toFixed(2)} s of the clip played while on` : 'never on') + (err ? `; media error ${err[1][4]}` : ''));
 if (!first) {
   const last = rows.length ? rows[rows.length - 1][1] : null;
-  console.error('clip-check: FAIL: the clip never presented a frame (autoplay refused? the element hidden? the source not ranged?); the last reading: ' + JSON.stringify(last));
+  const f = last || [];
+  console.error('clip-check: FAIL: the clip never presented a frame (autoplay refused? the element hidden? the source not ranged?)');
+  console.error(`  --clip ${JSON.stringify(f[5])}; the canvas "${f[6]}" (on: the world shown); readyState ${f[7]}; data-sky ${f[8]}; reduced motion ${f[9]}; renderer ${f[10]} (a CPU renderer: the world never boots)`);
+  console.error('  the requests the server saw: ' + (seen.join(', ') || 'none'));
   process.exit(1);
 }
 if (adv < 0.3) { console.error('clip-check: FAIL: the clip was on but its time did not advance'); process.exit(1); }
