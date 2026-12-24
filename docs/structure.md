@@ -61,6 +61,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              test/unit/air.mjs (the world's one air: every wind reader, the key, the skies' suns),
                              test/unit/aurora.mjs (the aurora by its physics: its sheet, colour, motion and the night's phases),
                              test/unit/band.mjs (the clouds' lift over the flight band as the air carries them),
+                             test/unit/asset-sets.mjs (each placed set of stills and clips in its own folder: two sets two addresses, the page's asks in the build),
                              test/unit/clips.mjs (the openings' clips: the hour's pick on every window, the build's video in and out, the key, a fetched clip's bytes),
                              test/unit/bird-paper.mjs (the ink birds' paper as the shader ships it: the night floor and each facet's own fixed tone step),
                              test/unit/cloudshadow.mjs (the clouds' shadows on the land: the chord, the ellipse, the wiring),
