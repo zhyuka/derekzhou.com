@@ -9,12 +9,12 @@ import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
 import os from 'node:os';
 import crypto from 'node:crypto';
 
-const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8');
+const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8'), SITE = fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8');
 const C = await import(path.join(ROOT, 'tools', 'clips.mjs'));
 
 function pick(o) {   // hour.js in a fake page (as still-pick.mjs): o = { w, h, ua, mem, touch, clips, reduce, save, hour }
   const at = {}, props = {}, link = { href: '' };
-  const root = { setAttribute: (n, v) => { at[n] = String(v); }, getAttribute: (n) => at[n] ?? null, style: { setProperty: (n, v) => { props[n] = v; } } };
+  const root = { setAttribute: (n, v) => { at[n] = String(v); }, getAttribute: (n) => at[n] ?? null, style: { setProperty: (n, v) => { props[n] = v; }, removeProperty: (n) => { delete props[n]; } } };
   const mm = (q) => {
     const m = /\(max-aspect-ratio: (\d+)\/(\d+)\)/.exec(q);
     if (m) return { matches: o.w * +m[2] <= o.h * +m[1] };
@@ -24,18 +24,22 @@ function pick(o) {   // hour.js in a fake page (as still-pick.mjs): o = { w, h, 
   const ctx = {
     Date: class { getHours() { return o.hour ?? 10; } getMinutes() { return 30; } }, Uint32Array,
     crypto: { getRandomValues: (a) => { a[0] = 3; return a; } },
-    document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link.still' || (s === 'link.still[data-clips]' && o.clips) ? link : null) },
+    document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link.still' || (s === 'link.still[data-clips]' && o.clips) ? link : null), getElementById: () => null },
     navigator: { userAgent: o.ua, deviceMemory: o.mem, maxTouchPoints: o.touch ? 5 : 0, hardwareConcurrency: 8, connection: o.save ? { saveData: true } : undefined },
     screen: { width: o.w, height: o.h }, innerWidth: o.w, innerHeight: o.h
   };
   ctx.window = ctx; ctx.window.matchMedia = mm;
-  vm.runInNewContext(HOUR, ctx);
+  vm.runInNewContext(HOUR, ctx); vm.runInNewContext(SITE, ctx);   // (the page's order: the hour in the head, site.js before world.js)
   const clip = /"\/assets\/clip\/([a-z]+-\d+-(\d+x\d+))"/.exec(props['--clip'] || ''), still = /-(\d+x\d+)\.avif/.exec(props['--still'] || '');
   return { clip: clip && clip[1], clipShape: clip && clip[2], stillShape: still && still[1], still: props['--still'] || '' };
 }
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const CROS = 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const TAB = 'Mozilla/5.0 (Linux; Android 14; SM-X910) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const BAKE = fs.readFileSync(path.join(ROOT, 'tools', 'gpu', 'bake-clips.js'), 'utf8');
 const MASTERS = new Set([...BAKE.matchAll(/'(\d+x\d+)'/g)].map((m) => m[1]));
 
@@ -123,4 +127,18 @@ test('clips: the stylesheet never hides the clip (iOS WebKit refuses autoplay to
   const z = (re) => +(re.exec(noPrint) || [])[1];
   const still = z(/body::before\s*\{[^}]*z-index:\s*(-?\d+)/), under = z(/video\.clip\s*\{[^}]*z-index:\s*(-?\d+)/), on = z(/video\.clip\.on\s*\{[^}]*z-index:\s*(-?\d+)/);
   assert.ok(under < still && on > still, `the clip waits under the still (${under} < ${still}) and stands over it once on (${on})`);
+});
+
+test('clips: iOS, iPadOS and desktops only: no Android phone or tablet, however much memory (the hub, 2026-12-24; site.js, outside the clips\' key)', () => {
+  const yes = [['an iPhone', { w: 393, h: 852, ua: IPHONE, touch: true }], ['an iPad that calls itself a Mac', { w: 1024, h: 1366, ua: IPAD, touch: true }],
+    ['desktop Chrome', { w: 1920, h: 1080, ua: WIN }], ['a Mac', { w: 1440, h: 900, ua: MAC }], ['a Chromebook', { w: 1366, h: 768, ua: CROS }]];
+  for (const [who, o] of yes) assert.ok(pick({ ...o, mem: 8, clips: true }).clip, who + ' gets the clip');
+  for (const [who, o] of [['an 8 GB Android phone', { w: 412, h: 915, ua: PIXEL, touch: true }], ['a 12 GB Android tablet', { w: 1280, h: 1800, ua: TAB, touch: true }]]) {
+    const r = pick({ ...o, mem: 12, clips: true });
+    assert.equal(r.clip, null, who + ': no clip');
+    assert.ok(r.stillShape, who + ': its still as before');
+  }
+  const k = fs.readFileSync(path.join(ROOT, 'tools', 'clips.mjs'), 'utf8');
+  assert.match(/export const SEEN = ([^;]+);/.exec(k)[1], /world\|realm-\[a-z\]\+\|plan\|hour/, 'the key is the canvas\'s scripts');
+  assert.doesNotMatch(/export const SEEN = ([^;]+);/.exec(k)[1], /site/, 'and not site.js, where the rule lives');
 });
