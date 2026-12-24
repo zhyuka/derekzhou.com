@@ -43,9 +43,20 @@ const ranged = [], seen = [];
 let part = '';   // (a request line can arrive split across two chunks)
 srv.stdout.on('data', (d) => { const ls = (part + String(d)).split('\n'); part = ls.pop(); for (const l of ls) { try { const j = JSON.parse(l); if (!j.p) continue; seen.push(j.code + ' ' + j.p); if (/\.mp4/.test(j.p)) ranged.push(j.code); } catch (e) { /* not a request line */ } } });
 await new Promise((ok) => setTimeout(ok, 800));
+// (the hub, 2026-12-24: #724's clip job went red once with the Simulator's WebKit asking for nothing in 37 s: 0 requests,
+// 0 readings; a re-run passed) a run in which no request at all reached the server is the Simulator's, not the page's:
+// the app is launched once more (run.sh installs and launches it afresh), and if it still asks for nothing the check fails
+// as that, never as the clip's
+const lab = () => execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
 try {   // (60 s: on the Intel runner's Simulator the page itself took 18 s to appear, 2026-12-24)
-  execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
+  lab();
+  if (!seen.length) {
+    console.log('clip-check: the Simulator asked the server for nothing (no request at all): the app launched once more');
+    fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+    lab();
+  }
 } finally { srv.kill(); }
+if (!seen.length) { console.error('clip-check: FAIL: the Simulator never loaded the page (no request reached the server in two launches): the Simulator\'s, not the clip\'s'); process.exit(1); }
 
 // the verdict, from the app's readings: [on, currentTime, paused, src set, error]
 const dev = fs.readdirSync(OUT).find((d) => fs.existsSync(path.join(OUT, d, 'wv-clip.txt')));
