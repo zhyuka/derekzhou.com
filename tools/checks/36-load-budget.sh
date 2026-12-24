@@ -106,7 +106,7 @@ const FIRST = 20 * K + 512 + 768 + MORE;   // (+ 768 B, 2026-12-23, the clip: ho
 const TOTAL = 315 * K + MORE;  // (+ the fonts' growth) 211,968: everything, cold; + the opening's still, its largest budget (80 K, 2026-11-12)
 const PAINT = 4000;     // ms, the first paint's median
 const key = (p) => p.startsWith('/assets/fonts/') ? Object.keys(BUDGET).find((k) => k.startsWith('/assets/fonts/') && p.startsWith(k))
-  : p.startsWith('/assets/still/') ? p.replace(/^\/assets\/still\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-(hi|lo)-(\d+x\d+)\.avif$/, '/assets/still/$2')   // (a set's own folder: tools/build.mjs setFolders) : p;
+  : p.startsWith('/assets/still/') ? p.replace(/^\/assets\/still\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-(hi|lo)-(\d+x\d+)\.avif$/, '/assets/still/$2') : p;   // (a still in its set's own folder: tools/build.mjs setFolders)
 let fail = 0, first = m.doc.encoded, total = m.doc.encoded;
 const err = (s) => { console.log('::error::' + s); fail = 1; };
 const row = (p, b, lim) => console.log(`${p.padEnd(44)} ${String(b).padStart(7)} B  budget ${String(Math.round(lim)).padStart(7)} B`);
