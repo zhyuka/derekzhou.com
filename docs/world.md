@@ -4,8 +4,9 @@
 
 The window is a camera flying through one endless world drawn in WebGL2,
 generated in code from the visit's seed (no model file; its only pictures
-are its own first frames, the openings' stills, made by the same code at
-build time and shown until the live world cuts in: ## THE OPENINGS). Each
+are its own first frames and first seconds, the openings' stills and clips,
+made by the same code at build time and shown until the live world cuts in: see
+THE OPENINGS and THE CLIP). Each
 file's header comment (src/'s copy: the served one is minified) is its
 full design as of the build it came from (stage 2's changes are tagged
 inline: stage2, speed, quality; fast500's: fast500; where a header and
@@ -726,6 +727,38 @@ moves the first frame by at most one level (the moon's path), so it is
 not baked. The land is the opening seed's for the whole visit, one of 16 whatever
 the sky (the owner: "Keep 16 lands", 2026-11-13); what follows the cut
 over it is the read's own (## THE WEATHER).
+
+## THE CLIP
+
+(SPEED, 2026-12-23; the owner: "Ok go instant everywhere pls") The world's own first seconds, baked at build
+time as a clip, play over the still while the world starts, and the world cuts in on the same picture.
+
+- **What it is.** For each opening (dawn's first frames are day's and rain's are sunset's, so four skies of 16),
+  tools/gpu/bake-clips.js bakes 16 s at 30 fps from the still's own first shown frame. It uses the stills' page
+  (tools/gpu/bake-page.js), their settled twin and their llvmpipe path, reads the canvas back, and never draws the
+  ink birds (they begin at the cut). It encodes with OpenH264 at a fixed QP (24 for phones, 26 for wide windows)
+  with an IDR every 32 frames: one H.264 file that every browser plays. The bar: no 32x32 block more than about 4
+  levels from the same canvas frame, and no frame darker on average.
+- **Shapes.** Each phone band has its own clip on its own still, since their frustums and lifts differ. 1080x1080
+  has its own. Every window from 1.2:1 takes the 1350x1080 master's, because the frustum is the same at every width
+  from 1.2:1, so its crop is the window's own view and nothing moves at the cut. Phone bands are baked at 2x, the
+  others at 1.5x.
+- **The page.** index.html has one static `<video class="clip">` (muted, playsinline, preload none), which the build
+  keeps only over a placed set. hour.js, where the still's preload is marked data-clips, motion is wanted, data is
+  not saved and the tier is high, picks the clip's shape and hands world.js its address as --clip. world.js
+  (456-clip-cut.js) sets the source and starts it once world.js is in, so the clip never delays the still, the
+  words or world.js. It shows the video from its first presented frame (requestVideoFrameCallback). A clip not in
+  the set, an autoplay refused, reduced motion, Save-Data or print all leave the still as before.
+- **The cut.** Once stage H passes, the world catches up with the clip's time. Each pass does a frame's own work
+  without a draw (streaming, probes, the ground's grid, the flight), one sim step at a time under an 8 ms slice a
+  frame. A CPU-only jump ends metres off: the flight follows the ground streamed each frame. That frame is then
+  drawn and shown, and the video goes in the same frame: a cut, no fade. A clip that ends first holds its last
+  frame, and the world opens there.
+- **Before the cut.** PRE's ink birds stay off and no drag steers. A press is kept and steers from the cut; once the
+  catch-up runs, the press holds the clip where it is, so the cut comes as soon as the flight gets there. The
+  visit's own randomness (AFTER) and the ink birds begin at the cut.
+- **Measured** (headless, opening day-3 at 393x861): still 0.10 s, the clip's first frame 0.42 s, the cut at the
+  clip's 10.7 s on the same picture (seam 0.8 levels mean). At 4x CPU the catch-up's 8 ms slices made no long task.
 
 ## THE DESTINATION
 

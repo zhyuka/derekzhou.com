@@ -290,3 +290,23 @@ The owner's steps (once; until they are done the build ships without stills, as 
    .github/ci/deploy-inputs.txt has it).
 Optional: a Pages deploy hook stored as the repository secret `STILLS_DEPLOY_HOOK`, which stills.yml calls once a new set
 is up (live already rebuilds on every move of `live`, so the hook only matters when a set goes up after the last move).
+
+## The clips
+
+The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are and fetched by the build the same way.
+
+- **When.** clips.yml runs after each green Stills run on main, or by hand. Its prep job makes the release
+  clips-<key> if missing. The key is tools/clips.mjs clipKey: what a clip can see, which is the canvas's scripts
+  (world, realms, plan, hour) by content, so a change to the words, the stylesheet, the sound or the birds keeps the set.
+- **The bake.** 16 jobs, 8 at once (the gates keep the other 12 runners). Each bakes its share with
+  tools/gpu/bake-clips.js on llvmpipe and OpenH264 v2.7.0 (BSD-2, built from its pinned commit), in the hub's order:
+  iPhone Safari's bands (393x629, 393x676), then the other phone bands, landscape, squarish.
+- **The release.** Each clip is uploaded as soon as it is baked, named <sky>-<k>-<shape>.<sha256>.mp4, and a clip
+  already up is not baked again.
+- **Live never waits.** The build places whatever the release holds when it runs (STILLS_TOKEN, as for the stills;
+  CLIPS_DIR or clips/ for a local set), each clip checked against the sha256 its name carries. It places them only
+  over a placed set of stills. It puts the page's video back (taken out of every build before the stills' world key
+  is read, like the still's preload) and marks the still's preload data-clips, which is hour.js's cue. An opening
+  and shape with no clip shows its still.
+- **Size and time.** Per clip at 16 s, a phone band is about 0.5-0.9 MB and a wide one about 1.4 MB. The high tier is
+  9 shapes x 64 = 576 clips, about 5 h of wall time on 8 runners (llvmpipe is the cost).

@@ -1,0 +1,114 @@
+// test/unit/clips.mjs: the openings' clips (SPEED, 2026-12-23; docs/world.md, THE CLIP). hour.js asks for a clip only
+// where the build placed a set (the still's preload marked data-clips), motion is wanted, data is not saved and the
+// tier is high; the clip's shape is always the still's (its first frame sits on it), each phone band its own, every
+// window from 1.2:1 the 1350x1080 master's; the bake makes every shape hour.js can ask for; the build takes the video
+// out before the stills' key and puts it back only over a set; the key is what a clip can see; a fetched clip is the
+// bytes its name says.
+// plant: {"file": "site/hour.js", "find": "    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';", "with": "", "why": "a wide window asks for a clip the bake never makes (its band's), and keeps its band's still"}
+import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
+import os from 'node:os';
+import crypto from 'node:crypto';
+
+const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8');
+const C = await import(path.join(ROOT, 'tools', 'clips.mjs'));
+
+function pick(o) {   // hour.js in a fake page (as still-pick.mjs): o = { w, h, ua, mem, touch, clips, reduce, save, hour }
+  const at = {}, props = {}, link = { href: '' };
+  const root = { setAttribute: (n, v) => { at[n] = String(v); }, getAttribute: (n) => at[n] ?? null, style: { setProperty: (n, v) => { props[n] = v; } } };
+  const mm = (q) => {
+    const m = /\(max-aspect-ratio: (\d+)\/(\d+)\)/.exec(q);
+    if (m) return { matches: o.w * +m[2] <= o.h * +m[1] };
+    if (q === '(prefers-reduced-motion: reduce)') return { matches: !!o.reduce };
+    return { matches: q === '(pointer: coarse)' ? !!o.touch : false };
+  };
+  const ctx = {
+    Date: class { getHours() { return o.hour ?? 10; } getMinutes() { return 30; } }, Uint32Array,
+    crypto: { getRandomValues: (a) => { a[0] = 3; return a; } },
+    document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link.still' || (s === 'link.still[data-clips]' && o.clips) ? link : null) },
+    navigator: { userAgent: o.ua, deviceMemory: o.mem, maxTouchPoints: o.touch ? 5 : 0, hardwareConcurrency: 8, connection: o.save ? { saveData: true } : undefined },
+    screen: { width: o.w, height: o.h }, innerWidth: o.w, innerHeight: o.h
+  };
+  ctx.window = ctx; ctx.window.matchMedia = mm;
+  vm.runInNewContext(HOUR, ctx);
+  const clip = /"\/assets\/clip\/([a-z]+-\d+-(\d+x\d+))"/.exec(props['--clip'] || ''), still = /-(\d+x\d+)\.avif/.exec(props['--still'] || '');
+  return { clip: clip && clip[1], clipShape: clip && clip[2], stillShape: still && still[1], still: props['--still'] || '' };
+}
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const BAKE = fs.readFileSync(path.join(ROOT, 'tools', 'gpu', 'bake-clips.js'), 'utf8');
+const MASTERS = new Set([...BAKE.matchAll(/'(\d+x\d+)'/g)].map((m) => m[1]));
+
+test('clips: every window asks for a clip the bake makes, on the still of its own shape (its first frame sits on it)', () => {
+  const wins = [[393, 659], [393, 759], [430, 739], [375, 553], [390, 844], [393, 852], [430, 932], [360, 780], [1024, 1366], [768, 1024],
+    [1280, 720], [1440, 900], [1920, 1080], [2560, 1080], [1366, 1024], [1180, 820], [1000, 900], [1080, 1080], [1300, 1060]];
+  for (const [w, h] of wins) {
+    const r = pick({ w, h, ua: w > h ? MAC : IPHONE, mem: 8, touch: h > w, clips: true });
+    assert.ok(r.clip, `${w}x${h}: no clip asked for`);
+    assert.ok(MASTERS.has(r.clipShape), `${w}x${h}: asks for ${r.clipShape}, which bake-clips.js never makes`);
+    assert.equal(r.clipShape, r.stillShape, `${w}x${h}: the clip ${r.clipShape} on the still ${r.stillShape}`);
+    if (w / h >= 1.25) assert.equal(r.clipShape, '1350x1080', `${w}x${h}: a wide window, not the landscape master`);
+  }
+});
+
+test('clips: none without a set, under reduced motion or Save-Data, or on the low tier; without a set the still is the window\'s own', () => {
+  const base = { w: 1920, h: 1080, ua: MAC, mem: 8 };
+  assert.equal(pick({ ...base }).clip, null);
+  assert.equal(pick({ ...base }).stillShape, '1920x1080', 'with no set, the window\'s own band still');
+  assert.equal(pick({ ...base, clips: true, reduce: true }).clip, null);
+  assert.equal(pick({ ...base, clips: true, save: true }).clip, null);
+  assert.equal(pick({ w: 412, h: 915, ua: PIXEL, mem: 4, touch: true, clips: true }).clip, null, 'the low tier (Android under 8 GB) keeps its still');
+});
+
+test('clips: dawn asks for day\'s clip and rain for sunset\'s (the same first frames), the others their own', () => {
+  const at = (hour) => pick({ w: 393, h: 852, ua: IPHONE, mem: 8, touch: true, clips: true, hour }).clip.split('-')[0];
+  assert.deepEqual([6, 10, 14, 17, 20, 23].map(at), ['day', 'day', 'sunset', 'sunset', 'dusk', 'night']);
+});
+
+test('clips: the build takes the video out of every page and puts it back only over a set, the still\'s preload marked', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8'), out = C.withoutVideo(src);
+  assert.ok(!/<video/.test(out) && /<link rel="preload" as="image" class="still"/.test(out));
+  const back = C.withVideo(src, out);
+  assert.ok(/<video class="clip"[^>]*preload="none"[^>]*><\/video>\n  <canvas class="sky"/.test(back), 'the video, before the canvas');
+  assert.ok(/class="still" data-clips/.test(back), 'the still\'s preload marked (hour.js\'s cue)');
+  assert.equal(C.withVideo(src, back), back);
+  assert.throws(() => C.withoutVideo(out));
+});
+
+test('clips: the key is what a clip can see: the canvas\'s scripts by content, under plain names', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'clips-')), w = (n, t) => fs.writeFileSync(path.join(d, n), t);
+  w('world.js', 'w'); w('realm-dunes.js', 'r'); w('hour.js', 'h'); w('plan.js', 'p'); w('style.css', 'a'); w('inkbirds.js', 'b'); w('index.html', 'x');
+  const k0 = C.clipKey(d);
+  w('style.css', 'a2'); w('inkbirds.js', 'b2'); w('index.html', 'x2'); w('score.js', 's');
+  assert.equal(C.clipKey(d), k0, 'the words, the style, the birds and the sound keep the set');
+  fs.renameSync(path.join(d, 'world.js'), path.join(d, 'world.0123abcd.js'));
+  assert.equal(C.clipKey(d), k0, 'the deploy build\'s content names are the plain build\'s');
+  w('hour.js', 'h2');
+  assert.notEqual(C.clipKey(d), k0, 'a canvas script changed: a new set');
+});
+
+test('clips: a release asset is the bytes its name says, and no token never touches the network', async () => {
+  const b = Buffer.from('clip bytes'), name = C.assetName('day-3-393x629.mp4', b);
+  assert.match(name, C.ASSET);
+  const assets = [{ id: 1, name }, { id: 2, name: C.assetName('night-0-1350x1080.mp4', Buffer.from('other')) }];
+  const body = { 1: b, 2: Buffer.from('tampered') };
+  const fetch = async (u) => {
+    if (/releases\/tags\//.test(u)) return { ok: true, status: 200, json: async () => ({ id: 9 }) };
+    if (/releases\/9\/assets/.test(u)) return { ok: true, status: 200, json: async () => assets };
+    const id = +/assets\/(\d+)$/.exec(u)[1]; return { ok: true, status: 200, arrayBuffer: async () => body[id] };
+  };
+  const bad = await C.fetchSet({ key: 'k', token: 't', fetch });
+  assert.equal(bad.clips, null); assert.match(bad.why, /not the sha256/);
+  body[2] = Buffer.from('other');
+  const ok = await C.fetchSet({ key: 'k', token: 't', fetch });
+  assert.deepEqual([...ok.clips.keys()].sort(), ['day-3-393x629.mp4', 'night-0-1350x1080.mp4']);
+  const none = await C.fetchSet({ key: 'k', token: '', fetch: () => { throw new Error('network'); } });
+  assert.equal(none.clips, null);
+});
+
+test('clips: the bake makes every phone band\'s, the squarish and the landscape master, iPhone Safari\'s first', () => {
+  for (const s of ['393x629', '393x676', '393x724', '393x770', '393x817', '393x861', '393x524', '1080x1080', '1350x1080']) assert.ok(MASTERS.has(s), s);
+  const order = /for \(const s of (\[[^\]]+\])\)/.exec(BAKE)[1];
+  assert.match(order, /^\['393x629', '393x676'/, 'iPhone Safari\'s bands first');
+  assert.ok(crypto);
+});
