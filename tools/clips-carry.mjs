@@ -8,7 +8,8 @@
 // same bytes); the bake then bakes only what is still missing. Any sample different or missing in the base: nothing is
 // carried, and the bake bakes the whole set as before.
 // The base: the newest other clips-* release that holds clips (a chain of world changes carries from set to set).
-//   node tools/clips-carry.mjs --key KEY --samples DIR     (GITHUB_TOKEN, GITHUB_REPOSITORY)
+// --check: the samples against this key's own set, nothing copied (is the bake byte for byte reproducible?).
+//   node tools/clips-carry.mjs --key KEY --samples DIR [--check]     (GITHUB_TOKEN, GITHUB_REPOSITORY)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -27,7 +28,7 @@ async function assetsOf(api, h, id, fetch) {
 }
 
 // samples: Map name (<sky>-<k>-<shape>.mp4) -> bytes. Returns { carried, why, base }
-export async function carry({ key, samples, repo, token, fetch = globalThis.fetch, api: base = 'https://api.github.com', uploads = 'https://uploads.github.com', log = () => {} }) {
+export async function carry({ key, samples, repo, token, check = false, fetch = globalThis.fetch, api: base = 'https://api.github.com', uploads = 'https://uploads.github.com', log = () => {} }) {
   const api = base + '/repos/' + repo, h = { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-clips-carry' };
   if (!samples.size) return { carried: 0, why: 'no samples' };
   const rels = [];
@@ -38,11 +39,17 @@ export async function carry({ key, samples, repo, token, fetch = globalThis.fetc
   }
   const mine = rels.find((x) => x.tag_name === TAG(key));
   if (!mine) throw new Error('no release ' + TAG(key) + ' (the prep job makes it)');
-  const cands = rels.filter((x) => /^clips-[0-9a-f]{64}$/.test(x.tag_name) && x.tag_name !== TAG(key)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const cands = check ? [mine] : rels.filter((x) => /^clips-[0-9a-f]{64}$/.test(x.tag_name) && x.tag_name !== TAG(key)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   let from = null, fromA = null;
   for (const c of cands) { const a = await assetsOf(api, h, c.id, fetch); if (a.length) { from = c; fromA = a; break; } }
   if (!from) return { carried: 0, why: 'no other clip set to carry over' };
   const byName = new Map(fromA.map((x) => { const m = ASSET.exec(x.name); return [m[1] + '.mp4', { a: x, sha: m[2] }]; }));
+  if (check) {   // (reproducible? each sample against this key's own clip of that name)
+    const res = [...samples].map(([n, b]) => { const o = byName.get(n); return [n, !o ? 'not in the set' : o.sha === sha(b) ? 'the same bytes' : 'DIFFERS (' + sha(b).slice(0, 12) + ', the set ' + o.sha.slice(0, 12) + ')']; });
+    for (const [n, w] of res) log(n + ': ' + w);
+    const same = res.filter(([, w]) => w === 'the same bytes').length;
+    return { carried: 0, base: from.tag_name, same, why: same + ' of ' + res.length + ' samples baked again are byte for byte the set\'s' };
+  }
   for (const [n, b] of samples) {
     const o = byName.get(n);
     if (!o) return { carried: 0, base: from.tag_name, why: n + ' is not in ' + from.tag_name.slice(0, 18) + ': nothing to compare it with' };
@@ -64,12 +71,12 @@ export async function carry({ key, samples, repo, token, fetch = globalThis.fetc
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
-  const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+  const A = {}; for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''), v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
   if (!A.key || !A.samples) { console.error('usage: clips-carry.mjs --key KEY --samples DIR'); process.exitCode = 2; }
   else {
   const man = JSON.parse(fs.readFileSync(path.join(A.samples, MANIFEST), 'utf8')), samples = new Map();
   for (const n of Object.keys(man).sort()) if (CLIP.test(n) && fs.existsSync(path.join(A.samples, n))) samples.set(n, fs.readFileSync(path.join(A.samples, n)));
-  const r = await carry({ key: A.key, samples, repo: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN, log: (m) => console.log('clips-carry: ' + m) });
+  const r = await carry({ key: A.key, samples, check: !!A.check, repo: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN, log: (m) => console.log('clips-carry: ' + m) });
   console.log('clips-carry: ' + r.why);
   }
 }

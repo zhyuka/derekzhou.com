@@ -177,6 +177,10 @@ test('clips: a set is carried over to a new key only when every sample is the ba
   assert.equal(r.carried, 0, 'one sample different: nothing carried'); assert.equal(f.up.length, 0); assert.match(r.why, /day-15-393x629\.mp4 differs/);
   f = gh(); r = await carry({ key: K2, samples: S(['sunset-3-393x629.mp4']), repo: 'o/r', token: 't', fetch: f });
   assert.equal(r.carried, 0, 'a sample the base lacks: nothing carried'); assert.equal(f.up.length, 0);
+  f = gh(); r = await carry({ key: K1, samples: S(samples), check: true, repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.base, 'clips-' + K1, '--check: against the key\'s own set'); assert.equal(r.same, 3); assert.equal(f.up.length, 0, '--check copies nothing');
+  r = await carry({ key: K1, samples: S(samples, 'day-11-393x629.mp4'), check: true, repo: 'o/r', token: 't', fetch: gh() });
+  assert.equal(r.same, 2, '--check: one sample baked to other bytes'); assert.match(r.why, /2 of 3/);
   f = gh(); r = await carry({ key: K2, samples: new Map(), repo: 'o/r', token: 't', fetch: f });
   assert.equal(r.carried, 0, 'no samples: nothing carried');
 });

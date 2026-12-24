@@ -18,12 +18,14 @@ on:
     inputs:
       masters: { description: "the masters (empty: all nine)", required: false, default: '' }
       ks: { description: "the openings, e.g. 0,3 (empty: all)", required: false, default: '' }
+      ref: { description: "the branch whose world is baked (this repository's: a PR's head, so its set is up before it lands). The tools are main's", required: false, default: 'main' }
+      check: { description: "only the seven samples, against this key's own set: is the bake byte for byte reproducible? Nothing carried or baked", type: boolean, required: false, default: false }
 
 permissions:
   contents: write   # (the release)
 
 concurrency:
-  group: clips-main
+  group: clips-${{ inputs.check && 'check' || 'main' }}
   cancel-in-progress: false
 
 jobs:
@@ -42,12 +44,25 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The world's branch (inputs.ref, a branch of this repository; its build.mjs, parts and minify make the build, main's tools the rest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref || 'main' }}
+        run: |
+          case "$REF" in ''|-*|*..*|*[!A-Za-z0-9._/-]*) echo "::error::not a branch name: $REF"; exit 1;; esac
+          gh api "repos/$GITHUB_REPOSITORY/branches/$REF" --jq .name > /dev/null || { echo "::error::no branch $REF in this repository"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+          path: world-ref
+          persist-credentials: false
+      - run: cd world-ref && npm ci --no-audit --no-fund --ignore-scripts
       - name: The key and its release
         id: key
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node tools/build.mjs --plain served/head > /dev/null
+          (cd world-ref && node tools/build.mjs --plain "$GITHUB_WORKSPACE/served/head") > /dev/null
           k=$(node --input-type=module -e "import('./tools/clips.mjs').then((m) => console.log(m.clipKey('served/head')))")
           echo "key=$k" >> "$GITHUB_OUTPUT"
           if ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/clips-$k" > /dev/null 2>&1; then
@@ -66,7 +81,7 @@ jobs:
   # of that set copied to this key's release. Else nothing is carried and the bake bakes the set as before
   carry:
     needs: prep
-    if: needs.prep.outputs.up == '0' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    if: (needs.prep.outputs.up == '0' || inputs.check) && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -75,6 +90,19 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The world's branch (inputs.ref, a branch of this repository; its build.mjs, parts and minify make the build, main's tools the rest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref || 'main' }}
+        run: |
+          case "$REF" in ''|-*|*..*|*[!A-Za-z0-9._/-]*) echo "::error::not a branch name: $REF"; exit 1;; esac
+          gh api "repos/$GITHUB_REPOSITORY/branches/$REF" --jq .name > /dev/null || { echo "::error::no branch $REF in this repository"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+          path: world-ref
+          persist-credentials: false
+      - run: cd world-ref && npm ci --no-audit --no-fund --ignore-scripts
       - uses: ./.github/actions/playwright
         with: { full: 'true' }
       - name: ffmpeg (the MP4 mux only, a stream copy) and nasm
@@ -89,8 +117,8 @@ jobs:
           cd "$RUNNER_TEMP/openh264" && git checkout -q 1bca62311e447fd9c39fc93de2c4b96cd5ce971c && make -j4 > /dev/null
       - name: The build and its settled twin
         run: |
-          node tools/build.mjs --plain served/head > /dev/null
-          node tools/gpu/twin.js "$(pwd)" served/head served/head-twin
+          (cd world-ref && node tools/build.mjs --plain "$GITHUB_WORKSPACE/served/head") > /dev/null
+          node tools/gpu/twin.js world-ref served/head served/head-twin
           k=$(node --input-type=module -e "import('./tools/clips.mjs').then((m) => console.log(m.clipKey('served/head')))")
           [ "$k" = "${{ needs.prep.outputs.key }}" ] || { echo "::error::main moved between the jobs (key $k, not the prep's): the next run bakes it"; exit 1; }
       - name: The samples, and the last set carried over if they are its bytes
@@ -103,11 +131,11 @@ jobs:
             xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa --procs 2 --skies "$1" --ks "$2" --masters 393x629 \
               --url http://127.0.0.1:9690/ --twin served/head-twin --key-dir served/head --out "$RUNNER_TEMP/samples" --h264enc "$RUNNER_TEMP/openh264/h264enc"
           done
-          node tools/clips-carry.mjs --key "${{ needs.prep.outputs.key }}" --samples "$RUNNER_TEMP/samples"
+          node tools/clips-carry.mjs --key "${{ needs.prep.outputs.key }}" --samples "$RUNNER_TEMP/samples" ${{ inputs.check && '--check' || '' }}
 
   bake:
     needs: [prep, carry]
-    if: always() && needs.prep.result == 'success' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    if: ${{ !cancelled() && needs.prep.result == 'success' && !inputs.check && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -122,6 +150,19 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The world's branch (inputs.ref, a branch of this repository; its build.mjs, parts and minify make the build, main's tools the rest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref || 'main' }}
+        run: |
+          case "$REF" in ''|-*|*..*|*[!A-Za-z0-9._/-]*) echo "::error::not a branch name: $REF"; exit 1;; esac
+          gh api "repos/$GITHUB_REPOSITORY/branches/$REF" --jq .name > /dev/null || { echo "::error::no branch $REF in this repository"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+          path: world-ref
+          persist-credentials: false
+      - run: cd world-ref && npm ci --no-audit --no-fund --ignore-scripts
       - uses: ./.github/actions/playwright
         with: { full: 'true' }
       - name: ffmpeg (the MP4 mux only, a stream copy) and nasm
@@ -136,8 +177,8 @@ jobs:
           cd "$RUNNER_TEMP/openh264" && git checkout -q 1bca62311e447fd9c39fc93de2c4b96cd5ce971c && make -j4 > /dev/null
       - name: The build and its settled twin
         run: |
-          node tools/build.mjs --plain served/head > /dev/null
-          node tools/gpu/twin.js "$(pwd)" served/head served/head-twin
+          (cd world-ref && node tools/build.mjs --plain "$GITHUB_WORKSPACE/served/head") > /dev/null
+          node tools/gpu/twin.js world-ref served/head served/head-twin
           k=$(node --input-type=module -e "import('./tools/clips.mjs').then((m) => console.log(m.clipKey('served/head')))")
           [ "$k" = "${{ needs.prep.outputs.key }}" ] || { echo "::error::main moved between the jobs (key $k, not the prep's): the next run bakes it"; exit 1; }
       - name: Bake this shard's clips, each uploaded as it is baked
