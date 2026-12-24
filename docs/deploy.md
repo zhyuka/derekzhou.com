@@ -298,7 +298,9 @@ The owner's steps (once; until they are done the build ships without stills, as 
 3. The watch paths: Settings, Build, Build watch paths: add `tools/stills.mjs` (the list above, as
    .github/ci/deploy-inputs.txt has it).
 Optional: a Pages deploy hook stored as the repository secret `STILLS_DEPLOY_HOOK`, which stills.yml calls once a new set
-is up (live already rebuilds on every move of `live`, so the hook only matters when a set goes up after the last move).
+is up. Live rebuilds only for a commit that touches a deploy input (.github/ci/deploy-inputs.txt, Cloudflare's build
+watch paths), so without the hook a set goes live with the next landing that touches one; a bump of src/sets.txt (below,
+"The clips") is how to publish it without one.
 
 ## The clips
 
@@ -319,9 +321,13 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
   and shape with no clip shows its still.
 - **Addresses.** Each placed set gets a folder of its own, /assets/still/<8 hex>/ and /assets/clip/<8 hex>/
   (docs/caching.md), because /assets/* is cached for a year.
-- **Going live.** Live picks a set up when it is next built, and every landing on main rebuilds live, so a set
-  finished between landings goes live with the next one. To rebuild at once instead, the owner can add a deploy hook,
-  once:
+- **Going live.** Live picks a set up only when it is next built, and Cloudflare builds only a commit that touches a
+  deploy input (.github/ci/deploy-inputs.txt, the build watch paths). So a set finished between landings goes live with
+  the next landing that touches a deploy input, not with every landing (2026-12-24: #718 touched none, and live kept
+  36 of 64 clips at 393x629 with all 64 up). To publish a set without such a landing, bump the one line in
+  src/sets.txt (`clips <key 8 hex> <N> of 576`): src/ is a deploy input, and the file is never served, never in an
+  assembled script and in neither key, so the build is byte for byte the same and only the set changes. To rebuild
+  at once instead, the owner can add a deploy hook, once:
   1. In Cloudflare: Workers & Pages, then the derekzhou project, then Settings, then Builds, then Deploy hooks, then
      Add deploy hook. Name it clips, choose the branch live, and copy the URL it shows.
   2. In GitHub: zhyuka/derekzhou.com, then Settings, then Secrets and variables, then Actions, then New repository

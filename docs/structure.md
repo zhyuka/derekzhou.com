@@ -43,6 +43,7 @@ src/                         The scripts the site serves minified, as written (t
                              birds in sections (src/world/, src/birds/inkbirds/; the world's read-only feed
                              for the score is src/world/512-score-feed.js)
 src/work/projects.json       /work's projects as prose, the one source (never served; npm run work writes its paragraphs into site/work.html: docs/content.md)
+src/sets.txt                 One line, `clips <key 8 hex> <N> of 576`: a bump publishes a finished set (src/ is a deploy input; never served, in no script or key: docs/deploy.md, "The clips")
 src/birds/model/             The ink birds' wing model, six scripts served as written (copied by the build):
                              facetform.js (the tattoo's M as a faceted solid; generated), facetpose.js (the
                              faceted M posed), wingmodel.js (the measured wingbeat driving the M's rig),

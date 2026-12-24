@@ -102,8 +102,9 @@ jobs:
             --url http://127.0.0.1:9690/ --twin served/head-twin --key-dir served/head --out "$RUNNER_TEMP/clips" \
             --h264enc "$RUNNER_TEMP/openh264/h264enc" ${KS:+--ks "$KS"} ${MASTERS:+--masters "$MASTERS"}
 
-  # (the hub's review of #714) live picks a set up only when it is next built. Every landing on main rebuilds live, so
-  # without anything here the set goes live with the next landing (most days within hours). If the owner adds a Cloudflare
+  # (the hub's review of #714) live picks a set up only when it is next built, and Cloudflare builds only a commit that
+  # touches a deploy input (.github/ci/deploy-inputs.txt), so without anything here the set goes live with the next landing
+  # that touches one, or with a bump of src/sets.txt (docs/deploy.md, "The clips"). If the owner adds a Cloudflare
   # Pages deploy hook for the live branch as the secret PAGES_DEPLOY_HOOK (docs/deploy.md, "The clips"), this job calls
   # it once when every bake job has finished, so live rebuilds then; without the secret it does nothing.
   live:
@@ -116,5 +117,5 @@ jobs:
         env:
           HOOK: ${{ secrets.PAGES_DEPLOY_HOOK }}
         run: |
-          if [ -z "$HOOK" ]; then echo "no PAGES_DEPLOY_HOOK: the set goes live with the next landing on main"; exit 0; fi
+          if [ -z "$HOOK" ]; then echo "no PAGES_DEPLOY_HOOK: the set goes live with the next landing that touches a deploy input (or a bump of src/sets.txt)"; exit 0; fi
           curl -fsS -X POST "$HOOK" > /dev/null && echo "live rebuild asked for"
