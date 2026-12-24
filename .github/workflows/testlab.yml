@@ -24,6 +24,10 @@ on:
         description: A preview (https://<alias>.derekzhou.pages.dev/) whose world.js to A/B against live's, on the live page (optional)
         default: ''
         required: false
+      arm:
+        description: "webview (the default: the lab app's WebView) or chrome (real Chrome, Arms#plan: a cold visit with a screen recording and screenshots)"
+        default: webview
+        required: false
       pr:
         description: A pull request number to comment on (optional)
         default: ''
@@ -119,12 +123,15 @@ jobs:
           PHONES: ${{ steps.plan.outputs.phones }}
           WA: ${{ steps.plan.outputs.a }}
           WB: ${{ steps.plan.outputs.b }}
+          ARM: ${{ inputs.arm }}
         run: |
           mkdir -p out
+          case "${ARM:-webview}" in webview|chrome) ;; *) echo "::error::arm: webview or chrome"; exit 1 ;; esac
           A=tools/android/app/build/outputs/apk/debug/app-debug.apk; T=tools/android/lab/build/outputs/apk/debug/lab-debug.apk
           for ph in $(echo "$PHONES" | tr '+' ' '); do
             case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; esac
             if [ -n "$WB" ]; then arm=ab; envs="url=$URL,worlda=$WA,worldb=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
+            if [ "$ARM" = chrome ]; then arm=plan; envs="plan=chrome~$URL~cold~45~~rec=0-30"; fi   # (2026-12-24, the hub: real Chrome, read from the screen)
             set +e
             gcloud firebase test android run --type instrumentation --app "$A" --test "$T" \
               --test-targets "class com.derekzhou.lab.test.Arms#$arm" --device "$dev" \
@@ -146,6 +153,13 @@ jobs:
             bucket=$(grep -o 'storage/browser/[^]]*' "out/$ph.log" | head -1 | sed 's#storage/browser/##; s#/$##')
             if [ -z "$bucket" ]; then echo "::warning::$ph: no results folder in gcloud's output (exit $code)"; echo "No results from $ph (gcloud exit $code)." >> out/notes.md; continue; fi
             mkdir -p "out/res/$ph"
+            if [ "$arm" = plan ]; then   # (the run's own text, screenshots and recording, and Test Lab's screen video)
+              mkdir -p "out/raw/$ph"
+              gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/*" "out/raw/$ph/" || echo "No files from $ph." >> out/notes.md
+              gcloud storage cp "gs://$bucket/*/video.mp4" "out/raw/$ph/testlab-video.mp4" || echo "No Test Lab video from $ph." >> out/notes.md
+              grep -A8 'readout' out/raw/$ph/plan.txt 2>/dev/null | head -40 >> out/notes.md || true
+              continue
+            fi
             gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/wv-*.txt" "out/res/$ph/" || echo "No readout files from $ph." >> out/notes.md
           done
           [ -d out/res ] || { echo "::error::no phone returned results"; failed=1; }
@@ -174,4 +188,6 @@ jobs:
           path: |
             out/res
             out/summary.md
+            out/raw
+            out/notes.md
           if-no-files-found: ignore
