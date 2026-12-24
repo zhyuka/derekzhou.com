@@ -225,6 +225,7 @@ test('work: a re-cut font takes the next name', () => {
 // plant: {"file": "site/style.css", "find": "      background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);", "with": "      background-image: linear-gradient(#173a63 var(--b), #b3beca 0);", "why": "the words ahead of the front too faint to read on the paper"}
 // plant: {"file": "site/style.css", "find": "    .paper .rest {\n      --c:", "with": "    .paper .prose {\n      --c:", "why": "the first paragraph swept like the rest: it arrives faint"}
 // plant: {"file": "site/style.css", "find": "  to { --work-p: 1; }", "with": "  to { --work-p: .9; }", "why": "the front short of the last line at the scroll's end"}
+// plant: {"file": "site/style.css", "find": "font-size: round(down, var(--type), 1px);", "with": "font-size: var(--type);", "why": "lines a fraction of a pixel tall: Safari draws the next line faint twice over at a line change"}
 // plant: {"file": "site/style.css", "find": "var(--c) - .02px, 1px)", "with": "var(--c), 1px)", "why": "the box a pixel wider than the front reckons with at some widths: a finished line flashes faint"}
 // plant: {"file": "site/style.css", "find": "(100% - 11px) - 1px, 1em));", "with": "(100% - 11px), 1em));", "why": "the line bands' lower edge with no margin over the front's: a line can flash at a line change"}
 import { strip } from '../../tools/checks/nocomments.mjs';
@@ -297,7 +298,11 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.equal(sweep('--c'), 'min(17em, 100cqi)', 'the column as the prose has it (max-width 17em), so the lines break where they did');
   assert.equal(sweep('--w'), `calc(round(up, var(--c) - .02px, 1px) + ${2 * P}px)`, 'the box a whole number of pixels: the column rounded up (from a hair under it: 100cqi is a hair over a whole pixel at some widths, and a line flashed), and the room');
   assert.equal(sweep('width'), 'var(--w)');
-  assert.equal(sweep('mask-size'), 'var(--w) round(up, 100%, 1px)', 'the mask a whole number of pixels both ways');
+  assert.equal(sweep('mask-size'), 'var(--w) round(up, 100% - .02px, 1px)', 'the mask a whole number of pixels both ways');
+  // (2026-12-24, the owner's iPhone: a line drawn faint twice over for a frame) whole-pixel type, so whole-pixel lines and
+  // box: the colour's bands and the mask's have the same height to go by, at any pixel density
+  assert.match(BARE, /@supports \(width: round\(down, 1px, 1px\)\) \{\s*\.paper \.prose \{\s*font-size: round\(down, var\(--type\), 1px\);\s*\}\s*\}/, 'the prose\'s type a whole number of pixels');
+  assert.match(CSS, /\.paper \.prose \{[^}]*line-height: 1;/, 'a line is its type\'s size');
   const band = (v) => /^calc\(([\d]+)px \+ ([\d.]+)em \+ round\(down, var\(--work-p\) \* \(100% - (\d+)px\) ([-+]) (\d+)px, 1em\)\)$/.exec(v || '');
   const A = band(sweep('--a')), B = band(sweep('--b')), q = /^calc\(var\(--work-p\) \* \(\(100% - var\(--w\) \* ([\d.]+)\) \* ([\d.]+) - (\d+)px\)\)$/.exec(sweep('--q'));
   assert.ok(A && B && q, 'the bands and the front from the same progress: ' + [sweep('--a'), sweep('--b'), sweep('--q')].join(' | '));
