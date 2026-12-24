@@ -652,6 +652,17 @@ footer a, .back-link {
   text-wrap: pretty;
 }
 
+/* (2026-12-24, the owner's iPhone: "I see flickering sometimes") the type a whole number of pixels, rounded down, so
+   that every line, and the prose's height, is one too. The sweep below draws the letters' colour and the mask over them
+   from the box's height, each its own way: at 34.47 px and three pixels to the point Safari had the two a third of a
+   pixel or more apart, so at a line change the mask was on the next line before the colour, and that line was drawn faint
+   twice over for a frame */
+@supports (width: round(down, 1px, 1px)) {
+  .paper .prose {
+    font-size: round(down, var(--type), 1px);
+  }
+}
+
 /* a hyphenated word, whole on its line (tools/work.mjs) */
 .paper .prose span {
   white-space: nowrap;
@@ -746,7 +757,7 @@ footer a, .back-link {
       mask-image:
         linear-gradient(#000 var(--a), #0000 0 var(--b), #000 0),
         linear-gradient(100deg, #000 calc(var(--x) - 1.5em), #0000008f calc(var(--x) + 1.5em));
-      mask-size: var(--w) round(up, 100%, 1px);
+      mask-size: var(--w) round(up, 100% - .02px, 1px);
       animation-name: work-front;
       animation-timing-function: linear;
       animation-timeline: scroll(root);
