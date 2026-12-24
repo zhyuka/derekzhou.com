@@ -698,7 +698,9 @@ footer a, .back-link {
    change the bands' upper edge moves a pixel of progress ahead of the front's line and their lower edge a pixel
    behind it, so for that moment the finishing line is ink and the next faint whatever the front's layer says (the two
    layers' heights differ by a hair: without the margin a whole line flashed, at 1920 wide). The box is a whole number
-   of pixels wide and the mask whole pixels both ways (the mask is drawn at whole pixels: a fraction set its layers a
+   of pixels wide (rounded up from .02 px under the column: at some widths 100cqi comes out a hair over a whole pixel in
+   one place and not in another, and the pixel between them, six times over in the front's place, sent a finished line
+   back to faint for a few frames: 484 px wide, 2026-12-24) and the mask whole pixels both ways (the mask is drawn at whole pixels: a fraction set its layers a
    line apart at 1440 and 768 wide); the column's own fraction of a pixel goes to the right-hand room, so the lines
    break where they do without the sweep. 6 px of room all round, given back by the margins, holds a link's focus ring
    and the descenders. No markup per letter: screen readers, find and copy read the words as they are.
@@ -730,7 +732,7 @@ footer a, .back-link {
 
     .paper .rest {
       --c: min(17em, 100cqi);
-      --w: calc(round(up, var(--c), 1px) + 12px);
+      --w: calc(round(up, var(--c) - .02px, 1px) + 12px);
       width: var(--w);
       padding: 6px calc(var(--w) - var(--c) - 6px) 6px 6px;
       margin: calc(1em - 6px) -6px -6px;

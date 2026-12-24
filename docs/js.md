@@ -18,14 +18,16 @@ data-cfasync="false", so Rocket Loader leaves the order as served):
    marquee effect should keep going a bit when the page stops scrolling depending how
    fast/strong u scrolled though"): a passive scroll listener starts a frame loop that
    reads the place the scroll asks for (the CSS animation's own progress) and moves
-   --work-p toward it, at gap / (0.45 s + gap / top speed): it eases over the last
-   stretch, and however hard the flick the ink never runs over 36 of its letters' em a
-   second (about 3.5 lines a second on a phone, 2 at 1440 wide; the owner, the same day:
-   "The ink effect feels too fast overall"). So it trails a moving page and runs on when
+   --work-p toward it, at gap / (0.36 s + gap / top speed): it eases over the last
+   stretch, and however hard the flick the ink never runs over 45 of its letters' em a
+   second (about 4 lines a second on a phone, 2.6 at 1440 wide; the owner, 2026-12-23:
+   "The ink effect feels too fast overall", so 36 and 0.45 s; 2026-12-24: "should be slightly
+   faster"). So it trails a moving page and runs on when
    it stops, longer the farther it fell behind. The ink's line is kept between 34 % and
    66 % of the window's height, or at the scroll's own place where that is outside, so
    words already gone up are ink. Once there the loop stops and the inline value is
-   removed: the stylesheet's sweep holds. No animation running (reduced motion, print,
+   removed: the stylesheet's sweep holds. WebKit's animation has no progress for a frame as
+   the page leaves its end: the last one known holds. No animation running (reduced motion, print,
    forced colours, no scroll timelines): nothing happens; with JS off the ink sticks to
    the scroll as before.
 2b. sound.js — the sound icon's switch (src/sound.js, minified; parser-blocking

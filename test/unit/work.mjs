@@ -225,6 +225,7 @@ test('work: a re-cut font takes the next name', () => {
 // plant: {"file": "site/style.css", "find": "      background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);", "with": "      background-image: linear-gradient(#173a63 var(--b), #b3beca 0);", "why": "the words ahead of the front too faint to read on the paper"}
 // plant: {"file": "site/style.css", "find": "    .paper .rest {\n      --c:", "with": "    .paper .prose {\n      --c:", "why": "the first paragraph swept like the rest: it arrives faint"}
 // plant: {"file": "site/style.css", "find": "  to { --work-p: 1; }", "with": "  to { --work-p: .9; }", "why": "the front short of the last line at the scroll's end"}
+// plant: {"file": "site/style.css", "find": "var(--c) - .02px, 1px)", "with": "var(--c), 1px)", "why": "the box a pixel wider than the front reckons with at some widths: a finished line flashes faint"}
 // plant: {"file": "site/style.css", "find": "(100% - 11px) - 1px, 1em));", "with": "(100% - 11px), 1em));", "why": "the line bands' lower edge with no margin over the front's: a line can flash at a line change"}
 import { strip } from '../../tools/checks/nocomments.mjs';
 import { fades, declarations, SWEEP } from '../../tools/checks/lib/fades.mjs';
@@ -294,7 +295,7 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.ok(P >= 5, 'room for a link\'s focus ring (2 px, 3 px out)');
   assert.equal(sweep('margin'), `calc(1em - ${P}px) -${P}px -${P}px`, 'the room given back: the blank line and the paper under the last kept');
   assert.equal(sweep('--c'), 'min(17em, 100cqi)', 'the column as the prose has it (max-width 17em), so the lines break where they did');
-  assert.equal(sweep('--w'), `calc(round(up, var(--c), 1px) + ${2 * P}px)`, 'the box a whole number of pixels: the column rounded up, and the room');
+  assert.equal(sweep('--w'), `calc(round(up, var(--c) - .02px, 1px) + ${2 * P}px)`, 'the box a whole number of pixels: the column rounded up (from a hair under it: 100cqi is a hair over a whole pixel at some widths, and a line flashed), and the room');
   assert.equal(sweep('width'), 'var(--w)');
   assert.equal(sweep('mask-size'), 'var(--w) round(up, 100%, 1px)', 'the mask a whole number of pixels both ways');
   const band = (v) => /^calc\(([\d]+)px \+ ([\d.]+)em \+ round\(down, var\(--work-p\) \* \(100% - (\d+)px\) ([-+]) (\d+)px, 1em\)\)$/.exec(v || '');
@@ -368,13 +369,13 @@ test('work: the name and the links stand still, and the copy fades into the pape
 
 // ------------------------------------------------------------------ the ink's weight (site.js, 2026-12-23; docs/js.md)
 // The owner: "The marquee effect should keep going a bit when the page stops scrolling depending how fast/strong u scrolled".
-// plant: {"file": "site/site.js", "find": "dt / (450 +", "with": "600 / (1 +", "why": "the ink stuck to the scroll: nothing left to run when the page stops"}
+// plant: {"file": "site/site.js", "find": "dt / (360 +", "with": "600 / (1 +", "why": "the ink stuck to the scroll: nothing left to run when the page stops"}
 // plant: {"file": "site/site.js", "find": "      rest.style.removeProperty('--work-p');", "with": "", "why": "the script's value left over the stylesheet's sweep"}
-const flick = (px, ms, sweep = true) => {
+const flick = (px, ms, sweep = true, gap = -1) => {
   const H = 1000, V = 800, MAX = 1000, q = [], set = [];
   let y = 0, now = 0, fire = null, val = null;
   const rest = {
-    getAnimations: () => (sweep ? [{ effect: { getComputedTiming: () => ({ progress: y / MAX }) } }] : []),
+    getAnimations: () => (sweep ? [{ effect: { getComputedTiming: () => ({ progress: now === gap ? null : y / MAX }) } }] : []),
     getBoundingClientRect: () => ({ top: 400 - y, height: H, width: 350 }),
     style: { setProperty: (n, v, i) => { assert.deepEqual([n, i], ['--work-p', 'important']); val = +v; set.push(val); }, removeProperty: () => { val = null; } },
   };
@@ -401,9 +402,11 @@ test('work: the ink runs on when the page stops, longer the faster it went, then
     assert.equal(r.val, null, 'the stylesheet\'s own value holds at rest');
     assert.ok(r.set.every((v, i) => !i || v >= r.set[i - 1] - 1e-9) && r.set[r.set.length - 1] <= 0.2, 'letter by letter toward its place, never past it or back');
   }
-  // ("The ink effect feels too fast overall": at most 36 em a second along its lines, however hard the flick)
+  // ("The ink effect feels too fast overall", then "slightly faster": at most 45 em a second along its lines, however hard the flick)
   const run = fast.set.slice(fast.stop), steps = run.slice(1).map((v, i) => (v - run[i]) * 1000 * 350 / 34 / 34 / 0.016);
-  assert.ok(Math.max(...steps) <= 36.01 && Math.max(...steps) > 10, 'the ink\'s pace, em a second: ' + Math.max(...steps).toFixed(1));
+  assert.ok(Math.max(...steps) <= 45.01 && Math.max(...steps) > 10, 'the ink\'s pace, em a second: ' + Math.max(...steps).toFixed(1));
+  const gap = flick(200, 160, true, 48 + 160 + 64);   // (WebKit: no progress for a frame)
+  assert.deepEqual([gap.set, gap.val], [fast.set, null], 'a frame with no progress: the ink keeps its pace, no jump');
   const none = flick(200, 160, false);
   assert.deepEqual([none.set.length, none.val], [0, null], 'no sweep running (reduced motion): nothing moves');
 });
