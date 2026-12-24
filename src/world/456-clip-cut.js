@@ -10,7 +10,11 @@
      the clip's time; then that frame is drawn and shown, and the clip goes in the same frame (a cut). Before the cut
      no drag steers (the clip cannot be steered: a press holds the clip, clipDrag, and steers from the cut) and PRE's ink birds stay off; the visit's own randomness (AFTER) and
      the ink birds begin at the cut. A clip that ends first holds its last frame, and the world opens there; a clip
-     not yet presented when the world is ready is dropped (the world shows over the still as before) */
+     not yet presented when the world is ready is dropped (the world shows over the still as before). The catch-up is
+     the shown world's own course, as the bake flew it: each pass a frame's own budgets (WORK), its read-backs two
+     passes on (240: no fence signals inside the one task), the air's cells streamed as far as shown (236 streamR).
+     Without them the cut stepped (SPEED, 2026-12-24, the hub's sweep of 64 openings: 10 stepped, land 15 by +7.4
+     levels, its camera 2.2 m over the clip's and 25 air cells short; with them +0.8, the clip's own coding) */
   var CLIP = { v: null, on: false, seen: false, drag: false, t0: -1, k: 0, passes: 0, catchMs: 0, at: -1 }, CLIP_MS = 8, CLIP_LEAD = 1 / 60;
   function clipInit() {
     var v = /** @type {HTMLVideoElement | null} */ (document.querySelector('video.clip')), m = /"(\/assets\/clip\/[a-z]+-\d+-\d+x\d+)"/.exec(getComputedStyle(root).getPropertyValue('--clip') || '');
@@ -52,12 +56,12 @@
       var tgt = CLIP.t0 + clipTime();
       if (SIM.t >= tgt - SIM_DT / 2) { done = true; break; }
       if (clockNow() > dl) break;
-      if (CLIP.k % 4 === 0) { rbPoll(); rbFence(); gpuJobs(); }   // (a frame's own work every 4 steps, as a 15 fps frame would; the deadline read between steps)
+      if (CLIP.k % 4 === 0) { WORK.verts = WORK.layers = WORK.layouts = WORK.uploads = WORK.resolves = 0; RB.catching = true; RB.pass++; rbPoll(); rbFence(); gpuJobs(); }   // (a frame's own work every 4 steps, as a 15 fps frame would, with a frame's own budgets and its read-backs two passes on (240); the deadline read between steps)
       if (!simStepOnce()) { done = true; break; }   // (a step the flight declines: cut where it is)
       CLIP.k++;
       if (CLIP.k % 4 === 0) { CLK[0] = SIM.t; gl.flush(); cpuSlice(); CLIP.passes++; }
     }
-    CLIP.catchMs += clockNow() - t0;
+    RB.catching = false; CLIP.catchMs += clockNow() - t0;
     if (done) { SIM.acc = 0; SIM.alpha = 1; bootMark('clip: cut at ' + (SIM.t - CLIP.t0).toFixed(2) + ' s, ' + CLIP.passes + ' passes, ' + Math.round(CLIP.catchMs) + ' ms'); }
     return done;
   }

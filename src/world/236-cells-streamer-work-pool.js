@@ -4,7 +4,7 @@
      closing speed (the camera's and the low layer's against it: |W| / v more than the land's), so it has the land's time
      between being wanted and coming out of the haze (that lead, 0.1 R + 100 m and half a cell, made 1 + |W| / v times as
      long), from the show on; where it comes out of the haze is the radius's, as before */
-  function streamR(L, V) { if (!L.air || !shown) return L.radius; var w = airW(V); return L.radius + Math.sqrt(w[0] * w[0] + w[1] * w[1]) / Math.max(V.speed, 1) * (0.1 * L.radius + 100 + L.size * 0.5); }   // (from the show: the boot's own work as before, nothing yet carried)
+  function streamR(L, V) { if (!L.air || !(shown || CLIP.t0 >= 0)) return L.radius; var w = airW(V); return L.radius + Math.sqrt(w[0] * w[0] + w[1] * w[1]) / Math.max(V.speed, 1) * (0.1 * L.radius + 100 + L.size * 0.5); }   // (from the show: the boot's own work as before, nothing yet carried; and through the clip's catch-up, 456, which flies the shown world's course: the bake's clips stream from their first frame)
   function streamCells(V, cx, cz, hx, hz, sync, focusOnly) {
     if (!V.cells) { V.cells = new Map(); V.cellList = []; V.scanAt = [1e9, 1e9]; }
     var sc, L, scales = V.def.layout.scales, i;
