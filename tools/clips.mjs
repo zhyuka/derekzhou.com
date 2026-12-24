@@ -71,11 +71,16 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
       const a = await r.json(); assets.push(...a); if (a.length < 100) break;
     }
     const get = async (a) => { const r = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accept: 'application/octet-stream' }, signal: AbortSignal.timeout(timeoutMs) }); if (!r.ok) throw new Error(a.name + ': ' + r.status); return Buffer.from(await r.arrayBuffer()); };
-    const want = assets.filter((a) => ASSET.test(a.name)), clips = new Map();
-    for (let i = 0; i < want.length; i += at) {
-      await Promise.all(want.slice(i, i + at).map(async (a) => { const m = ASSET.exec(a.name), b = await get(a); if (sha(b) !== m[2]) throw new Error(a.name + ': not the sha256 its name carries'); clips.set(m[1] + '.mp4', b); }));
-    }
-    return { clips: clips.size ? clips : null, why: clips.size + ' clips for this world' };
+    // each clip tried three times; one that never comes, or never matches the sha256 its name carries, is left out
+    // alone (its opening and shape show their still), never the whole set
+    const want = assets.filter((a) => ASSET.test(a.name)), clips = new Map(), left = [];
+    const one = async (a) => {
+      const m = ASSET.exec(a.name);
+      for (let t = 0; t < 3; t++) { try { const b = await get(a); if (sha(b) === m[2]) { clips.set(m[1] + '.mp4', b); return; } } catch (e) { /* tried again */ } }
+      left.push(a.name);
+    };
+    for (let i = 0; i < want.length; i += at) await Promise.all(want.slice(i, i + at).map(one));
+    return { clips: clips.size ? clips : null, why: clips.size + ' clips for this world' + (left.length ? ', ' + left.length + ' left out (' + left.slice(0, 3).join(', ') + (left.length > 3 ? ', ...' : '') + ')' : '') };
   } catch (e) {
     return { clips: null, why: 'the fetch failed (' + (e && e.message || e) + ')' };
   }

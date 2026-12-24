@@ -87,7 +87,7 @@ test('clips: the key is what a clip can see: the canvas\'s scripts by content, u
   assert.notEqual(C.clipKey(d), k0, 'a canvas script changed: a new set');
 });
 
-test('clips: a release asset is the bytes its name says, and no token never touches the network', async () => {
+test('clips: a release asset is the bytes its name says (one that is not is left out alone), and no token never touches the network', async () => {
   const b = Buffer.from('clip bytes'), name = C.assetName('day-3-393x629.mp4', b);
   assert.match(name, C.ASSET);
   const assets = [{ id: 1, name }, { id: 2, name: C.assetName('night-0-1350x1080.mp4', Buffer.from('other')) }];
@@ -98,7 +98,8 @@ test('clips: a release asset is the bytes its name says, and no token never touc
     const id = +/assets\/(\d+)$/.exec(u)[1]; return { ok: true, status: 200, arrayBuffer: async () => body[id] };
   };
   const bad = await C.fetchSet({ key: 'k', token: 't', fetch });
-  assert.equal(bad.clips, null); assert.match(bad.why, /not the sha256/);
+  assert.deepEqual([...bad.clips.keys()], ['day-3-393x629.mp4'], 'a clip whose bytes are not its name\'s is left out alone');
+  assert.match(bad.why, /1 left out/);
   body[2] = Buffer.from('other');
   const ok = await C.fetchSet({ key: 'k', token: 't', fetch });
   assert.deepEqual([...ok.clips.keys()].sort(), ['day-3-393x629.mp4', 'night-0-1350x1080.mp4']);
@@ -111,4 +112,15 @@ test('clips: the bake makes every phone band\'s, the squarish and the landscape 
   const order = /for \(const s of (\[[^\]]+\])\)/.exec(BAKE)[1];
   assert.match(order, /^\['393x629', '393x676'/, 'iPhone Safari\'s bands first');
   assert.ok(crypto);
+});
+
+test('clips: the stylesheet never hides the clip (iOS WebKit refuses autoplay to an element that is not visible), only stacks it under the still', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'site', 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const noPrint = css.replace(/@media print\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  const rules = [...noPrint.matchAll(/([^{}]*video\.clip[^{}]*)\{([^{}]*)\}/g)];
+  assert.ok(rules.length >= 2, 'the clip has its rules');
+  for (const [, sel, body] of rules) assert.doesNotMatch(body, /visibility\s*:\s*hidden|display\s*:\s*none|opacity\s*:\s*0(?![.\d]*[1-9])|content-visibility/, sel.trim() + ': hides the clip');
+  const z = (re) => +(re.exec(noPrint) || [])[1];
+  const still = z(/body::before\s*\{[^}]*z-index:\s*(-?\d+)/), under = z(/video\.clip\s*\{[^}]*z-index:\s*(-?\d+)/), on = z(/video\.clip\.on\s*\{[^}]*z-index:\s*(-?\d+)/);
+  assert.ok(under < still && on > still, `the clip waits under the still (${under} < ${still}) and stands over it once on (${on})`);
 });

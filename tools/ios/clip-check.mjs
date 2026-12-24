@@ -1,0 +1,55 @@
+// tools/ios/clip-check.mjs: the clip starts on iOS (the hub's review of #714, 2026-12-24: iOS WebKit refuses autoplay to
+// an element that is not visible, so a hidden clip would never start, and nothing else would notice). macOS with Xcode
+// only (CI: .github/workflows/ios-sim.yml, job clip). It builds the REAL page (tools/build.mjs) with a set placed: the
+// fixture clip (test/fixtures/clip/clip.mp4, 2 s of the world's own first frames) under every opening's name for every
+// phone band, over the fixture still; serves it as Cloudflare does (tools/gpu/cfserve.js: the page's own _headers and
+// CSP, and a video's byte ranges answered 206, which Safari needs); opens it in the iOS Simulator in a WKWebView with
+// Safari's own media defaults (tools/ios/Lab.swift -clip: inline playback, a muted video may autoplay); and passes only
+// if the page's video is marked on (its first presented frame: world.js's clipSeen) and its time then advances.
+//   node tools/ios/clip-check.mjs OUT
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = path.resolve(process.argv[2] || 'out/clip');
+const FIX = path.join(ROOT, 'test', 'fixtures', 'clip'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-check-'));
+const BANDS = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524'];
+const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+
+// the set: every opening, every sky's name, every phone band (the Simulator's window picks one)
+const clip = fs.readFileSync(path.join(FIX, 'clip.mp4')), still = fs.readFileSync(path.join(FIX, 'still.avif'));
+const sd = path.join(tmp, 'stills'), cd = path.join(tmp, 'clips'); fs.mkdirSync(sd); fs.mkdirSync(cd);
+const bake = {}, man = {};
+for (let k = 0; k < 16; k++) for (const b of BANDS) {
+  for (const sky of ['dawn', 'day', 'rain', 'sunset', 'dusk', 'night']) { const n = `${sky}-${k}-hi-${b}.avif`; fs.writeFileSync(path.join(sd, n), still); bake[n] = { key: 'clip-check', sha: sha(still) }; }
+  for (const sky of ['day', 'sunset', 'dusk', 'night']) { const n = `${sky}-${k}-${b}.mp4`; fs.writeFileSync(path.join(cd, n), clip); man[n] = { key: 'clip-check', sha: sha(clip) }; }
+}
+fs.writeFileSync(path.join(sd, 'bake.json'), JSON.stringify(bake)); fs.writeFileSync(path.join(cd, 'clips.json'), JSON.stringify(man));
+const site = path.join(tmp, 'site');
+execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs'), '--plain', site], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, STILLS_DIR: sd, CLIPS_DIR: cd } });
+const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+if (!/<video class="clip"/.test(html) || !/class="still" data-clips/.test(html)) { console.error('clip-check: the build did not place the set (no video, or no data-clips cue)'); process.exit(1); }
+
+// served as Cloudflare serves it, opened in the Simulator
+const PORT = 9799, srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'gpu', 'cfserve.js'), site, String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
+const ranged = [];
+srv.stdout.on('data', (d) => { for (const l of String(d).split('\n')) { try { const j = JSON.parse(l); if (/\.mp4/.test(j.p || '')) ranged.push(j.code); } catch (e) { /* not a request line */ } } });
+await new Promise((ok) => setTimeout(ok, 800));
+try {
+  execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '25'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
+} finally { srv.kill(); }
+
+// the verdict, from the app's readings: [on, currentTime, paused, src set, error]
+const dev = fs.readdirSync(OUT).find((d) => fs.existsSync(path.join(OUT, d, 'wv-clip.txt')));
+if (!dev) { console.error('clip-check: no readings (the lab app wrote no wv-clip.txt)'); process.exit(1); }
+const rows = fs.readFileSync(path.join(OUT, dev, 'wv-clip.txt'), 'utf8').split('\n').map((l) => /^(\d+) clip (\[.*\])$/.exec(l)).filter(Boolean).map((m) => [+m[1], JSON.parse(m[2])]);
+const on = rows.filter(([, r]) => r && r[0]), first = on[0], adv = on.length ? Math.max(...on.map(([, r]) => r[1])) - first[1][1] : 0;
+const err = rows.find(([, r]) => r && r[4]);
+console.log(`clip-check (${dev}): ${rows.length} readings; the video's requests ${ranged.join(',') || 'none'}; ` +
+  (first ? `on at ${first[0]} ms (time ${first[1][1].toFixed(2)} s), then ${adv.toFixed(2)} s of the clip played while on` : 'never on') + (err ? `; media error ${err[1][4]}` : ''));
+if (!first) { console.error('clip-check: FAIL: the clip never presented a frame (autoplay refused? the element hidden? the source not ranged?)'); process.exit(1); }
+if (adv < 0.3) { console.error('clip-check: FAIL: the clip was on but its time did not advance'); process.exit(1); }
+console.log('clip-check: pass');

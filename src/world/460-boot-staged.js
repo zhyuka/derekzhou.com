@@ -47,6 +47,7 @@
     if (REC) recStart(ts);
     if (BIRDF && !BIRDS && !LATEB.dead) birdsLate();   // (fast500 4a: the ink birds' module made, and if late linked and warmed, here)
     frameBody(ts);
+    if (CLIP.on && reduced()) clipEnd();   // (reduced motion switched on while the clip plays: the still, at once (456))
     if (!CLIP.on && (!shown || PRE.side)) preFrame(ts);   // (none while the clip plays: 456)   // (PRE, 497: the ink birds over the still, after the boot's own work, until the show; once shown, its textures and class go)
     if (REC) recEnd(ts);
   }

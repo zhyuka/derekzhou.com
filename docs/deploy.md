@@ -308,5 +308,14 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
   over a placed set of stills. It puts the page's video back (taken out of every build before the stills' world key
   is read, like the still's preload) and marks the still's preload data-clips, which is hour.js's cue. An opening
   and shape with no clip shows its still.
+- **Going live.** Live picks a set up when it is next built, and every landing on main rebuilds live, so a set
+  finished between landings goes live with the next one. To rebuild at once instead, the owner can add a deploy hook,
+  once:
+  1. In Cloudflare: Workers & Pages, then the derekzhou project, then Settings, then Builds, then Deploy hooks, then
+     Add deploy hook. Name it clips, choose the branch live, and copy the URL it shows.
+  2. In GitHub: zhyuka/derekzhou.com, then Settings, then Secrets and variables, then Actions, then New repository
+     secret. Name it PAGES_DEPLOY_HOOK and paste the URL.
+
+  clips.yml's last job then calls it once after every bake. Without the secret, that job does nothing.
 - **Size and time.** Per clip at 16 s, a phone band is about 0.5-0.9 MB and a wide one about 1.4 MB. The high tier is
   9 shapes x 64 = 576 clips, about 5 h of wall time on 8 runners (llvmpipe is the cost).
