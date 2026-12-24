@@ -48,12 +48,15 @@ await new Promise((ok) => setTimeout(ok, 800));
 // the app is launched once more (run.sh installs and launches it afresh), and if it still asks for nothing the check fails
 // as that, never as the clip's
 const lab = () => execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
+// (execFileSync blocks this process's loop: the server's request lines wait in the pipe until it returns, so they are
+// read, a moment, before seen is looked at)
+const drain = () => new Promise((ok) => setTimeout(ok, 1000));
 try {   // (60 s: on the Intel runner's Simulator the page itself took 18 s to appear, 2026-12-24)
-  lab();
+  lab(); await drain();
   if (!seen.length) {
     console.log('clip-check: the Simulator asked the server for nothing (no request at all): the app launched once more');
     fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-    lab();
+    lab(); await drain();
   }
 } finally { srv.kill(); }
 if (!seen.length) { console.error('clip-check: FAIL: the Simulator never loaded the page (no request reached the server in two launches): the Simulator\'s, not the clip\'s'); process.exit(1); }
