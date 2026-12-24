@@ -9,6 +9,9 @@
   function boot() {
     bootMark('start: run');
     clipInit();   // (the clip, 456: asked for now, once world.js is in)
+    if (!clipWait(bootRest)) bootRest();   // (on Android, after the clip's first frame: clipWait)
+  }
+  function bootRest() {
     if (!ORDER.length) { fail('no realms'); return; }
     /* stage A: the context and its extensions (then the record's and the harness's wrappers, then the ink birds'
        module, which compiles through HOST); without a context the still sky stays */

@@ -24,6 +24,22 @@
     if (p && p.catch) p.catch(function () { if (!CLIP.seen) clipEnd(); });   // (no autoplay: the still, as before)
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(clipSeen);
   }
+  /* (SPEED, 2026-12-24; the hub) on Android the boot waits for the clip's first presented frame, CLIP_WAIT at most:
+     there the world's programs compile on the GPU process's main thread (real Chrome on the Galaxy A15 has no
+     KHR_parallel_shader_compile), and a clip asked for beside them waited for the whole batch (its first frame 6.85 s,
+     the world 10.86 s). So the context and the programs come once the clip is on screen, and motion starts right after
+     the still. true: the boot's rest (go) is called later */
+  var CLIP_WAIT = 2000;
+  function clipWait(go) {
+    var v = CLIP.on ? CLIP.v : document.querySelector('video.labclip');   // (SCRATCH: the probe's own clip, as the preview has no set)
+    if (!v || !/Android/.test(navigator.userAgent || '')) return false;
+    var done = false, tm = 0;
+    function on(why) { if (done) return; done = true; clearTimeout(tm); bootMark('clip: boot after ' + why); go(); }
+    tm = setTimeout(function () { on('the wait (' + CLIP_WAIT + ' ms)'); }, CLIP_WAIT);
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { requestAnimationFrame(function () { on('the first frame'); }); });
+    else v.addEventListener('playing', function () { on('playing'); });
+    return true;
+  }
   function clipSeen() { if (!CLIP.on || CLIP.seen) return; CLIP.seen = true; CLIP.v.classList.add('on'); bootMark('clip: first frame'); }
   function clipEnd() {   // (the clip gone: cut, or never shown)
     var v = CLIP.v; CLIP.on = false; if (!v) return;
