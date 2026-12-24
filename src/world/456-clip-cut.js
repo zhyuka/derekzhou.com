@@ -37,7 +37,7 @@
     function on(why) { if (done) return; done = true; clearTimeout(tm); bootMark('clip: boot after ' + why); go(); }
     tm = setTimeout(function () { on('the wait (' + CLIP_WAIT + ' ms)'); }, CLIP_WAIT);
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { requestAnimationFrame(function () { on('the first frame'); }); });
-    else v.addEventListener('playing', function () { on('playing'); });
+    else requestAnimationFrame(function look() { if (!done) { if (v.currentTime > 0) on('its time moving'); else requestAnimationFrame(look); } });   // (no requestVideoFrameCallback: no listener, its time read each frame)
     return true;
   }
   function clipSeen() { if (!CLIP.on || CLIP.seen) return; CLIP.seen = true; CLIP.v.classList.add('on'); bootMark('clip: first frame'); }
