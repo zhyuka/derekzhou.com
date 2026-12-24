@@ -12,7 +12,7 @@
      (dev) RBFIX: the oldest slot is read exactly two of the loop's frames after its fence, waited for if the GPU is
      slower: a film or a fast flight then sees the same ground whatever the GPU's speed. Never in production. */
   var RB_N = 3, RB_SLOT = 65536, RB_FENCES = 4;
-  var RB = { slots: [], fences: [], buf: new Uint8Array(RB_SLOT), lagged: false, lastPoll: -1, made: 0, polled: 0, reads: 0, readBytes: 0, skipped: 0, fenceSkipped: 0, lagN: 0, fix: false };
+  var RB = { slots: [], fences: [], buf: new Uint8Array(RB_SLOT), lagged: false, lastPoll: -1, made: 0, polled: 0, reads: 0, readBytes: 0, skipped: 0, fenceSkipped: 0, lagN: 0, fix: false, pass: 0, catching: false };
   function rbInit() {
     RB.slots = []; RB.fences = []; RB.lagged = false;
     for (var i = 0; i < RB_N; i++) {
@@ -50,15 +50,19 @@
     var f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), S = null;
     gl.flush();
     for (var i = 0; i < RB.slots.length; i++) if (RB.slots[i].st === 1) { S = RB.slots[i]; S.st = 2; break; }
-    RB.fences.push({ s: f, slot: S, frame: FRAMEN }); RB.made++;
+    RB.fences.push({ s: f, slot: S, frame: FRAMEN, pass: RB.catching ? RB.pass : -1 }); RB.made++;
   }
   /* the poll: the oldest fence, once; its slot read if it has signalled */
   function rbPoll() {
     RB.lagged = false;
     if (!RB.fences.length) return;
     var F = RB.fences[0], r;
-    if (RB.fix || HOLD.on) {   // (dev: delivered exactly two frames after its fence, whatever the GPU's speed; first-paint preview: so in the hold, one task)
-      if (FRAMEN - F.frame < 2) return;
+    /* (dev: delivered exactly two frames after its fence, whatever the GPU's speed; first-paint preview: so in the hold,
+       one task; the clip's catch-up, 456: two of its passes after, as all its passes run in one task, where no fence
+       ever signals; a fence from before the catch-up at once. Without it the flight's ground grid never landed while
+       catching up (SPEED, 2026-12-24: land 15, the camera 2.2 m over the clip's at the cut)) */
+    if (RB.fix || HOLD.on || RB.catching) {
+      if (RB.catching ? F.pass >= 0 && RB.pass - F.pass < 2 : FRAMEN - F.frame < 2) return;
       RB.polled++; r = gl.clientWaitSync(F.s, 0, 0);
       /* inside one long JavaScript task (the harness's ticks) WebGL 2 never changes a fence's
          status, so the slot is read unconditionally two frames on: the read itself waits for the data (dev only; the

@@ -192,6 +192,15 @@ workflow_run that cannot see the gate's job outputs, fetches the Gate run's gate
 (actions: read) and pins the builds to the verdict's served_sha. The verdict the merge bot trusts is the gate-verdict
 artifact (30 days), whose upload fails the verdict job if it fails.
 
+## The smoke and the sets' scripts
+
+Live is built with its sets of stills and clips and the smoke's build without, so live's hour.js and world.js carry
+the sets' folders (docs/caching.md) and other content names. The smoke checks those two by the names live's page loads
+(.github/ci/smoke-sets.mjs, SPEED, 2026-12-24): each must be 200 with the stored Brotli, and once the set folders are
+taken back out its bytes must equal the smoke's own file. So a wrong script still fails, and the folder rewrite is
+checked on live. A 404 on a content-named file is asked again for a minute first, because Cloudflare spreads a deploy
+over some seconds.
+
 ## The smoke and Cloudflare's bot challenge
 
 post-deploy.yml's smoke (.github/ci/smoke.mjs) runs from a GitHub runner, whose datacenter IP Cloudflare's bot
@@ -289,4 +298,46 @@ The owner's steps (once; until they are done the build ships without stills, as 
 3. The watch paths: Settings, Build, Build watch paths: add `tools/stills.mjs` (the list above, as
    .github/ci/deploy-inputs.txt has it).
 Optional: a Pages deploy hook stored as the repository secret `STILLS_DEPLOY_HOOK`, which stills.yml calls once a new set
-is up (live already rebuilds on every move of `live`, so the hook only matters when a set goes up after the last move).
+is up. Live rebuilds only for a commit that touches a deploy input (.github/ci/deploy-inputs.txt, Cloudflare's build
+watch paths), so without the hook a set goes live with the next landing that touches one; a bump of src/sets.txt (below,
+"The clips") is how to publish it without one.
+
+## The clips
+
+The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are and fetched by the build the same way.
+
+- **When.** clips.yml runs after each green Stills run on main, or by hand. Its prep job makes the release
+  clips-<key> if missing. The key is tools/clips.mjs clipKey: what a clip can see, which is the canvas's scripts
+  (world, realms, plan, hour) by content, so a change to the words, the stylesheet, the sound or the birds keeps the set.
+- **The bake.** 16 jobs, 8 at once (the gates keep the other 12 runners). Each bakes its share with
+  tools/gpu/bake-clips.js on llvmpipe and OpenH264 v2.7.0 (BSD-2, built from its pinned commit), in the hub's order:
+  iPhone Safari's bands (393x629, 393x676), then the other phone bands, landscape, squarish.
+- **The release.** Each clip is uploaded as soon as it is baked, named <sky>-<k>-<shape>.<sha256>.mp4, and a clip
+  already up is not baked again.
+- **Live never waits.** The build places whatever the release holds when it runs (STILLS_TOKEN, as for the stills;
+  CLIPS_DIR or clips/ for a local set), each clip checked against the sha256 its name carries. It places them only
+  over a placed set of stills. It puts the page's video back (taken out of every build before the stills' world key
+  is read, like the still's preload) and marks the still's preload data-clips, which is hour.js's cue. An opening
+  and shape with no clip shows its still.
+- **Carry-over.** A world change the bake never runs (the clip's catch-up, the cut) still makes a new clip key. For a
+  fresh key, clips.yml's carry job first bakes seven sample clips at 393x629 (day at lands 0, 4, 7, 11, 12 and 15, night
+  at 15). If every one is byte for byte the last set's clip of that name, it copies that whole set to the new release
+  (tools/clips-carry.mjs), and the bake bakes only what is still missing. If any differs, nothing is carried over and
+  the bake bakes the set as before. The hub approved this on 2026-12-24, with lands 4, 11 and 15 in the sample.
+- **Addresses.** Each placed set gets a folder of its own, /assets/still/<8 hex>/ and /assets/clip/<8 hex>/
+  (docs/caching.md), because /assets/* is cached for a year.
+- **Going live.** Live picks a set up only when it is next built, and Cloudflare builds only a commit that touches a
+  deploy input (.github/ci/deploy-inputs.txt, the build watch paths). So a set finished between landings goes live with
+  the next landing that touches a deploy input, not with every landing (2026-12-24: #718 touched none, and live kept
+  36 of 64 clips at 393x629 with all 64 up). To publish a set without such a landing, bump the one line in
+  src/sets.txt (`clips <key 8 hex> <N> of 576`): src/ is a deploy input, and the file is never served, never in an
+  assembled script and in neither key, so the build is byte for byte the same and only the set changes. To rebuild
+  at once instead, the owner can add a deploy hook, once:
+  1. In Cloudflare: Workers & Pages, then the derekzhou project, then Settings, then Builds, then Deploy hooks, then
+     Add deploy hook. Name it clips, choose the branch live, and copy the URL it shows.
+  2. In GitHub: zhyuka/derekzhou.com, then Settings, then Secrets and variables, then Actions, then New repository
+     secret. Name it PAGES_DEPLOY_HOOK and paste the URL.
+
+  clips.yml's last job then calls it once after every bake. Without the secret, that job does nothing.
+- **Size and time.** Per clip at 16 s, a phone band is about 0.5-0.9 MB and a wide one about 1.4 MB. The high tier is
+  9 shapes x 64 = 576 clips, about 5 h of wall time on 8 runners (llvmpipe is the cost).

@@ -47,7 +47,8 @@
     if (REC) recStart(ts);
     if (BIRDF && !BIRDS && !LATEB.dead) birdsLate();   // (fast500 4a: the ink birds' module made, and if late linked and warmed, here)
     frameBody(ts);
-    if (!shown || PRE.side) preFrame(ts);   // (PRE, 497: the ink birds over the still, after the boot's own work, until the show; once shown, its textures and class go)
+    if (CLIP.on && reduced()) clipEnd();   // (reduced motion switched on while the clip plays: the still, at once (456))
+    if (!CLIP.on && (!shown || PRE.side)) preFrame(ts);   // (none while the clip plays: 456)   // (PRE, 497: the ink birds over the still, after the boot's own work, until the show; once shown, its textures and class go)
     if (REC) recEnd(ts);
   }
   /* (E1) the read-back's rhythm (the switch fence): 1 at the frame's start every frame (the design's), 2 every second
@@ -120,6 +121,7 @@
     prof('poll');
     /* (E1) stage H: the first frame checked in the hidden canvas; the canvas shows in the next frame */
     if (!shown && !BOOT.hOk) { if (stageH()) recMark('H passed (the world shows next frame)'); return; }
+    if (!shown && CLIP.on) { if (!clipCatch()) return; dt = 0; }   // (the clip's cut, 456: caught up with the clip's time first)
     governor(dt);
     if (NEEDSIZE) { NEEDSIZE = false; resize(); if (REC) recResized(); }
     easeFrustum(Math.min(dt, 100) / 1000);

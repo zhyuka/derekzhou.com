@@ -54,7 +54,8 @@ import zlib from 'zlib';
 import { spawn, execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { buildPlan, workerName } from './plan.mjs';
-import { worldKey, fetchSet, place, PRELOAD, STILL, SIDE, sidesWhole } from './stills.mjs';
+import { worldKey, fetchSet, place, PRELOAD, STILL, SIDE, sidesWhole, setFolder } from './stills.mjs';
+import { clipKey, fetchSet as fetchClips, place as placeClips, readDir as readClips, withoutVideo, withVideo, keyFolder } from './clips.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src'), SITE = path.join(ROOT, 'site'), WING = path.join(SRC, 'birds', 'model');
@@ -182,7 +183,11 @@ async function build(out, stamp) {   // the plain build
   // A page with no stills asks for none: without a bake folder the still's preload (hour.js's cue) is taken out
   // BEFORE the world key is read, so the key is the same on the PC's served/head and here, and put back only where a
   // set is placed
-  const ix = path.join(out, 'index.html'), withPre = fs.existsSync(ix) ? fs.readFileSync(ix, 'utf8') : null, sd0 = path.join(out, 'assets', 'still');
+  // (SPEED, 2026-12-23) and the clip's video out of every build, before the key too (tools/clips.mjs): it is put back
+  // only where a set of clips is placed, below
+  const ix = path.join(out, 'index.html'), withVid = fs.existsSync(ix) ? fs.readFileSync(ix, 'utf8') : null, sd0 = path.join(out, 'assets', 'still');
+  const withPre = withVid === null ? null : withoutVideo(withVid);
+  if (withPre !== null) fs.writeFileSync(ix, withPre);
   if (withPre !== null && !fs.existsSync(sd0)) {
     const noPre = withPre.replace(PRELOAD, '');   // (tools/stills.mjs: the stills job puts it back in the twin it bakes)
     if (noPre === withPre) die('index.html: the still\'s preload (and its comment) not found to take out');
@@ -196,8 +201,63 @@ async function build(out, stamp) {   // the plain build
       stillsWhy = r.why; console.error('build: stills: ' + r.why);
     } catch (e) { fs.rmSync(path.join(out, 'assets', 'still'), { recursive: true, force: true }); stillsWhy = 'none (' + e.message + ')'; console.error('build: stills: ' + stillsWhy); }
   }
+  // the openings' clips (tools/clips.mjs; docs/deploy.md, "The clips"): only over a set of stills (a clip's first frame
+  // sits on its still), keyed to what a clip can see; a local folder (CLIPS_DIR or clips/) wins, else the release
+  // clips-<key> with STILLS_TOKEN, as it fills. None: the page as before (no video, no cue). Never fails the build.
+  if (withPre !== null && fs.existsSync(sd0)) {
+    try {
+      const cd = process.env.CLIPS_DIR || (fs.existsSync(path.join(ROOT, 'clips')) ? path.join(ROOT, 'clips') : null);
+      const r = cd ? { clips: readClips(cd), why: 'from the local folder' } : await fetchClips({ key: clipKey(out), token: process.env.STILLS_TOKEN, repo: process.env.STILLS_REPO || undefined, api: process.env.STILLS_API || undefined });
+      if (r.clips && r.clips.size) { placeClips(out, r.clips); fs.writeFileSync(ix, withVideo(withVid, fs.readFileSync(ix, 'utf8'))); }
+      console.error('build: clips: ' + (r.clips ? r.clips.size + ' clips, ' : '') + r.why);
+    } catch (e) { fs.rmSync(path.join(out, 'assets', 'clip'), { recursive: true, force: true }); fs.writeFileSync(ix, withPre); console.error('build: clips: none (' + e.message + ')'); }
+  }
+  // each placed set in a folder of its own (setFolders, below); a reference not found as expected drops both sets
+  if (withPre !== null && fs.existsSync(sd0)) {
+    try { setFolders(out); } catch (e) {
+      fs.rmSync(sd0, { recursive: true, force: true }); fs.rmSync(path.join(out, 'assets', 'clip'), { recursive: true, force: true });
+      fs.writeFileSync(ix, withPre.replace(PRELOAD, ''));
+      stillsWhy = 'none (the sets\' folders: ' + e.message + ')'; console.error('::error::build: stills and clips DROPPED: ' + e.message);
+    }
+  }
   if (stamp) fs.writeFileSync(path.join(out, STAMP), stampText(stamp));
   return written.sort();
+}
+
+// The sets' own folders (SPEED, 2026-12-24; the hub). _headers serves /assets/* for a year, immutable, and a still or
+// clip has the same name in every world, so a returning visitor would keep an old still over a newer world. So each
+// placed set moves into a folder of its own: assets/still/<8 hex of the set's names and bytes>/ (the same frames under
+// a new world key keep their address) and assets/clip/<8 hex of the clip key>/ (a set that fills between landings keeps
+// the addresses already served), and the served scripts that name them are rewritten to match. This runs only here,
+// after both keys are read: the sources (and so the keys, and the bakes' pages) never carry a folder. Every reference
+// must be found exactly as many times as SET_REFS says, before anything is moved or written, or this throws
+const SET_REFS = {   // the text -> how many times each served script names it (the shipped, minified world.js)
+  still: [['/assets/still/', { 'hour.js': 1, 'world.js': 1 }], ['\\/assets\\/still\\/', { 'hour.js': 0, 'world.js': 1 }]],
+  clip: [['/assets/clip/', { 'hour.js': 1, 'world.js': 0 }], ['\\/assets\\/clip\\/', { 'hour.js': 0, 'world.js': 1 }]],
+};
+function setFolders(out) {   // returns { still, clip }: each placed set's folder (or null)
+  const dirs = { still: path.join(out, 'assets', 'still'), clip: path.join(out, 'assets', 'clip') }, got = { still: null, clip: null };
+  const read = (d) => new Map(fs.readdirSync(d).sort().map((n) => [n, fs.readFileSync(path.join(d, n))]));
+  if (fs.existsSync(dirs.still)) got.still = setFolder(read(dirs.still));
+  if (fs.existsSync(dirs.clip)) got.clip = keyFolder(clipKey(out));   // (the scripts as yet unchanged: the key the bake read)
+  const texts = new Map(['hour.js', 'world.js'].map((f) => [f, fs.readFileSync(path.join(out, f), 'latin1')]));
+  for (const k of ['still', 'clip']) {
+    if (!got[k]) continue;
+    for (const [a, want] of SET_REFS[k]) {
+      const b = a.endsWith('\\/') ? a + got[k] + '\\/' : a + got[k] + '/';
+      for (const [f, t] of texts) {
+        const n = t.split(a).length - 1;
+        if (n !== want[f]) throw new Error(f + ' names ' + a + ' ' + n + ' times, not ' + want[f]);
+        texts.set(f, t.split(a).join(b));
+      }
+    }
+  }
+  for (const k of ['still', 'clip']) {
+    if (!got[k]) continue;
+    const tmp = dirs[k] + '.set'; fs.renameSync(dirs[k], tmp); fs.mkdirSync(dirs[k]); fs.renameSync(tmp, path.join(dirs[k], got[k]));
+  }
+  for (const [f, t] of texts) fs.writeFileSync(path.join(out, f), t, 'latin1');
+  return got;
 }
 
 // ------------------------------------------------------------------ step 5: content names

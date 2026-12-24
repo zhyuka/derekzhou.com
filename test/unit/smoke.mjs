@@ -77,3 +77,46 @@ test('smoke: the stored Brotli is what is served, byte for byte, never re-encode
   const src = fs.readFileSync(path.join(ROOT, '.github/ci/smoke.mjs'), 'utf8');
   assert.match(src, /'accept-encoding': ENC/, 'every request offers br, as a browser does');
 });
+
+// (SPEED, 2026-12-24; #716) live's hour.js and world.js carry its sets' folders and so other content names: the smoke
+// checks them by the names live's page loads, with the folders taken back out (.github/ci/smoke-sets.mjs)
+test('smoke: the set scripts, against a stand-in site: with sets, with none, a changed byte, a 404 that clears', async () => {
+  const http = await import('node:http'), zlib = await import('node:zlib');
+  const M = await import(new URL('../../.github/ci/smoke-sets.mjs', import.meta.url));
+  const br = (t) => zlib.brotliCompressSync(Buffer.from(t, 'latin1'));
+  const W0 = "var a='/assets/still/',b=/\\/assets\\/still\\/([a-z]+)\\.avif/,c=/\"(\\/assets\\/clip\\/[a-z]+)\"/;", H0 = "x('\"/assets/clip/'+k);var u='/assets/still/'+n;";
+  const W1 = W0.replace("'/assets/still/'", "'/assets/still/56c1cba1/'").replace('\\/assets\\/still\\/', '\\/assets\\/still\\/56c1cba1\\/').replace('\\/assets\\/clip\\/', '\\/assets\\/clip\\/a7678ec0\\/');
+  const H1 = H0.replace('/assets/clip/', '/assets/clip/a7678ec0/').replace('/assets/still/', '/assets/still/56c1cba1/');
+  assert.equal(M.unset(W1), W0); assert.equal(M.unset(H1), H0); assert.equal(M.unset(W0), W0, 'no folder: unchanged');
+  const mine = { 'world.11111111.js': br(W0), 'hour.22222222.js': br(H0) }, names = Object.keys(mine);
+  let served = {}, misses = 0;
+  const srv = http.createServer((q, r) => {
+    if (misses > 0 && q.url.startsWith('/world.')) { misses--; r.writeHead(404); return r.end(); }
+    const b = served[q.url]; if (!b) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'content-encoding': 'br' }); r.end(b);
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const raw = (p) => new Promise((ok, no) => http.get(base + p, (r) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => ok({ status: r.statusCode, headers: r.headers, body: Buffer.concat(c) })); }).on('error', no));
+  const run = (refs) => M.setScripts({ names, mine: (n) => mine[n], refs, raw, wait: 2000, every: 50 });
+  try {
+    served = { '/world.aaaaaaaa.js': br(W1), '/hour.bbbbbbbb.js': br(H1) };
+    let r = await run(['/style.x.css', '/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
+    assert.ok(r.every(([ok]) => ok), 'with sets: ' + JSON.stringify(r));
+    misses = 2; r = await run(['/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
+    assert.ok(r.every(([ok]) => ok), 'a 404 for a few seconds of the deploy is asked again: ' + JSON.stringify(r));
+    served = { '/world.11111111.js': br(W0), '/hour.22222222.js': br(H0) };
+    r = await run(['/hour.22222222.js', '/world.11111111.js']);
+    assert.ok(r.every(([ok]) => ok), 'with none: ' + JSON.stringify(r));
+    served = { '/world.aaaaaaaa.js': br(W1.replace('var a', 'var e')), '/hour.bbbbbbbb.js': br(H1) };
+    r = await run(['/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
+    assert.deepEqual(r.map(([ok]) => ok), [false, true], 'one byte changed in world.js fails it: ' + JSON.stringify(r));
+    served = { '/world.aaaaaaaa.js': br(W0), '/hour.bbbbbbbb.js': br(H1) };
+    r = await run(['/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
+    assert.equal(r[0][0], false, 'another name with no set folder in it fails');
+    r = await run(['/hour.bbbbbbbb.js']);
+    assert.match(r[0][1], /loads no world/, 'a script live does not load fails');
+    served = {}; r = await run(['/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
+    assert.ok(r.every(([ok, m]) => !ok && / 404/.test(m)), 'still 404 after the wait: fails');
+  } finally { srv.close(); }
+});

@@ -8,7 +8,7 @@
 // still be deploying: a 404 is tried again until --timeout seconds have passed.
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { worldKey, unpack, ASSET, TAG, STILL_DIR } from '../../tools/stills.mjs';
+import { worldKey, unpack, ASSET, TAG, STILL_DIR, setFolder } from '../../tools/stills.mjs';
 
 const A = {};
 for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''); const v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
@@ -40,7 +40,8 @@ const d = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accep
 if (!d.ok) fail('the pack download answered ' + d.status);
 const set = unpack(Buffer.from(await d.arrayBuffer()), key), name = [...set.keys()].sort()[0];
 const want = crypto.createHash('sha256').update(set.get(name)).digest('hex');
-const url = A.url.replace(/\/$/, '') + '/' + STILL_DIR + '/' + name, until = Date.now() + 1000 * +(A.timeout || 600);
+const url = A.url.replace(/\/$/, '') + '/' + STILL_DIR + '/' + setFolder(set) + '/' + name,   // (the set's own folder: tools/build.mjs setFolders)
+  until = Date.now() + 1000 * +(A.timeout || 600);
 for (;;) {
   const r = await fetch(url, { headers: { 'cache-control': 'no-cache', 'user-agent': 'derekzhou.com-post-deploy' } }).catch((e) => ({ status: 0, e }));
   if (r.status === 200) {

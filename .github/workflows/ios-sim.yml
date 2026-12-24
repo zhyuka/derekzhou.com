@@ -14,7 +14,7 @@ on:
         required: false
   pull_request:
     types: [opened, synchronize, labeled]
-    paths: [tools/ios/**, .github/workflows/ios-sim.yml]
+    paths: [tools/ios/**, .github/workflows/ios-sim.yml, src/world/456-clip-cut.js, site/hour.js, site/style.css, site/index.html, site/_headers, tools/clips.mjs, tools/build.mjs, tools/gpu/cfserve.js, test/fixtures/clip/**]
 permissions:
   contents: read
 concurrency:
@@ -59,5 +59,29 @@ jobs:
         if: always()
         with:
           name: ios-sim-${{ github.run_id }}
+          path: out
+          if-no-files-found: ignore
+
+  # (the hub's review of #714, 2026-12-24) the clip starts on iOS: the real page with a set placed, served as Cloudflare
+  # serves it (ranged answers), in the Simulator with Safari's own media defaults; it fails unless the clip is marked on
+  # and its time advances (tools/ios/clip-check.mjs). iOS WebKit refuses autoplay to an element that is not visible.
+  clip:
+    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The clip on the Simulator
+        run: |
+          xcodebuild -version | head -1
+          node tools/ios/clip-check.mjs out/clip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true   # (the readings only: GitHub's artifact service timing out is not the clip failing, 2026-12-24)
+        with:
+          name: ios-clip-${{ github.run_id }}
           path: out
           if-no-files-found: ignore

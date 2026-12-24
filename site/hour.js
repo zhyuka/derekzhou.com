@@ -40,9 +40,21 @@
   var q = shape.split('x'), dk = +q[0] >= +q[1];
   if (dk && crs) tier = 'lo';
   document.documentElement.setAttribute('data-look', tier == 'hi' && dk ? 'desk' : 'touch');
+  var still = mm('(prefers-reduced-motion: reduce)') || mm('(forced-colors: active)'), side = /** @type {HTMLLinkElement | null} */ (document.querySelector('link.side'));
+  /* (SPEED, 2026-12-23; the owner: "Ok go instant everywhere pls") the clip, the world's own first seconds (world.js
+     starts it and cuts to the world, 456): where the build placed a set (the still's preload marked data-clips), motion
+     is wanted, data is not saved and the tier is high. Each phone band has its own clip on its own still; 1080x1080
+     its own; every window from 1.2:1 the 1350x1080 master's, cropped as the still is (the frustum is the same at every
+     width from 1.2:1, so the crop is the window's own view). Dawn's first frames are day's and rain's sunset's, so
+     their clips are too. Its address goes to world.js as --clip (the video is not parsed yet here); a clip not in the
+     set is a 404, and the still stays */
+  var cl = document.querySelector('link.still[data-clips]'), cn = /** @type {any} */ (nav2).connection;
+  if (cl && !still && !(cn && cn.saveData) && tier == 'hi') {
+    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';
+    document.documentElement.style.setProperty('--clip', '"/assets/clip/' + ({ dawn: 'day', rain: 'sunset' }[DAY[i][0]] || DAY[i][0]) + '-' + k + '-' + shape + '"');
+  }
   var url = '/assets/still/' + DAY[i][0] + '-' + k + '-' + tier + '-' + shape + '.avif', pre = document.querySelector('link.still');
   if (pre) { document.documentElement.style.setProperty('--still', 'url("' + url + '")'); pre.href = url; }   // (no preload: a build with no stills)
-  var still = mm('(prefers-reduced-motion: reduce)') || mm('(forced-colors: active)'), side = /** @type {HTMLLinkElement | null} */ (document.querySelector('link.side'));
   if (pre && side && !still) side.href = url.replace(/\.avif$/, '.side.json');   // (its sidecar: the world's one fetch takes it)
   /* (first-paint preview) the hold: the page's first paint waits for the world's first frame (the link rel=expect in
      the head). Where the odds are low it is taken out here, before the body, so the words paint as soon as they can:

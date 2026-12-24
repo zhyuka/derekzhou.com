@@ -4,6 +4,9 @@
 // document start and reads window.__dz every second; the readings go, as "dz" lines in tools/android/summary.mjs's
 // format, to Documents/wv-cold.txt and wv-return.txt, then Documents/done. Launch arguments: -url URL -secs N.
 // Built with swiftc alone (tools/ios/run.sh): no Xcode project, no signing beyond ad hoc.
+// -clip 1 (tools/ios/clip-check.mjs, the hub's check of #714): one cold visit with Safari's own media defaults (inline
+// playback; only audio waits for a tap, so a muted video may autoplay), reading the page's video.clip four times a
+// second into Documents/wv-clip.txt as "clip [on, currentTime, paused, src set, error, --clip, the canvas's class, readyState]" lines.
 import UIKit
 import WebKit
 
@@ -16,6 +19,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
   var url = URL(string: "https://derekzhou.com/")!
   var secs = 30.0
   var tag = "cold"
+  var clip = false
   var t0 = Date()
   var out: FileHandle?
   let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -24,13 +28,14 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
     let d = UserDefaults.standard
     if let u = d.string(forKey: "url"), let v = URL(string: u) { url = v }
     if d.double(forKey: "secs") > 0 { secs = d.double(forKey: "secs") }
+    clip = d.bool(forKey: "clip")
     if let p = Bundle.main.path(forResource: "observe", ofType: "js") { observe = (try? String(contentsOfFile: p, encoding: .utf8)) ?? "" }
     try? FileManager.default.removeItem(at: docs.appendingPathComponent("done"))
     let w = UIWindow(frame: UIScreen.main.bounds)
     w.rootViewController = UIViewController()
     w.makeKeyAndVisible()
     window = w
-    visit("cold")
+    visit(clip ? "clip" : "cold")
     return true
   }
 
@@ -48,6 +53,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
     out = try? FileHandle(forWritingTo: f)
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
+    if clip { c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = .audio }   // (Safari's own: playsinline honoured, muted video autoplays)
     c.userContentController.addUserScript(WKUserScript(source: observe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     let v = WKWebView(frame: window!.rootViewController!.view.bounds, configuration: c)
     v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -61,6 +67,14 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
   }
 
   func poll() {
+    if clip {
+      web?.evaluateJavaScript("(function(){var v=document.querySelector('video.clip'),c=document.querySelector('canvas.sky'),r=document.documentElement;return JSON.stringify(v?[v.classList.contains('on'),v.currentTime,v.paused,!!v.getAttribute('src'),v.error?v.error.code:0,getComputedStyle(r).getPropertyValue('--clip'),c?c.className:'',document.readyState,r.getAttribute('data-sky'),matchMedia('(prefers-reduced-motion: reduce)').matches,(function(){try{var g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info');return g?String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)):'no webgl2'}catch(x){return 'error'}})()]:null)})()") { [weak self] r, _ in
+        self?.log("clip " + ((r as? String) ?? "null"))
+      }
+      if Date().timeIntervalSince(t0) < secs { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.poll() } }
+      else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.next() } }
+      return
+    }
     web?.evaluateJavaScript("JSON.stringify(window.__dz||null)") { [weak self] r, _ in
       guard let self = self else { return }
       let s = (r as? String) ?? "null"
@@ -75,7 +89,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
 
   func next() {
     try? out?.close()
-    if tag == "cold" { visit("return"); return }
+    if tag == "cold" && !clip { visit("return"); return }
     FileManager.default.createFile(atPath: docs.appendingPathComponent("done").path, contents: Data())
   }
 

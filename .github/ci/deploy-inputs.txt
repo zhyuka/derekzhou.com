@@ -11,6 +11,7 @@ tools/parts.mjs
 tools/glslmin.mjs
 tools/plan.mjs
 tools/stills.mjs
+tools/clips.mjs
 package.json
 package-lock.json
 .gitattributes

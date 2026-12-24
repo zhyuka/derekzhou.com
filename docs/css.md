@@ -123,12 +123,20 @@ screen readers, find and copy read whole words):
   moves a pixel of progress ahead of the front's line and their lower edge a pixel behind it: for that moment the
   finishing line is ink and the next faint whatever the front's layer says (without it a whole line flashed for a
   pixel of scroll at 1920x1080), and a line's last few pixels go ink a moment early;
-- the box is a whole number of pixels wide, `round(up, min(17em, 100cqi), 1px)` plus its room (`.paper main` is an
+- the box is a whole number of pixels wide, `round(up, min(17em, 100cqi) - .02px, 1px)` plus its room (`.paper main` is an
   inline-size container for `cqi`), and the mask whole pixels both ways (`mask-size`): the mask is drawn at whole
   pixels, and a fraction set its layers a line apart (a line flashed back to faint at 1440x900 and 768x1024 before
-  this). The column's own fraction goes to the right-hand room, so the lines break exactly where they do without the
+  this). The .02 px: at some widths `100cqi` comes out a hair over a whole pixel, so the box was a pixel wider than the
+  front reckoned with, six pixels of progress at the front, and a finished line went back to faint for a few frames before
+  the next began (2026-12-24, the owner: "I see flickering sometimes"; in Chrome 17 of the widths from 320 to 760, all
+  from 459 to 559, by the pixels at every width; none since). The column's own fraction goes to the right-hand room, so the lines break exactly where they do without the
   sweep (measured: every letter in the same place at thirteen windows from 360x640 to 2560x1440). 6 px of room all
   round, given back by the margins, holds a link's focus ring (2 px, 3 px out) and the descenders;
+- the type is a whole number of pixels, `round(down, var(--type), 1px)`, so the box's height is one too, and the colour's
+  bands and the mask's take the same height (2026-12-24, the owner's iPhone recording: a line under the front paler than
+  faint for one frame, as the ink slowed). At 34.47 px and 3 device pixels to the px, Safari's mask reached the next line
+  up to 0.7 px of progress before the colour did, so its letters were the faint ink at 56 % again. Reproduced in
+  WebKitGTK at a scale of 3, at 34.15, 34.47 and 35.84 px, and at none at 34, 35 or 71; at a scale of 1 it never shows;
 - so at the top of the page the front stands at the second paragraph's start, and at the scroll's end past the last
   letter, and across each line many times faster than the page moves (by the geometry, about 18 px across for
   each px of scroll at 1440x900 and 13 at 390x844; until 2026-12-22, with 70 % of the window's height of paper after the

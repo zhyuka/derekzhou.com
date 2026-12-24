@@ -43,6 +43,7 @@ src/                         The scripts the site serves minified, as written (t
                              birds in sections (src/world/, src/birds/inkbirds/; the world's read-only feed
                              for the score is src/world/512-score-feed.js)
 src/work/projects.json       /work's projects as prose, the one source (never served; npm run work writes its paragraphs into site/work.html: docs/content.md)
+src/sets.txt                 One line, `clips <key 8 hex> <N> of 576`: a bump publishes a finished set (src/ is a deploy input; never served, in no script or key: docs/deploy.md, "The clips")
 src/birds/model/             The ink birds' wing model, six scripts served as written (copied by the build):
                              facetform.js (the tattoo's M as a faceted solid; generated), facetpose.js (the
                              faceted M posed), wingmodel.js (the measured wingbeat driving the M's rig),
@@ -61,6 +62,8 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              test/unit/air.mjs (the world's one air: every wind reader, the key, the skies' suns),
                              test/unit/aurora.mjs (the aurora by its physics: its sheet, colour, motion and the night's phases),
                              test/unit/band.mjs (the clouds' lift over the flight band as the air carries them),
+                             test/unit/asset-sets.mjs (each placed set of stills and clips in its own folder: two sets two addresses, the page's asks in the build),
+                             test/unit/clips.mjs (the openings' clips: the hour's pick on every window, the build's video in and out, the key, a fetched clip's bytes),
                              test/unit/bird-paper.mjs (the ink birds' paper as the shader ships it: the night floor and each facet's own fixed tone step),
                              test/unit/cloudshadow.mjs (the clouds' shadows on the land: the chord, the ellipse, the wiring),
                              test/unit/citations.mjs (the naming check's citation patterns), test/unit/clipmap.mjs (the land's rings meet to the bit
@@ -154,6 +157,8 @@ tools/clouds/crops.mjs       Base|head crops in a cloud session, by hand: two re
                              cloud of a kind; base, head, crop and diff PNGs for a review branch (test/unit/clouds.mjs: its edit)
 tools/ground-site.mjs        The page the recorded ground is read from, and the measure of a recording against it
 tools/ground-fresh.mjs       Whether every recorded ground is today's world's, under SwiftShader (tools/checks/37-ground-fresh.sh)
+tools/clips.mjs              The openings' clips (their first seconds): the key, the release clips-<key> and the build's placing (docs/deploy.md)
+tools/clips-carry.mjs        A clip set carried over to a new clip key when seven samples are its bytes, no bake (clips.yml)
 tools/stills.mjs             The openings' baked stills between the PC that bakes them and the Cloudflare build (docs/deploy.md)
 tools/stills-release.mjs     A bake's stills up as the release the Cloudflare build fetches (stills.yml)
 tools/stills-twin.mjs        The still's preload put back in the twin the bake renders (stills.yml)
@@ -179,6 +184,7 @@ tools/android/               The Android lab: the boot timed on real phones in F
 tools/ios/                   The iPhone lab: Lab.swift (a bare WKWebView, a cold and a return visit, tools/android's observe.js
                              injected), Info.plist, run.sh (swiftc, no Xcode project; the iOS Simulator); from CI in
                              .github/workflows/ios-sim.yml, with summary.mjs's table. Counts and ratios, not a phone's ms
+                             clip-check.mjs (ios-sim.yml's clip job: the real page with a set placed, served ranged, must start its clip on iOS; fixtures in test/fixtures/clip/)
 tools/ios/device/            The iPhone in Firebase Test Lab: project.yml (XcodeGen, in CI), a bare host app, BootTests (a
                              hosted XCTest: a cold and a return visit, observe.js, readings printed to the test's log),
                              lift.mjs (the log to summary.mjs's files); .github/workflows/iphone-lab.yml (the Simulator,

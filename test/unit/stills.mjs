@@ -86,7 +86,8 @@ test('stills: a set carries every still\'s sidecar or none: the pack, the merge 
   const dist = tmp();
   r = await node(['tools/build.mjs', '--plain', path.join(dist, 's')], { STILLS_DIR: d, STILLS_TOKEN: '' });
   assert.equal(r.code, 0, r.out);
-  for (const n of Object.keys({ ...SET, ...SIDES })) assert.ok(fs.existsSync(path.join(dist, 's/assets/still', n)), n + ' in the build');
+  const sf = S.setFolder(new Map(Object.entries({ ...SET, ...SIDES }).map(([n, b]) => [n, Buffer.from(b)])));   // (the set's own folder: tools/build.mjs setFolders)
+  for (const n of Object.keys({ ...SET, ...SIDES })) assert.ok(fs.existsSync(path.join(dist, 's/assets/still', sf, n)), n + ' in the build, in its set\'s folder');
   r = await node(['tools/build.mjs', '--plain', path.join(dist, 'p')], { STILLS_DIR: part, STILLS_TOKEN: '' });
   assert.notEqual(r.code, 0, 'a set with a still short of its sidecar stops the build'); assert.match(r.out, /not the whole set's/);
   for (const x of [d, part, lone, a, b, out, out2, dist]) fs.rmSync(x, { recursive: true, force: true });
@@ -131,7 +132,8 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
       if ((m = /\/statuses\/(\w+)$/.exec(u))) { st.statuses.push({ sha: m[1], ...JSON.parse(b) }); return J(201, {}); }
       if (u === '/') { r.writeHead(200); return r.end(st.page); }
       if (u === '/build.txt') { r.writeHead(200); return r.end('c'.repeat(40) + '\nstills: no STILLS_TOKEN: built without stills\n'); }
-      if (u.startsWith('/assets/still/')) { const n = u.slice(14); if (!st.served || !st.served[n]) { r.writeHead(404); return r.end(); } r.writeHead(200); return r.end(st.served[n]); }
+      const sf = '/assets/still/' + S.setFolder(new Map(Object.entries(SET))) + '/';   // (the set's own folder, as the build places it: tools/build.mjs setFolders)
+      if (u.startsWith(sf)) { const n = u.slice(sf.length); if (!st.served || !st.served[n]) { r.writeHead(404); return r.end(); } r.writeHead(200); return r.end(st.served[n]); }
       J(500, { u });
     });
   });
@@ -352,7 +354,9 @@ test('stills: a style.css-only and an inkbirds.js-only change keep the set; a wo
   assert.match(y, /if \[ "\$\{\{ needs\.need\.outputs\.sides \}\}" = true \]; then node tools\/stills-release\.mjs --site served\/base --fetch "\$RUNNER_TEMP\/base"; more="\$RUNNER_TEMP\/base"; fi\n\s+node tools\/stills-merge\.mjs --want [^\n]* "\$RUNNER_TEMP\/set" \$\{more:\+"\$more"\} /, 'and the up job merges them with the base\'s stills');
   // every layout read the world and realms make is one stills-same.mjs measures: a new one is a change this pin makes someone look at
   const want = { 'src/world/000-head.js': 3, 'src/world/226-moonlit-stay.js': 2, 'src/world/228-browser-bars.js': 2, 'src/world/345-input-each-step.js': 1, 'src/world/380-targets-for-window.js': 1,
-    'src/world/386-frustum-resize.js': 2, 'src/world/390-words.js': 10, 'src/world/470-reduced-motion-one-still-frame.js': 2, 'src/world/520-start.js': 4 }, got = {};
+    'src/world/386-frustum-resize.js': 2, 'src/world/390-words.js': 10,
+    'src/world/456-clip-cut.js': 2,   // (the clip's video and --clip: never in a first frame, as every bake runs with Save-Data: bake-page.js)
+    'src/world/470-reduced-motion-one-still-frame.js': 2, 'src/world/520-start.js': 4 }, got = {};
   for (const d of ['src/world', 'src']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.js') && (d !== 'src' || x.startsWith('realm-')))) {
     const n = (fs.readFileSync(path.join(ROOT, d, f), 'utf8').match(/getBoundingClientRect|getClientRects|getComputedStyle|getBBox|offset(Width|Height|Top|Left)\b|client(Width|Height)\b|scroll(Top|Height|Width)\b|querySelector(All)?\(/g) || []).length;
     if (n) got[d + '/' + f] = n;

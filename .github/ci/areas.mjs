@@ -17,7 +17,8 @@ const RULES = map.map(([g, a]) => [glob(g), a]);
 
 // tools/gpu/ files T2 never runs (the 4090's other jobs: the ground's recorder, the stills' bake): a change to one
 // alone is not T2's own (2026-11-14: #237's recorder edit waited for T2 behind a stalled GPU queue)
-export const NOT_T2 = new Set(['tools/gpu/record-ground.mjs', 'tools/gpu/bake-stills.js']);
+// (2026-12-23) and the clips' bake with the page both bakes share (bake-clips.js, bake-page.js: clips.yml and stills.yml)
+export const NOT_T2 = new Set(['tools/gpu/record-ground.mjs', 'tools/gpu/bake-stills.js', 'tools/gpu/bake-clips.js', 'tools/gpu/bake-page.js']);
 
 export function areasOf(files) {
   const out = new Set(['static']); const unknown = [];
