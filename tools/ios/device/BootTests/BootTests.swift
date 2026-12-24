@@ -25,8 +25,9 @@ final class BootTests: XCTestCase {
     let observe = try String(contentsOf: Bundle(for: BootTests.self).url(forResource: "observe", withExtension: "js")!, encoding: .utf8)
     warmUp()
     let store = WKWebsiteDataStore.nonPersistent()
+    // (the hub, 2026-12-24) the clip FIRST, so it meets the phone's cold shader compile (third, the cache was warm)
+    if !LAB_URL2.isEmpty { run("clip", store: .nonPersistent(), observe: observe, url: LAB_URL2) }
     for visit in ["cold", "return"] { run(visit, store: store, observe: observe) }
-    if !LAB_URL2.isEmpty { run("clip", store: .nonPersistent(), observe: observe, url: LAB_URL2) }   // (the hub's clip question: a cold visit to the probe's page)
   }
 
   /* (the second Simulator run) WebKit's own processes started cold took 11 s to begin the cold visit's navigation and
