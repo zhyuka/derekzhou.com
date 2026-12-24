@@ -40,7 +40,8 @@ if (!/<video class="clip"/.test(html) || !/class="still" data-clips/.test(html))
 // served as Cloudflare serves it, opened in the Simulator
 const PORT = 9799, srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'gpu', 'cfserve.js'), site, String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
 const ranged = [], seen = [];
-srv.stdout.on('data', (d) => { for (const l of String(d).split('\n')) { try { const j = JSON.parse(l); if (!j.p) continue; seen.push(j.code + ' ' + j.p); if (/\.mp4/.test(j.p)) ranged.push(j.code); } catch (e) { /* not a request line */ } } });
+let part = '';   // (a request line can arrive split across two chunks)
+srv.stdout.on('data', (d) => { const ls = (part + String(d)).split('\n'); part = ls.pop(); for (const l of ls) { try { const j = JSON.parse(l); if (!j.p) continue; seen.push(j.code + ' ' + j.p); if (/\.mp4/.test(j.p)) ranged.push(j.code); } catch (e) { /* not a request line */ } } });
 await new Promise((ok) => setTimeout(ok, 800));
 try {   // (60 s: on the Intel runner's Simulator the page itself took 18 s to appear, 2026-12-24)
   execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
