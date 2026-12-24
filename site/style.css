@@ -652,6 +652,17 @@ footer a, .back-link {
   text-wrap: pretty;
 }
 
+/* (2026-12-24, the owner's iPhone: "I see flickering sometimes") the type a whole number of pixels, rounded down, so
+   that every line, and the prose's height, is one too. The sweep below draws the letters' colour and the mask over them
+   from the box's height, each its own way: at 34.47 px and three pixels to the point Safari had the two a third of a
+   pixel or more apart, so at a line change the mask was on the next line before the colour, and that line was drawn faint
+   twice over for a frame */
+@supports (width: round(down, 1px, 1px)) {
+  .paper .prose {
+    font-size: round(down, var(--type), 1px);
+  }
+}
+
 /* a hyphenated word, whole on its line (tools/work.mjs) */
 .paper .prose span {
   white-space: nowrap;
@@ -698,7 +709,9 @@ footer a, .back-link {
    change the bands' upper edge moves a pixel of progress ahead of the front's line and their lower edge a pixel
    behind it, so for that moment the finishing line is ink and the next faint whatever the front's layer says (the two
    layers' heights differ by a hair: without the margin a whole line flashed, at 1920 wide). The box is a whole number
-   of pixels wide and the mask whole pixels both ways (the mask is drawn at whole pixels: a fraction set its layers a
+   of pixels wide (rounded up from .02 px under the column: at some widths 100cqi comes out a hair over a whole pixel in
+   one place and not in another, and the pixel between them, six times over in the front's place, sent a finished line
+   back to faint for a few frames: 484 px wide, 2026-12-24) and the mask whole pixels both ways (the mask is drawn at whole pixels: a fraction set its layers a
    line apart at 1440 and 768 wide); the column's own fraction of a pixel goes to the right-hand room, so the lines
    break where they do without the sweep. 6 px of room all round, given back by the margins, holds a link's focus ring
    and the descenders. No markup per letter: screen readers, find and copy read the words as they are.
@@ -730,7 +743,7 @@ footer a, .back-link {
 
     .paper .rest {
       --c: min(17em, 100cqi);
-      --w: calc(round(up, var(--c), 1px) + 12px);
+      --w: calc(round(up, var(--c) - .02px, 1px) + 12px);
       width: var(--w);
       padding: 6px calc(var(--w) - var(--c) - 6px) 6px 6px;
       margin: calc(1em - 6px) -6px -6px;
@@ -744,7 +757,7 @@ footer a, .back-link {
       mask-image:
         linear-gradient(#000 var(--a), #0000 0 var(--b), #000 0),
         linear-gradient(100deg, #000 calc(var(--x) - 1.5em), #0000008f calc(var(--x) + 1.5em));
-      mask-size: var(--w) round(up, 100%, 1px);
+      mask-size: var(--w) round(up, 100% - .02px, 1px);
       animation-name: work-front;
       animation-timing-function: linear;
       animation-timeline: scroll(root);

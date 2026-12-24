@@ -142,3 +142,45 @@ test('clips: iOS, iPadOS and desktops only: no Android phone or tablet, however 
   assert.match(/export const SEEN = ([^;]+);/.exec(k)[1], /world\|realm-\[a-z\]\+\|plan\|hour/, 'the key is the canvas\'s scripts');
   assert.doesNotMatch(/export const SEEN = ([^;]+);/.exec(k)[1], /site/, 'and not site.js, where the rule lives');
 });
+
+// (SPEED, 2026-12-24) the carry-over (tools/clips-carry.mjs): a set is copied to a new key only if every sample is the
+// base set's clip of that name byte for byte; the base the newest other set that holds clips
+test('clips: a set is carried over to a new key only when every sample is the base\'s bytes', async () => {
+  const { carry } = await import(path.join(ROOT, 'tools', 'clips-carry.mjs'));
+  const sha = (b) => crypto.createHash('sha256').update(b).digest('hex'), K1 = 'a'.repeat(64), K2 = 'b'.repeat(64), K0 = 'c'.repeat(64);
+  const clip = (n) => Buffer.from('frames of ' + n);
+  const names = ['day-4-393x629.mp4', 'day-11-393x629.mp4', 'day-15-393x629.mp4', 'night-0-393x629.mp4', 'dusk-7-1350x1080.mp4'];
+  function gh(newHas = []) {   // a stand-in GitHub: clips-K0 (older, one clip), clips-K1 (the base: every clip), clips-K2 (the new key)
+    const rel = { [K0]: { id: 10, created_at: '2026-12-20T00:00:00Z', a: ['day-4-393x629.mp4'] }, [K1]: { id: 11, created_at: '2026-12-23T00:00:00Z', a: names }, [K2]: { id: 12, created_at: '2026-12-24T00:00:00Z', a: newHas } };
+    let aid = 100; const ids = new Map(), up = [];
+    const assets = (k) => rel[k].a.map((n) => { const nm = C.assetName(n, clip(n)); if (!ids.has(nm)) ids.set(nm, ++aid); return { id: ids.get(nm), name: nm }; });
+    const f = async (u, o = {}) => {
+      if (/\/releases\?per_page/.test(u)) return { ok: true, status: 200, json: async () => /page=1$/.test(u) ? Object.entries(rel).map(([k, v]) => ({ tag_name: 'clips-' + k, id: v.id, created_at: v.created_at })) : [] };
+      let m = /\/releases\/(\d+)\/assets\?per_page=100&page=(\d+)$/.exec(u);
+      if (m && !/uploads/.test(u)) { const k = Object.keys(rel).find((x) => rel[x].id === +m[1]); return { ok: true, status: 200, json: async () => (+m[2] === 1 ? assets(k) : []) }; }
+      m = /\/releases\/assets\/(\d+)$/.exec(u);
+      if (m) { const nm = [...ids].find(([, i]) => i === +m[1])[0]; const n = C.ASSET.exec(nm)[1] + '.mp4'; return { ok: true, status: 200, arrayBuffer: async () => clip(n) }; }
+      if (/uploads\.github\.com/.test(u) && o.method === 'POST') { up.push(decodeURIComponent(/name=(.*)$/.exec(u)[1])); return { ok: true, status: 201 }; }
+      throw new Error('unexpected ' + u);
+    };
+    f.up = up; return f;
+  }
+  const S = (ns, alter) => new Map(ns.map((n) => [n, n === alter ? Buffer.from('other frames') : clip(n)]));
+  const samples = ['day-4-393x629.mp4', 'day-11-393x629.mp4', 'day-15-393x629.mp4'];
+  let f = gh(), r = await carry({ key: K2, samples: S(samples), repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.base, 'clips-' + K1, 'the base: the newest other set that holds clips');
+  assert.equal(r.carried, names.length, r.why); assert.equal(f.up.length, names.length);
+  for (const n of f.up) assert.ok(C.ASSET.test(n) && C.ASSET.exec(n)[2] === sha(clip(C.ASSET.exec(n)[1] + '.mp4')), n + ': carried under its own sha256 name');
+  f = gh(['day-4-393x629.mp4']); r = await carry({ key: K2, samples: S(samples), repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.carried, names.length - 1, 'a clip already up is not carried again');
+  f = gh(); r = await carry({ key: K2, samples: S(samples, 'day-15-393x629.mp4'), repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.carried, 0, 'one sample different: nothing carried'); assert.equal(f.up.length, 0); assert.match(r.why, /day-15-393x629\.mp4 differs/);
+  f = gh(); r = await carry({ key: K2, samples: S(['sunset-3-393x629.mp4']), repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.carried, 0, 'a sample the base lacks: nothing carried'); assert.equal(f.up.length, 0);
+  f = gh(); r = await carry({ key: K1, samples: S(samples), check: true, repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.base, 'clips-' + K1, '--check: against the key\'s own set'); assert.equal(r.same, 3); assert.equal(f.up.length, 0, '--check copies nothing');
+  r = await carry({ key: K1, samples: S(samples, 'day-11-393x629.mp4'), check: true, repo: 'o/r', token: 't', fetch: gh() });
+  assert.equal(r.same, 2, '--check: one sample baked to other bytes'); assert.match(r.why, /2 of 3/);
+  f = gh(); r = await carry({ key: K2, samples: new Map(), repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.carried, 0, 'no samples: nothing carried');
+});
