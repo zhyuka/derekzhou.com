@@ -18,6 +18,7 @@ import https from 'node:https';
 import http from 'node:http';
 import { parseHeaders, headersFor } from './serve.mjs';
 import { challenged, said } from './cf-challenge.mjs';
+import { SET_SCRIPT, again, setScripts } from './smoke-sets.mjs';
 
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const URL0 = (A.url || 'https://derekzhou.com').replace(/\/$/, ''), SITE = A.site || 'site', SHA = A.sha || '', TIMEOUT = +(A.timeout || 600), SHAS = SHA.split(',').filter(Boolean);
@@ -97,7 +98,7 @@ else {
 }
 const refs = new Set([...(homeChallenged ? [] : refsOf(home.body.toString())), ...refsOf((await get('/404.html')).body.toString()), ...(challenged(work, workCsp) ? [] : refsOf(work.body.toString()))]);
 for (const r of refs) {
-  const x = await get(r);
+  const x = await again(r, () => get(r));   // (a 404 on a content-named file asked again for a minute: smoke-sets.mjs)
   // a page (an .html file, or a route with no extension: the Work link's /work, 2026-12-03) is held to 200 only: a page
   // must not be cached for a year. Every other referenced file is content-named and immutable.
   const page = r.endsWith('.html') || !/\.\w+$/.test(r.slice(r.lastIndexOf('/') + 1));
@@ -108,14 +109,20 @@ for (const r of refs) {
 // precompress: the content-named scripts and stylesheet, Brotli 11) comes over the wire with Content-Encoding: br and
 // the build's own bytes. Anything else means the zone decoded and re-encoded it (a lower quality, more bytes for every
 // cold visit: BACKLOG row 1, fixed 2026-11-11 by a cache rule; this is its live check).
+// hour.js and world.js: live's are rewritten by its sets (tools/build.mjs setFolders) and named by those bytes, so each
+// is checked by the name live's page loads, with its set folders taken back out (smoke-sets.mjs)
+const sets = [];
 for (const f of files) {
   const p = '/' + f.split(path.sep).join('/');
   if (!want(p, 'Content-Encoding').some((v) => /^br$/i.test(v.trim()))) continue;
-  const x = await raw(p).catch((e) => ({ status: 0, headers: {}, body: Buffer.from(String(e)) })), mine = fs.readFileSync(path.join(SITE, f));
+  if (SET_SCRIPT.test(f)) { sets.push(f); continue; }
+  const x = await again(p, () => raw(p)).catch((e) => ({ status: 0, headers: {}, body: Buffer.from(String(e)) })), mine = fs.readFileSync(path.join(SITE, f));
   if (challenged(x)) { warn.push(`${p} challenged by Cloudflare: can't tell whether its stored Brotli is served (${x.status}; ${said(x)})`); continue; }
   const enc = String(x.headers['content-encoding'] || 'none');
   check(x.status === 200 && enc === 'br' && x.body.equals(mine), `${p}: the stored Brotli served as stored (${x.status}, ${enc}, ${x.body.length} B${x.body.equals(mine) ? '' : ' against ' + mine.length + ' B stored'})`);
 }
+if (homeChallenged) { if (sets.length) warn.push(`/ challenged by Cloudflare: can't tell which ${sets.join(' and ')} live loads`); }
+else for (const [good, m] of await setScripts({ names: sets, mine: (n) => fs.readFileSync(path.join(SITE, n)), refs: refsOf(home.body.toString()), raw })) check(good, m);
 // not served: 404, or site/_redirects sending the spelling home (a 301 to /: Pages' asset-preservation cache still holds
 // some of these from before the move into site/, and a redirect is checked before Pages falls back to it)
 for (const p of NOT_SERVED) { const x = await get(p), loc = x.headers.get('location') || ''; check(x.status === 404 || (x.status === 301 && loc === '/'), `${p} not served (${x.status}${loc ? ' -> ' + loc : ''})`); }

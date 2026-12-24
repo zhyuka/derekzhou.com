@@ -192,6 +192,15 @@ workflow_run that cannot see the gate's job outputs, fetches the Gate run's gate
 (actions: read) and pins the builds to the verdict's served_sha. The verdict the merge bot trusts is the gate-verdict
 artifact (30 days), whose upload fails the verdict job if it fails.
 
+## The smoke and the sets' scripts
+
+Live is built with its sets of stills and clips and the smoke's build without, so live's hour.js and world.js carry
+the sets' folders (docs/caching.md) and other content names. The smoke checks those two by the names live's page loads
+(.github/ci/smoke-sets.mjs, SPEED, 2026-12-24): each must be 200 with the stored Brotli, and once the set folders are
+taken back out its bytes must equal the smoke's own file. So a wrong script still fails, and the folder rewrite is
+checked on live. A 404 on a content-named file is asked again for a minute first, because Cloudflare spreads a deploy
+over some seconds.
+
 ## The smoke and Cloudflare's bot challenge
 
 post-deploy.yml's smoke (.github/ci/smoke.mjs) runs from a GitHub runner, whose datacenter IP Cloudflare's bot
