@@ -38,8 +38,8 @@ const PORT = 9799, srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'gpu'
 const ranged = [];
 srv.stdout.on('data', (d) => { for (const l of String(d).split('\n')) { try { const j = JSON.parse(l); if (/\.mp4/.test(j.p || '')) ranged.push(j.code); } catch (e) { /* not a request line */ } } });
 await new Promise((ok) => setTimeout(ok, 800));
-try {
-  execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '25'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
+try {   // (60 s: on the Intel runner's Simulator the page itself took 18 s to appear, 2026-12-24)
+  execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
 } finally { srv.kill(); }
 
 // the verdict, from the app's readings: [on, currentTime, paused, src set, error]
@@ -50,6 +50,10 @@ const on = rows.filter(([, r]) => r && r[0]), first = on[0], adv = on.length ? M
 const err = rows.find(([, r]) => r && r[4]);
 console.log(`clip-check (${dev}): ${rows.length} readings; the video's requests ${ranged.join(',') || 'none'}; ` +
   (first ? `on at ${first[0]} ms (time ${first[1][1].toFixed(2)} s), then ${adv.toFixed(2)} s of the clip played while on` : 'never on') + (err ? `; media error ${err[1][4]}` : ''));
-if (!first) { console.error('clip-check: FAIL: the clip never presented a frame (autoplay refused? the element hidden? the source not ranged?)'); process.exit(1); }
+if (!first) {
+  const last = rows.length ? rows[rows.length - 1][1] : null;
+  console.error('clip-check: FAIL: the clip never presented a frame (autoplay refused? the element hidden? the source not ranged?); the last reading: ' + JSON.stringify(last));
+  process.exit(1);
+}
 if (adv < 0.3) { console.error('clip-check: FAIL: the clip was on but its time did not advance'); process.exit(1); }
 console.log('clip-check: pass');

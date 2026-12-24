@@ -6,7 +6,7 @@
 // Built with swiftc alone (tools/ios/run.sh): no Xcode project, no signing beyond ad hoc.
 // -clip 1 (tools/ios/clip-check.mjs, the hub's check of #714): one cold visit with Safari's own media defaults (inline
 // playback; only audio waits for a tap, so a muted video may autoplay), reading the page's video.clip four times a
-// second into Documents/wv-clip.txt as "clip [on, currentTime, paused, src set, error]" lines.
+// second into Documents/wv-clip.txt as "clip [on, currentTime, paused, src set, error, --clip, the canvas's class, readyState]" lines.
 import UIKit
 import WebKit
 
@@ -68,7 +68,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
 
   func poll() {
     if clip {
-      web?.evaluateJavaScript("(function(){var v=document.querySelector('video.clip');return JSON.stringify(v?[v.classList.contains('on'),v.currentTime,v.paused,!!v.getAttribute('src'),v.error?v.error.code:0]:null)})()") { [weak self] r, _ in
+      web?.evaluateJavaScript("(function(){var v=document.querySelector('video.clip'),c=document.querySelector('canvas.sky'),r=document.documentElement;return JSON.stringify(v?[v.classList.contains('on'),v.currentTime,v.paused,!!v.getAttribute('src'),v.error?v.error.code:0,getComputedStyle(r).getPropertyValue('--clip'),c?c.className:'',document.readyState]:null)})()") { [weak self] r, _ in
         self?.log("clip " + ((r as? String) ?? "null"))
       }
       if Date().timeIntervalSince(t0) < secs { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.poll() } }
