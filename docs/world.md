@@ -749,6 +749,10 @@ time as a clip, play over the still while the world starts, and the world cuts i
   (456-clip-cut.js) sets the source and starts it once world.js is in, so the clip never delays the still, the
   words or world.js. It shows the video from its first presented frame (requestVideoFrameCallback). A clip not in
   the set, an autoplay refused, reduced motion, Save-Data or print all leave the still as before.
+- **Where it plays.** iOS, iPadOS and desktops (Macs, Windows, Linux, ChromeOS). Android phones and tablets are left
+  out until real Chrome on Android is measured with a clip: on the Galaxy A15's WebView the clip waited for the whole
+  compile, with its first frame at 12.6 s cold. site.js takes back hour.js's ask (--clip) on Android. The rule lives
+  there, outside the clips' key (hour.js and world.js are in it), so opening Android later keeps the set.
 - **The cut.** Once stage H passes, the world catches up with the clip's time. Each pass does a frame's own work
   without a draw (streaming, probes, the ground's grid, the flight), one sim step at a time under an 8 ms slice a
   frame. A CPU-only jump ends metres off: the flight follows the ground streamed each frame. That frame is then
