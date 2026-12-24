@@ -86,7 +86,8 @@ test('stills: a set carries every still\'s sidecar or none: the pack, the merge 
   const dist = tmp();
   r = await node(['tools/build.mjs', '--plain', path.join(dist, 's')], { STILLS_DIR: d, STILLS_TOKEN: '' });
   assert.equal(r.code, 0, r.out);
-  for (const n of Object.keys({ ...SET, ...SIDES })) assert.ok(fs.existsSync(path.join(dist, 's/assets/still', n)), n + ' in the build');
+  const sf = S.setFolder(new Map(Object.entries({ ...SET, ...SIDES }).map(([n, b]) => [n, Buffer.from(b)])));   // (the set's own folder: tools/build.mjs setFolders)
+  for (const n of Object.keys({ ...SET, ...SIDES })) assert.ok(fs.existsSync(path.join(dist, 's/assets/still', sf, n)), n + ' in the build, in its set\'s folder');
   r = await node(['tools/build.mjs', '--plain', path.join(dist, 'p')], { STILLS_DIR: part, STILLS_TOKEN: '' });
   assert.notEqual(r.code, 0, 'a set with a still short of its sidecar stops the build'); assert.match(r.out, /not the whole set's/);
   for (const x of [d, part, lone, a, b, out, out2, dist]) fs.rmSync(x, { recursive: true, force: true });
@@ -131,7 +132,8 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
       if ((m = /\/statuses\/(\w+)$/.exec(u))) { st.statuses.push({ sha: m[1], ...JSON.parse(b) }); return J(201, {}); }
       if (u === '/') { r.writeHead(200); return r.end(st.page); }
       if (u === '/build.txt') { r.writeHead(200); return r.end('c'.repeat(40) + '\nstills: no STILLS_TOKEN: built without stills\n'); }
-      if (u.startsWith('/assets/still/')) { const n = u.slice(14); if (!st.served || !st.served[n]) { r.writeHead(404); return r.end(); } r.writeHead(200); return r.end(st.served[n]); }
+      const sf = '/assets/still/' + S.setFolder(new Map(Object.entries(SET))) + '/';   // (the set's own folder, as the build places it: tools/build.mjs setFolders)
+      if (u.startsWith(sf)) { const n = u.slice(sf.length); if (!st.served || !st.served[n]) { r.writeHead(404); return r.end(); } r.writeHead(200); return r.end(st.served[n]); }
       J(500, { u });
     });
   });

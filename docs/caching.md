@@ -21,6 +21,14 @@ plan's worker aside: the world starts it, by name), so git mv rather than copy.
 The sound icon's sheet of notes (site/assets/sound/notes-N.mp3, fetched by sound.js only at
 the press) is an asset: /assets/*'s immutable block covers it, and tools/sound/sheet.py writes it
 under a new name when its bytes change, SHEET in src/sound.js with it (docs/sound.md).
+The stills and clips are assets too, and a still or clip has the same name in every world. So the build moves each
+placed set into a folder of its own (tools/build.mjs setFolders, SPEED, 2026-12-24): /assets/still/<8 hex of the
+set's names and bytes>/ and /assets/clip/<8 hex of the clip key>/. It then rewrites the served hour.js and world.js
+to match, after both keys are read. The same frames under a new world key keep their address. A clip set that fills
+between landings keeps the addresses already served. Every other set gets new ones, so a returning visitor never
+keeps an old world's still. If a reference is not found exactly as often as expected, the build drops both sets
+(the page as it is with none), says so on build.txt's stills line, and prints an error. A build with no set keeps
+the sources' paths, byte for byte. test/unit/asset-sets.mjs proves all of this.
 
 The build also stores every content-named script and the stylesheet
 Brotli-compressed at quality 11, its \_headers block saying

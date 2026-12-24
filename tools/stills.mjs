@@ -134,6 +134,11 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
   }
 }
 
+// a set's own folder (SPEED, 2026-12-24; the hub): /assets/* is cached a year, immutable, so a set never reuses an
+// address. 8 hex of the set's names and bytes (stills and sidecars), so the same frames under a new world key keep theirs
+export function setFolder(stills) {
+  return sha(JSON.stringify([...stills.keys()].sort().map((n) => [n, sha(stills.get(n))]))).slice(0, 8);
+}
 export function place(out, stills) {   // the set into a build, at assets/still/<name>, in name order
   const d = path.join(out, STILL_DIR); fs.mkdirSync(d, { recursive: true });
   for (const n of [...stills.keys()].sort()) fs.writeFileSync(path.join(d, n), stills.get(n));

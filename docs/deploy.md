@@ -308,6 +308,8 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
   over a placed set of stills. It puts the page's video back (taken out of every build before the stills' world key
   is read, like the still's preload) and marks the still's preload data-clips, which is hour.js's cue. An opening
   and shape with no clip shows its still.
+- **Addresses.** Each placed set gets a folder of its own, /assets/still/<8 hex>/ and /assets/clip/<8 hex>/
+  (docs/caching.md), because /assets/* is cached for a year.
 - **Going live.** Live picks a set up when it is next built, and every landing on main rebuilds live, so a set
   finished between landings goes live with the next one. To rebuild at once instead, the owner can add a deploy hook,
   once:

@@ -86,6 +86,9 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
   }
 }
 
+// a set's own folder (SPEED, 2026-12-24; the hub): 8 hex of its clip key, so a set that fills between landings keeps the
+// addresses of the clips already served, and another world's clips never take them
+export const keyFolder = (key) => key.slice(0, 8);
 export function place(out, clips) {   // the set into a build, at assets/clip/<name>, in name order
   const d = path.join(out, CLIP_DIR); fs.mkdirSync(d, { recursive: true });
   for (const n of [...clips.keys()].sort()) fs.writeFileSync(path.join(d, n), clips.get(n));
