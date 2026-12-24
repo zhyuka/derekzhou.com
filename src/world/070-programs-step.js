@@ -30,7 +30,9 @@
       }
       return all && (progsDone() || lateCore());
     }
-    if (EXT.issueAll) {   // (lane D, Android item 1: EXT.issueAll) all issued in one frame, then one status read a frame
+    /* (SPEED, 2026-12-24) not while the clip plays: there the first status read waits for the whole batch (real Chrome on
+       the A15: one 4.7 s slice, the clip standing still that long); one at a time below, a program's wait each */
+    if (EXT.issueAll && !(CLIP.on || CLIP.lab)) {   // (lane D, Android item 1: EXT.issueAll) all issued in one frame, then one status read a frame
       var iss = false;
       for (i = 0; i < PORDER.length; i++) if (PORDER[i].st === 0) { progIssue(PORDER[i]); iss = true; }
       if (iss) { progFence(); gl.flush(); if (!BOOT.issuedM) { BOOT.issuedM = true; bootMark('start: issued (' + PROGS.length + ' programs)'); } return false; }

@@ -32,6 +32,7 @@
   var CLIP_WAIT = 2000;
   function clipWait(go) {
     var v = CLIP.on ? CLIP.v : document.querySelector('video.labclip');   // (SCRATCH: the probe's own clip, as the preview has no set)
+    if (!CLIP.on && v) CLIP.lab = true;   // (SCRATCH)
     if (!v || !/Android/.test(navigator.userAgent || '')) return false;
     var done = false, tm = 0;
     function on(why) { if (done) return; done = true; clearTimeout(tm); bootMark('clip: boot after ' + why); go(); }
