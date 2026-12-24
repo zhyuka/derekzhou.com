@@ -1,87 +1,27 @@
-# The boot on the iOS Simulator (the hub, 2026-12-23: "The iPhone matters most"; WebKit links one program at a time).
-# tools/ios/run.sh builds a bare WKWebView app with swiftc, runs a cold and a return visit with tools/android's
-# observe.js injected, and tools/android/summary.mjs posts the boot by stage. The Simulator draws WebGL on the runner's
-# GPU, not a phone's: read its counts and its ratios between builds, not its ms as a phone's. Free on a public repo.
-#   workflow_dispatch: url (default live). pull_request touching tools/ios or this file: live, to prove the harness.
-#   pull_request labelled "iphone": the head's preview.
+# SCRATCH: films /work on the iOS Simulator, live and a preview (never to land)
 name: iOS Simulator
 on:
   workflow_dispatch:
-    inputs:
-      url:
-        description: The page to time
-        default: https://derekzhou.com/
-        required: false
-  pull_request:
-    types: [opened, synchronize, labeled]
-    paths: [tools/ios/**, .github/workflows/ios-sim.yml, src/world/456-clip-cut.js, site/hour.js, site/style.css, site/index.html, site/_headers, tools/clips.mjs, tools/build.mjs, tools/gpu/cfserve.js, test/fixtures/clip/**]
-permissions:
-  contents: read
-concurrency:
-  group: ios-sim-${{ github.ref }}
-  cancel-in-progress: true
+    inputs: { url: { default: "https://derekzhou.com/work", required: false } }
+permissions: { contents: read }
 jobs:
-  sim:
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'iphone'
-    runs-on: macos-15-intel   # (macOS arm64 runners turned the job away twice for capacity, 2026-12-23)
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - name: The page
-        id: plan
-        env:
-          IN_URL: ${{ inputs.url }}
-          HEAD_REF: ${{ github.head_ref }}
-          LABEL: ${{ github.event.label.name }}
-        run: |
-          url="${IN_URL:-https://derekzhou.com/}"
-          if [ "$LABEL" = iphone ]; then
-            alias=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g' | cut -c1-28 | sed 's/-*$//')
-            url="https://$alias.derekzhou.pages.dev/"
-          fi
-          case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-      - name: The lab on the Simulator
-        env:
-          URL: ${{ steps.plan.outputs.url }}
-        run: |
-          xcodebuild -version | head -1
-          tools/ios/run.sh "$URL" out/res 60
-          tools/ios/run.sh "$URL" out/res2 60
-      - name: The summary
-        env:
-          URL: ${{ steps.plan.outputs.url }}
-        run: |
-          { node tools/android/summary.mjs out/res "$URL, Simulator, run 1"; node tools/android/summary.mjs out/res2 "$URL, Simulator, run 2"; } | sed 's/### The boot on real phones/### The boot on the iOS Simulator/' > out/summary.md
-          cat out/summary.md >> "$GITHUB_STEP_SUMMARY"
-          ! grep -q 'No phone returned results' out/summary.md
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ios-sim-${{ github.run_id }}
-          path: out
-          if-no-files-found: ignore
-
-  # (the hub's review of #714, 2026-12-24) the clip starts on iOS: the real page with a set placed, served as Cloudflare
-  # serves it (ranged answers), in the Simulator with Safari's own media defaults; it fails unless the clip is marked on
-  # and its time advances (tools/ios/clip-check.mjs). iOS WebKit refuses autoplay to an element that is not visible.
-  clip:
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
+  film:
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { url: ["https://derekzhou.com/work", "https://claude-work-ink-steady.derekzhou.pages.dev/work"] } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '22' }
-      - run: npm ci --no-audit --no-fund --ignore-scripts
-      - name: The clip on the Simulator
-        run: |
-          xcodebuild -version | head -1
-          node tools/ios/clip-check.mjs out/clip
+      - run: |
+          b=$(mktemp -d); app=$b/Lab.app; mkdir -p $app out
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -O -target x86_64-apple-ios16.0-simulator tools/ios/Film.swift -o $app/Lab
+          cp tools/ios/Info.plist $app/; codesign -s - --force $app
+          u=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];c=[(k,x) for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone 1") and "Max" not in x["name"] and "Plus" not in x["name"]];print(sorted(c,key=lambda k:k[0])[-1][1]["udid"])')
+          xcrun simctl list devices | grep $u; xcrun simctl boot $u || true; xcrun simctl bootstatus $u -b >/dev/null
+          xcrun simctl install $u $app; sleep 20
+          xcrun simctl io $u recordVideo --codec h264 -f out/film.mp4 & r=$!; sleep 3
+          xcrun simctl launch $u com.derekzhou.lab -url "${{ matrix.url }}"
+          d=$(xcrun simctl get_app_container $u com.derekzhou.lab data)
+          for i in $(seq 1 120); do [ -f $d/Documents/done ] && break; sleep 1; done; ls $d/Documents
+          kill -INT $r; wait $r || true; xcrun simctl io $u screenshot out/end.png; ls -la out
       - uses: actions/upload-artifact@v4
-        if: always()
-        continue-on-error: true   # (the readings only: GitHub's artifact service timing out is not the clip failing, 2026-12-24)
-        with:
-          name: ios-clip-${{ github.run_id }}
-          path: out
-          if-no-files-found: ignore
+        with: { name: "film-${{ strategy.job-index }}", path: out }
