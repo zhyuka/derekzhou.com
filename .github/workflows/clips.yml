@@ -1,0 +1,120 @@
+name: Clips
+
+# (SPEED, 2026-12-23; the owner: "Ok go instant everywhere pls") the openings' clips, the world's own first seconds that
+# play over the still while the world starts (src/world/456-clip-cut.js; docs/deploy.md, "The clips"). After each Stills
+# run on main (workflow_run), or by hand: the release clips-<key> (tools/clips.mjs: key = what a clip can see, the
+# canvas's scripts) is made if missing, and 16 jobs, 8 at once (the gates keep the account's other 12 runners), bake
+# the clips it lacks (tools/gpu/bake-clips.js: the stills' llvmpipe path, the canvas read back, OpenH264 at a fixed QP),
+# each uploaded as it is baked, in the hub's order (iPhone Safari's bands, the other phone bands, landscape, squarish).
+# Live never waits: the build places whatever the release holds (an opening and shape with no clip shows its still).
+# A world whose key has a full set bakes nothing. main's copy of this file and tools/ runs (workflow_run).
+
+on:
+  workflow_run:
+    workflows: [Stills]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      masters: { description: "the masters (empty: all nine)", required: false, default: '' }
+      ks: { description: "the openings, e.g. 0,3 (empty: all)", required: false, default: '' }
+
+permissions:
+  contents: write   # (the release)
+
+concurrency:
+  group: clips-main
+  cancel-in-progress: false
+
+jobs:
+  prep:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The key and its release
+        id: key
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node tools/build.mjs --plain served/head > /dev/null
+          k=$(node --input-type=module -e "import('./tools/clips.mjs').then((m) => console.log(m.clipKey('served/head')))")
+          echo "key=$k" >> "$GITHUB_OUTPUT"
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/clips-$k" > /dev/null 2>&1; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="clips-$k" -f target_commitish="$(git rev-parse HEAD)" \
+              -f name="clips-${k:0:12}" -f body="The openings' clips for the world key $k (tools/clips.mjs), baked by clips.yml." > /dev/null
+            echo "made the release clips-$k"
+          else echo "the release clips-$k is up"; fi
+
+  bake:
+    needs: prep
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    name: bake (${{ matrix.shard }}/16)
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: ./.github/actions/playwright
+        with: { full: 'true' }
+      - name: ffmpeg (the MP4 mux only, a stream copy) and nasm
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg nasm > /dev/null
+      - uses: actions/cache@v4
+        id: oh264
+        with: { path: '${{ runner.temp }}/openh264', key: 'openh264-v2.7.0-1bca62311e447fd9c39fc93de2c4b96cd5ce971c' }
+      - name: OpenH264 v2.7.0 (BSD-2), built from its pinned commit
+        if: steps.oh264.outputs.cache-hit != 'true'
+        run: |
+          git clone -q https://github.com/cisco/openh264 "$RUNNER_TEMP/openh264"
+          cd "$RUNNER_TEMP/openh264" && git checkout -q 1bca62311e447fd9c39fc93de2c4b96cd5ce971c && make -j4 > /dev/null
+      - name: The build and its settled twin
+        run: |
+          node tools/build.mjs --plain served/head > /dev/null
+          node tools/gpu/twin.js "$(pwd)" served/head served/head-twin
+          k=$(node --input-type=module -e "import('./tools/clips.mjs').then((m) => console.log(m.clipKey('served/head')))")
+          [ "$k" = "${{ needs.prep.outputs.key }}" ] || { echo "::error::main moved between the jobs (key $k, not the prep's): the next run bakes it"; exit 1; }
+      - name: Bake this shard's clips, each uploaded as it is baked
+        env:
+          I: ${{ matrix.shard }}
+          GITHUB_TOKEN: ${{ github.token }}
+          KS: ${{ inputs.ks }}
+          MASTERS: ${{ inputs.masters }}
+        run: |
+          node tools/gpu/cfserve.js served/head-twin 9690 > "$RUNNER_TEMP/cfserve.log" 2>&1 &
+          for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9690/ && break; sleep 0.2; done
+          xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa --procs 2 --shard "$I/16" --upload \
+            --url http://127.0.0.1:9690/ --twin served/head-twin --key-dir served/head --out "$RUNNER_TEMP/clips" \
+            --h264enc "$RUNNER_TEMP/openh264/h264enc" ${KS:+--ks "$KS"} ${MASTERS:+--masters "$MASTERS"}
+
+  # (the hub's review of #714) live picks a set up only when it is next built. Every landing on main rebuilds live, so
+  # without anything here the set goes live with the next landing (most days within hours). If the owner adds a Cloudflare
+  # Pages deploy hook for the live branch as the secret PAGES_DEPLOY_HOOK (docs/deploy.md, "The clips"), this job calls
+  # it once when every bake job has finished, so live rebuilds then; without the secret it does nothing.
+  live:
+    needs: bake
+    if: always() && needs.bake.result != 'skipped' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rebuild live with the set (the deploy hook, if the owner set one)
+        env:
+          HOOK: ${{ secrets.PAGES_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "no PAGES_DEPLOY_HOOK: the set goes live with the next landing on main"; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "live rebuild asked for"

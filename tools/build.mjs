@@ -55,6 +55,7 @@ import { spawn, execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { buildPlan, workerName } from './plan.mjs';
 import { worldKey, fetchSet, place, PRELOAD, STILL, SIDE, sidesWhole } from './stills.mjs';
+import { clipKey, fetchSet as fetchClips, place as placeClips, readDir as readClips, withoutVideo, withVideo } from './clips.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src'), SITE = path.join(ROOT, 'site'), WING = path.join(SRC, 'birds', 'model');
@@ -182,7 +183,11 @@ async function build(out, stamp) {   // the plain build
   // A page with no stills asks for none: without a bake folder the still's preload (hour.js's cue) is taken out
   // BEFORE the world key is read, so the key is the same on the PC's served/head and here, and put back only where a
   // set is placed
-  const ix = path.join(out, 'index.html'), withPre = fs.existsSync(ix) ? fs.readFileSync(ix, 'utf8') : null, sd0 = path.join(out, 'assets', 'still');
+  // (SPEED, 2026-12-23) and the clip's video out of every build, before the key too (tools/clips.mjs): it is put back
+  // only where a set of clips is placed, below
+  const ix = path.join(out, 'index.html'), withVid = fs.existsSync(ix) ? fs.readFileSync(ix, 'utf8') : null, sd0 = path.join(out, 'assets', 'still');
+  const withPre = withVid === null ? null : withoutVideo(withVid);
+  if (withPre !== null) fs.writeFileSync(ix, withPre);
   if (withPre !== null && !fs.existsSync(sd0)) {
     const noPre = withPre.replace(PRELOAD, '');   // (tools/stills.mjs: the stills job puts it back in the twin it bakes)
     if (noPre === withPre) die('index.html: the still\'s preload (and its comment) not found to take out');
@@ -195,6 +200,17 @@ async function build(out, stamp) {   // the plain build
       if (r.stills) { place(out, r.stills); fs.writeFileSync(ix, withPre); }
       stillsWhy = r.why; console.error('build: stills: ' + r.why);
     } catch (e) { fs.rmSync(path.join(out, 'assets', 'still'), { recursive: true, force: true }); stillsWhy = 'none (' + e.message + ')'; console.error('build: stills: ' + stillsWhy); }
+  }
+  // the openings' clips (tools/clips.mjs; docs/deploy.md, "The clips"): only over a set of stills (a clip's first frame
+  // sits on its still), keyed to what a clip can see; a local folder (CLIPS_DIR or clips/) wins, else the release
+  // clips-<key> with STILLS_TOKEN, as it fills. None: the page as before (no video, no cue). Never fails the build.
+  if (withPre !== null && fs.existsSync(sd0)) {
+    try {
+      const cd = process.env.CLIPS_DIR || (fs.existsSync(path.join(ROOT, 'clips')) ? path.join(ROOT, 'clips') : null);
+      const r = cd ? { clips: readClips(cd), why: 'from the local folder' } : await fetchClips({ key: clipKey(out), token: process.env.STILLS_TOKEN, repo: process.env.STILLS_REPO || undefined, api: process.env.STILLS_API || undefined });
+      if (r.clips && r.clips.size) { placeClips(out, r.clips); fs.writeFileSync(ix, withVideo(withVid, fs.readFileSync(ix, 'utf8'))); }
+      console.error('build: clips: ' + (r.clips ? r.clips.size + ' clips, ' : '') + r.why);
+    } catch (e) { fs.rmSync(path.join(out, 'assets', 'clip'), { recursive: true, force: true }); fs.writeFileSync(ix, withPre); console.error('build: clips: none (' + e.message + ')'); }
   }
   if (stamp) fs.writeFileSync(path.join(out, STAMP), stampText(stamp));
   return written.sort();

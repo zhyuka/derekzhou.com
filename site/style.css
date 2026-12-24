@@ -229,6 +229,27 @@ body {
   display: none;
 }
 
+/* (SPEED, 2026-12-23) the clip: the world's own first seconds over the still, in the canvas's box and cropped as the
+   still is (cover, centred), under the canvas. Never hidden (iOS WebKit refuses autoplay to an element that is not
+   visible, InvisibleAutoplayNotPermitted: the hub's review of #714): it waits UNDER the still (below the body's ::before)
+   until its first presented frame, then world.js marks it on and it stands over the still (which is its own first
+   frame), until the world's cut, in the same frame (no fades) */
+video.clip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -3;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+video.clip.on {
+  z-index: -1;
+}
+
 /* (stage2) the still skies, one for each time of day, every one under light words: each is the kept sky its time of
    day lands on (dawn and the morning (day) the light before sunrise; the afternoon (rain) and sunset the afterglow; dusk
    the blue hour; night the moonlit sea, the Milky Way, the aurora), drawn by the world (the words hidden, seed 7, t 1, the day's middle) at 1440x900
@@ -801,6 +822,7 @@ footer a, .back-link {
 
 @media print {
   .sky,
+  video.clip,
   footer,
   :root:has(canvas.sky) body::before {
     display: none;
