@@ -12,6 +12,10 @@ on:
         description: The page to time
         default: https://derekzhou.com/
         required: false
+      film:
+        description: "Film the clip's cut instead (the film job): this many cold visits of url, each filmed by simctl recordVideo (0: the boot and the clip as usual)"
+        default: '0'
+        required: false
   pull_request:
     types: [opened, synchronize, labeled]
     paths: [tools/ios/**, .github/workflows/ios-sim.yml, src/world/456-clip-cut.js, site/hour.js, site/style.css, site/index.html, site/_headers, tools/clips.mjs, tools/build.mjs, tools/gpu/cfserve.js, test/fixtures/clip/**]
@@ -22,7 +26,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   sim:
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'iphone'
+    if: (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'iphone') && (inputs.film || '0') == '0'
     runs-on: macos-15-intel   # (macOS arm64 runners turned the job away twice for capacity, 2026-12-23)
     timeout-minutes: 30
     steps:
@@ -66,7 +70,7 @@ jobs:
   # serves it (ranged answers), in the Simulator with Safari's own media defaults; it fails unless the clip is marked on
   # and its time advances (tools/ios/clip-check.mjs). iOS WebKit refuses autoplay to an element that is not visible.
   clip:
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
+    if: (github.event_name != 'pull_request' || github.event.action != 'labeled') && (inputs.film || '0') == '0'
     runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
@@ -85,3 +89,37 @@ jobs:
           name: ios-clip-${{ github.run_id }}
           path: out
           if-no-files-found: ignore
+
+  # (SPEED, 2026-12-25; the hub: does Safari draw the words twice for a frame at the cut?) by hand only: FILM cold visits
+  # of url in the lab app (-clip: Safari's own media defaults), the Simulator's screen filmed by simctl recordVideo
+  # through each, with the app's readings of the clip (on, then off at the cut). The films and readings are the
+  # artifact; the frames are read elsewhere (the words' box, frame by frame round the cut)
+  film:
+    if: github.event_name == 'workflow_dispatch' && (inputs.film || '0') != '0'
+    runs-on: macos-15   # (Apple silicon: the Intel runner's Simulator draws WebGL in software and reached the cut in 1 of 24 visits)
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Films of the cut
+        env:
+          URL: ${{ inputs.url || 'https://derekzhou.com/' }}
+          N: ${{ inputs.film }}
+        run: |
+          case "$URL" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $URL"; exit 1 ;; esac
+          case "$N" in ''|*[!0-9]*) echo "::error::film: a number"; exit 1 ;; esac
+          xcodebuild -version | head -1
+          mkdir -p out/film
+          for i in $(seq 0 "$N"); do   # (visit 0 boots the Simulator unfilmed: recordVideo needs it booted)
+            udid=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; d=[x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v]; print(d[0] if d else "")')
+            if [ -n "$udid" ]; then xcrun simctl io "$udid" recordVideo --codec h264 --force "out/film/f$i.mp4" & rec=$!; sleep 2; fi
+            LAB_CLIP=1 tools/ios/run.sh "$URL" "out/film/r$i" 100 || true   # (100 s: the Intel runner's Simulator reached the cut in 1 of 12 visits of 40 s, at 33.5 s)
+            if [ -n "$udid" ]; then kill -INT $rec; wait $rec || true; fi
+          done
+          ls -la out/film
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-film-${{ github.run_id }}
+          path: out/film
+          if-no-files-found: ignore
+
