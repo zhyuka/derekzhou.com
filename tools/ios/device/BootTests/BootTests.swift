@@ -57,6 +57,7 @@ final class BootTests: XCTestCase {
     XCTAssertNotNil(root, "the host app's window")
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
+    c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = .audio   // (Safari's own: playsinline honoured, a muted video autoplays; WKWebView's defaults on an iPhone would never start the clip. SPEED, 2026-12-25)
     c.userContentController.addUserScript(WKUserScript(source: observe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     let web = WKWebView(frame: root?.bounds ?? UIScreen.main.bounds, configuration: c)
     web.autoresizingMask = [.flexibleWidth, .flexibleHeight]

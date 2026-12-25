@@ -28,12 +28,33 @@
     if (!D.t.shown && c.classList.contains('on')) D.t.shown = Math.round(now());
   }
   new MutationObserver(classes).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  /* (SPEED, 2026-12-25; the owner: "fix the jumpiness") the clip's pacing: D.clip = { on (video.clip takes "on"), first
+     (its first presented frame, requestVideoFrameCallback), cut (it loses "on"), n (presented frames seen), drop (frames
+     the presented count skipped), gaps ([ms from navigation, gap] for every gap over 50 ms between presented frames,
+     the first 60), after ([ms, gap] for every animation-frame gap over 50 ms in the 10 s after the cut, the first 60) } */
+  var C = D.clip = { on: 0, first: 0, cut: 0, n: 0, drop: 0, gaps: [], after: [] }, cv = null, cl = 0, cp = -1;
+  function vframe(t, m) {
+    if (!cv || C.cut) return;
+    if (!C.first) C.first = Math.round(t);
+    if (cl && t - cl > 50 && C.gaps.length < 60) C.gaps.push([Math.round(t), Math.round(t - cl)]);
+    if (cp >= 0 && m && m.presentedFrames > cp + 1) C.drop += m.presentedFrames - cp - 1;
+    if (m) cp = m.presentedFrames; cl = t; C.n++;
+    cv.requestVideoFrameCallback(vframe);
+  }
+  function clipWatch() {
+    var v = document.querySelector('video.clip'); if (!v) return;
+    if (v !== cv && v.requestVideoFrameCallback) { cv = v; v.requestVideoFrameCallback(vframe); }
+    if (!C.on && v.classList.contains('on')) C.on = Math.round(now());
+    if (C.on && !C.cut && !v.classList.contains('on')) C.cut = Math.round(now());
+  }
+  new MutationObserver(clipWatch).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   var last = 0;
   function frame() {
     var t = now(), s = stage();
     if (last && s && t - last > 50) D.jank[s] += Math.round(t - last - 50);
     if (last && s && t - last > D.gmax[s]) D.gmax[s] = Math.round(t - last);
     if (D.t.shown && !D.t.moving && t > D.t.shown) D.t.moving = Math.round(t);
+    if (C.cut && last && t - C.cut < 10000 && t - last > 50 && C.after.length < 60) C.after.push([Math.round(t), Math.round(t - last)]);
     last = t; requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

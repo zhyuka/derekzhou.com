@@ -40,6 +40,12 @@ for (const ph of phones) {
       `| PRE to the show | ${ms(Math.round(len.pre))} | ${Math.round(d.gpu.pre)} ms (${share(d.gpu.pre, len.pre)}) | ${Math.round(d.fence.pre)} ms (${share(d.fence.pre, len.pre)}) | ${d.jank.pre} ms (${share(d.jank.pre, len.pre)}) |`,
       `| the show to moving | ${ms(Math.round(len.move))} | ${Math.round(d.gpu.move)} ms (${share(d.gpu.move, len.move)}) | ${Math.round(d.fence.move)} ms (${share(d.fence.move, len.move)}) | ${d.jank.move} ms (${share(d.jank.move, len.move)}) |`, '',
       `Before the show: ${d.n.links} programs linked, ${d.n.pipes} pipelines first drawn, ${d.n.rb} synchronous read-backs.`, '');
+    const c = d.clip;   // (observe.js's clip pacing, SPEED 2026-12-25)
+    if (c && (c.on || c.first)) {
+      const big = (g) => g.length ? g.map(([at, ms]) => ms + ' at ' + at).join(', ') : 'none';
+      out.push(`The clip: on ${ms(c.on)}, first presented frame ${ms(c.first)}${t.words && c.first ? ' (' + (c.first - t.words) + ' ms after the words)' : ''}, the cut ${ms(c.cut)}; ${c.n} frames presented, ${c.drop} skipped. ` +
+        `Gaps over 50 ms between presented frames: ${big(c.gaps)}. Frame gaps over 50 ms in the 10 s after the cut: ${big(c.after)}.`, '');
+    }
     if (d.p && d.p.length) {
       out.push('<details><summary>Each program, in link order (ms from navigation)</summary>', '',
         '| # | linked | complete | took | first draw | vertex / fragment chars | fragment hash |', '|---|---|---|---|---|---|---|');
