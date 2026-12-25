@@ -97,7 +97,7 @@ jobs:
   film:
     if: github.event_name == 'workflow_dispatch' && (inputs.film || '0') != '0'
     runs-on: macos-15-intel
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Films of the cut
@@ -112,7 +112,7 @@ jobs:
           for i in $(seq 0 "$N"); do   # (visit 0 boots the Simulator unfilmed: recordVideo needs it booted)
             udid=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; d=[x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v]; print(d[0] if d else "")')
             if [ -n "$udid" ]; then xcrun simctl io "$udid" recordVideo --codec h264 --force "out/film/f$i.mp4" & rec=$!; sleep 2; fi
-            LAB_CLIP=1 tools/ios/run.sh "$URL" "out/film/r$i" 40 || true
+            LAB_CLIP=1 tools/ios/run.sh "$URL" "out/film/r$i" 100 || true   # (100 s: the Intel runner's Simulator reached the cut in 1 of 12 visits of 40 s, at 33.5 s)
             if [ -n "$udid" ]; then kill -INT $rec; wait $rec || true; fi
           done
           ls -la out/film
