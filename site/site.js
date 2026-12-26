@@ -46,8 +46,10 @@
         if (!sb || sb.updating || failed) return;
         if (q.length) { try { sb.appendBuffer(q.shift()); } catch (e) { plain(); } } else if (end && ms.readyState == 'open') { try { ms.endOfStream(); } catch (e) {} }
       };
+      var opened = false;
+      setTimeout(function () { if (!opened) plain(); }, 2000);   // (a source that never opens: the plain address)
       ms.addEventListener('sourceopen', function () {
-        URL.revokeObjectURL(ou);
+        opened = true; URL.revokeObjectURL(ou);
         fetch(url).then(function (r) {
           if (!r.ok || !r.body) { plain(); return; }
           var rd = r.body.getReader(), head = null;
