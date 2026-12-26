@@ -29,13 +29,13 @@
      breast and head come out from between them as they close, and go back in as they open on the leap: its size only,
      never its opacity, no clock of its own. Its feet stay FOOT_K of the way from the shoulder to the wings' tips (230
      footOf): part of it hangs below where it lands */
-  var BODY = { xc: 0.075, xt: -0.37, zax: -0.035, kap: 0.94, kapB: 0.8,
-    head: [0.122, 0.036, 0.122],   // (its place down the axis from the crown, toward the breast, its radius: shares of its length)
-    st: [[0.185, 0.022, 0.131], [0.255, 0.010, 0.152], [0.33, 0.003, 0.168], [0.41, 0, 0.174], [0.49, 0, 0.168], [0.56, -0.004, 0.148], [0.625, -0.012, 0.119], [0.68, -0.02, 0.093]],   // (the outline's spheres, so: the wings lie over them, the breast is them, kapB as broad)
-    tail: [[0.66, -0.022, 0.080], [0.80, -0.028, 0.074], [1.0, -0.034, 0.096]],   // (the outline's tail: the wings' hands crossed down it)
-    tk: [[0, 1], [0.9, 0.95], [0.05, 1]],   // (the breast's root under its hands: along the outline's tail from its root to its waist, half widths of the root's; its end past its hands' tips by .05 of the outline, as broad and deep as their own section there: one square tail end, their pen's caps on it)
-    beak: [0.045, 0.012, 0.056, 0.19, 0.042, 0.008],   // (from the head's centre: its root along its way, down, its half width; its tip so: stout, a wedge)
-    kinds: { crow: { k: 1.06 }, swallow: { slim: 0.96, tail: 0.07 } } };   // (the crow larger; the swallow slimmer, its hands longer)
+  var BODY = { xc: 0.125, xt: -0.37, zax: -0.035, kap: 0.96, kapB: 1.0,
+    head: [0.074, 0.04, 0.074],
+    st: [[0.14, 0.032, 0.072], [0.19, 0.024, 0.086], [0.245, 0.014, 0.122], [0.31, 0.004, 0.162], [0.39, 0, 0.18], [0.5, -0.004, 0.177], [0.6, -0.012, 0.16], [0.69, -0.02, 0.13]],
+    tail: [[0.7, -0.022, 0.12], [0.8, -0.028, 0.104], [1.0, -0.034, 0.11]],
+    tk: [[0, 1], [0.9, 0.95], [0.05, 1]],
+    beak: [0.03, 0.004, 0.027, 0.114, 0.022, 0.006],
+    kinds: { crow: { k: 1.06 }, swallow: { slim: 0.94, tail: 0.07 } } };
   /* the folded wings laid over it (wingWrap): each wing point at its own share of its chord, from the leading edge (le, deg
      about the axis from its side toward its back, by its place down the axis) to the trailing edge (te: past the spine, so
      the two wings overlap down its back), on the outline's section OUT over the breast; down the axis so the hands' tips reach TIP of the
@@ -45,7 +45,7 @@
      of 3fd80e4c, 11:33Z: the two tips ended apart, "the tail reads as two legs with a gap ... Bring them together into one
      squared tail"; the crow's crossed at its back, "a small round ball after a pinch"): over its breast's root's square
      end, one tail of even width */
-  var WRAP = { le: [[0.17, -5], [0.3, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -20], [1.0, -30]], te: 106, out: 1.02, tip: 0.95, tu: 0.8, end: 0.5, tq: 0.88, tz: 0.5 };
+  var WRAP = { le: [[0.22, -5], [0.36, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -14], [1.0, -20]], te: 106, out: 0.95, tip: 0.95, tu: 0.84, end: 0.92, tq: 0.9, tz: 0.35 };
   var G_MIN = 0.002, BDEF = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
      (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
