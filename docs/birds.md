@@ -350,8 +350,9 @@ its downwind side so, it turns into the wind where it is and away from the eye (
 counted against its time to the gate, and once turned it is gated only at its gate point (withWind; carried off a still
 perch, it goes round once, never a loop behind the eye and a third way in: BACKLOG row 28, perch 960x600 seed 5 at +6.5, down
 at 23.8 s, from 55.4; the side-wind sweep against main 8bbc408d: 0 carried off, from 2, out of view 17.2 s, from 50.2,
-the flare's open wings 84 % at worst, from 35 %; run by run no more upright or out of view than main but for one named in
-test/birds-wind.mjs);
+the flare's open wings 84 % at worst, from 35 %; run by run no more upright or out of view than main but for those named in
+test/birds-wind.mjs: one, and the 23 whose slash moved with random facing (2026-12-25: 32 of the 64 runs draw less,
+23 more, the summed upright line 1527.7 px against main's 1524.1));
 its stop itself faces the wind (its way over the ground braked to 0 over 2.0-2.6 s, its way through the air turns to
 the wind, square across the view, its wings along the eye's ray), so the readable bar is the 2 s before the flare: wings
 30 deg or more off the eye's ray on every side-wind run (+6.5 seed 5 named at 24.1), and the flare's 40 % test has the
@@ -457,7 +458,11 @@ close) stays for the stretch's and the crouch's cracks; on the crow's fold it cl
 often as it closes one (1 px). Its depth's flattening (s.flat) and the name's facing clear of the strokes (230
 inkPts) are kept, but neither guards a case on the standing fold: with the depth drawn whole its share under the feet
 is 39-44 % (inside its bar), and on the name at any facing no bird stands behind a stroke (0 of 32,674 frames); their
-plants, aimed at the stands-on-top test, went with it.
+plants, aimed at the stands-on-top test, went with it. So did REACH_INK's (260: name ledges let through with strokes in
+reach): the ledges are still read for a seated gull's reach, but a standing bird is narrow, and on ledges with half its
+reach in ink it stood behind none (every name ledge's test passed). The pleats' plant (spread 60) opened no sky on the
+standing fold, its hands fanned down its back still overlapping (drawn at 24 yaws: solid); it is aimed instead at the
+fold's crossing, the arms swept straight back (-90), a seam of sky down its middle, which the standing-fold test fails.
 THE WAY IT FACES: any way round, at random (the owner, 2026-12-25: "they should face in random directions"). Each landing
 picks its heading evenly over the whole circle (touchYaw, 262: the wind no longer in it), and on the perch it turns at
 random, a step of 10-40 deg either way or now and then a hop round 90 or 180 (264; wantYaw, the wind's bias, gone).

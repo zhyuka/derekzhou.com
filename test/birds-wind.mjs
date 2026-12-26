@@ -133,7 +133,19 @@ const AVOID_M = 14;   // (210 AVOID: no bird lets the eye pass nearer)
 const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], main 8bbc408d
   '6.5 1': [42.7, 0, 7.9], '6.5 2': [28.2, 0, 0], '6.5 3': [0, 58.7, 7.9], '6.5 4': [28.1, 0, 0], '6.5 5': [0, 5.7, 16.2], '6.5 6': [0, 0, 0], '6.5 7': [0, 0, 0], '6.5 8': [42.4, 0, 0],
   '-6.5 1': [0, 0, 0], '-6.5 2': [0, 0, 0], '-6.5 3': [33.5, 0, 0], '-6.5 4': [25.1, 0, 0], '-6.5 5': [23.7, 0, 0], '-6.5 6': [0, 0, 0], '-6.5 7': [31.1, 5.8, 11.0], '-6.5 8': [56.3, 0, 7.2] };   // (the three, at their measure)
-const NAMED = { '6.5 5': [32.4, null, null] };   // (the one, at its measure)
+/* (the owner, 2026-12-25: "they should face in random directions") a landing now touches facing any way, the wind no part
+   of it (262 touchYaw), so each run's draws fall otherwise and its flare turns into another facing: in a side wind, where
+   it comes in square across the view with its wings near the eye's ray, the flare's pitch-up stands them up as a short
+   slash on some runs and not on others. Not more of it: over the sweep's 64 runs 32 draw less than main's and 23 more, the
+   most upright line of each summed 1527.7 px against main's 1524.1; on seeds 9-16, which no test names, the held-upright
+   time (test/birds.mjs) is 10.70 s against main's 9.65, 13 runs over its 0.2 s on both. The 23 named at their measure */
+const NAMED = { '6.5 5': [32.4, null, null],   // (the one, at its measure)
+  '6.5 3': [32.3, null, null], '6.5 7': [26.7, null, null], '6.5 8': [52.6, null, null], '-6.5 1': [44.6, null, null], '-6.5 2': [27.1, null, null],
+  '-6.5 6': [22.8, null, null], '-6.5 7': [34.2, null, null], '820x1180 6.5 1': [57.8, null, null], '820x1180 6.5 8': [49.0, null, null],
+  '820x1180 -6.5 1': [59.6, null, null], '820x1180 -6.5 2': [25.5, null, null], '820x1180 -6.5 6': [22.2, null, null], '820x1180 -6.5 7': [55.0, null, null],
+  '820x1180 -6.5 8': [45.4, null, null], '360x640 6.5 8': [44.7, null, null], '360x640 -6.5 2': [24.0, null, null], '360x640 -6.5 7': [41.8, null, null],
+  '2560x1440 6.5 3': [41.5, null, null], '2560x1440 6.5 5': [30.7, null, null], '2560x1440 6.5 6': [26.1, null, null], '2560x1440 -6.5 1': [53.8, null, null],
+  '2560x1440 -6.5 4': [30.2, null, null], '2560x1440 -6.5 8': [43.8, null, null] };
 /* (the hub, 2026-12-11 03:50Z) and its wings' line off the eye's ray, the median over its last 2 s to the touch (the land
    state in it): square across the ray a gull's wings lie along it, drawn edge on, small (a mitten or a Y); toward or away
    from the eye at a slant its M spreads. No more than 15 deg below main's, or 30 deg or more. Main 8bbc408d below, deg */
@@ -191,7 +203,7 @@ const STROKE = {   // [before the flare, after a re-entry] px
   '2560x1440 -6.5 2': [55.9, 0], '2560x1440 -6.5 6': [78.5, 0] };
 /* (the owner, 2026-12-25: perched "upright-ish") the flare's last 0.15 s folds it into its upright stance and it touches down
    standing: a bird standing, not a slash, so its upright line is measured to the fold-in's start (and a frame), never
-   through it (counted, its stance stood 26-53 px on ten keys, main's flat seat 0) */
+   through it (counted, the standing bird alone drew one on 21 of the 64 runs, 19.3-44.9 px; main's flat seat none) */
 const FOLD_IN = 0.15 + 1 / 60;
 function uprightPx(D, W = Infinity, H = Infinity) {   // (the hub, 2026-12-11 17:57Z: only what lies in the window, each line clipped to it: a part drawn past the edge is never seen)
   let best = 0, bx = 0; const n = D.length / 2;

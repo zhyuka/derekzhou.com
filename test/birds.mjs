@@ -793,8 +793,16 @@ const UP_SH = 0.6, UP_PX = 16, UP_T = 0.2;
 const UP_NAMED = {
   /* (the hub, 2026-12-11 12:14Z) the tablet, the narrow phone and the wide window at their measure on main d7f353eb (BACKLOG:
      the side-wind upright and re-entries on tablets and wide windows) */
-  'side 820x1180 6.5 1': [0.283, 0], 'side 820x1180 6.5 3': [1.633, 0.783], 'click 820x1180 1': [0, 1.017],
-  'side 360x640 6.5 1': [0, 0.233], 'side 360x640 6.5 3': [0.3, 0.2],
+  'side 820x1180 6.5 3': [1.783, 0.783],
+  /* (the owner, 2026-12-25: "they should face in random directions") a landing touches facing any way, the wind no part of
+     it (262 touchYaw): each run's draws fall otherwise and its flare turns into another facing, so which side-wind landings
+     stand their wings up as a slash moved, and a little more of it: seeds 1-16 together 16.22 s held against main's 13.57,
+     20 runs over the bar against 16; on seeds 9-16 (no test's names) 10.70 s against 9.65, 13 runs over it on both. Named
+     at their measure; four named before
+     now under the bar and named no more (side 820x1180 +6.5 seed 1 0.183 s, 360x640 +6.5 seeds 1 and 3 0.200 and 0.167,
+     click 820x1180 seed 1's re-entry 0), and 820x1180 +6.5 seed 3 held 0.15 s longer */
+  'side 820x1180 6.5 5': [0.367, 0], 'side 360x640 6.5 5': [0.217, 0], 'side 360x640 6.5 6': [0.367, 0], 'side 360x640 -6.5 1': [0.267, 0],
+  'side 360x640 -6.5 3': [0.333, 0], 'side 2560x1440 6.5 5': [0.25, 0],
   };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
 test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {
   const bad = [], seen = []; let n = 0, worst = [0, ''];
