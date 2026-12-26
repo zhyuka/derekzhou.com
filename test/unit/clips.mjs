@@ -144,14 +144,14 @@ test('clips: iOS, iPadOS and desktops only: no Android phone or tablet, however 
 });
 
 // (SPEED, 2026-12-24) the carry-over (tools/clips-carry.mjs): a set is copied to a new key only if every sample is the
-// base set's clip of that name byte for byte; the base the newest other set that holds clips
+// base set's clip of that name byte for byte; the base the fullest other set, the newest where two are as full
 test('clips: a set is carried over to a new key only when every sample is the base\'s bytes', async () => {
   const { carry } = await import(path.join(ROOT, 'tools', 'clips-carry.mjs'));
   const sha = (b) => crypto.createHash('sha256').update(b).digest('hex'), K1 = 'a'.repeat(64), K2 = 'b'.repeat(64), K0 = 'c'.repeat(64);
   const clip = (n) => Buffer.from('frames of ' + n);
   const names = ['day-4-393x629.mp4', 'day-11-393x629.mp4', 'day-15-393x629.mp4', 'night-0-393x629.mp4', 'dusk-7-1350x1080.mp4'];
-  function gh(newHas = []) {   // a stand-in GitHub: clips-K0 (older, one clip), clips-K1 (the base: every clip), clips-K2 (the new key)
-    const rel = { [K0]: { id: 10, created_at: '2026-12-20T00:00:00Z', a: ['day-4-393x629.mp4'] }, [K1]: { id: 11, created_at: '2026-12-23T00:00:00Z', a: names }, [K2]: { id: 12, created_at: '2026-12-24T00:00:00Z', a: newHas } };
+  function gh(newHas = [], more = {}) {   // a stand-in GitHub: clips-K0 (older, one clip), clips-K1 (the base: every clip), clips-K2 (the new key)
+    const rel = { [K0]: { id: 10, created_at: '2026-12-20T00:00:00Z', a: ['day-4-393x629.mp4'] }, [K1]: { id: 11, created_at: '2026-12-23T00:00:00Z', a: names }, [K2]: { id: 12, created_at: '2026-12-24T00:00:00Z', a: newHas }, ...more };
     let aid = 100; const ids = new Map(), up = [];
     const assets = (k) => rel[k].a.map((n) => { const nm = C.assetName(n, clip(n)); if (!ids.has(nm)) ids.set(nm, ++aid); return { id: ids.get(nm), name: nm }; });
     const f = async (u, o = {}) => {
@@ -168,9 +168,14 @@ test('clips: a set is carried over to a new key only when every sample is the ba
   const S = (ns, alter) => new Map(ns.map((n) => [n, n === alter ? Buffer.from('other frames') : clip(n)]));
   const samples = ['day-4-393x629.mp4', 'day-11-393x629.mp4', 'day-15-393x629.mp4'];
   let f = gh(), r = await carry({ key: K2, samples: S(samples), repo: 'o/r', token: 't', fetch: f });
-  assert.equal(r.base, 'clips-' + K1, 'the base: the newest other set that holds clips');
+  assert.equal(r.base, 'clips-' + K1, 'the base: the fullest other set');
   assert.equal(r.carried, names.length, r.why); assert.equal(f.up.length, names.length);
   for (const n of f.up) assert.ok(C.ASSET.test(n) && C.ASSET.exec(n)[2] === sha(clip(C.ASSET.exec(n)[1] + '.mp4')), n + ': carried under its own sha256 name');
+  const K3 = 'd'.repeat(64), K4 = 'e'.repeat(64);
+  f = gh([], { [K3]: { id: 13, created_at: '2026-12-23T12:00:00Z', a: names.slice(0, 2) } }); r = await carry({ key: K2, samples: S(samples), repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.base, 'clips-' + K1, 'a newer set left part baked is not the base'); assert.equal(r.carried, names.length, r.why);
+  f = gh([], { [K4]: { id: 14, created_at: '2026-12-23T12:00:00Z', a: names } }); r = await carry({ key: K2, samples: S(samples), repo: 'o/r', token: 't', fetch: f });
+  assert.equal(r.base, 'clips-' + K4, 'of two as full, the newer');
   f = gh(['day-4-393x629.mp4']); r = await carry({ key: K2, samples: S(samples), repo: 'o/r', token: 't', fetch: f });
   assert.equal(r.carried, names.length - 1, 'a clip already up is not carried again');
   f = gh(); r = await carry({ key: K2, samples: S(samples, 'day-15-393x629.mp4'), repo: 'o/r', token: 't', fetch: f });
