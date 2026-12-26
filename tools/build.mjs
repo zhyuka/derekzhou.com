@@ -136,6 +136,7 @@ function run(cmd, args) {   // a child process; resolves with its stderr, reject
 }
 
 async function build(out, stamp) {   // the plain build
+  if (process.env.CF_PAGES && !fs.existsSync(path.join(ROOT, 'clips'))) await (await import('./preview-sets.mjs')).previewSets();   // (THROWAWAY branch: live's sets into the preview)
   if (path.resolve(out) === SITE || path.resolve(out) === SRC) die('the output folder cannot be site/ or src/');
   fs.rmSync(out, { recursive: true, force: true });
   fs.cpSync(SITE, out, { recursive: true });
@@ -227,7 +228,7 @@ async function build(out, stamp) {   // the plain build
 // The sets' own folders (SPEED, 2026-12-24; the hub). _headers serves /assets/* for a year, immutable, and a still or
 // clip has the same name in every world, so a returning visitor would keep an old still over a newer world. So each
 // placed set moves into a folder of its own: assets/still/<8 hex of the set's names and bytes>/ (the same frames under
-// a new world key keep their address) and assets/clip/<8 hex of the clip key>/ (a set that fills between landings keeps
+// a new world key keep their address) and assets/clip/<8 hex of the clip key and its files' form, CLIP_FORM>/ (a set that fills between landings keeps
 // the addresses already served), and the served scripts that name them are rewritten to match. This runs only here,
 // after both keys are read: the sources (and so the keys, and the bakes' pages) never carry a folder. Every reference
 // must be found exactly as many times as SET_REFS says, before anything is moved or written, or this throws

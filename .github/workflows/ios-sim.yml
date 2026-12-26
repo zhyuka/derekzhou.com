@@ -12,6 +12,10 @@ on:
         description: The page to time
         default: https://derekzhou.com/
         required: false
+      realclip:
+        description: "The clip job with this live clip's https address in place of the fixture, run twice: ManagedMediaSource and the plain address (CLIP_AB: the stands of each)"
+        default: ''
+        required: false
       film:
         description: "Film the clip's cut instead (the film job): this many cold visits of url, each filmed by simctl recordVideo (0: the boot and the clip as usual)"
         default: '0'
@@ -79,8 +83,12 @@ jobs:
         with: { node-version: '22' }
       - run: npm ci --no-audit --no-fund --ignore-scripts
       - name: The clip on the Simulator
+        env:
+          CLIP_SRC: ${{ inputs.realclip || '' }}
+          CLIP_AB: ${{ inputs.realclip && '1' || '' }}
         run: |
           xcodebuild -version | head -1
+          case "$CLIP_SRC" in ''|https://derekzhou.com/assets/clip/*) ;; *) echo "::error::realclip: a live clip's address"; exit 1 ;; esac
           node tools/ios/clip-check.mjs out/clip
       - uses: actions/upload-artifact@v4
         if: always()

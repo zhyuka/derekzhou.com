@@ -23,19 +23,58 @@
    the still, which is its own first frame); world.js then takes over the playing video (456 clipInit: the catch-up and
    the cut). The address is hour.js's --clip, in its set's folder where the build placed one (tools/build.mjs). None under
    reduced motion (one still frame), and none where the line above took the ask back. Here, outside the clips' key, so
-   the set is kept. docs/world.md, THE CLIP */
+   the set is kept. docs/world.md, THE CLIP.
+   On iOS and iPadOS (SPEED, 2026-12-26; the hub): a clip played from its address stops while the GPU process compiles the
+   world's programs (stands of 100-560 ms by the clip's own clock); fed through ManagedMediaSource it plays through them
+   (the delivery bench, tools/ios/device/bench). So there the clip, a fragmented MP4 (the build's, tools/clips.mjs fragment(): the
+   same samples), is fetched once and appended as its bytes arrive; the video keeps an address (the source's, revoked once
+   open), which world.js takes over as before. Anything that fails before the first frame falls back, once, to the plain
+   address; every other browser has only that */
 (function () {
   var v = document.querySelector('video');
   if (!v) return;
   var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
   if (!m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  v.muted = true; v.setAttribute('src', m[1] + '.mp4');
+  var url = m[1] + '.mp4', MS = /** @type {any} */ (window).ManagedMediaSource, ua = navigator.userAgent || '', shown = false, failed = false;
+  v.muted = true;
+  function play() { var p = null; try { p = v.play(); } catch (e) { return; } if (p && p.catch) p.catch(function () {}); }   // (no autoplay: the still stays; world.js finds the video not playing)
+  var ou = '';
+  function plain() { if (failed) return; failed = true; if (!shown && (!ou || v.getAttribute('src') == ou)) { v.setAttribute('src', url); play(); } }   // (never once world.js has dropped the clip: it took the source away)
+  /* (the iOS Simulator's clip check, 2026-12-26) the codec asked before the source is attached: a fall back to the plain
+     address after world.js has asked the video to play aborts that ask, and world.js then drops the clip as never shown */
+  if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
+    try {
+      /* the fetch starts at once, beside the source's opening, and the clip is taken whole: one task on the main thread,
+         not one a chunk (read chunk by chunk while the world booted, its 300 KB came in over 10 s on the Simulator and the
+         first frame 8 s after live's; the bytes themselves were in after 0.5 s). It waits for the source to be open */
+      var ms = new MS(), sb = null, buf = null, open = false; ou = URL.createObjectURL(ms);
+      var go = function () {
+        if (failed || !open || !buf || sb) return;
+        var c = new Uint8Array(buf), t = '';   // (the codec from the clip's own avcC, in its moov at the front)
+        for (var i = 4; i + 8 < c.length && i < 65536; i++) if (c[i] == 97 && c[i + 1] == 118 && c[i + 2] == 99 && c[i + 3] == 67) { t = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + c[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
+        if (!t || !MS.isTypeSupported(t)) { plain(); return; }
+        try {
+          /* the head first (the moov, the index and the fragments of the first second, about 20 KB: what the first frame
+             needs), the rest once it is in: WebKit took 4 s to take in the whole 300 KB while the world booted */
+          var d = new DataView(buf), at = 0, n = 0, rest = null;
+          while (at + 8 <= buf.byteLength && n < 16) { var z = d.getUint32(at); if (z < 8) break; if (d.getUint32(at + 4) == 0x6d646174) n += 2; at += z; }   // (8 moof + mdat pairs: 32 samples)
+          rest = at < buf.byteLength ? buf.slice(at) : null;
+          sb = ms.addSourceBuffer(t);
+          sb.addEventListener('updateend', function () { try { if (rest) { var r = rest; rest = null; sb.appendBuffer(r); } else if (ms.readyState == 'open') ms.endOfStream(); } catch (e) { plain(); } });
+          sb.addEventListener('error', plain);
+          sb.appendBuffer(buf.slice(0, at));
+        } catch (e) { plain(); }
+      };
+      ms.addEventListener('sourceopen', function () { open = true; URL.revokeObjectURL(ou); go(); });
+      fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) { plain(); return; } buf = b; go(); }, plain);
+      v.disableRemotePlayback = true; v.setAttribute('src', ou);
+    } catch (e) { failed = false; ou = ''; plain(); }
+  } else v.setAttribute('src', url);
   /* play from the first frame, once the page is laid out (iOS WebKit refused a play() at parse time, before layout: the
      iOS Simulator's clip check, 2026-12-26); world.js asks again if this one was refused */
   requestAnimationFrame(function () {
-    var p = null; try { p = v.play(); } catch (e) { return; }
-    if (p && p.catch) p.catch(function () {});   // (no autoplay: the still stays; world.js finds the video not playing)
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { if (v.getAttribute('src')) v.classList.add('on'); });
+    play();
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { shown = true; if (v.getAttribute('src')) v.classList.add('on'); });
   });
 })();
 
