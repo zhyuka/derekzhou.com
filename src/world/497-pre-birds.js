@@ -11,7 +11,7 @@
      the world shows; without a sidecar (a build with no stills, a failed fetch)
      nothing changes: the still alone until the show, as before */
   var PRE_SIDE = '/assets/still/';
-  var PRE = { req: false, want: false, name: '', asked: false, wf: null, wd: false, side: null, on: false, ran: false, keep: false, cam: null, dT: null, cT: null, acc: 0, clk: -1, alpha: 0, yaw: 0 };
+  var PRE = { req: false, want: false, name: '', asked: false, settled: false, wf: null, wd: false, side: null, on: false, ran: false, keep: false, cam: null, dT: null, cT: null, acc: 0, clk: -1, alpha: 0, yaw: 0 };
   function preWant() {   // (once, at the world script's end, before the context: the still's own name, as hour.js set it in --still; alpha only where PRE may run)
     if (PRE.req) return; PRE.req = true;
     if (STILLMODE || reduced() || forced() || typeof fetch !== 'function') return;
@@ -25,7 +25,8 @@
     if (!PRE.want || PRE.asked || !name) return; PRE.asked = true;
     fetch(PRE_SIDE + name + '.side.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
       if (s && s.v === 1 && s.cam && s.rle && s.w > 0 && s.h > 0 && s.rle.length === s.h && s.light && s.grade && s.uni && !shown) PRE.side = s;   // (no light, no PRE: never a bird unlit)
-    }).catch(function () { /* no sidecar: the still alone until the show */ });
+      PRE.settled = true;
+    }).catch(function () { PRE.settled = true; /* no sidecar: the still alone until the show */ });
   }
   function preSetup() {   // the held camera and the sidecar's land as a depth texture (sky 1: never in front; land 0)
     var s = PRE.side, c = s.cam, w = s.w, h = s.h, d = new Uint32Array(w * h), x, y, i, r, run, land;
@@ -88,7 +89,7 @@
     /* (the hub, 2026-12-10: a bird stopped mid-air reads as broken) not before the warm table is through: its first draws
        build pipelines a whole frame long (one entry 1.75 s on SwiftShader, 0.5-3.5 s on a cold WebKit), and no draw can
        be split, so the birds only begin once the boot's frames are short (D, G, H) */
-    if (!WARM.done) return;
+    if (!WARM.done && !pfWarmed()) return;   // (PRE first, below: the birds' own entries warmed, the world's programs not yet issued)
     /* (the hub, 2026-12-10) nor before the warm table's draws have run on the GPU: a fence set once it is issued, read
        (never waited on) each frame. The canvas made visible over work still queued made SwiftShader run all of it before
        the next frame could be shown: the birds held 3.4-4.2 s just after they began */
@@ -110,3 +111,42 @@
     PRE.on = false;
     if (!canvas.classList.contains('pre')) canvas.classList.add('pre');
   }
+
+  /* (SPEED, row 37, 2026-12-23: the owner's "The world itself starts moving 9s - this needs to be instant") PRE first.
+     On the A15 (Test Lab, Mali-G57; Android System WebView, no KHR_parallel_shader_compile: EXT.issueAll) the 21 programs issued in one batch took 5.7 s to compile, the land's three 3.3 s
+     of it, and the ink birds' own (about 0.5 s) finished among them, so PRE's birds waited for every compile and then
+     for the whole warm table: the first bird 9.3 s from navigation, 7.6 s after the still. The page's frames kept
+     coming through those compiles (they run off the GPU process's command thread), so on the paths that issue every
+     program at once (EXT.parAll: Chrome, Edge with the parallel compile; EXT.issueAll: Android without it; never
+     WebKit, whose path is its own) and PRE possible, the batch is split: the birds' programs alone first; once they
+     finish, their warm entries alone drawn (pfWarm) and, the frame after, PRE begins from them; the world's programs are issued in
+     the frame after PRE's first, or once PRE cannot be (no sidecar, reduced motion, forced colours) or after PF_MAX ms.
+     The world's own frames, its order and its show are unchanged: only when its programs are issued moves */
+  var PF_MAX = 3000, PREF = { on: false, decided: false, late: false, rel: false, t0: 0, warmF: -1 };
+  function pfBird(P) { return P.name.indexOf('birds:') === 0; }
+  function pfDecide() {   // once, at the parallel path's first issue
+    if (PREF.decided) return; PREF.decided = true;
+    var b = 0; for (var i = 0; i < PROGS.length; i++) if (pfBird(PROGS[i]) && PROGS[i].st === 0) b++;
+    /* (Test Lab A15, run 51283265122) there the ink birds' file arrives after the boot's start: the module is made late
+       (BIRDL, 495) and links, warms and starts flying on its own path, which the world's batch, issued in the same
+       frame, held behind every compile; so a late module (or its file in hand: BIRDF) holds the world's programs too,
+       until it flies (BIRDS) */
+    PREF.late = !BIRDS && !LATEB.dead && !!(BIRDL || BIRDF);
+    PREF.on = !!((EXT.parAll || EXT.issueAll) && PRE.want && PRE.asked && ((BIRDS && WARMX.length && b) || PREF.late) && !BOOT.restore && !STILLMODE && !reduced() && !forced() && !shown);
+    PREF.t0 = clockNow(); if (PREF.on) bootMark('C PRE first (' + (PREF.late ? 'the ink birds made late' : b + ' bird programs') + ' first)');
+  }
+  function pfHold(P) {   // a world program held back while the birds' go first
+    if (!PREF.on || PREF.rel) return false;
+    if (shown || PRE.ran || (PRE.settled && !PRE.side) || reduced() || forced() || clockNow() - PREF.t0 > PF_MAX) { PREF.rel = true; bootMark('C PRE first: the world\'s programs' + (PRE.ran ? ' (after PRE\'s first frame)' : ' (PRE not begun)')); return false; }
+    return !pfBird(P);
+  }
+  function pfWarm(dl) {   // in stage C: once every bird program is finished, their warm entries drawn (the world's wait for theirs)
+    if (!PREF.on || PREF.late || PREF.rel || PREF.warmF >= 0) return;
+    for (var i = 0; i < PROGS.length; i++) if (pfBird(PROGS[i]) && PROGS[i].st !== 3) return;
+    if (!WARM.list) { WARM.list = warmTable(); WARM.i = 0; WARM.keysF = WARM.list.length; }
+    var L = WARM.list, T = WARM.tg;
+    gl.activeTexture(gl.TEXTURE0);
+    for (i = 0; i < L.length; i++) { var x = L[i]; if (x.p && pfBird(x.p) && x.p.ok && !x.done) { x.done = true; warmDraw(x, T); } }   // (the birds' entries only; stage F passes over a done one)
+    warmReset(); PREF.warmF = FRAMEN;
+  }
+  function pfWarmed() { return PREF.on && ((PREF.warmF >= 0 && PREF.warmF < FRAMEN) || (PREF.late && !!BIRDS && !BIRDL)); }   // (made late: linked, warmed and handed over by birdsLate)
