@@ -266,7 +266,7 @@ into its fold (the hub, 2026-12-10): the landing test's 36 scenes show the
 flare readable on 43 % of main's ledges (from 37-39) and 47 % on the name's
 letters, with the touch where it was (no slide, no overshoot). Onto the perch the
 crossfade starts from where the flare ends, its kind's fold at rest (230
-touchXF), not from its last drawn frame, whose last degrees still moved at 500
+wingXF: its own curve carried on), not from its last drawn frame, whose last degrees still moved at 500
 deg/s: carried on from it, the wings swung 17 deg past the fold, the arms to
 -105 deg, over the first 0.15 s down.
 A change of what the wings do (a burst, the approach's beats and glide,

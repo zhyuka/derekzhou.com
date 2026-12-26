@@ -189,6 +189,10 @@ const STROKE = {   // [before the flare, after a re-entry] px
   '6.5 7': [28.1, 0], '-6.5 8': [0, 21.3], '820x1180 6.5 3': [55.5, 42.6], '820x1180 6.5 7': [34.9, 0], '360x640 6.5 1': [0, 20],
   '360x640 -6.5 6': [21.7, 0], '2560x1440 6.5 1': [43.1, 0], '2560x1440 6.5 2': [41.6, 0], '2560x1440 6.5 5': [59.8, 0],
   '2560x1440 -6.5 2': [55.9, 0], '2560x1440 -6.5 6': [78.5, 0] };
+/* (the owner, 2026-12-25: perched "upright-ish") the flare's last 0.15 s folds it into its upright stance and it touches down
+   standing: a bird standing, not a slash, so its upright line is measured to the fold-in's start (and a frame), never
+   through it (counted, its stance stood 26-53 px on ten keys, main's flat seat 0) */
+const FOLD_IN = 0.15 + 1 / 60;
 function uprightPx(D, W = Infinity, H = Infinity) {   // (the hub, 2026-12-11 17:57Z: only what lies in the window, each line clipped to it: a part drawn past the edge is never seen)
   let best = 0, bx = 0; const n = D.length / 2;
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
@@ -221,7 +225,7 @@ test('a side-wind landing at a still perch: never carried off and planned again,
       if (b.st === 'land' && flareT === null) flareT = sim.t;
       if (b.st === 'land' && on) { const A = wingArea(s.D46, B.LB.flexKind(b.kind).tri) * (s.HB[2] || 1) ** 2; if (!L && glide.length >= 3) { const v = glide.map((q) => q[1]).sort((p, q) => p - q); L = { t0: sim.t, ref: v[v.length >> 1], min: 1e9 }; } if (L && sim.t - L.t0 <= 0.3) L.min = Math.min(L.min, A / L.ref); }
       if (b.st === 'perch') {
-        a.n++; a.D.push(sim.t); a.unseen += out; const last = h.filter((q) => q[0] > sim.t - 2), up = Math.max(0, ...last.map((q) => q[1])), hd = Math.min(...last.map((q) => q[2])), g = Math.hypot(b.p[0] - pp[0], b.p[2] - pp[2]) * 60;
+        a.n++; a.D.push(sim.t); a.unseen += out; const last = h.filter((q) => q[0] > sim.t - 2), up = Math.max(0, ...last.filter((q) => q[0] <= sim.t - FOLD_IN).map((q) => q[1])), hd = Math.min(...last.map((q) => q[2])), g = Math.hypot(b.p[0] - pp[0], b.p[2] - pp[2]) * 60;
         a.headMin = Math.min(a.headMin, hd); if (L) a.flareMin = Math.min(a.flareMin, L.min);
         const wl = hw.filter((q) => q[0] > sim.t - 2).map((q) => q[1]).sort((p, q) => p - q), wing = wl[wl.length >> 1], mw = MAIN_WING[key];
         const bl = hw.filter((q) => flareT !== null && q[0] < flareT && q[0] > flareT - 2).map((q) => q[1]).sort((p, q) => p - q), before = bl[bl.length >> 1], bn = BEFORE_NAMED[key] !== undefined ? BEFORE_NAMED[key] - 0.5 : BEFORE_FLARE;
