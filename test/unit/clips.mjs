@@ -14,7 +14,7 @@ const C = await import(path.join(ROOT, 'tools', 'clips.mjs'));
 
 function pick(o) {   // hour.js in a fake page (as still-pick.mjs): o = { w, h, ua, mem, touch, clips, reduce, save, hour }
   const at = {}, props = {}, link = { href: '' };
-  const root = { setAttribute: (n, v) => { at[n] = String(v); }, getAttribute: (n) => at[n] ?? null, style: { setProperty: (n, v) => { props[n] = v; }, removeProperty: (n) => { delete props[n]; } } };
+  const root = { setAttribute: (n, v) => { at[n] = String(v); }, getAttribute: (n) => at[n] ?? null, style: { setProperty: (n, v) => { props[n] = v; }, getPropertyValue: (n) => props[n] ?? '', removeProperty: (n) => { delete props[n]; } } };
   const mm = (q) => {
     const m = /\(max-aspect-ratio: (\d+)\/(\d+)\)/.exec(q);
     if (m) return { matches: o.w * +m[2] <= o.h * +m[1] };

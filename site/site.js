@@ -25,8 +25,10 @@
    reduced motion (one still frame), and none where the line above took the ask back. Here, outside the clips' key, so
    the set is kept. docs/world.md, THE CLIP */
 (function () {
-  var v = document.querySelector('video.clip'), m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
-  if (!v || !m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var v = document.querySelector('video.clip');
+  if (!v) return;
+  var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
+  if (!m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   v.muted = true; v.setAttribute('src', m[1] + '.mp4');
   var p = null; try { p = v.play(); } catch (e) { return; }
   if (p && p.catch) p.catch(function () {});   // (no autoplay: the still stays; world.js finds the video not playing)

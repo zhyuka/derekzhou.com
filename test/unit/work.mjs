@@ -385,7 +385,7 @@ const flick = (px, ms, sweep = true, gap = -1) => {
     style: { setProperty: (n, v, i) => { assert.deepEqual([n, i], ['--work-p', 'important']); val = +v; set.push(val); }, removeProperty: () => { val = null; } },
   };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8'), {
-    document: { getElementById: () => null, querySelector: () => rest }, innerHeight: V, getComputedStyle: () => ({ fontSize: '34px' }),
+    document: { getElementById: () => null, querySelector: (s) => (s === 'video.clip' ? null : rest) }, innerHeight: V, getComputedStyle: () => ({ fontSize: '34px' }),
     requestAnimationFrame: (f) => q.push(f), addEventListener: (e, f, o) => { assert.equal(e, 'scroll'); assert.equal(o.passive, true); fire = f; },
   });
   const frame = () => { now += 16; for (const f of q.splice(0)) f(now); };
