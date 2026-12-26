@@ -6,10 +6,13 @@
      question, "one bird. The perched bird is OUR flying bird with its wings folded ... The photo gives the pose and the
      proportions, not a new body") its own two wings, folded, make most of what is seen: its back, its sides and its
      tail; a body fills only what they can't, its round head with its beak and its breast between them. In the air
-     nothing changes. Measured on 25 birds of the photo (the hub's), the long axis 51-88 deg from level (median 71), the
-     width over the length in ten equal parts from the crown to the tail's end, median (quartiles): .21 (.20-.24),
-     .28 (.26-.33), .34 (.30-.37), .35 (.32-.38), .34 (.32-.37), .30 (.27-.34), .22 (.20-.26), .18 (.15-.21), .16 (.15-.18),
-     .17 (.15-.18): a round crown, no thin neck, fullest at 30-50 %, narrowing to a tail half as wide.
+     nothing changes. Its long axis 51-88 deg from level (median 71: 25 birds of the first photo, the hub's measure). Its
+     proportions are the owner's photos, 2026-12-26 (pigeons on wires: "Ur birds on wire looks off. Idk the proportions
+     and shapes or something. And ur heads look huge"): on 8 of their birds (the hub's measure) the width over the length
+     in twenty equal parts from the crown to the tail's end, median, .13 .16 .17 .22 .31 .35 .37 .36 .36 .35 .33 .33 .32
+     .30 .25 .21 .21 .22 .22 .22 (the 12th and 13th read without the wire before them): a small head, a neck sloping
+     into the shoulders, widest from 30 to 55 %, a waist at 75 %, then a long square tail of even width. The first
+     photo's outline (#727) had a head .244 of the length across, the hub's own number: "huge".
 
      The outline (the hub drew it beside the photo until it read as a bird at 75 px and at 25 px), in shares of its length
      from the crown, toward the breast: a head of its own (a sphere, round from any side), eight spheres down it close
@@ -29,13 +32,16 @@
      breast and head come out from between them as they close, and go back in as they open on the leap: its size only,
      never its opacity, no clock of its own. Its feet stay FOOT_K of the way from the shoulder to the wings' tips (230
      footOf): part of it hangs below where it lands */
+  /* (the owner's photos, 2026-12-26; the hub tuned it in tools/birds/strip.mjs beside them) its crown further over its
+     shoulder (xc .125, .075 before), so its neck slopes into its shoulders; the wings' sections a little rounder (kap
+     .96) and the breast as broad as deep (kapB 1, 0.8 before), so it rounds the outline between the wings' points */
   var BODY = { xc: 0.125, xt: -0.37, zax: -0.035, kap: 0.96, kapB: 1.0,
-    head: [0.074, 0.04, 0.074],
-    st: [[0.14, 0.032, 0.072], [0.19, 0.024, 0.086], [0.245, 0.014, 0.122], [0.31, 0.004, 0.162], [0.39, 0, 0.18], [0.5, -0.004, 0.177], [0.6, -0.012, 0.16], [0.69, -0.02, 0.13]],
-    tail: [[0.7, -0.022, 0.12], [0.8, -0.028, 0.104], [1.0, -0.034, 0.11]],
-    tk: [[0, 1], [0.9, 0.95], [0.05, 1]],
-    beak: [0.03, 0.004, 0.027, 0.114, 0.022, 0.006],
-    kinds: { crow: { k: 1.06 }, swallow: { slim: 0.94, tail: 0.07 } } };
+    head: [0.074, 0.04, 0.074],   // (its place down the axis from the crown, toward the breast, its radius: shares of its length; .148 across, the photos' .13-.17: a small head, .122 before)
+    st: [[0.14, 0.032, 0.072], [0.19, 0.024, 0.086], [0.245, 0.014, 0.122], [0.31, 0.004, 0.162], [0.39, 0, 0.18], [0.5, -0.004, 0.177], [0.6, -0.012, 0.16], [0.69, -0.02, 0.13]],   // (the outline's spheres, so: the wings lie over them, the breast is them, kapB as broad; the neck .14-.245 sloping into the shoulders, fullest .36 across at .39-.5)
+    tail: [[0.7, -0.022, 0.12], [0.8, -0.028, 0.104], [1.0, -0.034, 0.11]],   // (the outline's tail, half widths: the wings' hands crossed down it; its waist .21 across at .8, then even to its end, .22)
+    tk: [[0, 1], [0.9, 0.95], [0.05, 1]],   // (the breast's root under its hands: along the outline's tail from its root to its waist, half widths of the root's; its end past its hands' tips by .05 of the outline, as broad and deep as their own section there: one square tail end, their pen's caps on it)
+    beak: [0.03, 0.004, 0.027, 0.114, 0.022, 0.006],   // (from the head's centre: its root along its way, down, its half width; its tip so: stout, a wedge, small as its head)
+    kinds: { crow: { k: 1.06 }, swallow: { slim: 0.94, tail: 0.07 } } };   // (the crow larger; the swallow slimmer, its hands longer)
   /* the folded wings laid over it (wingWrap): each wing point at its own share of its chord, from the leading edge (le, deg
      about the axis from its side toward its back, by its place down the axis) to the trailing edge (te: past the spine, so
      the two wings overlap down its back), on the outline's section OUT over the breast; down the axis so the hands' tips reach TIP of the
@@ -44,16 +50,28 @@
      Past TQ its hands' tips turn to its sides, level with its axis, and are drawn TZ of the way together (the hub's review
      of 3fd80e4c, 11:33Z: the two tips ended apart, "the tail reads as two legs with a gap ... Bring them together into one
      squared tail"; the crow's crossed at its back, "a small round ball after a pinch"): over its breast's root's square
-     end, one tail of even width */
+     end, one tail of even width. (The owner's photos, 2026-12-26, the hub's tuning) the wings just inside the breast
+     (OUT .95, 1.02 before), so the breast rounds the outline between their points; the wrists a little lower (le's first
+     two stations at .22 and .36 of the outline, .17 and .3 before), level with the shoulders' widest; the hands turned
+     less under toward the tail's end (-14 and -20 deg, -20 and -30 before), the section closing only to END .92 of
+     itself past TU .84 (to half past .8 before): the tail as wide at its end as at its waist; the tips turned to the
+     sides past TQ .9 and drawn TZ .35 together (.88 and .5 before) */
   var WRAP = { le: [[0.22, -5], [0.36, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -14], [1.0, -20]], te: 106, out: 0.95, tip: 0.95, tu: 0.84, end: 0.92, tq: 0.9, tz: 0.35 };
   var G_MIN = 0.002, BDEF = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
+  /* the pen along its leading edge (230 projectBird's floorPx: device px, so a larger share of a small bird) laid inside the
+     outline by its own half width, its outer edge the outline: its line's points (the chain, CH_L and CH_R) drawn in by
+     PEN_IN, the half width in its own units at its distance (230 placeAt, from the last frame's pen). Laid on the
+     outline, its turn at the wrists stood out of a finch's and a swallow's shoulders, seen from before or behind, a
+     gull's not (the hub, 2026-12-26 21:33Z: "the wrists stand out as small corners at the shoulders. Lay them flush as the
+     gull's"; drawn without the pen, the finch's outline the gull's) */
+  var PEN_IN = 0, PEN_MIN = 0.6;
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
      (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
      wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */
   function bodyDef(kind) {
     var d = BDEF[kind]; if (d) return d;
     var o = BODY.kinds[kind] || {}, K = o.k || 1, sl = o.slim || 1, L = (BODY.xc - BODY.xt) * K, xc = BODY.xc * K, i, T = BODY.tail, st;
-    d = BDEF[kind] = { L: L, xc: xc, xt: xc - L * (1 + (o.tail || 0)), ax: 1, S: new Float64Array(27), T: new Float64Array(9), K: new Float64Array(6), ws: new Float64Array(NV), wd: new Int8Array(NV) };
+    d = BDEF[kind] = { L: L, xc: xc, xt: xc - L * (1 + (o.tail || 0)), ax: 1, S: new Float64Array(27), T: new Float64Array(9), K: new Float64Array(6), ws: new Float64Array(NV), wd: new Int8Array(NV), ch: new Uint8Array(NV) };
     for (i = 0; i < 9; i++) { st = i ? BODY.st[i - 1] : BODY.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
     for (i = 0; i < 3; i++) { st = T[i]; d.T[3 * i] = xc - L * (st[0] + (i === 2 ? o.tail || 0 : 0)); d.T[3 * i + 1] = BODY.zax - st[1] * L; d.T[3 * i + 2] = st[2] * L * sl; }
     for (i = 0; i < 6; i++) d.K[i] = BODY.beak[i] * L;
@@ -74,6 +92,7 @@
   function chordShares(kind, d) {
     var G = touchGeom(kind), i, j, cm, top;
     for (i = 0; i < NV; i++) d.wd[i] = wingSide(i);
+    for (i = 0; i < 4; i++) d.ch[CH_L[i]] = d.ch[CH_R[i]] = i ? 1 : 0;
     for (i = 0; i < NV; i++) {
       if (!d.wd[i]) continue;
       top = chainZ(G, d.wd[i] > 0 ? CH_L : CH_R, G[3 * i]); cm = top;   // (its leading edge's height there, or its wing's highest there if higher: a crow's fold dips its edge to its tip under its hand)
@@ -127,6 +146,7 @@
     if (!sd) { if (i === 0) { shellAt(d, x); o[1] = y - y * w; o[2] = z + (SQ3[0] - z) * w; } return o; }   // (its wings' root, 0, the pen's turn: on the axis in its neck as they fold, not behind its head, "a second bump on the nape" (11:33Z))
     var xs = x * d.ax; shellAt(d, xs);
     var u = (d.xc - xs) / d.L, a0 = leAt(u), tk = ease(clamp((u - WRAP.tq) / (WRAP.tip - WRAP.tq), 0, 1)), th = (a0 + (WRAP.te - a0) * d.ws[i]) * (1 - tk) * DEG, R = SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((u - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
+    if (d.ch[i]) R = Math.max(R - PEN_IN, PEN_MIN * R);   // (its pen's line: inside by the pen's half width)
     WW[0] = xs; WW[1] = sd * BODY.kap * R * Math.cos(th) * (1 - WRAP.tz * tk); WW[2] = SQ3[0] + R * Math.sin(th);
     o[0] = x + (WW[0] - x) * w; o[1] = y + (WW[1] - y) * w; o[2] = z + (WW[2] - z) * w;
     return o;

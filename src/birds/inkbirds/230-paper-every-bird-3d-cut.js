@@ -211,6 +211,7 @@
   function placeAt(b, s, C, px, py, pz, V) {
     var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.bodyG = bodyGrow(b, s), wq = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? bodyDef(s.kind) : null;   // (its body grown: its folded folded wings laid round it, 235 wingWrap; let off it as they stretch)
     var ox = px - C.pos[0], oy = py - C.pos[1], oz = pz - C.pos[2], X = s.X46;
+    if (bd) { var bz = ox * C.f[0] + oy * C.f[1] + oz * C.f[2]; PEN_IN = s.floorPx > 0 && bz > 0.5 && VW.tanX > 0 ? 0.5 * s.floorPx * bz * VW.tanX / (sp * VW.outW / 2) : 0; }   // (its pen's half width in its own units here: 235 PEN_IN)
     s.V0[0] = V[0]; s.V0[1] = V[1]; s.V0[2] = V[2];
     /* (perched, and into it over the flare: s.flat) its depth along the view drawn at a tenth about its shoulder (the
        wings' root, vertex 0), as seen, nothing: a bird is near flat at its distance, so at any yaw its form is its own,
