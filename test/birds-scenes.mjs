@@ -104,7 +104,7 @@ export const SCENES = {
     return { opt, secs: LONG ? 180 : 90, setup: () => [] };
   },
   /* the world left to itself to a given second: the live sim's seeds that flew under the land and 12 m near a page
-     perch (390x844 seed 6 at 98 s, coming to a link 0-6 m over the land; seed 14 at 73 s, off one at 10.7 m), run just
-     past it in CI */
+     perch (390x844 seed 6 at 110.7 s, coming to a link 11.8 m over the land; seed 14 at 102.2 s, off one at 8.1 m, and
+     to another; before the standing perch moved their draws, 2026-12-25: 98 and 73 s), run just past it in CI */
   naturalTo: (seed, size, secs) => { const sc = SCENES.natural(seed, size); sc.secs = secs; return sc; },
 };

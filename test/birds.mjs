@@ -445,7 +445,7 @@ test('B17: a bird banks away from a dragged camera\'s way', () => {
 });
 /* (the birds at most 256: the cost bound, by construction since #595; 120 was set before the crossings, and at full length the
    world holds 139-161, the hub's ruling of 2026-12-03 10:12Z) */
-const NATURAL_TO = [['390x844', 6, 105], ['390x844', 14, 80]];   // (size, seed, s: the live sim's two near a page perch, run just past it)
+const NATURAL_TO = [['390x844', 6, 116], ['390x844', 14, 107]];   // (size, seed, s: the live sim's two near a page perch, run just past it: seed 6 at 110.7 s coming to a link 11.8 m over the land, seed 14 off a perch at 102.2 s 8.1 m over it and to another; before the standing perch (2026-12-25) moved their draws, 98 and 73 s)
 test('the world left to itself: turns by bank, adds and takes out unseen, stays bounded', () => {
   const check = (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 256) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; };
   const rows = cases('natural', check).concat(NATURAL_TO.map(([size, seed, secs]) => { const p = play('naturalTo', size, seed, secs); return { p, ...check(p) }; }));
