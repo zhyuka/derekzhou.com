@@ -356,7 +356,8 @@ its stop itself faces the wind (its way over the ground braked to 0 over 2.0-2.6
 the wind, square across the view, its wings along the eye's ray), so the readable bar is the 2 s before the flare: wings
 30 deg or more off the eye's ray on every side-wind run (+6.5 seed 5 named at 24.1), and the flare's 40 % test has the
 side-wind scenes;
-it touches facing any way round, two in five within 70 deg of into the wind (touchYaw), and never hops round of its own
+it touches facing any way round, at random, the wind no part of it (touchYaw; the owner, 2026-12-25: "they should face in
+random directions"; before, two in five within 70 deg of into the wind), and never hops round of its own
 in its first 2 s down (264). test/birds-wind.mjs: 93 % of landings against the wind (before 54 %), none turned round within
 2 s of the touch (before 4 of 13).
 THE SKY'S DAY (physics: birds/day; this world keeps only white-word skies, no day: afterglow, blue hour, night, first
