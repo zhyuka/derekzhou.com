@@ -17,7 +17,7 @@ process.stdout.write(`<!doctype html><meta name=viewport content="width=device-w
 <canvas id=c width=64 height=64 style="position:fixed;left:0;bottom:0;width:8px;height:8px;z-index:2"></canvas><div id=m style="position:fixed;right:0;top:0;width:96px;height:96px;z-index:3;background:#000"></div>
 <script>
 var P = ${JSON.stringify(P)}, FM = '${fm}', NAME = '${clipName}';
-var MODES = ['a', 'b', 'c', 'd', 'e1', 'e2'], COL = { a: [1, 0, 0], b: [0, 1, 0], c: [0, 0, 1], d: [1, 1, 0], e1: [1, 0, 1], e2: [0, 1, 1] };
+var MODES = ['a', 'c', 'd', 'e2', 'f1', 'f2', 'f3'], COL = { a: [1, 0, 0], b: [0, 1, 0], c: [0, 0, 1], d: [1, 1, 0], e1: [1, 0, 1], e2: [0, 1, 1], f1: [1, 0.5, 0], f2: [0.5, 0, 1], f3: [1, 1, 1] };
 var B = window.__bench = { modes: [], rows: [], gaps: [], err: [], done: 0 }, T = performance;
 var gl = document.getElementById('c').getContext('webgl2'), K = gl.getExtension('KHR_parallel_shader_compile'), DS = gl.getExtension('WEBGL_debug_shaders'), SEQ = 0, TX = {};
 function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
@@ -49,7 +49,7 @@ function video(mode, url, ready) {
   var t0 = T.now();
   (function wait() {
     var whole = mode === 'b' || mode === 'c' || (v.buffered.length && v.duration > 0 && v.buffered.end(v.buffered.length - 1) >= v.duration - 0.1);
-    var need = mode === 'd' || mode === 'e1' || mode === 'e2';
+    var need = mode !== 'a' && mode !== 'b' && mode !== 'c';   // (d, e and f: the compiles held until the whole clip is buffered)
     if (first && (!need || whole)) { ready(v, whole); return; }
     if (T.now() - t0 > 12000) { B.err.push(mode + ': not ready (first ' + first + ', whole ' + whole + ')'); ready(v, whole); return; }
     setTimeout(wait, 20);
@@ -58,21 +58,33 @@ function video(mode, url, ready) {
 function compileAll(mode, done) {
   var i = 0, later = [];
   (function next() {
-    if (i >= P.length) { if (mode === 'e1') drawLater(); else done(); return; }
+    if (i >= P.length) { if (mode === 'e1' || mode === 'f2') drawLater(); else done(); return; }
     var r = P[i], k = ++SEQ, p = gl.createProgram();
     [[gl.VERTEX_SHADER, r[1], false], [gl.FRAGMENT_SHADER, r[2], true]].forEach(function (q) { var sh = gl.createShader(q[0]); gl.shaderSource(sh, cold(q[1], q[2], k)); gl.compileShader(sh); gl.attachShader(p, sh); if (q[2] && DS) TX[mode + ' ' + r[0]] = fnv(DS.getTranslatedShaderSource(sh) || ''); });
     var t0 = T.now(); gl.linkProgram(p);
     (function poll() {
       if (K && !gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)) { setTimeout(poll, 2); return; }
-      var tc = T.now(), ok = gl.getProgramParameter(p, gl.LINK_STATUS), td = tc;
-      if (ok && (mode !== 'e1' && mode !== 'e2')) { td = draw(p); }
-      if (ok && mode === 'e1') later.push([r[0], p]);
-      B.rows.push([mode, r[0], Math.round(t0), Math.round(tc - t0), Math.round(td - tc), ok ? 1 : 0, ok ? '' : String(gl.getProgramInfoLog(p) || '').slice(0, 300)]);
-      i++; setTimeout(next, 300);
+      var tc = T.now();
+      // f3: every other synchronous query only once the completion has been true for a frame
+      (mode === 'f3' ? requestAnimationFrame : function (f) { f(); })(function () {
+        var ok = gl.getProgramParameter(p, gl.LINK_STATUS), td = T.now();
+        if (ok && (mode === 'a' || mode === 'b' || mode === 'c' || mode === 'd' || mode === 'f3')) td = draw(p);
+        if (ok && (mode === 'e1' || mode === 'f2')) later.push([r[0], p]);
+        var row = [mode, r[0], Math.round(t0), Math.round(tc - t0), Math.round(td - tc), ok ? 1 : 0, ok ? '' : String(gl.getProgramInfoLog(p) || '').slice(0, 300)];
+        B.rows.push(row);
+        if (ok && mode === 'f1') { fenced(p, function (ms) { row[4] = ms; i++; setTimeout(next, 300); }); return; }
+        i++; setTimeout(next, 300);
+      });
     })();
   })();
-  function drawLater() { var j = 0; (function one() { if (j >= later.length) { done(); return; } requestAnimationFrame(function () { var t = T.now(), td = draw(later[j][1]); B.rows.push([mode + ' draw', later[j][0], Math.round(t), 0, Math.round(td - t), 1]); j++; one(); }); })(); }
+  function drawLater() { var j = 0; (function one() { if (j >= later.length) { done(); return; } requestAnimationFrame(function () {
+    var t = T.now(), q = later[j];
+    if (mode === 'f2') { fenced(q[1], function (ms) { B.rows.push([mode + ' draw', q[0], Math.round(t), 0, ms, 1]); j++; one(); }); return; }
+    var td = draw(q[1]); B.rows.push([mode + ' draw', q[0], Math.round(t), 0, Math.round(td - t), 1]); j++; one(); }); })(); }
 }
+// f1, f2: the first draw, flushed, its end read by a fence polled once a frame: no readPixels (no synchronous wait on the GPU process)
+function fenced(p, cb) { var t = T.now(); gl.useProgram(p); gl.drawArrays(gl.TRIANGLES, 0, 3); var f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  (function wait() { var st = gl.clientWaitSync(f, 0, 0); if (st === gl.TIMEOUT_EXPIRED) { requestAnimationFrame(wait); return; } gl.deleteSync(f); cb(Math.round(T.now() - t)); })(); }
 function draw(p) { gl.useProgram(p); gl.drawArrays(gl.TRIANGLES, 0, 3); var px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return T.now(); }
 clipUrl(function (url) {
   B.url = url; B.tx = TX; var m = 0;
