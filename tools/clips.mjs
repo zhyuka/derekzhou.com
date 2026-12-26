@@ -88,8 +88,94 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
 
 // a set's own folder (SPEED, 2026-12-24; the hub): 8 hex of its clip key, so a set that fills between landings keeps the
 // addresses of the clips already served, and another world's clips never take them
-export const keyFolder = (key) => key.slice(0, 8);
-export function place(out, clips) {   // the set into a build, at assets/clip/<name>, in name order
+// (SPEED, 2026-12-26) the placed clips are fragmented MP4s (fragment(), below: the same samples, fed to ManagedMediaSource
+// on iOS, where a clip played from its address stops while the world compiles); bytes that changed take a new address
+// (changed-bytes-new-name): the folder is the clip key's, hashed with the form the files are in
+export const CLIP_FORM = 'fmp4-4';
+export const keyFolder = (key) => sha(CLIP_FORM + ':' + key).slice(0, 8);
+export function place(out, clips) {   // the set into a build, at assets/clip/<name>, in name order, each fragmented
   const d = path.join(out, CLIP_DIR); fs.mkdirSync(d, { recursive: true });
-  for (const n of [...clips.keys()].sort()) fs.writeFileSync(path.join(d, n), clips.get(n));
+  for (const n of [...clips.keys()].sort()) fs.writeFileSync(path.join(d, n), fragment(clips.get(n)));
+}
+
+// ---------------------------------------------------------------- the clip as a fragmented MP4 (SPEED, 2026-12-26; the hub)
+// On iOS WebKit a clip played from its address stops whenever the GPU process compiles a program or builds a pipeline
+// (the world's boot: stands of 100-560 ms by the clip's own clock); fed through ManagedMediaSource it plays through them
+// (the delivery bench, tools/ios/device/bench). Media Source wants a fragmented file: an init segment (ftyp, moov with
+// empty sample tables and mvex), then moof + mdat pairs. So place() remuxes each clip here (here, not a tool of its own:
+// this file is already a deploy input): one track (the bake's H.264, no audio), its samples' bytes copied unchanged in
+// decode order, FRAG samples a fragment (small, so the first frame is appended as soon as its bytes arrive). A file of
+// this shape plays from its address in every browser too. fragment(bytes) -> bytes; it throws on anything but one video
+// track in a plain (unfragmented) MP4. Decoded frames compared with ffmpeg's framemd5 when written: 481 of 481 identical.
+const FRAG = 4;   // samples a fragment: about 0.13 s at 30 fps
+
+function boxes(b, s, e) {   // [type, start, end, headerSize] of each box in b[s, e)
+  const out = [];
+  for (let i = s; i < e;) {
+    let n = b.readUInt32BE(i), h = 8; const t = b.toString('latin1', i + 4, i + 8);
+    if (n === 1) { n = Number(b.readBigUInt64BE(i + 8)); h = 16; } else if (n === 0) n = e - i;
+    if (n < h || i + n > e) throw new Error('fmp4: a box overruns its parent at ' + i);
+    out.push([t, i, i + n, h]); i += n;
+  }
+  return out;
+}
+const kid = (b, box, t) => { const k = boxes(b, box[1] + box[3], box[2]).find((x) => x[0] === t); if (!k) throw new Error('fmp4: no ' + t + ' in ' + box[0]); return k; };
+const opt = (b, box, t) => boxes(b, box[1] + box[3], box[2]).find((x) => x[0] === t) || null;
+const raw = (b, box) => b.subarray(box[1], box[2]);
+function mk(t, ...parts) { const body = Buffer.concat(parts.map((p) => Buffer.isBuffer(p) ? p : Buffer.from(p))); const h = Buffer.alloc(8); h.writeUInt32BE(8 + body.length); h.write(t, 4, 'latin1'); return Buffer.concat([h, body]); }
+function full(t, v, flags, ...parts) { const h = Buffer.alloc(4); h.writeUInt32BE(((v & 255) << 24) | (flags & 0xffffff)); return mk(t, h, ...parts); }
+const u32 = (...x) => { const b = Buffer.alloc(4 * x.length); x.forEach((v, i) => b.writeUInt32BE(v >>> 0, 4 * i)); return b; };
+
+export function fragment(src) {
+  const b = Buffer.from(src.buffer, src.byteOffset, src.byteLength), top = boxes(b, 0, b.length);
+  const ftyp = top.find((x) => x[0] === 'ftyp'), moov = top.find((x) => x[0] === 'moov');
+  if (!ftyp || !moov) throw new Error('fmp4: no ftyp or moov');
+  if (opt(b, moov, 'mvex')) throw new Error('fmp4: already fragmented');
+  const traks = boxes(b, moov[1] + 8, moov[2]).filter((x) => x[0] === 'trak');
+  if (traks.length !== 1) throw new Error('fmp4: ' + traks.length + ' tracks, not one');
+  const trak = traks[0], mdia = kid(b, trak, 'mdia'), minf = kid(b, mdia, 'minf'), stbl = kid(b, minf, 'stbl');
+  if (b.toString('latin1', kid(b, mdia, 'hdlr')[1] + 16, kid(b, mdia, 'hdlr')[1] + 20) !== 'vide') throw new Error('fmp4: not a video track');
+  const tkhd = kid(b, trak, 'tkhd'), tid = b.readUInt32BE(tkhd[1] + (b[tkhd[1] + 8] === 1 ? 28 : 20));
+  // the sample tables
+  const at = (t) => { const x = opt(b, stbl, t); return x ? x[1] + 12 : -1; };   // (after a full box's header)
+  let p = at('stsz'); const fixed = b.readUInt32BE(p), n = b.readUInt32BE(p + 4), size = [];
+  for (let i = 0; i < n; i++) size.push(fixed || b.readUInt32BE(p + 8 + 4 * i));
+  p = at('stts'); const dur = [];
+  for (let e = 0, ne = b.readUInt32BE(p); e < ne; e++) { const c = b.readUInt32BE(p + 4 + 8 * e), d = b.readUInt32BE(p + 8 + 8 * e); for (let i = 0; i < c; i++) dur.push(d); }
+  const cto = new Array(n).fill(0); p = at('ctts');
+  if (p >= 0) { const v = b[p - 4]; for (let e = 0, ne = b.readUInt32BE(p), k = 0; e < ne; e++) { const c = b.readUInt32BE(p + 4 + 8 * e), o = v === 1 ? b.readInt32BE(p + 8 + 8 * e) : b.readUInt32BE(p + 8 + 8 * e); for (let i = 0; i < c; i++) cto[k++] = o; } }
+  const key = new Array(n).fill(at('stss') < 0); p = at('stss');
+  if (p >= 0) for (let e = 0, ne = b.readUInt32BE(p); e < ne; e++) key[b.readUInt32BE(p + 4 + 4 * e) - 1] = true;
+  const chunk = []; p = at('stco');
+  if (p >= 0) for (let e = 0, ne = b.readUInt32BE(p); e < ne; e++) chunk.push(b.readUInt32BE(p + 4 + 4 * e));
+  else { p = at('co64'); if (p < 0) throw new Error('fmp4: no chunk offsets'); for (let e = 0, ne = b.readUInt32BE(p); e < ne; e++) chunk.push(Number(b.readBigUInt64BE(p + 4 + 8 * e))); }
+  p = at('stsc'); const runs = []; for (let e = 0, ne = b.readUInt32BE(p); e < ne; e++) runs.push([b.readUInt32BE(p + 4 + 12 * e), b.readUInt32BE(p + 8 + 12 * e)]);
+  const off = [];
+  for (let c = 0, s = 0; c < chunk.length; c++) {
+    let per = 0; for (const [first, k] of runs) if (c + 1 >= first) per = k;
+    for (let i = 0, o = chunk[c]; i < per && s < n; i++, s++) { off.push(o); o += size[s]; }
+  }
+  if (off.length !== n || dur.length !== n) throw new Error('fmp4: the sample tables disagree (' + n + ' sizes, ' + off.length + ' offsets, ' + dur.length + ' durations)');
+  if (!key[0]) throw new Error('fmp4: the first sample is not a key frame');
+  // the init segment: the moov as it is, its sample tables emptied, with mvex
+  const empty = { stts: full('stts', 0, 0, u32(0)), stsc: full('stsc', 0, 0, u32(0)), stsz: full('stsz', 0, 0, u32(0, 0)), stco: full('stco', 0, 0, u32(0)) };
+  const stbl2 = mk('stbl', raw(b, kid(b, stbl, 'stsd')), empty.stts, empty.stsc, empty.stsz, empty.stco);
+  const minf2 = mk('minf', ...boxes(b, minf[1] + 8, minf[2]).map((x) => x[0] === 'stbl' ? stbl2 : raw(b, x)));
+  const mdia2 = mk('mdia', ...boxes(b, mdia[1] + 8, mdia[2]).map((x) => x[0] === 'minf' ? minf2 : raw(b, x)));
+  const trak2 = mk('trak', ...boxes(b, trak[1] + 8, trak[2]).map((x) => x[0] === 'mdia' ? mdia2 : raw(b, x)));
+  const mvex = mk('mvex', full('trex', 0, 0, u32(tid, 1, 0, 0, 0)));
+  const moov2 = mk('moov', ...boxes(b, moov[1] + 8, moov[2]).filter((x) => x[0] !== 'udta').map((x) => x[0] === 'trak' ? trak2 : raw(b, x)), mvex);
+  const out = [raw(b, ftyp), moov2];
+  // the fragments
+  for (let s = 0, seq = 1, t = 0; s < n; seq++) {
+    const e = Math.min(n, s + FRAG), k = e - s, data = Buffer.concat(off.slice(s, e).map((o, i) => b.subarray(o, o + size[s + i])));
+    const rows = []; for (let i = s; i < e; i++) rows.push(u32(dur[i], size[i], key[i] ? 0x02000000 : 0x01010000, cto[i]));
+    const trunLen = 12 + 8 + 16 * k, tfhd = full('tfhd', 0, 0x020000, u32(tid)), tfdt = full('tfdt', 1, 0, u32(Math.floor(t / 2 ** 32), t % 2 ** 32));
+    const moofLen = 8 + 16 + 8 + tfhd.length + tfdt.length + trunLen;
+    const trun = full('trun', 1, 0x000f01, u32(k, moofLen + 8), ...rows);
+    out.push(mk('moof', full('mfhd', 0, 0, u32(seq)), mk('traf', tfhd, tfdt, trun)), mk('mdat', data));
+    for (let i = s; i < e; i++) t += dur[i];
+    s = e;
+  }
+  return Buffer.concat(out);
 }

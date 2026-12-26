@@ -23,19 +23,60 @@
    the still, which is its own first frame); world.js then takes over the playing video (456 clipInit: the catch-up and
    the cut). The address is hour.js's --clip, in its set's folder where the build placed one (tools/build.mjs). None under
    reduced motion (one still frame), and none where the line above took the ask back. Here, outside the clips' key, so
-   the set is kept. docs/world.md, THE CLIP */
+   the set is kept. docs/world.md, THE CLIP.
+   On iOS and iPadOS (SPEED, 2026-12-26; the hub): a clip played from its address stops while the GPU process compiles the
+   world's programs (stands of 100-560 ms by the clip's own clock); fed through ManagedMediaSource it plays through them
+   (the delivery bench, tools/ios/device/bench). So there the clip, a fragmented MP4 (the build's, tools/clips.mjs fragment(): the
+   same samples), is fetched once and appended as its bytes arrive; the video keeps an address (the source's, revoked once
+   open), which world.js takes over as before. Anything that fails before the first frame falls back, once, to the plain
+   address; every other browser has only that */
 (function () {
   var v = document.querySelector('video');
   if (!v) return;
   var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
   if (!m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  v.muted = true; v.setAttribute('src', m[1] + '.mp4');
+  var url = m[1] + '.mp4', MS = /** @type {any} */ (window).ManagedMediaSource, ua = navigator.userAgent || '', shown = false, failed = false;
+  v.muted = true;
+  function play() { var p = null; try { p = v.play(); } catch (e) { return; } if (p && p.catch) p.catch(function () {}); }   // (no autoplay: the still stays; world.js finds the video not playing)
+  function plain() { if (failed) return; failed = true; if (!shown) { v.setAttribute('src', url); play(); } }
+  if (MS && window.fetch && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
+    try {
+      var ms = new MS(), ou = URL.createObjectURL(ms), sb = null, q = [], end = false;
+      var pump = function () {
+        if (!sb || sb.updating || failed) return;
+        if (q.length) { try { sb.appendBuffer(q.shift()); } catch (e) { plain(); } } else if (end && ms.readyState == 'open') { try { ms.endOfStream(); } catch (e) {} }
+      };
+      ms.addEventListener('sourceopen', function () {
+        URL.revokeObjectURL(ou);
+        fetch(url).then(function (r) {
+          if (!r.ok || !r.body) { plain(); return; }
+          var rd = r.body.getReader(), head = null;
+          (function next() {
+            rd.read().then(function (x) {
+              if (failed) { rd.cancel(); return; }
+              if (x.done) { end = true; pump(); return; }
+              var c = x.value;
+              if (!sb) {   // (the codec from the clip's own avcC, in its moov at the front)
+                if (head) { var j = new Uint8Array(head.length + c.length); j.set(head); j.set(c, head.length); c = j; }
+                head = c;
+                for (var i = 4, t = ''; i + 8 < c.length; i++) if (c[i] == 97 && c[i + 1] == 118 && c[i + 2] == 99 && c[i + 3] == 67) { t = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + c[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
+                if (!t) { if (c.length < 65536) { next(); return; } plain(); return; }
+                if (!MS.isTypeSupported(t)) { plain(); return; }
+                sb = ms.addSourceBuffer(t); sb.addEventListener('updateend', pump); sb.addEventListener('error', plain);
+              }
+              q.push(c); pump(); next();
+            }, plain);
+          })();
+        }, plain);
+      });
+      v.disableRemotePlayback = true; v.setAttribute('src', ou);
+    } catch (e) { failed = false; plain(); }
+  } else v.setAttribute('src', url);
   /* play from the first frame, once the page is laid out (iOS WebKit refused a play() at parse time, before layout: the
      iOS Simulator's clip check, 2026-12-26); world.js asks again if this one was refused */
   requestAnimationFrame(function () {
-    var p = null; try { p = v.play(); } catch (e) { return; }
-    if (p && p.catch) p.catch(function () {});   // (no autoplay: the still stays; world.js finds the video not playing)
-    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { if (v.getAttribute('src')) v.classList.add('on'); });
+    play();
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { shown = true; if (v.getAttribute('src')) v.classList.add('on'); });
   });
 })();
 
