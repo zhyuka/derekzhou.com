@@ -54,9 +54,16 @@
      issues them; so while that frame waits for the opening's still (STILLHOLD) the boot does it a shader a frame
      (progPrepSlice), and progIssue does whatever is left, as before. The text given is the same, byte for byte */
   var PREPX = { n: 0, ms: 0, max: 0 };
+  /* (SPEED, 2026-12-26: the iPhone's compile bench, the hub's ask) on WebKit a program's compile stops the GPU process,
+     the clip's frames with it; with PLAIN_LOOPS (050) Metal's compiler may unroll every loop of constant bound. For these
+     four, rolled loops (UZ = uZ, as every other browser has them) cut compile + first draw on the A15: the final pass
+     304 -> 57 ms, the cloud's body 226 -> 52, a realm's landmarks 390 -> 78, its sand veils 208 -> 47. The rest kept
+     plain: the sea, the sky, the land and the probe did not move (tools/ios/device/bench) */
+  var WK_ROLLED = /^(engine\.(comp|vbody)|[a-z0-9]+\.(landmark|ribbon))$/;
+  function progDefs(P) { var d = DEFS + defsA(); return WK_ROLLED.test(P.name) ? d.replace('#define PLAIN_LOOPS\n', '') : d; }
   function progPrep(P, which) {
     if (P.vs === null) return;
-    var dx = DEFS + defsA();
+    var dx = progDefs(P);
     if (which === 'v' && !P.pv) { foldIssue(P); P.vs = glslPrune(P.vs, dx); P.pv = true; }   // (fast500 lane E: the folds, before the text is given; load-perf: the functions main never reaches left out: 071)
     else if (which === 'f' && !P.pf) { if (!P.pv) progPrep(P, 'v'); P.fs = glslPrune(P.fs, dx); P.pf = true; }
   }
@@ -77,8 +84,8 @@
     progPrep(P, 'v'); progPrep(P, 'f');   // (what the wait for the still did not do: progPrepSlice)
     P.kb = Math.round((P.vs.length + P.fs.length) / 1024);
     P.p = gl.createProgram();
-    P.v = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(P.v, P.vs.replace('#version 300 es\n', '#version 300 es\n' + DEFS + defsA())); gl.compileShader(P.v);
-    P.f = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(P.f, P.fs.replace('#version 300 es\n', '#version 300 es\n' + DEFS + defsA())); gl.compileShader(P.f);
+    P.v = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(P.v, P.vs.replace('#version 300 es\n', '#version 300 es\n' + progDefs(P))); gl.compileShader(P.v);
+    P.f = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(P.f, P.fs.replace('#version 300 es\n', '#version 300 es\n' + progDefs(P))); gl.compileShader(P.f);
     P.vs = P.fs = null; P.st = 1; PROGX.compiled++;
     P.cms = +(clockNow() - tc).toFixed(2);   // (the main thread's share of its compile)
     var tl = clockNow(); gl.attachShader(P.p, P.v); gl.attachShader(P.p, P.f); gl.linkProgram(P.p); P.st = 2; PROGX.linked++; P.lms = +(clockNow() - tl).toFixed(2);
