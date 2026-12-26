@@ -30,9 +30,13 @@
   var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
   if (!m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   v.muted = true; v.setAttribute('src', m[1] + '.mp4');
-  var p = null; try { p = v.play(); } catch (e) { return; }
-  if (p && p.catch) p.catch(function () {});   // (no autoplay: the still stays; world.js finds the video not playing)
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { if (v.getAttribute('src')) v.classList.add('on'); });
+  /* play from the first frame, once the page is laid out (iOS WebKit refused a play() at parse time, before layout: the
+     iOS Simulator's clip check, 2026-12-26); world.js asks again if this one was refused */
+  requestAnimationFrame(function () {
+    var p = null; try { p = v.play(); } catch (e) { return; }
+    if (p && p.catch) p.catch(function () {});   // (no autoplay: the still stays; world.js finds the video not playing)
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { if (v.getAttribute('src')) v.classList.add('on'); });
+  });
 })();
 
 /* /work's ink follows the scroll with some weight (the owner, 2026-12-23: "should keep going a bit when the page stops
