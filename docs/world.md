@@ -482,7 +482,10 @@ ink birds stay deferred and join after the show.
 (The programs' text, load-perf 2026-11-15: each shader is handed to WebGL
 without the functions its main never reaches (src/world/071-glsl-prune.js:
 whole top-level definitions only, the rest byte for byte; about a third of
-the batch's text; SPEED 2026-12-23: the folds and the prune run a shader a
+the batch's text; SPEED 2026-12-23: also the forward declarations of dead
+functions and the uniforms and constants nothing live reads, 22% of the rest,
+the landmark's link about 30% shorter on the lab's proxy; glsl_guard fails a
+shipped source that still carries any; and the folds and the prune run a shader a
 frame while the boot waits for the opening's still, progPrepSlice in 068,
 and the issue does what is left, so the frame that issues the programs
 carries about 75-90 ms less at CPU 4x; the text given is the same), and with the parallel compile the programs the show never
