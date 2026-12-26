@@ -8,7 +8,7 @@
      one tone); the pen floor along the leading edge's M (the form's chain, CH); at night the halo about the outline's
      own edges. The two topologies (one surface: gull, swallow, finch; slotted fingers: goose, heron, ibis, crow, stork)
      are written into the shader from LB.flexKind */
-  var BODY0 = NV + NFAC + 6;   // the perched body's nine points in a bird's row, after its six sides' light (235)
+  var BODY0 = NV + NFAC + 6, NBODY = 14;   // the perched body's fourteen points in a bird's row, after its six sides' light (235)
   var PASS_TOPO = (function () {
     function topo(kind) {
       var F = LB.flexKind(kind), T = F.tri, nT = T.length / 3, E = {}, i, j, out = [], bnd = [];
@@ -30,7 +30,7 @@
   var GRADE_GLSL = `@glsl grade-glsl`;
   var VS_PAPER = HOST.glsl.HEAD + HOST.glsl.FRAME_U + (HOST.glsl.AIR || HOST.glsl.LIB) + `@glsl vs-paper` + GRADE_GLSL + `@glsl vs-paper-2`;
   var FS_PAPER = HOST.glsl.HEAD + HOST.glsl.FRAME_U + `@glsl fs-paper` + PASS_TOPO.src + GRADE_GLSL + `@glsl fs-paper-2`;
-  var NF = 28, PTW = BODY0 + 9, CAP = MAXP, BTX = new Float32Array(CAP * PTW * 4), BT = null, PTS_UNIT = 6;   // 7 vec4 a bird; its 46 points and 30 facet lights a row of the points' texture, unit 6; a perched bird's body's six sides' light and nine points after them
+  var NF = 28, PTW = BODY0 + NBODY, CAP = MAXP, BTX = new Float32Array(CAP * PTW * 4), BT = null, PTS_UNIT = 6;   // 7 vec4 a bird; its 46 points and 30 facet lights a row of the points' texture, unit 6; a perched bird's body's six sides' light and fourteen points after them
   var PROG = null, BROKEN = false, VAO = null, VBO = null, RING = null, RI = 0, INST = new Float32Array(CAP * NF), UGR = new Float32Array([1, 1, 0, 1]), USC = new Float32Array(4), UCL = new Float32Array(2), ULAND = new Float32Array(3), UBL = new Float32Array(4), UGL = new Float32Array([0.02, 0.09, 0.35, 0.5]), UMODE = new Float32Array([0, GLOW_ENC, HALO_A, 0]), UINKF = new Float32Array(3);
   /* (UGL, the light wrap: the bloom's light under the bird from, to; the paper thinned by (px), lifted by) */
   /* the paper's program: asked for as the module is made (the engine links it while its still sky shows, never in
@@ -207,10 +207,10 @@
     for (i = 0; i < NV; i++) { var x = D[2 * i], y = D[2 * i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; BTX[r + 4 * i] = x; BTX[r + 4 * i + 1] = y; BTX[r + 4 * i + 2] = s.IZ[i]; BTX[r + 4 * i + 3] = 0; }
     var lod = FORCED || N > 0 ? 0 : s.lod;                // (the night's one tone, its glow: no planes; forced colours flat)
     if (lod > 0) for (i = 0; i < NFAC; i++) { BTX[r + 4 * (NV + i)] = s.FE[3 * i]; BTX[r + 4 * (NV + i) + 1] = s.FE[3 * i + 1]; BTX[r + 4 * (NV + i) + 2] = s.FE[3 * i + 2]; BTX[r + 4 * (NV + i) + 3] = 0; }
-    var bo = s.bodyOk && s.bodyG > 0;   // (its body: its nine points and its sides' light; its box about them; the pen floor along its leading edge in as it grows, inside it)
+    var bo = s.bodyOk && s.bodyG > 0;   // (its body: its fourteen points and its sides' light; its box about them; the pen floor along its leading edge in as it grows, inside it)
     if (bo) {
-      for (i = 0; i < 9; i++) {
-        var bx = s.BT[4 * i], by = s.BT[4 * i + 1], br = i === 8 ? 0 : s.BT[4 * i + 2];
+      for (i = 0; i < NBODY; i++) {
+        var bx = s.BT[4 * i], by = s.BT[4 * i + 1], br = s.BT[4 * i + 2];
         BTX[r + 4 * (BODY0 + i)] = bx; BTX[r + 4 * (BODY0 + i) + 1] = by; BTX[r + 4 * (BODY0 + i) + 2] = s.BT[4 * i + 2]; BTX[r + 4 * (BODY0 + i) + 3] = s.BT[4 * i + 3];
         if (bx - br < x0) x0 = bx - br; if (bx + br > x1) x1 = bx + br; if (by - br < y0) y0 = by - br; if (by + br > y1) y1 = by + br;
       }
