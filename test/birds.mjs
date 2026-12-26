@@ -445,7 +445,7 @@ test('B17: a bird banks away from a dragged camera\'s way', () => {
 });
 /* (the birds at most 256: the cost bound, by construction since #595; 120 was set before the crossings, and at full length the
    world holds 139-161, the hub's ruling of 2026-12-03 10:12Z) */
-const NATURAL_TO = [['390x844', 6, 105], ['390x844', 14, 80]];   // (size, seed, s: the live sim's two near a page perch, run just past it)
+const NATURAL_TO = [['390x844', 6, 116], ['390x844', 14, 107]];   // (size, seed, s: the live sim's two near a page perch, run just past it: seed 6 at 110.7 s coming to a link 11.8 m over the land, seed 14 off a perch at 102.2 s 8.1 m over it and to another; before the standing perch (2026-12-25) moved their draws, 98 and 73 s)
 test('the world left to itself: turns by bank, adds and takes out unseen, stays bounded', () => {
   const check = (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 256) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; };
   const rows = cases('natural', check).concat(NATURAL_TO.map(([size, seed, secs]) => { const p = play('naturalTo', size, seed, secs); return { p, ...check(p) }; }));
@@ -793,8 +793,18 @@ const UP_SH = 0.6, UP_PX = 16, UP_T = 0.2;
 const UP_NAMED = {
   /* (the hub, 2026-12-11 12:14Z) the tablet, the narrow phone and the wide window at their measure on main d7f353eb (BACKLOG:
      the side-wind upright and re-entries on tablets and wide windows) */
-  'side 820x1180 6.5 1': [0.283, 0], 'side 820x1180 6.5 3': [1.633, 0.783], 'click 820x1180 1': [0, 1.017],
-  'side 360x640 6.5 1': [0, 0.233], 'side 360x640 6.5 3': [0.3, 0.2],
+  'side 820x1180 6.5 3': [1.783, 0.783],
+  /* (the owner, 2026-12-25: "they should face in random directions") a landing touches facing any way, the wind no part of
+     it (262 touchYaw): each run's draws fall otherwise and its flare turns into another facing, so which side-wind landings
+     stand their wings up as a slash moved, and a little more of it: seeds 1-16 together 16.22 s held against main's 13.57,
+     20 runs over the bar against 16; on seeds 9-16 (no test's names) 10.70 s against 9.65, 13 runs over it on both. Named
+     at their measure; four named before
+     now under the bar and named no more (side 820x1180 +6.5 seed 1 0.183 s, 360x640 +6.5 seeds 1 and 3 0.200 and 0.167,
+     click 820x1180 seed 1's re-entry 0), and 820x1180 +6.5 seed 3 held 0.15 s longer. (the hub's review of #727, 2026-12-26
+     05:16Z) its wings fold over the flare's last 0.3 s, so it stands up into its fold sooner: 360x640 +6.5 seed 6 0.367 ->
+     0.417 s, every other run within its name or the bar */
+  'side 820x1180 6.5 5': [0.367, 0], 'side 360x640 6.5 5': [0.217, 0], 'side 360x640 6.5 6': [0.417, 0], 'side 360x640 -6.5 1': [0.267, 0],
+  'side 360x640 -6.5 3': [0.333, 0], 'side 2560x1440 6.5 5': [0.25, 0],
   };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
 test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {
   const bad = [], seen = []; let n = 0, worst = [0, ''];
@@ -1094,16 +1104,10 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
 /* (comfort moves) once a landing a rouse, soon after it; once it has stayed 20 s one wing-stretch, never sooner
    nor by a roosting crow, nor on the name (the hub, 2026-12-10 09:44Z and 13:08Z: comfort moves stay on the links; raised
    or shaken out on the name its wings stand in the strokes); never two of either in one stay. Natural scenes in four skies.
-   (the hub, 2026-12-11 01:13Z) A bird does not stretch while it faces within 35 deg of end-on (264 STRETCH_END, #652): it
-   stretches once it has turned, or not that stay. So a long stay counts toward the 95 % only if the bird faced off end-on
-   at some moment past 20 s, the stretch's own eligibility; the stays end-on throughout are logged with their yaws, and at
-   most half of all long stays may be (more, and the facing draw is wrong, not the stretch). Traced at #635's 329458cb: 53
-   of 58 long stays stretched, the 5 others end-on on every frame past 20 s (day s1 66.9 s at yaw -4 to 14 and 25.8 s at
-   -156, day s2 33.6 s at 162 to 197 and 22.6 s at -180, moonlit s1 47.2 s at -157 to -174); every stay that faced off
-   end-on stretched, 53 of 53 */
-const STRETCH_END = 35, endOn = (y) => { const e = ((y % 180) + 180) % 180; return Math.min(e, 180 - e) < STRETCH_END; };
+   Standing up (the owner, 2026-12-25), it stretches facing any way: every long stay off the name and the roost stretches
+   (seated, it waited while it faced within 35 deg of end-on, where its stretched wings stood as an upright Y, #652) */
 test('comfort moves: one rouse each landing, one stretch on a long stay, never more', () => {
-  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0, nameW = 0, nameR = 0, eligible = 0, eligStretched = 0; const endOnStays = [];
+  let stays = 0, rouses = 0, noRouse = 0, twice = 0, shortW = 0, roostW = 0, longStays = 0, stretched = 0, nameW = 0, nameR = 0, longStretched = 0;
   for (const sky of ['afterglow', 'bluehour', 'day', 'moonlit']) for (let seed = 1; seed <= 3; seed++) {
     const sc = SCENES.natural(seed, '960x600'); sc.opt.sky = sky; sc.opt.dt = 1 / 20; sc.opt.draw = null;
     const sim = makeSim(sc.opt); sc.setup(sim); const per = new Map();
@@ -1113,7 +1117,6 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
         const P = b.P; if (b.st !== 'perch' || !P) continue;
         let c = per.get(P); if (!c) per.set(P, c = { r: new Set(), w: new Set(), tt: P.tt, last: t, early: 0, name: P.kind === 'name', roost: b.kind === 'crow' && P.kind !== 'pointer' && ['moon', 'glow', 'blue'].includes(sim.B.skyCls()) });
         c.last = t; const A = P.act; if (A) (A.k === 'rouse' ? c.r : c.w).add(A); if (A && A.k === 'wings' && A.t0 - P.tt < 20) c.early++;
-        if (t - c.tt > 20) { if (!endOn(P.yaw)) c.off = true; c.yaw0 = c.yaw0 === undefined ? P.yaw : c.yaw0; c.yaw1 = P.yaw; }
         if (A && A.k === 'wings' && sim.B.skyCls && b.kind === 'crow' && ['moon', 'glow', 'blue'].includes(sim.B.skyCls()) && P.kind !== 'pointer') roostW++;
       }
     }
@@ -1121,7 +1124,7 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
       if (c.last - c.tt < 3.2) continue;   // (a stay over 3.2 s: its rouse is due 1-2.5 s down and lasts 0.8 s, unless a startle or a leave came first)
       if (c.name) { if (c.w.size) nameW++; if (c.r.size) nameR++; continue; }
       stays++; rouses += c.r.size; if (!c.r.size) noRouse++; if (c.r.size > 1 || c.w.size > 1) twice++;
-      if (c.early) shortW++; if (c.last - c.tt > 21.6 && !c.roost) { longStays++; if (c.off) { eligible++; if (c.w.size) eligStretched++; } else endOnStays.push(`${(c.last - c.tt).toFixed(1)} s at yaw ${Math.round(c.yaw0)} to ${Math.round(c.yaw1)}`); } if (c.w.size) stretched++;
+      if (c.early) shortW++; if (c.last - c.tt > 21.6 && !c.roost) { longStays++; if (c.w.size) longStretched++; } if (c.w.size) stretched++;
     }
   }
   console.log(`# comfort moves: ${stays} stays over 3.2 s, ${rouses} rouses (${noRouse} stays without one); ${stretched} stretches over ${longStays} stays over 21.6 s (roosts and the name aside); twice in a stay ${twice}, a stretch before 20 s down ${shortW}, by a roosting crow ${roostW}; on the name (not counted above) ${nameW} stretches, ${nameR} rouses`);
@@ -1129,9 +1132,7 @@ test('comfort moves: one rouse each landing, one stretch on a long stay, never m
   assert.ok(noRouse <= 0.1 * stays, `${noRouse} of ${stays} stays had no rouse`);
   assert.equal(twice, 0, 'a stay with two rouses or two stretches');
   assert.equal(shortW, 0, 'a stretch before 20 s on the perch');
-  console.log(`# comfort moves: ${eligStretched} stretches over ${eligible} long stays that faced off end-on past 20 s; ${endOnStays.length} of ${longStays} end-on throughout${endOnStays.length ? ': ' + endOnStays.join('; ') : ''}`);
-  assert.ok(eligStretched >= 0.95 * eligible, `only ${eligStretched} stretches over ${eligible} stays over 21.6 s that faced off end-on past 20 s (roosts aside)`);
-  assert.ok(endOnStays.length <= 0.5 * longStays, `${endOnStays.length} of ${longStays} long stays end-on throughout: the facing draw starves the stretch`);
+  assert.ok(longStays > 0 && longStretched >= 0.95 * longStays, `only ${longStretched} stretches over ${longStays} stays over 21.6 s (roosts and the name aside)`);
   assert.equal(roostW, 0, 'a roosting crow stretched');
   assert.equal(nameW, 0, 'a bird on the name stretched');
   assert.equal(nameR, 0, 'a bird on the name roused');

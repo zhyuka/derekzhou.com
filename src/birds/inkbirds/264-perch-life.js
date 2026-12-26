@@ -1,11 +1,22 @@
   /* ---------------- life on the perch ---------------- */
-  /* its wanted facing (deg about the camera's up, 0 away from the eye), a bias and never a rule: into the wind (from where
-     it blows), else as it stands */
-  function wantYaw(b) {
-    var wr = windOn(LVC_R), wf = windOn(LVC_F);
-    return wr * wr + wf * wf > 1 ? Math.atan2(-wr, -wf) / DEG : b.P.yaw;
+  /* its head's turn (the hub's next review of #727, 2026-12-26: "In the photo nearly every bird looks to one side, so the
+     beak shows from behind and from before too"): its beak's way off its body's (deg, left of it positive; 235 headAt
+     draws it), each bird's own, within HEAD_MAX either way, never within HEAD_OFF of straight at the eye or away from it
+     (its facing on the perch is the eye's: 230 perchBasis; its beak's is its facing less its head's turn), so its beak
+     shows (the hub's "about 30 deg": at 30-37 deg off the eye's line its tip stays inside the head's outline, 40 shows
+     it). It looks round now and then: a quick turn (HEAD_D s), then still for some seconds, each its own; it turns with
+     its body when its body turns. From the visit's noise table by its own key and its count of turns, so it draws nothing
+     from its stream */
+  var HEAD_MAX = 75, HEAD_OFF = 40, HEAD_D = 0.15;
+  function headPick(b, yaw) {
+    var P = b.P, n = ++P.hdN, k, th, h;
+    for (k = 0; k < 8; k++) { th = HEAD_MAX * nz(b.vK + 1201 + 13 * n + 7 * k); h = ((yaw - th) % 180 + 180) % 180; if (h >= HEAD_OFF && h <= 180 - HEAD_OFF) return th; }
+    return clamp(((yaw - 90) % 180 + 270) % 180 - 90, -HEAD_MAX, HEAD_MAX);   // (square across the eye's line, the nearest to its body's way)
   }
-  /* its head's turn (deg, about its neck) at time T */
+  function headStill(b) { return 2.5 + 2.5 * (1 + nz(b.vK + 1301 + 17 * b.P.hdN)); }   // s: still between its looks, 2.5-7.5
+  function headNow(P, T) { return P.hd0 + (P.hd1 - P.hd0) * ease(P.hdD > 0 ? (T - P.hdT) / P.hdD : 1); }
+  /* its head turned from where it is now to a new look for a facing (yaw), over D s */
+  function headTo(b, yaw, D) { var P = b.P; P.hd0 = headNow(P, t); P.hd1 = headPick(b, yaw); P.hdT = t; P.hdD = D; }
   /* a walk's foot and hop at time T (the step's, or the frame's own): a hop of a step, then a pause; o[2] 1 once done */
   var WKA = [0, 0, 0];
   function walkAt(P, T, o) {
@@ -33,7 +44,7 @@
     return n > 0 ? { dir: dir, n: n, step: step, t0: t0, x0: P.x } : null;
   }
   function perchedStep(b, dt, C) {
-    var P = b.P, r = b.r, cl = skyCls(), roost = b.kind === 'crow' && P.li >= 0 && (cl === 'moon' || cl === 'glow' || cl === 'blue');   // (a crow on the name from dusk to dawn roosts: it stays, tucked, still but for a rare rouse; the end birds face out, wantYaw)
+    var P = b.P, r = b.r, cl = skyCls(), roost = b.kind === 'crow' && P.li >= 0 && (cl === 'moon' || cl === 'glow' || cl === 'blue');   // (a crow on the name from dusk to dawn roosts: it stays, tucked, still but for a rare rouse)
     if (P.wake && t >= P.wake) { P.wake = 0; if (P.wakeNew) RO.F = null; leave(b, 'roost'); return; }   // (a new group: its first up leads it)
     if (P.li < 0) {   /* on the tip: the feet the tip's, the body a pendulum to its motion; off when it moves fast, steers, goes or nears the edge */
       /* it leans to the tip's pull as a bird on a moving perch does, atan(a / g) of it (a at the perch's depth, m/s2; up
@@ -54,20 +65,21 @@
     cp3(b.p, P.at); cp3(b.v, P.v);
     /* its turns: by steps, never a rotation in place; now and then a hop round */
     if (P.yawTo !== P.yaw && t - P.yawT >= P.yawD) P.yaw = P.yawTo;
+    if (t >= P.hdNext && t - P.yawT >= P.yawD) { headTo(b, P.yaw, HEAD_D); P.hdNext = t + HEAD_D + headStill(b); }   // (a look round, between its turns)
     /* (comfort moves, the hub's pick: idle motion for a perched guest) a rouse once soon after it lands, and once it has
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
     if (!P.act && !P.walk && t - P.yawT >= P.yawD) {
       if (P.rz && t >= P.rz) { if (P.kind !== 'name') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }   // (never on the name, nor a stretch: raised or shaken out there its wings stand in the letters' strokes, the hub, 2026-12-10 09:44Z, 13:08Z)
-      else if (!endOn(P.yaw) && !P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (nor while it faces within STRETCH_END of end-on: it stretches once it has turned, or not that stay)
+      else if (!P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (facing any way: standing up, its wings let down beside its tail stand up with it, from behind or before as from the side (260 PERCH: the stretch); seated, end-on they stood as an upright Y, and it waited until it had turned)
     }
     if (t >= P.nextAct && !P.act && !P.walk) {
-      var off = angDiff(wantYaw(b) * DEG, P.yaw * DEG) / DEG, u = r(), to = null;
-      /* its turns, through any angle (the owner, 2026-11-30: "Shouldn't they be 360°"): now and then a hop round, a step
-         toward its wanted facing, or a step of its own either way */
+      var u = r(), to = null;
+      /* its turns, through any angle and at random (the owner, 2026-11-30: "Shouldn't they be 360°"; 2026-12-25: "they
+         should face in random directions": the wind's pull on them gone): now and then a hop round, or a step either way */
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
-      else if (u < 0.7) { to = P.yaw + (u < 0.4 && Math.abs(off) > 30 ? (off > 0 ? 1 : -1) : r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
-      if (to !== null) { to = apartYaw(b, restYaw(to, to - P.yaw)); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { P.yaw0 = P.yaw; P.yawTo = to; P.yawT = t; } }   // (on the name, never a turn into the strokes beside it: 230 inkPts)
+      else if (u < 0.7) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
+      if (to !== null) { to = apartYaw(b, to); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { var wn = to - yawN(to); P.yaw0 = P.yaw - wn; P.yawTo = to - wn; P.yawT = t; headTo(b, P.yawTo, P.yawD); P.hdNext = Math.max(P.hdNext, t + P.yawD + headStill(b)); } }   // (on the name, never a turn into the strokes beside it: 230 inkPts)   // (each turn counted from where it ends, as -180 to 180 deg: whole turns taken off the turn's two ends, which draw the same, its yaw stepping to the end at the turn's end as ever (taken off its yaw at the start, it stepped mid-turn: 21 sweeps in the life test); its turns at random, never drawn back toward a facing, wound it on, -565 to 565 deg in one turn of a test's)
       else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k); P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * ps, t, 0.7 * ps); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
@@ -95,11 +107,11 @@
     if (b.st !== 'perch') { toAir(b, J); return; }
     var h0 = P.hop || 0; if (P.walk && t >= P.walk.t0) { walkAt(P, t, WKA); P.x = WKA[0]; h0 = WKA[1]; }   // (a walk ends where it is: the take-off from there)
     P.walk = null; P.hop = 0;
-    if (P.yawTo !== undefined && t - P.yawT < P.yawD && t >= P.yawT) {   /* a turn it left in: held where it is, its hop's lift and its rest handed to the leave (the turn's pose ignores the crouch: at its end the crouch and lift came in at once, 2.6 px in a 144 Hz frame) */
+    if (P.yawTo !== undefined && t - P.yawT < P.yawD && t >= P.yawT) {   /* a turn it left in: held where it is, its hop's lift handed to the leave (the turn's pose ignores the crouch: at its end the crouch and lift came in at once, 2.6 px in a 144 Hz frame) */
       var tu = (Math.min(t, Math.max(TD, P.yawT)) - P.yawT) / P.yawD;   // (held where it was last drawn, at the frame's time a step behind the step's: at the step's time a hop-turn of 160 deg in 0.26 s jumped on by a step's share of it, 1.48x the 144 Hz bound, PR C)
       h0 = Math.max(h0, (P.hopTurn ? 3.2 : 0.7) * Math.sin(Math.PI * tu));   // (the turn's lift, 0.16 or 0.035 of the span, as a hop's share of 0.05)
-      if (P.rT === P.yawT) P.rest = P.rA + (P.rB - P.rA) * ease(tu);
       P.yaw = P.yaw0 + (P.yawTo - P.yaw0) * ease(tu); P.yawD = 0;
+      P.hd0 = P.hd1 = headNow(P, Math.min(t, Math.max(TD, P.hdT))); P.hdD = 0;   // (its head held where it was drawn, too)
     }
     P.act = null; P.leaving = { t0: t, why: why, J: J, tc: why === 'startle' ? pick(b.r, [0.05, 0.12]) : pick(b.r, [0.12, 0.3]), hop0: h0 };   // (a hop in the air at the leave eased down over the crouch, never dropped: the hub's review 3)
   }
@@ -123,7 +135,7 @@
     var st = b.st; b.st = 'fly'; b.vLo = b.vHi = 0;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2], hz = Math.sqrt(ax * ax + az * az);
     b.psi = Math.atan2(ax, az);
-    if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; b.lvL = ledgeTilt(P, P.x); }   // (its attitude eased out of the perched one: 230 poseFly)
+    if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; }   // (its attitude eased out of the perched one: 230 poseFly)
     b.V = Math.max(0.75 * b.K.v, Math.sqrt(ax * ax + b.v[1] * b.v[1] + az * az)); b.gam = clamp(Math.atan2(b.v[1], Math.max(hz, 0.5)), -b.K.dive * DEG, b.K.climb * DEG); b.phi = 0;
     b.burst = leapt ? { t0: t, n: 3 + Math.floor(b.r() * 3) } : null;
     if (J && J.lead) {   /* to the flock: a place at its end, flown into */
@@ -340,11 +352,6 @@
     camV(VPN); notice(C); noticePointer(C);
     for (var i = PERCHED.length - 1; i >= 0; i--) { var b = PERCHED[i]; if (b.P && b.P.startleT !== undefined && t >= b.P.startleT && b.st === 'perch') { b.P.startleT = undefined; leave(b, 'startle'); } }
   }
-  /* (the hub, 2026-12-10 23:13Z) no stretch facing end-on: from behind or before, within this of the eye's line through it,
-     the stretched wings stand as an upright Y (a stretch forced at every 10 deg: the long axis up to 90 deg off its ledge,
-     a thin part up to 9.3 px on a phone's link, against the three bars' 25 deg and 4 px), and so it waits until it has turned */
-  var STRETCH_END = 35;
-  function endOn(y) { var e = ((y % 180) + 180) % 180; return Math.min(e, 180 - e) < STRETCH_END; }
   function perchStep(b, dt, C) {
     if (b.st === 'appr') approachStep(b, dt, C);
     else if (b.st === 'round') roundStep(b, dt, C);

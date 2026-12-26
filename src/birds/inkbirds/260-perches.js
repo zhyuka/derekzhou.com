@@ -10,13 +10,16 @@
      the end bird looks out; it leaves by its own wish, when a flock of its kind passes (to join it), or startled by a
      jab (the startle running down the row bird to bird). It leaves as a bird does: a crouch, a leap, a few
      strong beats, and on in the world on a goal any bird may fly. */
-  var PERCH = (function () {   /* the perched shape (the hub, 2026-12-10 16:16Z: the gull readable at the name; the owner, 2026-12-01: no body, no head bump): seated, its body near level (pitch, 18 deg: with its sway, 2 deg, never so low that a dot of sky opens under its back), the arms swept back and the wrists folded along its back, the hands crossed low behind as its tail: from the side long and low, higher at the breast; from before or behind a soft M; nothing thin standing up at any yaw, its long axis along its ledge, no dot of sky enclosed, nothing more than 1.5 px under its feet (the wings' root it stands on: 230 restSolve) for any perching kind. Found by search on its silhouette at 24 yaws and both perched sizes. It folds its wings over the flare's last 0.15 s and touches down already seated (230 poseFly; the hub, 2026-12-10 19:58Z): no settle on the perch, whose in-between shapes broke the bars one way or another; it leaves from the seat through the take-off's crossfade (230 wingXF). Its stretch reaches its wings out low, never up: raised, they stand as thin strokes from some side. (Before: his M pitched up 70 deg, a thin upright spike side on, read as an accent on the letter) */
+  var PERCH = (function () {   /* the perched shape (the owner, 2026-12-25, with a photo of blackbirds on wires: "the birds should be more like this with part of body below where they land and in an upright-ish position (not horizontally flat...) and they should face in random directions"; 2026-12-01: no body, no head bump): a bird on a wire, upright-ish, its body pitched up 71 deg (the photo's median, the hub's next review of #727; with its sway, 2 deg), the arms short and swept down its sides, the hands folded down its back to the tail, the pleats closed: side on a slanted body, the breast and crown at the top and the tail hanging down behind; from before or behind an upright body tapering to the tail; for any perching kind its long axis 60-90 deg from level at every yaw, no dot of sky enclosed. It stands on its feet (FOOT_K of the way from its shoulder to its tail: 230 restSolve), so two fifths of its height hangs below where it lands, the belly and the tail, behind the letter's stroke as a wire passes before a bird. Found by search on its silhouette at 24 yaws against a headless blackbird's (an upright body and a tail), at the three perched sizes, for the four perching kinds. It folds its wings over the flare's last 0.15 s and touches down already perched (230 poseFly; the hub, 2026-12-10 19:58Z); it leaves from it through the take-off's crossfade (230 wingXF). Its stretch lets its wings hang loose from its sides, low, never up. (Before, 2026-12-10 to 12-25: seated near level, pitch 18, the wrists along its back and the hands crossed low behind, from behind a soft M: the flat seat the owner sent the photo against) */
     function side(a) { var p = FP.pose(); for (var i = 0; i < 11; i++) { p[i] = a[i]; p[11 + i] = a[i]; } return p; }
-    var fold = side([64.8, -71.7, 68, 0.47, 50.8, -59.3, 29.5, 20.7, 0, 0, -6.1]);
+    var fold = side([-20, -88, 45.82, 0.29, 18.4, 19.5, 11.59, -1.82, -4.76, -8.37, -6.06]);
     var P = { flare: side([20, 15, 30, 1, -8, 12, 25, 10, 0, 0, 25]), raise: side([55, 26, 26, 1, -16, 6, 10, 14, 0, 0, 12]) /* (the first arrival's raised glide, 230: the flare before #650; mixed toward today's flare, its arms 20 deg up, the entry drew flat, 100 % of its frames on a flying laptop) */, fold: fold,
-      stretch: side([53.2, -6.8, 46.6, 0.35, 9.9, -47.8, -43.6, -24.8, 0, 0, -3.6]) };
-    return { poses: P, scale: 4.2, el: 4, pitch: 18 };
+      stretch: side([-40, -88, 45.82, 0.42, 18.4, 19.5, 11.59, -1.82, -4.76, -8.37, -6.06]) /* (its arms alone: 230 perchPose) */ };
+    var K = { crow: side([-29.44, -88, 43.17, 0.29, 15.59, 16.42, 4.02, -7.36, -3.55, -8.7, -49.47]), swallow: side([-23.71, -88, 45.82, 0.29, 18.4, 19.5, 12.81, -1.82, -1.98, -8.37, -10.36]) };   /* (a kind's own fold, where its feathers need one: the crow's long fingers stood apart as slots of sky in the gull's, so its pleats close further and its hands lie lower; the swallow's narrow hands and its fork met down its middle in a seam, so its arms lie in a little tighter. Each found by search near the gull's (measured on its drawn silhouette: every 2 deg of yaw, 52-120 px, its own rest's pleats, pitch 63-67): the gull's and finch's no sky enclosed anywhere, folded or stretched; the swallow's 1 px in 0.2 % of those cases, the crow's at most 3 device px in 1.3 %, from 2,806 px with the gull's) */
+    return { poses: P, folds: K, scale: 4.2, el: 4, pitch: 71 };
   })();
+  function foldOf(kind) { return PERCH.folds[kind] || PERCH.poses.fold; }   // (a kind's own fold, where its feathers need one: PERCH)
+  var FOOT_K = 0.6;   // its feet, this share of the way from its shoulder (the wings' root) to its tail's end (the two tips): two fifths of its height below them at every yaw
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
   var PMAX = 8;                // birds on the letters at once, at most (six at dusk and night)
   var PDIP = 0.61, PDIP_Y = 0.032;   // the approach's low point: this share of the way in, this share of the way below
@@ -26,6 +29,7 @@
   var PGATE = 30;              // m: the gate's depth past the perch (the last leg's length: the research's last 30 m, in view)
   var PLAND = 1.2, PLAND_D = 10;   // the last of a landing (a curve to rest: landStep) from this tau (s) or this range (m)
   var PFLARE = 0.6;            // s of tau: the flare (the feet out from 0.15)
+  var PFOLD = 0.5;             // the flare's share from which its wings fold (its last 0.3 s: the hub's 2026-12-26 review, the bird's own wings closing round its breast slow enough to follow; 0.75 before)
   var PNOTICE = 9;             // s: the mean wait between the letters' turns to have a bird, memoryless (an exponential: arrivals at random, never a metronome) ...
   var PROOST = [3, 8];          // ... at afterglow and blue hour, when crows come in to roost on the name (delight-life 1: roost flights peak 15-30 min after sunset)
   var PFAR = 900, PFAR_K = 2.75;   // m and x PREACH: by day a bird this far off, this long coming, may be the letters' (the eye moves on: one ahead closes slowly)
@@ -145,24 +149,22 @@
   }
 
   /* ---------------- choosing a perch ---------------- */
-  /* a facing it may rest in (the hub, 2026-12-01: side on the settled M is a small sliver): never within SIDE deg of side
-     on (90 or 270), out to the band's nearer edge, or (d, a turn's way) on through it to its far edge: it may pass through
-     the band in a turn, never rest in it */
-  var SIDE = 20;
-  function restYaw(y, d) { var c = Math.round((y - 90) / 180) * 180 + 90, e = y - c; return Math.abs(e) >= SIDE ? y : c + ((d || e) >= 0 ? 1 : -1) * (SIDE + 0.6 * (SIDE - Math.abs(e))); }   // (out of side-on, each by its own way in: the by-eye review, 3b, saw two birds stood at the one SIDE, stamped)
   /* (the by-eye review, 3b) its yaw on the perch a little its own: a neighbour within two spans facing within YAW_APART of
-     it (two crows into one wind) and it stands turned YAW_TURN off it, so no two side by side are drawn as one stamp */
+     it and it stands turned YAW_TURN off it, so no two side by side are drawn as one stamp. Any facing is a rest: upright,
+     side on is its profile, the breast and the tail (2026-12-25; the band about side on it kept off went with the flat
+     seat, whose side on was a sliver) */
   var YAW_APART = 12, YAW_TURN = 14, YAW_TURN1 = 24;
+  function yawN(y) { return ((y % 360) + 540) % 360 - 180; }   // (a facing as -180 to 180 deg)
   function apartYaw(b, y) {
-    var P = b.P, w = 2 * perchSpan(b, P.k), k, i, q, e, hit;
+    var P = b.P, w = 2 * perchSpan(b, P.k), k, i, q, e, hit, y0 = y;
     for (k = 0; k < 6; k++) {
       for (hit = false, i = 0; i < PERCHED.length; i++) { q = PERCHED[i]; if (q === b || !q.P || q.st !== 'perch') continue;
         if (Math.abs(q.P.x - P.x) >= w || Math.abs(q.P.fy - P.fy) >= w) continue;
         for (var j = 0; j < 2; j++) { var qy = j ? q.P.yawTo : q.P.yaw; if (qy === undefined || qy === null) continue; e = ((y - qy) % 360 + 540) % 360 - 180;   // (where it faces, and where it is turning to)
-          if (Math.abs(e) < YAW_APART) { y = restYaw(qy + (e >= 0 ? 1 : -1) * mix(b.r(), YAW_TURN, YAW_TURN1)); hit = true; } } }
+          if (Math.abs(e) < YAW_APART) { y = qy + (e >= 0 ? 1 : -1) * mix(b.r(), YAW_TURN, YAW_TURN1); hit = true; } } }
       if (!hit) break;
     }
-    return y;
+    return y0 + yawN(y - y0);   // (within half a turn of the facing asked: a neighbour's yaw may be a whole turn or more round, and a turn to it the long way round spun the bird)
   }
   function perchTaken(x, y, w) { for (var i = 0; i < PERCHED.length; i++) { var q = PERCHED[i].P; if (!q) continue; var wq = Math.max(w, 0.7 * perchSpan(PERCHED[i], q.k)); if (Math.abs(q.x - x) < wq && Math.abs(q.fy - y) < 2 * wq) return true; } return false; }   // (the larger bird's distance: a crow came down 0.55 of a gull's span from it, by its own smaller one)
   /* (BACKLOG row 31, the hub, 2026-12-11 06:16Z; every ledge, row 29, 07:55Z) a ledge on the half of the window a bird is leaving by: its own way, as the
@@ -212,7 +214,7 @@
     return { kind: kind, lk: kind, li: li, x: x, fy: fy, k: k, foot: new Float64Array(2), at: new Float64Array(3), af: new Float64Array(3), v: new Float64Array(3), ok: false,
       t0: 0, tries: 0, hold: 0, turned: false, viaGate: false, d0: 0, tau0: 0, go: 0, still: false, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
       tt: 0, yaw: 0, yaw0: 0, yawT: 0, yawTo: undefined, yawD: 0, hopTurn: false, pitch: 0, stay: 0, wake: 0, wakeNew: false, nextAct: 0, act: null, rz: 0, sw: 0, walk: null,
-      swing: 0, swingV: 0, swingP: 0, hop: 0, leaving: null, startleT: undefined, landYaw: false, rA: 0, rB: 0, rT: -1, nb: new Int32Array(24), nbN: 0, nbI: -1, nbL: null };
+      swing: 0, swingV: 0, swingP: 0, hop: 0, leaving: null, startleT: undefined, landYaw: false, rx: 0, hd0: 0, hd1: 0, hdT: 0, hdD: 0, hdN: 0, hdNext: 0 };
   }
   function perchCount() { var n = 0; for (var i = 0; i < PERCHED.length; i++) if (PERCHED[i].P && PERCHED[i].P.li >= 0) n++; return n; }
   var VPN = [0, 0, 0];
