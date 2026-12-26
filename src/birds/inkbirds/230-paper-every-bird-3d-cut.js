@@ -128,11 +128,17 @@
   function wingKey(b) { var k = b.st === 'fly' ? 1 : b.st === 'appr' ? 2 : b.st === 'round' ? 3 : b.st === 'land' ? 4 : 5; k = k * 8 + (b.burst ? 4 : 0) + (b.st === 'appr' ? (b.flapA === 1 ? 2 : b.flapA === 0 ? 1 : 0) : 0); return k; }   // (not the leave: perchPose eases into its opening itself)
   function wingXF(b, s) {
     var k = wingKey(b), i;
-    if (s.xKey >= 0 && k !== s.xKey && s.buE !== TD) { s.XF22.set(s.LP22); s.XV22.set(s.LV22); s.XB3.set(s.LB3); s.xFW = s.lFW; s.xT0 = TD; s.xT1 = s.lT; if (b.st === 'perch') s.XV22.fill(0); }   // (onto the perch none of the flare's last speed carried: its wings are folded there already, and carried on they swung 17 deg past the fold, the arms to -105, over the first 0.15 s down)
+    if (s.xKey >= 0 && k !== s.xKey && s.buE !== TD) { s.XF22.set(s.LP22); s.XV22.set(s.LV22); s.XB3.set(s.LB3); s.xFW = s.lFW; s.xT0 = TD; s.xT1 = s.lT; if (b.st === 'perch' && (s.xKey >> 3) === 4) touchXF(b, s); }
     s.xKey = k;
     if (s.xT0 >= 0) { var u = Math.max(0, TD - s.xT0) / XF_T; if (u >= 1) s.xT0 = -1; else { var w = ease(u), g = XF_V * (1 - Math.exp(-Math.max(0, TD - s.xT1) / XF_V)); for (i = 0; i < 22; i++) { var o = s.XF22[i] + s.XV22[i] * g; s.P22[i] = o + (s.P22[i] - o) * w; } for (i = 0; i < 3; i++) s.B3[i] = s.XB3[i] + (s.B3[i] - s.XB3[i]) * w; s.flapW = s.xFW + ((s.flapW || 0) - s.xFW) * w; } }   // (the pose, the glide's bank and the wings' angle of attack, all three)   // (from the old pose still moving as it was, its speed dying away over XF_V s: no stop at the change)
     var dl = TD - s.lT; for (i = 0; i < 22; i++) { s.LV22[i] = dl > 0 && dl < 0.1 ? (s.P22[i] - s.LP22[i]) / dl : 0; s.LP22[i] = s.P22[i]; } s.lT = TD; for (i = 0; i < 3; i++) s.LB3[i] = s.B3[i]; s.lFW = s.flapW || 0;
   }
+  /* onto the perch from the flare's fold: from where the flare itself ends (its kind's fold, at rest: the fold-in's
+     smoothK ends still), not its last drawn frame, the fold's last few degrees still moving fast (500 deg/s at the
+     touch); carried on from that frame its wings swung 17 deg past the fold, the arms to -105, over the first 0.15 s down,
+     and stopped there dead they kicked the form's step past its bound at 240 Hz. Only when that frame was in the
+     fold-in (an early touch would jump to it) */
+  function touchXF(b, s) { var P = b.P; if (!P || !(P.T > 0)) return; var tf = Math.min(PFLARE, P.T); if ((s.lT - P.tl - (P.T - tf)) / tf >= 0.75) { s.XF22.set(foldOf(s.kind)); s.XV22.fill(0); } }
   /* the flare's progress (0 to 1) at the frame's own time: landStep's sum, read at TD (b.flareU is the step's) */
   function flareAt(b) { var P = b.P; if (!P || !(P.T > 0)) return b.flareU || 0; var T = P.T, tf = Math.min(PFLARE, T); return clamp((Math.max(0, TD - P.tl) - (T - tf)) / tf, 0, 1); }
   function dist3(a, c) { var x = a[0] - c[0], y = a[1] - c[1], z = a[2] - c[2]; return Math.sqrt(x * x + y * y + z * z); }
@@ -227,8 +233,8 @@
        its feet or opened a dot of sky, at some yaw; its breath only lifts. Standing (2026-12-25) its two wings meet edge to edge down its
        middle, seen from behind or before, so both take the one spread, and it only closes them: a wing's own, or one opened, drew a seam
        of sky between them, or between a crow's fingers) */
-    var sv = -5 * ks * (1 + nz(b.vK + 204));
-    for (j = 0; j < 2; j++) s.P22[j * NP + 10] += sv;
+    var sv = -5 * ks * (1 + nz(b.vK + 204)), av = 4 * ks * nz(b.vK + 211);   // (and its arms' own lie, +-4 deg on both alike: with one spread for both wings two neighbours' rows came within 2 %, a crow turning past another's facing one stamp for a look (the by-eye review's bar); it opens no sky (the gull's none, at +-4))
+    for (j = 0; j < 2; j++) { s.P22[j * NP + 10] += sv; s.P22[j * NP] += av; }
     var bh = 0.45 * (1 + wave(b.vK + 19, AD / (2.3 * (1 + 0.25 * nz(b.vK + 37)))));   // (its breath moves the hands only, lowering them a little: lifting the arms too deepened the seat's V (2026-12-10), and standing (2026-12-25) a lift of the hands drew them apart down its middle, from before a slit of sky up its breast (960x600 seed 1, a gull at yaw 179: 12 px); lowered 0-0.9 deg they meet as folded)
     s.P22[4] -= bh; s.P22[NP + 4] -= bh;
     var A = P.act;
