@@ -30,6 +30,11 @@
       }
       return all && (progsDone() || lateCore());
     }
+    /* (SPEED, 2026-12-24) not while the clip plays: there the first status read waits for the whole batch (real Chrome on
+       the A15: one 4.7 s slice, the clip standing still that long); and one at a time leaves the GPU idle between
+       (the programs 9.6 s, the world shown at 18.3 s). So two in flight: the oldest's status read once a frame, the next
+       already queued behind it, so the GPU never waits on the page and the clip gets a frame between two compiles */
+    if (EXT.issueAll && (CLIP.on || CLIP.lab)) return progStepTwo();
     if (EXT.issueAll) {   // (lane D, Android item 1: EXT.issueAll) all issued in one frame, then one status read a frame
       var iss = false;
       for (i = 0; i < PORDER.length; i++) if (PORDER[i].st === 0) { progIssue(PORDER[i]); iss = true; }
@@ -90,6 +95,16 @@
     }
     for (i = 0; i < PROGS.length; i++) if (PROGS[i].st !== 3) { all = false; break; }
     return all;
+  }
+  function progStepTwo() {
+    var i, P = PROGX.cur, fly = 0, issued = false;
+    if (P && P.st === 2) { if (progDone(P) === LOSTP) return LOSTP; }
+    PROGX.cur = null;
+    for (i = 0; i < PORDER.length; i++) { P = PORDER[i]; if (P.st === 2) { if (!PROGX.cur) PROGX.cur = P; fly++; } }
+    for (i = 0; i < PORDER.length && fly < 2; i++) { P = PORDER[i]; if (P.st === 0) { progIssue(P); issued = true; fly++; if (!PROGX.cur) PROGX.cur = P; } }
+    if (issued) gl.flush();
+    if (!BOOT.issuedM) { for (i = 0; i < PORDER.length && PORDER[i].st !== 0; i++) { /* the next unissued */ } if (i >= PORDER.length) { BOOT.issuedM = true; bootMark('start: issued (' + PROGS.length + ' programs)'); } }
+    return progsDone();
   }
   function progsDone() { for (var i = 0; i < PROGS.length; i++) if (PROGS[i].st !== 3) return false; return true; }
 

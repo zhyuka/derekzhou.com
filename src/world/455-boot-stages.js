@@ -34,7 +34,7 @@
   var BOOT = { st: 'A', marks: [], frames: 0, slices: [], sliceMax: 0, sliceOver: 0, ts: [], cDone: false, cDoneF: -1, world: false, bake: 1024, dBaked: 0, dr: 0, guarded: 0, gq: [], g0: false, hOk: false, hFails: 0, thumb: null, declined: null, restore: false, shownAt: -1, startAt: -1,
     fts: [] };   // (Fix 2: fts every boot frame's [frame, rAF time])
   var CORE_LATE = ['birds:ink', 'birds:paper', 'engine.creature'];   // (fast500 F0: the programs the first frame never draws with: research_staged-core)
-  function bootMark(name) { BOOT.marks.push([name, +clockNow().toFixed(1), FRAMEN]); recMark('boot ' + name); }
+  function bootMark(name) { BOOT.marks.push([name, +clockNow().toFixed(1), FRAMEN]); recMark('boot ' + name); window.__bm = BOOT.marks; }   // (SCRATCH: __bm, the probe's readout)
   function bootReset(restore) {
     BOOT.st = 'B'; BOOT.cDone = false; BOOT.cDoneF = -1; BOOT.world = false; BOOT.bake = BOOT_BAKE0; BOOT.dBaked = 0; BOOT.gq = []; BOOT.g0 = false; BOOT.hOk = false; BOOT.hFails = 0; BOOT.restore = !!restore;
     PROGX.compiled = PROGX.linked = PROGX.finished = PROGX.broken = 0; PROGX.cur = null; PORDER = null;
@@ -44,6 +44,7 @@
     if (ms > BOOT.sliceMax) BOOT.sliceMax = ms;
     if (ms > BOOT_MS) BOOT.sliceOver++;
     if (BOOT.slices.length < 400) BOOT.slices.push([FRAMEN, +ms.toFixed(2), label]);
+    window.__bs = window.__bs || []; window.__bs.push([+t0.toFixed(0), +ms.toFixed(0), label]);   // (SCRATCH, the probe's readout)
   }
   /* one frame of the boot (stages B-G); READY once G is through (or skipped) */
   function bootFrame(ts) {

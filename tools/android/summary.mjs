@@ -40,6 +40,7 @@ for (const ph of phones) {
       `| PRE to the show | ${ms(Math.round(len.pre))} | ${Math.round(d.gpu.pre)} ms (${share(d.gpu.pre, len.pre)}) | ${Math.round(d.fence.pre)} ms (${share(d.fence.pre, len.pre)}) | ${d.jank.pre} ms (${share(d.jank.pre, len.pre)}) |`,
       `| the show to moving | ${ms(Math.round(len.move))} | ${Math.round(d.gpu.move)} ms (${share(d.gpu.move, len.move)}) | ${Math.round(d.fence.move)} ms (${share(d.fence.move, len.move)}) | ${d.jank.move} ms (${share(d.jank.move, len.move)}) |`, '',
       `Before the show: ${d.n.links} programs linked, ${d.n.pipes} pipelines first drawn, ${d.n.rb} synchronous read-backs.`, '');
+    if (d.vid) out.push(d.vid.none ? `The page's video: ${d.vid.none}.` : `The page's video (requestVideoFrameCallback): first frame ${ms(d.vid.first)} ms; longest gap between presented frames ${['boot', 'pre', 'move', 'after'].filter((s) => s in d.vid.gmax).map((s) => s + ' ' + ms(d.vid.gmax[s]) + ' ms (' + d.vid.n[s] + ' frames)').join(', ')}.`, '');
     if (d.p && d.p.length) {
       out.push('<details><summary>Each program, in link order (ms from navigation)</summary>', '',
         '| # | linked | complete | took | first draw | vertex / fragment chars | fragment hash |', '|---|---|---|---|---|---|---|');

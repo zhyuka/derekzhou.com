@@ -25,6 +25,8 @@ final class BootTests: XCTestCase {
     let observe = try String(contentsOf: Bundle(for: BootTests.self).url(forResource: "observe", withExtension: "js")!, encoding: .utf8)
     warmUp()
     let store = WKWebsiteDataStore.nonPersistent()
+    // (the hub, 2026-12-24) the clip FIRST, so it meets the phone's cold shader compile (third, the cache was warm)
+    if !LAB_URL2.isEmpty { run("clip", store: .nonPersistent(), observe: observe, url: LAB_URL2) }
     for visit in ["cold", "return"] { run(visit, store: store, observe: observe) }
   }
 
@@ -51,21 +53,22 @@ final class BootTests: XCTestCase {
     wait(for: [done], timeout: 90)
   }
 
-  func run(_ visit: String, store: WKWebsiteDataStore, observe: String) {
+  func run(_ visit: String, store: WKWebsiteDataStore, observe: String, url: String = LAB_URL) {
     let done = expectation(description: visit)
     let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }.first?.rootViewController?.view
     XCTAssertNotNil(root, "the host app's window")
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
+    c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = []   // (as Safari: muted video autoplays inline)
     c.userContentController.addUserScript(WKUserScript(source: observe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     let web = WKWebView(frame: root?.bounds ?? UIScreen.main.bounds, configuration: c)
     web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     root?.addSubview(web)
     let t0 = Date()
     func say(_ s: String) { print(String(format: "DZLAB %@ %.0f %@", visit, Date().timeIntervalSince(t0) * 1000, s)) }
-    say("visit \(LAB_URL), \(UIDevice.current.model) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+    say("visit \(url), \(UIDevice.current.model) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
     let nav = Nav(say); web.navigationDelegate = nav
-    web.load(URLRequest(url: URL(string: LAB_URL)!))
+    web.load(URLRequest(url: URL(string: url)!))
     func poll() {
       web.evaluateJavaScript("JSON.stringify(window.__dz||null)") { r, _ in
         if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { say("dz " + q) }
