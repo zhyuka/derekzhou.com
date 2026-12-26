@@ -12,6 +12,7 @@ on:
       url: { description: The page to time, default: 'https://derekzhou.com/', required: false }
       device: { description: "none (the Simulator only), auto (the newest iPhone Test Lab lists) or a model id", default: none, required: false }
       secs: { description: Seconds a visit, default: '40', required: false }
+      fly: { description: "At most this many programs compiling at once (observe.js's queue, a lab test; 0: the page's own)", default: '0', required: false }
   pull_request:
     paths: [tools/ios/device/**, .github/workflows/iphone-lab.yml]
 permissions:
@@ -33,12 +34,14 @@ jobs:
           IN_URL: ${{ inputs.url }}
           IN_DEVICE: ${{ inputs.device }}
           IN_SECS: ${{ inputs.secs }}
+          IN_FLY: ${{ inputs.fly }}
         run: |
           url="${IN_URL:-https://derekzhou.com/}"; device="${IN_DEVICE:-none}"; secs="${IN_SECS:-40}"
           case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
           case "$device" in none|auto|[a-z0-9]*) ;; *) echo "::error::device: none, auto or a model id"; exit 1 ;; esac
           case "$secs" in [0-9]|[0-9][0-9]|1[0-9][0-9]) ;; *) echo "::error::secs: 1-199"; exit 1 ;; esac
-          printf 'let LAB_URL = "%s"\nlet LAB_SECS: Double = %s\n' "$url" "$secs" > tools/ios/device/BootTests/Config.swift
+          fly="${IN_FLY:-0}"; case "$fly" in [0-9]) ;; *) echo "::error::fly: 0-9"; exit 1 ;; esac
+          printf 'let LAB_URL = "%s"\nlet LAB_SECS: Double = %s\nlet LAB_FLY = %s\n' "$url" "$secs" "$fly" > tools/ios/device/BootTests/Config.swift
           { echo "url=$url"; echo "device=$device"; echo "secs=$secs"; } >> "$GITHUB_OUTPUT"
       - name: The project
         working-directory: tools/ios/device

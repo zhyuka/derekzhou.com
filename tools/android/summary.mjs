@@ -42,8 +42,8 @@ for (const ph of phones) {
       `Before the show: ${d.n.links} programs linked, ${d.n.pipes} pipelines first drawn, ${d.n.rb} synchronous read-backs.`, '');
     const c = d.clip;   // (observe.js's clip pacing, SPEED 2026-12-25)
     if (c && (c.on || c.first)) {
-      const big = (g) => g.length ? g.map(([at, ms]) => ms + ' at ' + at).join(', ') : 'none';
-      out.push(`The clip: on ${ms(c.on)}, first presented frame ${ms(c.first)}${t.words && c.first ? ' (' + (c.first - t.words) + ' ms after the words)' : ''}, the cut ${ms(c.cut)}; ${c.n} frames presented, ${c.drop} skipped. ` +
+      const big = (g) => g.length ? g.map(([at, ms, mv]) => ms + ' at ' + at + (mv >= 0 ? ' (video +' + mv + ')' : '')).join(', ') : 'none';
+      out.push(`${d.fly ? 'At most ' + d.fly + ' programs compiling at once (the lab\'s queue). ' : ''}The clip: on ${ms(c.on)}, first presented frame ${ms(c.first)}${t.words && c.first ? ' (' + (c.first - t.words) + ' ms after the words)' : ''}, the cut ${ms(c.cut)}; ${c.n} frames presented, ${c.drop} skipped. ` +
         `Gaps over 50 ms between presented frames: ${big(c.gaps)}. Frame gaps over 50 ms in the 10 s after the cut: ${big(c.after)}.`, '');
     }
     if (d.p && d.p.length) {

@@ -31,12 +31,15 @@
   /* (SPEED, 2026-12-25; the owner: "fix the jumpiness") the clip's pacing: D.clip = { on (video.clip takes "on"), first
      (its first presented frame, requestVideoFrameCallback), cut (it loses "on"), n (presented frames seen), drop (frames
      the presented count skipped), gaps ([ms from navigation, gap] for every gap over 50 ms between presented frames,
-     the first 60), after ([ms, gap] for every animation-frame gap over 50 ms in the 10 s after the cut, the first 60) } */
-  var C = D.clip = { on: 0, first: 0, cut: 0, n: 0, drop: 0, gaps: [], after: [] }, cv = null, cl = 0, cp = -1;
+     the first 60; and how far the video's own time moved across the gap, ms: about the gap when the report was only
+     late, about nought when the picture stood still), after ([ms, gap] for every animation-frame gap over 50 ms in the
+     10 s after the cut, the first 60) } */
+  var C = D.clip = { on: 0, first: 0, cut: 0, n: 0, drop: 0, gaps: [], after: [] }, cv = null, cl = 0, cp = -1, cm = -1;
   function vframe(t, m) {
     if (!cv || C.cut) return;
     if (!C.first) C.first = Math.round(t);
-    if (cl && t - cl > 50 && C.gaps.length < 60) C.gaps.push([Math.round(t), Math.round(t - cl)]);
+    if (cl && t - cl > 50 && C.gaps.length < 60) C.gaps.push([Math.round(t), Math.round(t - cl), m && cm >= 0 ? Math.round((m.mediaTime - cm) * 1000) : -1]);
+    if (m) cm = m.mediaTime;
     if (cp >= 0 && m && m.presentedFrames > cp + 1) C.drop += m.presentedFrames - cp - 1;
     if (m) cp = m.presentedFrames; cl = t; C.n++;
     cv.requestVideoFrameCallback(vframe);
@@ -55,9 +58,39 @@
     if (last && s && t - last > D.gmax[s]) D.gmax[s] = Math.round(t - last);
     if (D.t.shown && !D.t.moving && t > D.t.shown) D.t.moving = Math.round(t);
     if (C.cut && last && t - C.cut < 10000 && t - last > 50 && C.after.length < 60) C.after.push([Math.round(t), Math.round(t - last)]);
+    if (D.flyPump) D.flyPump();
     last = t; requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  /* (the hub, 2026-12-26) window.__dzFly = N (set before this script by the lab): at most N programs compiling at once.
+     compileShader is held until its program's link is let go; linkProgram queues; a queued program answers
+     COMPLETION_STATUS false; a program asked anything else (LINK_STATUS, useProgram) is let go at once. Each animation
+     frame, and each completion seen, lets the next go. D.fly = N (D.p's l stays the page's own call) */
+  var FLY = +window.__dzFly || 0;
+  function flyWrap(G) {
+    if (!FLY || G.__dzFly) return; G.__dzFly = true; D.fly = FLY;
+    var cs = G.compileShader, at = G.attachShader, lk = G.linkProgram, gp = G.getProgramParameter, gs = G.getShaderParameter, up = G.useProgram;
+    var heldS = new Set(), att = new WeakMap(), queue = [], fly = new Set(), ctx = null;
+    function go(gl, p) {
+      var i = queue.indexOf(p); if (i < 0) return; queue.splice(i, 1);
+      (att.get(p) || []).forEach(function (sh) { if (heldS.has(sh)) { heldS.delete(sh); cs.call(gl, sh); } });
+      lk.call(gl, p); fly.add(p);
+    }
+    function pump(gl) { while (queue.length && fly.size < FLY) go(gl, queue[0]); }
+    G.compileShader = function (sh) { ctx = this; heldS.add(sh); };
+    G.attachShader = function (p, sh) { var a = att.get(p) || []; a.push(sh); att.set(p, a); return at.apply(this, arguments); };
+    G.linkProgram = function (p) { ctx = this; queue.push(p); pump(this); };
+    G.getProgramParameter = function (p, q) {
+      if (q === 0x91B1 && queue.indexOf(p) >= 0) return false;
+      if (queue.indexOf(p) >= 0) go(this, p);
+      var r = gp.apply(this, arguments);
+      if (fly.has(p) && (q !== 0x91B1 || r)) { fly.delete(p); pump(this); }
+      return r;
+    };
+    G.getShaderParameter = function (sh) { if (heldS.has(sh)) { heldS.delete(sh); cs.call(this, sh); } return gs.apply(this, arguments); };
+    G.useProgram = function (p) { if (p && queue.indexOf(p) >= 0) go(this, p); return up.apply(this, arguments); };
+    D.flyPump = function () { if (ctx) pump(ctx); };
+  }
   function wrap(G, name, sync) {
     var o = G[name]; if (!o) return;
     G[name] = function () {
@@ -67,7 +100,7 @@
     };
   }
   [window.WebGL2RenderingContext, window.WebGLRenderingContext].forEach(function (C) {
-    if (!C) return; var G = C.prototype;
+    if (!C) return; var G = C.prototype; flyWrap(G);
     wrap(G, 'readPixels', function (a) { return a.length >= 7 && typeof a[6] === 'object' && a[6] !== null; });   // (to memory; into a pixel-pack buffer it does not wait)
     wrap(G, 'getBufferSubData', function () { return true; });
     wrap(G, 'clientWaitSync', function (a) { return a[2] > 0; });
