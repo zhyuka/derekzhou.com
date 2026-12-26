@@ -2,3 +2,4 @@
 let LAB_URL = "https://derekzhou.com/"
 let LAB_SECS: Double = 40
 let LAB_FLY = 0
+let LAB_BENCH = false

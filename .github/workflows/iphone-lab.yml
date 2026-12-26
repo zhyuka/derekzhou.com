@@ -13,6 +13,7 @@ on:
       device: { description: "none (the Simulator only), auto (the newest iPhone Test Lab lists) or a model id", default: none, required: false }
       secs: { description: Seconds a visit, default: '40', required: false }
       arm: { description: "yes: the Simulator on Apple silicon (macos-15: WebGL on Metal, so a program's compile is timed as Metal compiles it)", default: 'no', required: false }
+      bench: { description: "yes: the compile bench (tools/ios/device/bench/bench.html: each program's variants compiled cold, one at a time, under a playing clip) in place of the visits", default: 'no', required: false }
       film: { description: "yes: film Safari's screen (FilmTests, XCTest's screen recording kept in the xcresult) in place of the boot readout", default: 'no', required: false }
       fly: { description: "At most this many programs compiling at once (observe.js's queue, a lab test; 0: the page's own)", default: '0', required: false }
   pull_request:
@@ -38,13 +39,15 @@ jobs:
           IN_SECS: ${{ inputs.secs }}
           IN_FLY: ${{ inputs.fly }}
           IN_FILM: ${{ inputs.film }}
+          IN_BENCH: ${{ inputs.bench }}
         run: |
           url="${IN_URL:-https://derekzhou.com/}"; device="${IN_DEVICE:-none}"; secs="${IN_SECS:-40}"
           case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
           case "$device" in none|auto|[a-z0-9]*) ;; *) echo "::error::device: none, auto or a model id"; exit 1 ;; esac
           case "$secs" in [0-9]|[0-9][0-9]|1[0-9][0-9]) ;; *) echo "::error::secs: 1-199"; exit 1 ;; esac
           fly="${IN_FLY:-0}"; case "$fly" in [0-9]) ;; *) echo "::error::fly: 0-9"; exit 1 ;; esac
-          printf 'let LAB_URL = "%s"\nlet LAB_SECS: Double = %s\nlet LAB_FLY = %s\n' "$url" "$secs" "$fly" > tools/ios/device/BootTests/Config.swift
+          bench="${IN_BENCH:-no}"; case "$bench" in yes) lb=true ;; no) lb=false ;; *) echo "::error::bench: yes or no"; exit 1 ;; esac
+          printf 'let LAB_URL = "%s"\nlet LAB_SECS: Double = %s\nlet LAB_FLY = %s\nlet LAB_BENCH = %s\n' "$url" "$secs" "$fly" "$lb" > tools/ios/device/BootTests/Config.swift
           film="${IN_FILM:-no}"; case "$film" in yes) scheme=FilmTests ;; no) scheme=BootTests ;; *) echo "::error::film: yes or no"; exit 1 ;; esac
           { echo "scheme=$scheme"; echo "url=$url"; echo "device=$device"; echo "secs=$secs"; } >> "$GITHUB_OUTPUT"
       - name: The project
@@ -75,7 +78,8 @@ jobs:
           fi
           xcodebuild test -project Lab.xcodeproj -scheme BootTests -destination "platform=iOS Simulator,id=$udid" CODE_SIGNING_ALLOWED=NO 2>&1 | tee sim.log | grep -E "DZLAB .* (visit|done)|error:|\*\* TEST" || true
           node lift.mjs sim.log ../../../out/sim/simulator
-          node ../../android/summary.mjs ../../../out/sim "${{ steps.plan.outputs.url }}, the iOS Simulator (the runner's GPU, not a phone's)" | sed 's/### The boot on real phones/### The boot on the iOS Simulator/' >> "$GITHUB_STEP_SUMMARY"
+          [ -f ../../../out/sim/simulator/wv-bench.txt ] && node bench/read.mjs ../../../out/sim/simulator/wv-bench.txt | tee -a "$GITHUB_STEP_SUMMARY" 
+          node ../../android/summary.mjs ../../../out/sim "${{ steps.plan.outputs.url }}, the iOS Simulator (the runner's GPU, not a phone's)" | sed 's/### The boot on real phones/### The boot on the iOS Simulator/' >> "$GITHUB_STEP_SUMMARY" || true
           grep -q "\*\* TEST SUCCEEDED" sim.log
       - name: The test built for an iPhone (unsigned; ad hoc signed)
         if: steps.plan.outputs.device != 'none' && env.HAS_KEY == 'true'
@@ -132,6 +136,7 @@ jobs:
           for r in $(find out/logs -name '*.xcresult' -maxdepth 4 -type d); do mkdir -p out/film/iphone && xcrun xcresulttool export attachments --path "$r" --output-path out/film/iphone || true; done
           [ -d out/film/iphone ] && { ls -la out/film/iphone; exit 0; }
           node tools/ios/device/lift.mjs out/all.log "out/res/iphone-$1-$2"
+          if [ -f "out/res/iphone-$1-$2/wv-bench.txt" ]; then node tools/ios/device/bench/read.mjs "out/res/iphone-$1-$2/wv-bench.txt" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           node tools/android/summary.mjs out/res "$URL, a real iPhone ($1, iOS $2)" | sed 's/### The boot on real phones/### The boot on a real iPhone/' >> "$GITHUB_STEP_SUMMARY"
           ls out/res/*/wv-*.txt
       - uses: actions/upload-artifact@v4

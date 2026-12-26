@@ -28,6 +28,8 @@ targets:
       - BootTests
       - path: ../../android/app/src/main/assets/observe.js
         buildPhase: resources
+      - path: bench/bench.html
+        buildPhase: resources
     dependencies:
       - target: LabHost
     settings:

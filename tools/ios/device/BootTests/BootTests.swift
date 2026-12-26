@@ -25,6 +25,7 @@ final class BootTests: XCTestCase {
     let observe = try String(contentsOf: Bundle(for: BootTests.self).url(forResource: "observe", withExtension: "js")!, encoding: .utf8)
     warmUp()
     let store = WKWebsiteDataStore.nonPersistent()
+    if LAB_BENCH { run("bench", store: store, observe: ""); return }   // (bench=yes: the compile bench page alone, bench/make.mjs)
     for visit in ["cold", "return"] { run(visit, store: store, observe: observe) }
   }
 
@@ -67,9 +68,11 @@ final class BootTests: XCTestCase {
     func say(_ s: String) { print(String(format: "DZLAB %@ %.0f %@", visit, Date().timeIntervalSince(t0) * 1000, s)) }
     say("visit \(LAB_URL), \(UIDevice.current.model) \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
     let nav = Nav(say); web.navigationDelegate = nav
-    web.load(URLRequest(url: URL(string: LAB_URL)!))
+    if visit == "bench", let u = Bundle(for: BootTests.self).url(forResource: "bench", withExtension: "html"), let h = try? String(contentsOf: u, encoding: .utf8) {
+      web.loadHTMLString(h, baseURL: URL(string: "https://derekzhou.com/"))   // (the clip it plays is the site's own, same origin)
+    } else { web.load(URLRequest(url: URL(string: LAB_URL)!)) }
     func poll() {
-      web.evaluateJavaScript("JSON.stringify(window.__dz||null)") { r, _ in
+      web.evaluateJavaScript(visit == "bench" ? "JSON.stringify(window.__bench||null)" : "JSON.stringify(window.__dz||null)") { r, _ in
         if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { say("dz " + q) }
       }
       web.evaluateJavaScript("document.readyState+' '+location.href+' '+document.querySelectorAll('canvas.sky').length") { r, e in say("page " + ((r as? String) ?? "(none: \(e?.localizedDescription ?? "?"))")) }
