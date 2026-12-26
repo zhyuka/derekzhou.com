@@ -12,6 +12,7 @@ on:
       url: { description: The page to time, default: 'https://derekzhou.com/', required: false }
       device: { description: "none (the Simulator only), auto (the newest iPhone Test Lab lists) or a model id", default: none, required: false }
       secs: { description: Seconds a visit, default: '40', required: false }
+      arm: { description: "yes: the Simulator on Apple silicon (macos-15: WebGL on Metal, so a program's compile is timed as Metal compiles it)", default: 'no', required: false }
       film: { description: "yes: film Safari's screen (FilmTests, XCTest's screen recording kept in the xcresult) in place of the boot readout", default: 'no', required: false }
       fly: { description: "At most this many programs compiling at once (observe.js's queue, a lab test; 0: the page's own)", default: '0', required: false }
   pull_request:
@@ -23,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-15-intel   # (arm64 macOS runners had no capacity twice on 2026-12-23: ios-sim.yml)
+    runs-on: ${{ inputs.arm == 'yes' && 'macos-15' || 'macos-15-intel' }}   # (arm: Apple silicon, the Simulator's WebGL on Metal, compiles timed by the Mac's Metal compiler; Intel: software WebGL. arm64 runners had no capacity twice on 2026-12-23)
     timeout-minutes: 60
     env:
       HAS_KEY: ${{ secrets.GCP_TESTLAB_KEY != '' }}
