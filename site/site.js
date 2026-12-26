@@ -18,6 +18,27 @@
   if (typeof navigator == 'object' && /Android/.test(navigator.userAgent || '')) document.documentElement.style.removeProperty('--clip');
 })();
 
+/* (SPEED, 2026-12-26; the owner: "make truly instant") the clip started here, as soon as the page's body is parsed: its
+   fetch and play no longer wait for world.js's bytes and its parse. Its first presented frame marks it on (it stands over
+   the still, which is its own first frame); world.js then takes over the playing video (456 clipInit: the catch-up and
+   the cut). The address is hour.js's --clip, in its set's folder where the build placed one (tools/build.mjs). None under
+   reduced motion (one still frame), and none where the line above took the ask back. Here, outside the clips' key, so
+   the set is kept. docs/world.md, THE CLIP */
+(function () {
+  var v = document.querySelector('video');
+  if (!v) return;
+  var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
+  if (!m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  v.muted = true; v.setAttribute('src', m[1] + '.mp4');
+  /* play from the first frame, once the page is laid out (iOS WebKit refused a play() at parse time, before layout: the
+     iOS Simulator's clip check, 2026-12-26); world.js asks again if this one was refused */
+  requestAnimationFrame(function () {
+    var p = null; try { p = v.play(); } catch (e) { return; }
+    if (p && p.catch) p.catch(function () {});   // (no autoplay: the still stays; world.js finds the video not playing)
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { if (v.getAttribute('src')) v.classList.add('on'); });
+  });
+})();
+
 /* /work's ink follows the scroll with some weight (the owner, 2026-12-23: "should keep going a bit when the page stops
    scrolling depending how fast/strong u scrolled"). The stylesheet's sweep gives the place the scroll asks for; the
    ink closes in on it at its own pace, so the faster the page went the farther it still has to run when the page stops:
