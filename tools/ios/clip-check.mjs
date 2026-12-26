@@ -51,6 +51,15 @@ await new Promise((ok) => setTimeout(ok, 800));
 const lab = (out = OUT, extra = {}) => execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, out, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1', ...extra } });
 // (CLIP_AB, SPEED 2026-12-26) the clip's stands, read from observe.js's readout in the same file: each presented-frame gap
 // over 50 ms minus the video's own advance over it (mediaTime), while the world boots; and when the clip came on
+function faulted(dir) {   // on? its time advancing? the page's errors, a cancelled stream, the buffer's end against the duration
+  const d = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => fs.existsSync(path.join(dir, x, 'wv-clip.txt')));
+  if (!d) return 'no readings';
+  const ls = fs.readFileSync(path.join(dir, d, 'wv-clip.txt'), 'utf8').split('\n');
+  const rows = ls.map((l) => /^(\d+) clip (\[.*\])$/.exec(l)).filter(Boolean).map((m) => [+m[1], JSON.parse(m[2])]), on = rows.filter(([, r]) => r && r[0]);
+  const errs = ls.map((l) => /^\d+ errs (\[.*\])$/.exec(l)).filter(Boolean).map((m) => JSON.parse(m[1])), last = errs[errs.length - 1] || [[], 0, null];
+  const bufs = errs.map((e) => e[2]).filter(Boolean), top = bufs.reduce((a, b) => (b[0] > a[0] ? b : a), [0, 0]);
+  return (on.length ? `on at ${on[0][0]} ms, played ${(Math.max(...on.map(([, r]) => r[1])) - on[0][1][1]).toFixed(2)} s` : 'NEVER ON') + `; page errors ${JSON.stringify(last[0])}; stream cancelled ${last[1]}; buffered to ${top[0].toFixed(2)} of ${top[1]} s; ` + stands(dir);
+}
 function stands(dir) {
   const d = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => fs.existsSync(path.join(dir, x, 'wv-clip.txt')));
   if (!d) return 'no readings';
@@ -73,6 +82,10 @@ try {   // (60 s: on the Intel runner's Simulator the page itself took 18 s to a
     lab(OUT + '-plain', { LAB_NOMMS: '1' }); await drain();
     console.log('clip-check A/B, ManagedMediaSource: ' + stands(OUT));
     console.log('clip-check A/B, the plain address:  ' + stands(OUT + '-plain'));
+  }
+  if (process.env.CLIP_AB) for (const f of ['404', 'codec', 'append', 'slow']) {   // one forced failure a visit (Lab.swift -fault)
+    lab(OUT + '-' + f, { LAB_FAULT: f }); await drain();
+    console.log(`clip-check fault ${f}: ` + faulted(OUT + '-' + f));
   }
 } finally { srv.kill(); }
 if (!seen.length) { console.error('clip-check: FAIL: the Simulator never loaded the page (no request reached the server in two launches): the Simulator\'s, not the clip\'s'); process.exit(1); }
