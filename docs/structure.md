@@ -191,8 +191,9 @@ tools/ios/device/            The iPhone in Firebase Test Lab: project.yml (Xcode
                              then with device set a real iPhone: unsigned, ad hoc signed, re-signed by Test Lab)
                              FilmTests (film=yes: a UI test opens the page in Safari; film-run.py sets the .xctestrun so
                              XCTest keeps the screen's recording in the xcresult, exported to the artifact's out/film/)
-                             bench/ (bench=yes: make.mjs builds bench.html from two captures of the live page's programs,
-                             each variant compiled cold one at a time under a playing clip; read.mjs its table)
+                             bench/ (bench=yes: bench.html, built by delivery.mjs (the clip delivered six ways, the same
+                             nine programs compiled cold under each; the Simulator's screen filmed) or make.mjs (compile
+                             variants); read.mjs reads either)
 tools/tsc.mjs                tsc --checkJs over the assembled world, src/realm-*.js, src/sound.js, src/score.js and
                              site/*.js (copies, cast from the side: never a byte in site/), by npx typescript (pinned;
                              not a dependency), with tools/types/world.d.ts for what TypeScript's DOM types lack and the

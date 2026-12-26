@@ -77,7 +77,9 @@ jobs:
             grep -q "\*\* TEST EXECUTE SUCCEEDED\|\*\* TEST SUCCEEDED" sim.log
             exit 0
           fi
+          if [ "${{ inputs.bench }}" = yes ]; then xcrun simctl boot "$udid" 2>/dev/null || true; mkdir -p ../../../out/film; xcrun simctl io "$udid" recordVideo --codec h264 --force ../../../out/film/sim-bench.mp4 & rec=$!; sleep 2; fi
           xcodebuild test -project Lab.xcodeproj -scheme BootTests -destination "platform=iOS Simulator,id=$udid" CODE_SIGNING_ALLOWED=NO 2>&1 | tee sim.log | grep -E "DZLAB .* (visit|done)|error:|\*\* TEST" || true
+          [ -n "${rec:-}" ] && { kill -INT $rec; wait $rec || true; }
           node lift.mjs sim.log ../../../out/sim/simulator
           [ -f ../../../out/sim/simulator/wv-bench.txt ] && node bench/read.mjs ../../../out/sim/simulator/wv-bench.txt | tee -a "$GITHUB_STEP_SUMMARY" 
           node ../../android/summary.mjs ../../../out/sim "${{ steps.plan.outputs.url }}, the iOS Simulator (the runner's GPU, not a phone's)" | sed 's/### The boot on real phones/### The boot on the iOS Simulator/' >> "$GITHUB_STEP_SUMMARY" || true
