@@ -25,7 +25,7 @@
    reduced motion (one still frame), and none where the line above took the ask back. Here, outside the clips' key, so
    the set is kept. docs/world.md, THE CLIP */
 (function () {
-  var v = document.querySelector('video.clip');
+  var v = document.querySelector('video');
   if (!v) return;
   var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
   if (!m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
