@@ -25,7 +25,7 @@ for (const [n, [v, f]] of Object.entries(named)) {
 for (const n of ['land', 'probe']) { const [v, f] = named[n]; V.push([n + ' split', on(v, HS), on(f, HS)], [n + ' split UZ=uZ', on(off(v, PL), HS), on(off(f, PL), HS)]); }
 hp.forEach(([v, f], i) => { const w = (t) => (/PLAIN_LOOPS\n/.test(t.split('\n').slice(0, 12).join('\n')) ? t : on(t, PL)); V.push(['hp pass ' + i, w(v), w(f)], ['hp pass ' + i + ' UZ=uZ', off(v, PL), off(f, PL)]); });
 process.stdout.write(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><body style="margin:0;background:#000">
-<video id=v muted playsinline loop src="${clip}" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover"></video>
+<video id=v muted playsinline loop preload=none src="${clip}" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover"></video>
 <canvas id=c width=64 height=64 style="position:fixed;left:0;top:0;width:8px;height:8px"></canvas>
 <script>
 var V = ${JSON.stringify(V)};
@@ -33,7 +33,10 @@ var B = window.__bench = { n: V.length, done: 0, rows: [], gaps: [], on: 0, err:
 var gl = document.getElementById('c').getContext('webgl2'), K = gl && gl.getExtension('KHR_parallel_shader_compile'), NONCE = String(Date.now() % 1e9);
 var lt = -1, lm = -1;
 function frame(now, m) { var t = P.now(); if (!B.on) B.on = Math.round(t); if (lt >= 0 && t - lt > 50) B.gaps.push([Math.round(t), Math.round(t - lt), Math.round((m.mediaTime - lm) * 1000)]); lt = t; lm = m.mediaTime; v.requestVideoFrameCallback(frame); }
-v.requestVideoFrameCallback(frame); v.play().catch(function (e) { B.err = 'play: ' + e; });
+v.requestVideoFrameCallback(frame);
+/* (the iPhone's first run, 2026-12-26: the set named at make time had left live) the clip from the set live serves now:
+   its folder from live's hour.js (named by its hash in the page), the clip's own name kept */
+fetch('/').then(function (r) { return r.text(); }).then(function (h) { var m = /src="(\/hour[^"]*\.js)"/.exec(h); return fetch(m ? m[1] : '/hour.js'); }).then(function (r) { return r.text(); }).then(function (t) { var f = /\/assets\/clip\/([0-9a-f]{8})\//.exec(t); if (f) v.src = v.getAttribute('src').replace(/\/assets\/clip\/[0-9a-f]{8}\//, '/assets/clip/' + f[1] + '/'); B.clip = v.src; return v.play(); }).catch(function (e) { B.err = 'play: ' + e; });
 function one(i) {
   if (i >= V.length) { B.end = Math.round(P.now()); return; }
   var r = V[i], tag = '#define DZB_' + NONCE + '_' + i + '\\n', p = gl.createProgram(), s = [[gl.VERTEX_SHADER, r[1]], [gl.FRAGMENT_SHADER, r[2]]].map(function (q) { var sh = gl.createShader(q[0]); gl.shaderSource(sh, q[1].replace(/\\n/, '\\n' + tag)); gl.compileShader(sh); gl.attachShader(p, sh); return sh; });

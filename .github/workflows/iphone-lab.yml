@@ -134,8 +134,8 @@ jobs:
           mkdir -p out/logs && gcloud storage cp -r "gs://$bucket/*" out/logs/ > /dev/null 2>&1 || true
           find out/logs -type f | sed 's#^out/logs/##' | head -40
           cat $(find out/logs -type f \( -name '*.log' -o -name '*.txt' \)) > out/all.log 2>/dev/null || true
-          for r in $(find out/logs -name '*.xcresult' -maxdepth 4 -type d); do mkdir -p out/film/iphone && xcrun xcresulttool export attachments --path "$r" --output-path out/film/iphone || true; done
-          [ -d out/film/iphone ] && { ls -la out/film/iphone; exit 0; }
+          [ "${{ steps.plan.outputs.scheme }}" = FilmTests ] && for r in $(find out/logs -name '*.xcresult' -maxdepth 4 -type d); do mkdir -p out/film/iphone && xcrun xcresulttool export attachments --path "$r" --output-path out/film/iphone || true; done
+          [ "${{ steps.plan.outputs.scheme }}" = FilmTests ] && { ls -la out/film/iphone 2>/dev/null; exit 0; }
           node tools/ios/device/lift.mjs out/all.log "out/res/iphone-$1-$2"
           if [ -f "out/res/iphone-$1-$2/wv-bench.txt" ]; then node tools/ios/device/bench/read.mjs "out/res/iphone-$1-$2/wv-bench.txt" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           node tools/android/summary.mjs out/res "$URL, a real iPhone ($1, iOS $2)" | sed 's/### The boot on real phones/### The boot on a real iPhone/' >> "$GITHUB_STEP_SUMMARY"
