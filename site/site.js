@@ -38,42 +38,33 @@
   var url = m[1] + '.mp4', MS = /** @type {any} */ (window).ManagedMediaSource, ua = navigator.userAgent || '', shown = false, failed = false;
   v.muted = true;
   function play() { var p = null; try { p = v.play(); } catch (e) { return; } if (p && p.catch) p.catch(function () {}); }   // (no autoplay: the still stays; world.js finds the video not playing)
-  function plain() { if (failed) return; failed = true; if (!shown) { v.setAttribute('src', url); play(); } }
+  var ou = '';
+  function plain() { if (failed) return; failed = true; if (!shown && (!ou || v.getAttribute('src') == ou)) { v.setAttribute('src', url); play(); } }   // (never once world.js has dropped the clip: it took the source away)
   /* (the iOS Simulator's clip check, 2026-12-26) the codec asked before the source is attached: a fall back to the plain
      address after world.js has asked the video to play aborts that ask, and world.js then drops the clip as never shown */
   if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
     try {
-      /* the fetch starts at once, beside the source's opening (a fetch begun only once it opened came 4 s after live's
-         first frame on the Simulator); its bytes wait in q until the source is open and the codec read */
-      var ms = new MS(), ou = URL.createObjectURL(ms), sb = null, q = [], end = false, open = false, type = '', head = null;
-      var pump = function () {
-        if (failed) return;
-        if (!sb && open && type) { try { sb = ms.addSourceBuffer(type); sb.addEventListener('updateend', pump); sb.addEventListener('error', plain); } catch (e) { plain(); return; } }
-        if (!sb || sb.updating) return;
-        if (q.length) { try { sb.appendBuffer(q.shift()); } catch (e) { plain(); } } else if (end && ms.readyState == 'open') { try { ms.endOfStream(); } catch (e) {} }
+      /* the fetch starts at once, beside the source's opening, and the clip is taken whole: one task on the main thread,
+         not one a chunk (read chunk by chunk while the world booted, its 300 KB came in over 10 s on the Simulator and the
+         first frame 8 s after live's; the bytes themselves were in after 0.5 s). It waits for the source to be open */
+      var ms = new MS(), sb = null, buf = null, open = false; ou = URL.createObjectURL(ms);
+      var go = function () {
+        if (failed || !open || !buf || sb) return;
+        var c = new Uint8Array(buf), t = '';   // (the codec from the clip's own avcC, in its moov at the front)
+        for (var i = 4; i + 8 < c.length && i < 65536; i++) if (c[i] == 97 && c[i + 1] == 118 && c[i + 2] == 99 && c[i + 3] == 67) { t = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + c[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
+        if (!t || !MS.isTypeSupported(t)) { plain(); return; }
+        try {
+          sb = ms.addSourceBuffer(t);
+          sb.addEventListener('updateend', function () { try { if (ms.readyState == 'open') ms.endOfStream(); } catch (e) {} });
+          sb.addEventListener('error', plain);
+          sb.appendBuffer(buf);
+        } catch (e) { plain(); }
       };
       setTimeout(function () { if (!open) plain(); }, 2000);   // (a source that never opens: the plain address)
-      ms.addEventListener('sourceopen', function () { open = true; URL.revokeObjectURL(ou); pump(); });
-      fetch(url).then(function (r) {
-        if (!r.ok || !r.body) { plain(); return; }
-        var rd = r.body.getReader();
-        (function next() {
-          rd.read().then(function (x) {
-            if (failed) { rd.cancel(); return; }
-            if (x.done) { end = true; pump(); return; }
-            var c = x.value;
-            if (!type) {   // (the codec from the clip's own avcC, in its moov at the front)
-              if (head) { var j = new Uint8Array(head.length + c.length); j.set(head); j.set(c, head.length); head = j; } else head = c;
-              for (var i = 4; i + 8 < head.length; i++) if (head[i] == 97 && head[i + 1] == 118 && head[i + 2] == 99 && head[i + 3] == 67) { type = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + head[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
-              if (!type && head.length >= 65536) { plain(); return; }
-              if (type && !MS.isTypeSupported(type)) { plain(); return; }
-            }
-            q.push(c); pump(); next();
-          }, plain);
-        })();
-      }, plain);
+      ms.addEventListener('sourceopen', function () { open = true; URL.revokeObjectURL(ou); go(); });
+      fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) { plain(); return; } buf = b; go(); }, plain);
       v.disableRemotePlayback = true; v.setAttribute('src', ou);
-    } catch (e) { failed = false; plain(); }
+    } catch (e) { failed = false; ou = ''; plain(); }
   } else v.setAttribute('src', url);
   /* play from the first frame, once the page is laid out (iOS WebKit refused a play() at parse time, before layout: the
      iOS Simulator's clip check, 2026-12-26); world.js asks again if this one was refused */
