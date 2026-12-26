@@ -59,6 +59,7 @@ final class BootTests: XCTestCase {
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
     c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = .audio   // (Safari's own: playsinline honoured, a muted video autoplays; WKWebView's defaults on an iPhone would never start the clip. SPEED, 2026-12-25)
+    c.userContentController.addUserScript(WKUserScript(source: "window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});addEventListener('unhandledrejection',function(e){__errs.push('rejection: '+e.reason)});", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     if LAB_FLY > 0 { c.userContentController.addUserScript(WKUserScript(source: "window.__dzFly=\(LAB_FLY);", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }   // (observe.js's compile queue: at most LAB_FLY programs compiling at once; the hub, 2026-12-26)
     c.userContentController.addUserScript(WKUserScript(source: observe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     let web = WKWebView(frame: root?.bounds ?? UIScreen.main.bounds, configuration: c)
@@ -76,6 +77,7 @@ final class BootTests: XCTestCase {
         if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { say("dz " + q) }
       }
       web.evaluateJavaScript("document.readyState+' '+location.href+' '+document.querySelectorAll('canvas.sky').length") { r, e in say("page " + ((r as? String) ?? "(none: \(e?.localizedDescription ?? "?"))")) }
+      web.evaluateJavaScript("(function(){var v=document.querySelector('video');return JSON.stringify(v?[v.classList.contains('on'),+v.currentTime.toFixed(2),v.paused,(v.getAttribute('src')||'').slice(0,24),v.error?v.error.code+' '+v.error.message:0,v.readyState,v.networkState,v.buffered.length?+v.buffered.end(v.buffered.length-1).toFixed(2):0,typeof ManagedMediaSource,window.__errs||[]]:null)})()") { r, _ in say("video " + ((r as? String) ?? "null")) }   // (the clip's element each second: on, time, paused, src, error, readyState, networkState, buffered end, ManagedMediaSource, the page's errors)
       if Date().timeIntervalSince(t0) < LAB_SECS { DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: poll) }
       else { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { say("done"); web.removeFromSuperview(); done.fulfill() } }
     }
