@@ -12,6 +12,7 @@ on:
       url: { description: The page to time, default: 'https://derekzhou.com/', required: false }
       device: { description: "none (the Simulator only), auto (the newest iPhone Test Lab lists) or a model id", default: none, required: false }
       secs: { description: Seconds a visit, default: '40', required: false }
+      film: { description: "yes: film Safari's screen (FilmTests, XCTest's screen recording kept in the xcresult) in place of the boot readout", default: 'no', required: false }
       fly: { description: "At most this many programs compiling at once (observe.js's queue, a lab test; 0: the page's own)", default: '0', required: false }
   pull_request:
     paths: [tools/ios/device/**, .github/workflows/iphone-lab.yml]
@@ -35,6 +36,7 @@ jobs:
           IN_DEVICE: ${{ inputs.device }}
           IN_SECS: ${{ inputs.secs }}
           IN_FLY: ${{ inputs.fly }}
+          IN_FILM: ${{ inputs.film }}
         run: |
           url="${IN_URL:-https://derekzhou.com/}"; device="${IN_DEVICE:-none}"; secs="${IN_SECS:-40}"
           case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
@@ -42,7 +44,8 @@ jobs:
           case "$secs" in [0-9]|[0-9][0-9]|1[0-9][0-9]) ;; *) echo "::error::secs: 1-199"; exit 1 ;; esac
           fly="${IN_FLY:-0}"; case "$fly" in [0-9]) ;; *) echo "::error::fly: 0-9"; exit 1 ;; esac
           printf 'let LAB_URL = "%s"\nlet LAB_SECS: Double = %s\nlet LAB_FLY = %s\n' "$url" "$secs" "$fly" > tools/ios/device/BootTests/Config.swift
-          { echo "url=$url"; echo "device=$device"; echo "secs=$secs"; } >> "$GITHUB_OUTPUT"
+          film="${IN_FILM:-no}"; case "$film" in yes) scheme=FilmTests ;; no) scheme=BootTests ;; *) echo "::error::film: yes or no"; exit 1 ;; esac
+          { echo "scheme=$scheme"; echo "url=$url"; echo "device=$device"; echo "secs=$secs"; } >> "$GITHUB_OUTPUT"
       - name: The project
         working-directory: tools/ios/device
         run: |
@@ -60,6 +63,15 @@ jobs:
           c.sort(key=lambda kx:([int(n) for n in kx[0].split("iOS-")[1].split("-")],num(kx[1]["name"]),"Pro" not in kx[1]["name"]))
           print(c[-1][1]["udid"])')
           set -o pipefail
+          if [ "${{ steps.plan.outputs.scheme }}" = FilmTests ]; then
+            xcodebuild build-for-testing -project Lab.xcodeproj -scheme FilmTests -destination "platform=iOS Simulator,id=$udid" -derivedDataPath sdd CODE_SIGNING_ALLOWED=NO -quiet
+            run=$(ls sdd/Build/Products/*.xctestrun | head -1); python3 film-run.py "$run"
+            xcodebuild test-without-building -xctestrun "$run" -destination "platform=iOS Simulator,id=$udid" -resultBundlePath sim.xcresult 2>&1 | tee sim.log | grep -E "DZFILM|error:|\*\* TEST" || true
+            mkdir -p ../../../out/film/sim && xcrun xcresulttool export attachments --path sim.xcresult --output-path ../../../out/film/sim
+            ls -la ../../../out/film/sim
+            grep -q "\*\* TEST EXECUTE SUCCEEDED\|\*\* TEST SUCCEEDED" sim.log
+            exit 0
+          fi
           xcodebuild test -project Lab.xcodeproj -scheme BootTests -destination "platform=iOS Simulator,id=$udid" CODE_SIGNING_ALLOWED=NO 2>&1 | tee sim.log | grep -E "DZLAB .* (visit|done)|error:|\*\* TEST" || true
           node lift.mjs sim.log ../../../out/sim/simulator
           node ../../android/summary.mjs ../../../out/sim "${{ steps.plan.outputs.url }}, the iOS Simulator (the runner's GPU, not a phone's)" | sed 's/### The boot on real phones/### The boot on the iOS Simulator/' >> "$GITHUB_STEP_SUMMARY"
@@ -68,9 +80,10 @@ jobs:
         if: steps.plan.outputs.device != 'none' && env.HAS_KEY == 'true'
         working-directory: tools/ios/device
         run: |
-          xcodebuild build-for-testing -project Lab.xcodeproj -scheme BootTests -sdk iphoneos -derivedDataPath dd CODE_SIGNING_ALLOWED=NO -quiet
+          xcodebuild build-for-testing -project Lab.xcodeproj -scheme ${{ steps.plan.outputs.scheme }} -sdk iphoneos -derivedDataPath dd CODE_SIGNING_ALLOWED=NO -quiet
           cd dd/Build/Products
-          for b in Debug-iphoneos/LabHost.app/PlugIns/BootTests.xctest Debug-iphoneos/LabHost.app; do codesign -s - --force --deep "$b"; done
+          [ "${{ steps.plan.outputs.scheme }}" = FilmTests ] && python3 ../../../film-run.py *.xctestrun
+          for b in Debug-iphoneos/LabHost.app/PlugIns/*.xctest Debug-iphoneos/*-Runner.app/PlugIns/*.xctest Debug-iphoneos/*-Runner.app Debug-iphoneos/LabHost.app; do [ -e "$b" ] || continue; codesign -s - --force --deep "$b"; done
           codesign --verify --deep --verbose Debug-iphoneos/LabHost.app
           zip -qr ../../../BootTests.zip Debug-iphoneos *.xctestrun
           ls -la ../../../BootTests.zip
@@ -115,6 +128,8 @@ jobs:
           mkdir -p out/logs && gcloud storage cp -r "gs://$bucket/*" out/logs/ > /dev/null 2>&1 || true
           find out/logs -type f | sed 's#^out/logs/##' | head -40
           cat $(find out/logs -type f \( -name '*.log' -o -name '*.txt' \)) > out/all.log 2>/dev/null || true
+          for r in $(find out/logs -name '*.xcresult' -maxdepth 4 -type d); do mkdir -p out/film/iphone && xcrun xcresulttool export attachments --path "$r" --output-path out/film/iphone || true; done
+          [ -d out/film/iphone ] && { ls -la out/film/iphone; exit 0; }
           node tools/ios/device/lift.mjs out/all.log "out/res/iphone-$1-$2"
           node tools/android/summary.mjs out/res "$URL, a real iPhone ($1, iOS $2)" | sed 's/### The boot on real phones/### The boot on a real iPhone/' >> "$GITHUB_STEP_SUMMARY"
           ls out/res/*/wv-*.txt

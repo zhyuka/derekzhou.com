@@ -36,7 +36,27 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LabHost.app/LabHost"
         BUNDLE_LOADER: "$(TEST_HOST)"
         GENERATE_INFOPLIST_FILE: YES
+  FilmTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - FilmTests
+      - path: BootTests/Config.swift
+    dependencies:
+      - target: LabHost
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.derekzhou.lab.film
+        TEST_TARGET_NAME: LabHost
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
+  FilmTests:
+    build:
+      targets:
+        FilmTests: [test]
+        LabHost: all
+    test:
+      targets: [FilmTests]
   BootTests:
     build:
       targets:
