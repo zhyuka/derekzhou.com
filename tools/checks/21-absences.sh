@@ -22,6 +22,9 @@
 # plant: {"file": "build/site/hour.js", "find": "url.replace(/\\.avif$/, '.side.json')", "with": "url.replace(/\\.avif$/, '.x.json')", "why": "hour.js's preload of another path than the still's sidecar"}
 # plant: {"file": "build/site/hour.js", "find": "url.replace(/\\.avif$/, '.side.json')", "with": "url.replace(/\\.avif$/, SIDE_EXT)", "why": "hour.js's sidecar path not a literal"}
 # plant: {"file": "build/site/hour.js", "find": "pre.href = url;", "with": "pre.href = url; document.querySelector('link.side').href = '/assets/still/b.side.json';", "why": "a second request by hour.js: another href set"}
+# plant: {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch('/x.mp4')", "why": "a fetch by site.js of anything but the opening's clip"}
+# plant: {"file": "build/site/site.js", "find": "var url = m[1] + '.mp4'", "with": "var url = 'https://x.example/' + m[1] + '.mp4'", "why": "the clip's address not its literal path on this site"}
+# plant: {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch(url + '?again'); fetch(url)", "why": "a second fetch by site.js"}
 node tools/checks/nocomments.mjs --self-test build/src/*.js build/site/*.js
 node tools/checks/nocomments.mjs build/site "$RUNNER_TEMP/nc/site"
 node tools/checks/nocomments.mjs build/src "$RUNNER_TEMP/nc/src"
@@ -154,12 +157,23 @@ fi
 # "Yes"): the opening still's sidecar (its camera and where it is sky, for the ink birds over the still before the show),
 # a literal path under /assets/still/ on this site, fetched once: at most one fetch( in world.js, fetch(PRE_SIDE + ...),
 # with PRE_SIDE the one literal '/assets/still/'
-NOFETCH=$(echo "$NOSND" | tr ' ' '\n' | grep -vxF -e $WORLD | tr '\n' ' ')
+NOFETCH=$(echo "$NOSND" | tr ' ' '\n' | grep -vxF -e $WORLD -e site.js | tr '\n' ' ')
 WF=$( (grep -o 'fetch(' $WORLD || true) | wc -l)
 if [ "$WF" -gt 1 ] || { [ "$WF" = 1 ] && { [ "$(grep -o 'fetch(PRE_SIDE + ' $WORLD | wc -l)" != 1 ] \
      || [ "$(grep -cE "^  var PRE_SIDE = '/assets/still/';" $WORLD)" != 1 ] || [ "$(grep -o 'PRE_SIDE = ' $WORLD | wc -l)" != 1 ]; }; } \
   || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $WORLD; then
   echo "::error::the world fetches nothing but the opening still's sidecar (one fetch(PRE_SIDE + ...), PRE_SIDE the literal '/assets/still/')"
+  fail=1
+fi
+# and site.js's one (the owner, 2026-12-26: "Ok"): the opening's own clip, fed to ManagedMediaSource on iOS and iPadOS: at
+# most one fetch( in site.js, fetch(url), url set once, from the match of --clip against a literal /assets/clip/ path
+SF=$( (grep -o 'fetch(' site.js || true) | wc -l)
+if [ "$SF" -gt 1 ] || { [ "$SF" = 1 ] && { [ "$(grep -o 'fetch(url)' site.js | wc -l)" != 1 ] \
+     || [ "$( (grep -oE '\burl *=[^=]' site.js || true) | wc -l)" != 1 ] || [ "$(grep -oF "var url = m[1] + '.mp4'," site.js | wc -l)" != 1 ] \
+     || [ "$( (grep -oE '\bm *=[^=]' site.js || true) | wc -l)" != 1 ] \
+     || [ "$(grep -oF 'var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(' site.js | wc -l)" != 1 ]; }; } \
+  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' site.js; then
+  echo "::error::site.js fetches nothing but the opening's clip (one fetch(url), url the literal /assets/clip/ path of --clip)"
   fail=1
 fi
 # and hour.js's one preload beside the still (the owner, 2026-12-10: "Yes go ahead with both"): the still's sidecar, the
