@@ -20,7 +20,8 @@ const BANDS = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629',
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
 // the set: every opening, every sky's name, every phone band (the Simulator's window picks one)
-const clip = fs.readFileSync(path.join(FIX, 'clip.mp4')), still = fs.readFileSync(path.join(FIX, 'still.avif'));
+// (CLIP_SRC, a live clip's https address: a real 16 s clip in place of the fixture's 2 s, for CLIP_AB's reading)
+const clip = process.env.CLIP_SRC ? Buffer.from(await (await fetch(process.env.CLIP_SRC)).arrayBuffer()) : fs.readFileSync(path.join(FIX, 'clip.mp4')), still = fs.readFileSync(path.join(FIX, 'still.avif'));
 const sd = path.join(tmp, 'stills'), cd = path.join(tmp, 'clips'); fs.mkdirSync(sd); fs.mkdirSync(cd);
 const bake = {}, man = {};
 for (let k = 0; k < 16; k++) for (const b of BANDS) {
@@ -47,7 +48,26 @@ await new Promise((ok) => setTimeout(ok, 800));
 // 0 readings; a re-run passed) a run in which no request at all reached the server is the Simulator's, not the page's:
 // the app is launched once more (run.sh installs and launches it afresh), and if it still asks for nothing the check fails
 // as that, never as the clip's
-const lab = () => execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, OUT, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1' } });
+const lab = (out = OUT, extra = {}) => execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, out, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1', ...extra } });
+// (CLIP_AB, SPEED 2026-12-26) the clip's stands, read from observe.js's readout in the same file: each presented-frame gap
+// over 50 ms minus the video's own advance over it (mediaTime), while the world boots; and when the clip came on
+function faulted(dir) {   // on? its time advancing? the page's errors, a cancelled stream, the buffer's end against the duration
+  const d = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => fs.existsSync(path.join(dir, x, 'wv-clip.txt')));
+  if (!d) return 'no readings';
+  const ls = fs.readFileSync(path.join(dir, d, 'wv-clip.txt'), 'utf8').split('\n');
+  const rows = ls.map((l) => /^(\d+) clip (\[.*\])$/.exec(l)).filter(Boolean).map((m) => [+m[1], JSON.parse(m[2])]), on = rows.filter(([, r]) => r && r[0]);
+  const errs = ls.map((l) => /^\d+ errs (\[.*\])$/.exec(l)).filter(Boolean).map((m) => JSON.parse(m[1])), last = errs[errs.length - 1] || [[], 0, null];
+  const bufs = errs.map((e) => e[2]).filter(Boolean), top = bufs.reduce((a, b) => (b[0] > a[0] ? b : a), [0, 0]);
+  return (on.length ? `on at ${on[0][0]} ms, played ${(Math.max(...on.map(([, r]) => r[1])) - on[0][1][1]).toFixed(2)} s` : 'NEVER ON') + `; page errors ${JSON.stringify(last[0])}; stream cancelled ${last[1]}; buffered to ${top[0].toFixed(2)} of ${top[1]} s; ` + stands(dir);
+}
+function stands(dir) {
+  const d = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => fs.existsSync(path.join(dir, x, 'wv-clip.txt')));
+  if (!d) return 'no readings';
+  let D = null; for (const l of fs.readFileSync(path.join(dir, d, 'wv-clip.txt'), 'utf8').split('\n')) { const m = /^\d+ dz (.*)$/.exec(l); if (m) try { const j = JSON.parse(JSON.parse(m[1])); if (j) D = j; } catch (e) { /* partial */ } }
+  if (!D || !D.clip) return 'no clip readout';
+  const st = (D.clip.gaps || []).map(([t, w, m]) => [t, Math.max(0, w - Math.max(m, 0))]), big = st.filter(([, x]) => x > 100);
+  return `on ${D.clip.on} ms (${D.clip.on - (D.t.words || 0)} after the words), cut ${D.clip.cut}; ${D.clip.n} presented, ${D.clip.drop} skipped; stands over 100 ms: ${big.length}` + (big.length ? ' (' + big.map(([t, x]) => x + ' at ' + t).join(', ') + ')' : '') + `; longest ${st.length ? Math.max(...st.map(([, x]) => x)) : 0}`;
+}
 // (execFileSync blocks this process's loop: the server's request lines wait in the pipe until it returns, so they are
 // read, a moment, before seen is looked at)
 const drain = () => new Promise((ok) => setTimeout(ok, 1000));
@@ -57,6 +77,15 @@ try {   // (60 s: on the Intel runner's Simulator the page itself took 18 s to a
     console.log('clip-check: the Simulator asked the server for nothing (no request at all): the app launched once more');
     fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
     lab(); await drain();
+  }
+  if (process.env.CLIP_AB) {   // the same page with ManagedMediaSource hidden: site.js takes the plain address
+    lab(OUT + '-plain', { LAB_NOMMS: '1' }); await drain();
+    console.log('clip-check A/B, ManagedMediaSource: ' + stands(OUT));
+    console.log('clip-check A/B, the plain address:  ' + stands(OUT + '-plain'));
+  }
+  if (process.env.CLIP_AB) for (const f of ['404', 'codec', 'append', 'slow']) {   // one forced failure a visit (Lab.swift -fault)
+    lab(OUT + '-' + f, { LAB_FAULT: f }); await drain();
+    console.log(`clip-check fault ${f}: ` + faulted(OUT + '-' + f));
   }
 } finally { srv.kill(); }
 if (!seen.length) { console.error('clip-check: FAIL: the Simulator never loaded the page (no request reached the server in two launches): the Simulator\'s, not the clip\'s'); process.exit(1); }

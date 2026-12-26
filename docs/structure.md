@@ -157,7 +157,7 @@ tools/clouds/crops.mjs       Base|head crops in a cloud session, by hand: two re
                              cloud of a kind; base, head, crop and diff PNGs for a review branch (test/unit/clouds.mjs: its edit)
 tools/ground-site.mjs        The page the recorded ground is read from, and the measure of a recording against it
 tools/ground-fresh.mjs       Whether every recorded ground is today's world's, under SwiftShader (tools/checks/37-ground-fresh.sh)
-tools/clips.mjs              The openings' clips (their first seconds): the key, the release clips-<key> and the build's placing (docs/deploy.md)
+tools/clips.mjs              The openings' clips (their first seconds): the key, the release clips-<key> and the build's placing, each remuxed as a fragmented MP4 (fragment(); test/unit/fmp4.mjs) (docs/deploy.md)
 tools/clips-carry.mjs        A clip set carried over to a new clip key when seven samples are its bytes, no bake (clips.yml)
 tools/stills.mjs             The openings' baked stills between the PC that bakes them and the Cloudflare build (docs/deploy.md)
 tools/stills-release.mjs     A bake's stills up as the release the Cloudflare build fetches (stills.yml)
