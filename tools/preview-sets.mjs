@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-const LIVE = 'https://derekzhou.com', BANDS = ['393x629', '393x676', '393x861'], ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const LIVE = 'https://derekzhou.com', BANDS = ['393x524', '393x629', '393x676', '393x724', '393x770', '393x817', '393x861'], ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 async function get(u) { for (let i = 0; i < 3; i++) { try { const r = await fetch(u); if (r.ok) return Buffer.from(await r.arrayBuffer()); if (r.status === 404) return null; } catch (e) { /* again */ } } return null; }
 export async function previewSets() {
