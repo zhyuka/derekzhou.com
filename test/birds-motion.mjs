@@ -855,8 +855,12 @@ function silBars(P, T, sub = 3, s = null) {
 }
 const SOLID = { swallow: 0.45 }, solidOf = (kind) => SOLID[kind] || 0.6;
 const upOf = (r) => Math.abs(((r.axis % 180) + 270) % 180 - 90);   // (its long axis from level, deg)
-test('a perched bird stands upright on its letter: its long axis 55-90 deg from level, and solid (every perched frame, 16 seeds)', () => {
-  let n = 0, flat = 0, thin = 0; const W = { up: [90, ''], solid: [1, ''] };
+/* (2026-12-26 21:33Z: each perched bird its own pitch, 45-85 deg, 264 ptInit) its long axis on the window no flatter than
+   UP_MIN, nor than its own pitch less UP_OWN (side on, its axis is its pitch and the eye's tilt; turned toward or away from
+   the eye it stands steeper; its breath 2 deg either way); 55 deg for every bird before, the pitch 71 for all */
+const UP_MIN = 40, UP_OWN = 10;
+test('a perched bird stands at its own pitch on its letter: its long axis at least 40 deg from level and no flatter than its pitch less 10, and solid (every perched frame, 16 seeds)', () => {
+  let n = 0, flat = 0, thin = 0; const W = { up: [90, ''], own: [90, ''], solid: [1, ''] };
   for (const cs of ['perch', 'drop', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 16; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 30 * 60; k++) {
@@ -866,15 +870,55 @@ test('a perched bird stands upright on its letter: its long axis 55-90 deg from 
         const pts = []; for (let i = 0; i < NV; i++) pts.push([s.D46[2 * i], s.D46[2 * i + 1]]);
         const r = silBars(pts, B.LB.flexKind(b.kind).tri, 3, s); if (!r) continue; n++;
         const up = upOf(r), at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind} yaw ${P.yaw.toFixed(0)}, ${(sim.t - P.tt).toFixed(2)} s down${P.act ? ' (' + P.act.k + ')' : ''}${P.leaving ? ' (leaving)' : ''}`;
-        if (up < 55) flat++; if (r.solid < solidOf(b.kind)) thin++;
-        if (up < W.up[0]) W.up = [up, at]; if (r.solid - solidOf(b.kind) < W.solid[0]) W.solid = [r.solid - solidOf(b.kind), at + ` ${(100 * r.solid).toFixed(0)} %`];
+        if (up < UP_MIN || up < s.ptY - UP_OWN) flat++; if (r.solid < solidOf(b.kind)) thin++;
+        if (up < W.up[0]) W.up = [up, at + `, its pitch ${s.ptY.toFixed(0)}`]; if (up - s.ptY < W.own[0]) W.own = [up - s.ptY, at + `, its pitch ${s.ptY.toFixed(0)}`]; if (r.solid - solidOf(b.kind) < W.solid[0]) W.solid = [r.solid - solidOf(b.kind), at + ` ${(100 * r.solid).toFixed(0)} %`];
       }
     }
   }
-  console.log(`# perched frames ${n}: the long axis under 55 deg from level on ${flat} (the least ${W.up[0].toFixed(0)} deg, ${W.up[1]}); under its solid share on ${thin} (the nearest ${W.solid[1]})`);
+  console.log(`# perched frames ${n}: the long axis under ${UP_MIN} deg from level or its pitch less ${UP_OWN} on ${flat} (the least ${W.up[0].toFixed(0)} deg, ${W.up[1]}; the most under its pitch ${(-W.own[0]).toFixed(1)} deg, ${W.own[1]}); under its solid share on ${thin} (the nearest ${W.solid[1]})`);
   assert.ok(n > 20000, `too few perched frames (${n})`);
-  assert.equal(flat, 0, `${flat} perched frames lying flat, the long axis under 55 deg from level (${W.up[0].toFixed(0)} deg, ${W.up[1]})`);
+  assert.equal(flat, 0, `${flat} perched frames lying flatter than ${UP_MIN} deg or its pitch less ${UP_OWN} (${W.up[0].toFixed(0)} deg, ${W.up[1]}; ${(-W.own[0]).toFixed(1)} under its pitch, ${W.own[1]})`);
   assert.equal(thin, 0, `${thin} perched frames less solid than their kind's share (${W.solid[1]})`);
+});
+
+/* (the hub, 2026-12-26 21:33Z, on the owner's photos of pigeons and blackbirds on wires: "no two stand alike: most upright (70
+   to 88 deg), some leaning (45 to 55, tail out behind), a few hunched ... picked at the landing and now and then changed
+   with a shift of weight (0.3 to 0.6 s, eased): about two in three 68 to 85, one in four 45 to 60, the rest between. Its
+   feet stay its feet") the bands over the whole noise table (264 ptInit, by a bird's key: every key a bird can have), each
+   within PT_SHARE of the hub's share; and in the perch scenes (12 seeds, both windows, 90 s) every bird's pitch in its
+   band, its shifts 0.3-0.6 s and at least PT_GAP[0] s apart, its drawn pitch moving at most PT_STEP deg a 1/60 s frame
+   (eased: no snap), its feet on its ledge through them (the perched-feet test's own measure, here on the frames of a shift) */
+const PT_SHARE = 0.03, PT_STEP = 1.6;
+test('each perched bird its own pitch: about two in three 68-85 deg, one in four 45-60, the rest between, picked at the landing, now and then a shift of its weight over 0.3-0.6 s, eased, its feet still', () => {
+  const sim0 = makeSim({}); sim0.step(); const B0 = sim0.B, cnt = { up: 0, lean: 0, mid: 0 };
+  for (let k = 0; k < 4096; k++) { const b = { vK: k, P: {} }; B0.ptInit(b); cnt[b.P.ptB === B0.PT_UP ? 'up' : b.P.ptB === B0.PT_LEAN ? 'lean' : 'mid']++; }
+  const sh = { up: cnt.up / 4096, lean: cnt.lean / 4096, mid: cnt.mid / 4096 };
+  let perches = 0, out = 0, oAt = '', shifts = 0, dLo = 9, dHi = 0, gap = 1e9, gAt = '', step = 0, sAt = '', air = 0, aAt = '';
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
+    const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim); const B = sim.B, last = new Map();
+    for (let k = 0; k < 90 * 60; k++) {
+      sim.step();
+      for (const b of B.PERCHED) {
+        const P = b.P, s = b.s; if (!P || b.st !== 'perch' || !P.ptB) continue;
+        let L = last.get(P); if (!L) { last.set(P, L = { T: P.ptT, pv: NaN }); perches++; }
+        const at = `${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind}`, pn = B.ptNow(P, sim.t);
+        if (pn < P.ptB[0] - 1e-9 || pn > P.ptB[1] + 1e-9) { out++; oAt = `${at} ${pn.toFixed(1)} in [${P.ptB}]`; }
+        if (P.ptT !== L.T) { shifts++; dLo = Math.min(dLo, P.ptD); dHi = Math.max(dHi, P.ptD); if (L.T > P.tt + 1e-9 && P.ptT - L.T < gap) { gap = P.ptT - L.T; gAt = at; } L.T = P.ptT; }
+        if (s && s.seenF === B.DF()) {
+          if (L.pv === L.pv && Math.abs(s.ptY - L.pv) > step) { step = Math.abs(s.ptY - L.pv); sAt = at; } L.pv = s.ptY;
+          if (sim.t - P.ptT < P.ptD && P.li >= 0 && !P.hop && !(P.yawTo !== undefined && sim.t - P.yawT < P.yawD)) { const f = footAt(sim, b), y = B.surfY(B.ledges()[P.li].pts, f[0]); if (y === y && Math.abs(f[1] - y) > air) { air = Math.abs(f[1] - y); aAt = at; } }
+        } else L.pv = NaN;   // (its feet in a shift: a hop or a turn lifts it on purpose, skipped as the feet test skips them)
+      }
+    }
+  }
+  console.log(`# bands over every key: upright ${sh.up.toFixed(3)}, leaning ${sh.lean.toFixed(3)}, between ${sh.mid.toFixed(3)}; perches ${perches}: out of its band ${out}; shifts ${shifts}, ${dLo.toFixed(2)}-${dHi.toFixed(2)} s, the nearest ${gap.toFixed(1)} s apart (${gAt}); the drawn pitch at most ${step.toFixed(2)} deg a frame (${sAt}); its feet off its ledge in a shift at most ${air.toFixed(2)} px (${aAt})`);
+  assert.ok(Math.abs(sh.up - 2 / 3) <= PT_SHARE && Math.abs(sh.lean - 1 / 4) <= PT_SHARE && Math.abs(sh.mid - 1 / 12) <= PT_SHARE, `the bands' shares ${sh.up.toFixed(3)} ${sh.lean.toFixed(3)} ${sh.mid.toFixed(3)}`);
+  assert.ok(perches >= 60 && shifts >= 60, `too few perches or shifts (${perches}, ${shifts})`);
+  assert.equal(out, 0, `a pitch out of its band (${oAt})`);
+  assert.ok(dLo >= 0.3 - 1e-9 && dHi <= 0.6 + 1e-9, `a shift of weight ${dLo.toFixed(2)}-${dHi.toFixed(2)} s`);
+  assert.ok(gap >= 6 - 1e-9, `two shifts ${gap.toFixed(2)} s apart (${gAt})`);
+  assert.ok(step <= PT_STEP, `its drawn pitch jumped ${step.toFixed(2)} deg in a frame (${sAt})`);
+  assert.ok(air <= 1, `its feet ${air.toFixed(2)} px off its ledge in a shift (${aAt})`);
 });
 
 /* (the hub, 2026-12-10 23:13Z; standing up, the owner, 2026-12-25) the stretch stands up as the bird does: a gull on a name

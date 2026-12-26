@@ -15,6 +15,21 @@
   }
   function headStill(b) { return 2.5 + 2.5 * (1 + nz(b.vK + 1301 + 17 * b.P.hdN)); }   // s: still between its looks, 2.5-7.5
   function headNow(P, T) { return P.hd0 + (P.hd1 - P.hd0) * ease(P.hdD > 0 ? (T - P.hdT) / P.hdD : 1); }
+  /* (the hub, 2026-12-26 21:33Z, on the owner's photos of pigeons and blackbirds on wires: "no two stand alike: most
+     upright (70 to 88 deg), some leaning (45 to 55, tail out behind), a few hunched") each perched bird its own pitch (deg
+     from level, 230 perchBasis: its long axis's), its band picked at the landing (PT_UP about two in three, PT_LEAN one in
+     four, the rest PT_MID between) and its pitch within it; now and then a shift of its weight to another in its band,
+     eased over PT_D s, PT_GAP s apart (never in a turn, a walk, a stretch or a leave). Its feet stay its feet: its rest is
+     solved under them every frame (230 posePerch). From the visit's noise table by its own key, the perch's time and its
+     count of picks, so it draws nothing from its stream */
+  var PT_UP = [68, 85], PT_LEAN = [45, 60], PT_MID = [60, 68], PT_D = [0.3, 0.6], PT_GAP = [6, 20];
+  function ptInit(b) {
+    var P = b.P; P.ptK = b.vK + 1501 + 31 * Math.floor(t * 61); var u = 0.5 + 0.5 * nz(P.ptK);   // (its key for this perch: the landing's time)
+    P.ptB = u < 2 / 3 ? PT_UP : u < 11 / 12 ? PT_LEAN : PT_MID; P.ptN = 0; P.pt0 = P.pt1 = ptPick(b); P.ptD = 0; P.ptT = t;
+  }
+  function ptPick(b) { var P = b.P, n = ++P.ptN; return mix(0.5 + 0.5 * nz(P.ptK + 7 + 13 * n), P.ptB[0], P.ptB[1]); }
+  function ptNow(P, T) { return P.ptB ? P.pt0 + (P.pt1 - P.pt0) * ease(P.ptD > 0 ? (T - P.ptT) / P.ptD : 1) : PERCH.pitch; }
+  function ptGap(b) { return mix(0.5 + 0.5 * nz(b.P.ptK + 5 + 13 * b.P.ptN), PT_GAP[0], PT_GAP[1]); }
   /* its head turned from where it is now to a new look for a facing (yaw), over D s */
   function headTo(b, yaw, D) { var P = b.P; P.hd0 = headNow(P, t); P.hd1 = headPick(b, yaw); P.hdT = t; P.hdD = D; }
   /* a walk's foot and hop at time T (the step's, or the frame's own): a hop of a step, then a pause; o[2] 1 once done */
@@ -66,6 +81,7 @@
     /* its turns: by steps, never a rotation in place; now and then a hop round */
     if (P.yawTo !== P.yaw && t - P.yawT >= P.yawD) P.yaw = P.yawTo;
     if (t >= P.hdNext && t - P.yawT >= P.yawD) { headTo(b, P.yaw, HEAD_D); P.hdNext = t + HEAD_D + headStill(b); }   // (a look round, between its turns)
+    if (t >= P.ptNext && t - P.yawT >= P.yawD && !P.act && !P.walk) { P.pt0 = ptNow(P, t); P.pt1 = ptPick(b); P.ptT = t; P.ptD = mix(0.5 + 0.5 * nz(P.ptK + 3 + 13 * P.ptN), PT_D[0], PT_D[1]); P.ptNext = t + P.ptD + ptGap(b); }   // (a shift of its weight)
     /* (comfort moves, the hub's pick: idle motion for a perched guest) a rouse once soon after it lands, and once it has
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
@@ -135,7 +151,7 @@
     var st = b.st; b.st = 'fly'; b.vLo = b.vHi = 0;
     var ax = b.v[0] - WINDV[0], az = b.v[2] - WINDV[2], hz = Math.sqrt(ax * ax + az * az);
     b.psi = Math.atan2(ax, az);
-    if (P && st === 'perch') { b.lvY = P.yaw; b.lvT = t; }   // (its attitude eased out of the perched one: 230 poseFly)
+    if (P && st === 'perch') { b.lvY = P.yaw; b.lvP = ptNow(P, t); b.lvT = t; }   // (its attitude eased out of the perched one: 230 poseFly)
     b.V = Math.max(0.75 * b.K.v, Math.sqrt(ax * ax + b.v[1] * b.v[1] + az * az)); b.gam = clamp(Math.atan2(b.v[1], Math.max(hz, 0.5)), -b.K.dive * DEG, b.K.climb * DEG); b.phi = 0;
     b.burst = leapt ? { t0: t, n: 3 + Math.floor(b.r() * 3) } : null;
     if (J && J.lead) {   /* to the flock: a place at its end, flown into */

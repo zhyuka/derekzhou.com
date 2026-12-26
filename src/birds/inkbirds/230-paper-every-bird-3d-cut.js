@@ -172,15 +172,15 @@
        the last leg's start); the take-off: out of the perched one it stood in over its first LVT s (264 toAir; the hub's audit,
        2026-11-30: it spun 80 deg in a step). Each by way of the yaw turned between its heading's and the perched one
        (any way round: a blend straight between two facing far apart flips through a degenerate frame) */
-    var wl = 0, yT = 0, hx = fx, hz = fz;
-    if (b.st === 'land' && b.P && b.P.landYaw) { wl = smoothK(0, 1, fu); yT = b.P.yaw; }
-    else if ((b.st === 'fly' || b.st === 'appr') && TD - b.lvT < LVT) { wl = 1 - smoothK(0, LVT, TD - b.lvT); yT = b.lvY; hx = Math.sin(b.psi); hz = Math.cos(b.psi); }   // (its heading, not its way through the air: the leap is mostly up)   // (and on an approach begun inside it: a bird off on a wish or to a flock can pick its next ledge 0.2 s up, and the ease cut there snapped its form 11-30x the 240 Hz bound on a phone, the hub's audit of 2026-12-03)
+    var wl = 0, yT = 0, pT = PERCH.pitch, hx = fx, hz = fz;
+    if (b.st === 'land' && b.P && b.P.landYaw) { wl = smoothK(0, 1, fu); yT = b.P.yaw; pT = ptNow(b.P, TD); }
+    else if ((b.st === 'fly' || b.st === 'appr') && TD - b.lvT < LVT) { wl = 1 - smoothK(0, LVT, TD - b.lvT); yT = b.lvY; pT = b.lvP; hx = Math.sin(b.psi); hz = Math.cos(b.psi); }   // (its heading, not its way through the air: the leap is mostly up)   // (and on an approach begun inside it: a bird off on a wish or to a flock can pick its next ledge 0.2 s up, and the ease cut there snapped its form 11-30x the 240 Hz bound on a phone, the hub's audit of 2026-12-03)
     {
-      var lk = b.st === 'land' ? -1 : b.lvT; if (!(wl > 0) || s.lyK !== lk) s.lyOn = false; s.lyK = lk;   // (one blend's way round: a landing's, or a take-off's (its lvT), never carried from the one to the other over a perch, drawn elsewhere)
+      var lk = b.st === 'land' ? -1 : b.lvT; if (!(wl > 0) || s.lyK !== lk) s.lyOn = false; s.lyK = lk; s.ptY = pT;   // (the pitch its body is drawn at: 235's beak, level in the air)   // (one blend's way round: a landing's, or a take-off's (its lvT), never carried from the one to the other over a perch, drawn elsewhere)
       if (wl > 0) {
         var y0 = Math.atan2(hx * C.r[0] + hz * C.r[2], hx * C.f[0] + hz * C.f[2]);
         var dy = angDiff(yT * DEG, y0); if (s.lyOn && Math.abs(dy - s.lyW) > Math.PI) dy += dy < s.lyW ? TAU : -TAU; s.lyW = dy; s.lyOn = true;   // (the way round kept from drawing to drawing: by the shorter way alone, a flight heading passing behind the perched yaw (180 deg apart) turned the blend the other way round in a frame, the bird drawn mirrored: 1.25x the 60 Hz bound and 16x at 240 Hz, a landing on the pointer, B2)
-        perchBasis(C, (y0 + dy * wl) / DEG, PERCH.pitch * DEG, 0, PB9);
+        perchBasis(C, (y0 + dy * wl) / DEG, pT * DEG, 0, PB9);
         ortho(O, O[0] + (PB9[0] - O[0]) * wl, O[1] + (PB9[1] - O[1]) * wl, O[2] + (PB9[2] - O[2]) * wl, O[6] + (PB9[6] - O[6]) * wl, O[7] + (PB9[7] - O[7]) * wl, O[8] + (PB9[8] - O[8]) * wl);
       }
     }
@@ -297,7 +297,7 @@
   }
   function landRest(b, C) {
     var P = b.P; perchFoot(P, PFD); if (!(PFD[0] === PFD[0])) return;
-    var R = prb(b); perchBasis(C, P.yaw, PERCH.pitch * DEG, 0, R.B);
+    var R = prb(b); perchBasis(C, P.yaw, ptNow(P, t) * DEG, 0, R.B);
     P.rest = null; P.rx = 0; P.rest = restSolve(b, C, R, PFD[0], PFD[1], 0, touchGeom(R.kind)); P.rx = RX;
   }
   /* (the hub, 2026-12-10 12:00Z: clear of the strokes, read as drawn) a facing on the name it may rest in: its settled form
@@ -306,7 +306,7 @@
   function inkPts(b, C, y) {
     var P = b.P, R = prb(b), nm = nameMap(), I = nameInk(), k2 = (W / 2) / VW.tanX, n = 0, i, m = 0.06 * perchSpan(b, P.k);
     perchFoot(P, PFD); if (!nm || !(PFD[0] === PFD[0])) return 0;
-    perchBasis(C, y, PERCH.pitch * DEG, 0, R.B); restSolve(b, C, R, PFD[0], PFD[1], 0, touchGeom(R.kind));
+    perchBasis(C, y, ptNow(P, t) * DEG, 0, R.B); restSolve(b, C, R, PFD[0], PFD[1], 0, touchGeom(R.kind));
     for (i = 0; i < NV; i++) {
       var X = R.X46[3 * i], Y = R.X46[3 * i + 1], Z = R.X46[3 * i + 2], zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2];
       var sx = W / 2 + (X * C.r[0] + Y * C.r[1] + Z * C.r[2]) / zc * k2, sy = H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / VW.tanY * (H / 2);
@@ -342,7 +342,7 @@
     var turning = TD - P.yawT < P.yawD && TD >= P.yawT, hopL = Math.max(turning ? (P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : 0, wh * 0.05);   // (a turn in a walk: the walk's hop kept)
     var L = P.leaving;
     if (L && L.hop0 && !turning) hopL = L.hop0 * 0.05 * (1 - ease((TD - L.t0) / Math.max(L.tc, 1e-3)));   // (a hop it left in: its lift eased out with the crouch)
-    var sw = (P.swing || 0) - ((P.swing || 0) - (P.swingP || 0)) * QB, pt = (PERCH.pitch + 2 * wave(b.vK + 31, AD / 3.7) + sw * 20) * DEG, rl = sw * 0.8;   // (its lean at the frame's time, between the last two steps', as the tip it stands on)
+    var sw = (P.swing || 0) - ((P.swing || 0) - (P.swingP || 0)) * QB, pn = s.ptY = ptNow(P, TD), pt = (pn + 2 * wave(b.vK + 31, AD / 3.7) + sw * 20) * DEG, rl = sw * 0.8;   // (its lean at the frame's time, between the last two steps', as the tip it stands on)
     perchBasis(C, yawNow, pt, rl, PB9);
     basis(s, PB9);
     P.rest = restSolve(b, C, s, PFD[0], PFD[1], hopL); P.rx = RX;   // (and the step's place of it: 262 perchWorld, the leap's start)

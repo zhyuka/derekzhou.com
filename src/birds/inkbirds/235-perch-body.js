@@ -184,7 +184,7 @@
     for (i = 0; i < 3; i++) { var tq = i < 2 ? BODY.tk[i][0] : d.tkE; if (!bodyWin(s, C, d.T[0] + (d.T[3] - d.T[0]) * tq, 0, d.T[1] + (d.T[4] - d.T[1]) * tq, i < 2 ? BODY.tk[i][1] * d.T[2] * rk : d.tkR * rkE, 9 + i)) return false; }   // (no tail of its own: its wings' hands are its tail; the breast's root narrowing down under them, so no slit of sky shows between its two hands there)
     /* its beak: from the head's centre along its way (level in the air: its pitch turned back, and its head's turn off its
        body's way) and down */
-    var p = PERCH.pitch * DEG, cp = Math.cos(p), spp = Math.sin(p), hy = headAt(b, s) * DEG, ch = Math.cos(hy), sh = Math.sin(hy), K = d.K;
+    var p = s.ptY * DEG, cp = Math.cos(p), spp = Math.sin(p), hy = headAt(b, s) * DEG, ch = Math.cos(hy), sh = Math.sin(hy), K = d.K;
     var wx = ch * cp, wy = sh, wz = -ch * spp, hx = d.S[0], hz = d.S[1];
     if (!bodyWin(s, C, hx + K[0] * wx - K[1] * spp, K[0] * wy, hz + K[0] * wz - K[1] * cp, K[2] * gk, 12)) return false;
     if (!bodyWin(s, C, hx + K[3] * wx - K[4] * spp, K[3] * wy, hz + K[3] * wz - K[4] * cp, K[5] * gk, 13)) return false;
