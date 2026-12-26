@@ -65,20 +65,41 @@
      gull's not (the hub, 2026-12-26 21:33Z: "the wrists stand out as small corners at the shoulders. Lay them flush as the
      gull's"; drawn without the pen, the finch's outline the gull's) */
   var PEN_IN = 0, PEN_MIN = 0.6;
+  /* (the hub, 2026-12-26 21:33Z: "A bird down for a while draws its neck in, fluffs up and sits still, its beak tucked.
+     The shape I tried, which reads right beside the photo's hunched bird (gull, pitch 78)") its body roosting: the crown
+     lower (xc .10), the head drawn down into the shoulders and as wide as them, the breast fluffed out to .42 across, the
+     tail the awake one's, the beak inside the head; the wings' sections rounder (kap .97). A bird's body is one number
+     between the two (s.roY, 264 roNow: 0 awake, 1 roosting), each of its numbers between theirs (bodyNow) */
+  var ROOST = { xc: 0.1, kap: 0.97, head: [0.118, 0.012, 0.118],
+    st: [[0.15, 0.01, 0.172], [0.2, 0.006, 0.194], [0.27, 0.002, 0.208], [0.35, 0, 0.212], [0.44, 0, 0.21], [0.53, -0.004, 0.2], [0.61, -0.012, 0.172], [0.69, -0.02, 0.13]],
+    beak: [0.03, 0.004, 0.02, 0.085, 0.02, 0.006] };
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
      (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
      wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */
-  function bodyDef(kind) {
-    var d = BDEF[kind]; if (d) return d;
-    var o = BODY.kinds[kind] || {}, K = o.k || 1, sl = o.slim || 1, L = (BODY.xc - BODY.xt) * K, xc = BODY.xc * K, i, T = BODY.tail, st;
-    d = BDEF[kind] = { L: L, xc: xc, xt: xc - L * (1 + (o.tail || 0)), ax: 1, S: new Float64Array(27), T: new Float64Array(9), K: new Float64Array(6), ws: new Float64Array(NV), wd: new Int8Array(NV), ch: new Uint8Array(NV) };
-    for (i = 0; i < 9; i++) { st = i ? BODY.st[i - 1] : BODY.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
+  function bodyDef(kind, ro) {
+    var d = ro ? BDEF[kind + '/ro'] : BDEF[kind]; if (d) return d;
+    var Q = ro ? ROOST : BODY, o = BODY.kinds[kind] || {}, K = o.k || 1, sl = o.slim || 1, L = (Q.xc - BODY.xt) * K, xc = Q.xc * K, i, T = BODY.tail, st;
+    d = bodyBlank(); d.L = L; d.xc = xc; d.xt = xc - L * (1 + (o.tail || 0)); d.kap = Q.kap; if (ro) BDEF[kind + '/ro'] = d; else BDEF[kind] = d;
+    for (i = 0; i < 9; i++) { st = i ? Q.st[i - 1] : Q.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
     for (i = 0; i < 3; i++) { st = T[i]; d.T[3 * i] = xc - L * (st[0] + (i === 2 ? o.tail || 0 : 0)); d.T[3 * i + 1] = BODY.zax - st[1] * L; d.T[3 * i + 2] = st[2] * L * sl; }
-    for (i = 0; i < 6; i++) d.K[i] = BODY.beak[i] * L;
+    for (i = 0; i < 6; i++) d.K[i] = Q.beak[i] * L;
     var xe = xc - (WRAP.tip + BODY.tk[2][0]) * (xc - d.xt), ue = (xc - xe) / L; d.tkE = (d.T[0] - xe) / (d.T[0] - d.T[3]);   // (its breast's root's end: along its tail, and its half width, its hands' own section there (wingWrap's))
     shellAt(d, xe); d.tkR = BODY.tk[2][1] * SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((ue - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
-    chordShares(kind, d);
+    if (ro) { var A = bodyDef(kind); d.ws = A.ws; d.wd = A.wd; d.ch = A.ch; } else chordShares(kind, d);   // (its wings' shares of their chords: its kind's fold's, the one for both bodies)
     var G = touchGeom(kind); d.ax = (xc - WRAP.tip * (xc - d.xt)) / Math.min(G[3 * 16], G[3 * 29]);   // (down the axis so its hands' tips reach WRAP.tip of its outline: a crow's fold lays them shorter, a swallow's longer)
+    return d;
+  }
+  function bodyBlank() { return { L: 0, xc: 0, xt: 0, ax: 1, kap: 0, tkE: 0, tkR: 0, S: new Float64Array(27), T: new Float64Array(9), K: new Float64Array(6), ws: new Float64Array(NV), wd: new Int8Array(NV), ch: new Uint8Array(NV) }; }
+  /* a bird's body now: its kind's awake one, its roosting one, or each number between them by its roost's share (s.roY) */
+  function bodyNow(s) {
+    var r = s.roY || 0, A = bodyDef(s.kind); if (!(r > 0)) return A;
+    var Z = bodyDef(s.kind, 1); if (r >= 1) return Z;
+    var d = s.BDF || (s.BDF = bodyBlank()), i;
+    d.L = A.L + (Z.L - A.L) * r; d.xc = A.xc + (Z.xc - A.xc) * r; d.xt = A.xt + (Z.xt - A.xt) * r; d.ax = A.ax + (Z.ax - A.ax) * r; d.kap = A.kap + (Z.kap - A.kap) * r; d.tkE = A.tkE + (Z.tkE - A.tkE) * r; d.tkR = A.tkR + (Z.tkR - A.tkR) * r;
+    for (i = 0; i < 27; i++) d.S[i] = A.S[i] + (Z.S[i] - A.S[i]) * r;
+    for (i = 0; i < 9; i++) d.T[i] = A.T[i] + (Z.T[i] - A.T[i]) * r;
+    for (i = 0; i < 6; i++) d.K[i] = A.K[i] + (Z.K[i] - A.K[i]) * r;
+    d.ws = A.ws; d.wd = A.wd; d.ch = A.ch;
     return d;
   }
   /* each wing point's share of its chord in its kind's fold (its touch pose): its depth below its leading edge (the M's
@@ -147,7 +168,7 @@
     var xs = x * d.ax; shellAt(d, xs);
     var u = (d.xc - xs) / d.L, a0 = leAt(u), tk = ease(clamp((u - WRAP.tq) / (WRAP.tip - WRAP.tq), 0, 1)), th = (a0 + (WRAP.te - a0) * d.ws[i]) * (1 - tk) * DEG, R = SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((u - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
     if (d.ch[i]) R = Math.max(R - PEN_IN, PEN_MIN * R);   // (its pen's line: inside by the pen's half width)
-    WW[0] = xs; WW[1] = sd * BODY.kap * R * Math.cos(th) * (1 - WRAP.tz * tk); WW[2] = SQ3[0] + R * Math.sin(th);
+    WW[0] = xs; WW[1] = sd * d.kap * R * Math.cos(th) * (1 - WRAP.tz * tk); WW[2] = SQ3[0] + R * Math.sin(th);
     o[0] = x + (WW[0] - x) * w; o[1] = y + (WW[1] - y) * w; o[2] = z + (WW[2] - z) * w;
     return o;
   }
@@ -175,9 +196,9 @@
   }
   function bodyDraw(b, s, C) {
     var g = s.bodyG; if (!(g > G_MIN)) return false;   // (below it, its body less than a hundredth of a pixel: none)
-    var d = bodyDef(s.kind), B = s.B, sp = b.sz, k = (VW.outW / 2) / VW.tanX, gk = g * sp * k, i;
+    var d = bodyNow(s), B = s.B, sp = b.sz, k = (VW.outW / 2) / VW.tanX, gk = g * sp * k, i;
     var ex = -s.body[0], ey = -s.body[1], ez = -s.body[2], eY = ex * B[3] + ey * B[4] + ez * B[5], eZ = ex * B[6] + ey * B[7] + ez * B[8], en = Math.sqrt(eY * eY + eZ * eZ);
-    var cy = en > 1e-9 ? eY / en : Math.SQRT1_2, cz = en > 1e-9 ? eZ / en : Math.SQRT1_2, rk = Math.sqrt(BODY.kapB * BODY.kapB * cz * cz + cy * cy) * gk, rkE = Math.sqrt(BODY.kap * BODY.kap * cz * cz + cy * cy) * gk;
+    var cy = en > 1e-9 ? eY / en : Math.SQRT1_2, cz = en > 1e-9 ? eZ / en : Math.SQRT1_2, rk = Math.sqrt(BODY.kapB * BODY.kapB * cz * cz + cy * cy) * gk, rkE = Math.sqrt(d.kap * d.kap * cz * cz + cy * cy) * gk;
     BD[0] = g; BD[1] = s.flat || 0; BD[2] = sp;
     BD[3] = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2]; BD[4] = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2]; BD[5] = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < 9; i++) if (!bodyWin(s, C, d.S[3 * i], 0, d.S[3 * i + 1], d.S[3 * i + 2] * (i ? rk : gk), i)) return false;

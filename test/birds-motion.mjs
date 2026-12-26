@@ -921,6 +921,68 @@ test('each perched bird its own pitch: about two in three 68-85 deg, one in four
   assert.ok(air <= 1, `its feet ${air.toFixed(2)} px off its ledge in a shift (${aAt})`);
 });
 
+/* (the hub, 2026-12-26 21:33Z: "ROOSTING. A bird down for a while draws its neck in, fluffs up and sits still, its beak
+   tucked ... over about 1.5 s; about .3 s to wake; awake before any turn, walk or leave, and on a startle at once. By day
+   about one perched bird in four roosts after 15 to 40 s down; at afterglow, blue hour and moon most do ... No looks round
+   while roosting") the shares over every key a perch can have (264 roPlan), by day and at dusk and night; then in the
+   perch scenes (12 seeds, both windows, 90 s, a day sky and the moon's; each odd seed's roosting bird startled 3 s after
+   it has drawn in): its blend in RO_IN s, its wake in RO_OUT s (startled, by its leap), awake at every turn's and walk's
+   start and at its leap, no look and no shift of weight while it roosts but its standing up, its drawn share moving at
+   most RO_STEP a 1/60 s frame but startled (startled, at its leap RO_LEAP_ST of its share left at most: the last frame of
+   an ease over its crouch); its beak inside its head roosting */
+const RO_SHARE = 0.03, RO_STEP = 0.09, RO_LEAP_ST = 0.05;
+test('a bird down a while roosts: one in four by day after 15-40 s, most at dusk and night, drawn in over 1.5 s and still, no look round, awake in 0.3 s before any turn, walk or leave, at once when startled', () => {
+  const sh = {};
+  for (const sky of ['noon', 'afterglow', 'moonlit']) {
+    const sim0 = makeSim({ sky }); sim0.step(); const B0 = sim0.B; let n = 0, lo = 1e9, hi = -1e9;
+    for (let k = 0; k < 4096; k++) { const b = { kind: 'gull', P: { li: 0, kind: 'link', ptK: k, stay: 0 } }; B0.roPlan(b); if (b.P.roAt) { n++; lo = Math.min(lo, b.P.roAt - sim0.t); hi = Math.max(hi, b.P.roAt - sim0.t); } }
+    sh[sky] = [n / 4096, lo, hi];
+  }
+  const ZD = makeSim({}).B; let tuck = 1e9;
+  { const sim1 = makeSim({}); sim1.step(); for (const kind of ['gull', 'crow', 'swallow', 'finch']) { const d = sim1.B.bodyDef(kind, 1), tip = Math.hypot(d.K[3], d.K[4]); tuck = Math.min(tuck, d.S[2] - tip - d.K[5]); } }
+  const M = { perches: 0, roosts: 0, inLo: 9, inHi: 0, outHi: 0, oAt: '', stHi: 0, startles: 0, turnRo: 0, walkRo: 0, leapRo: 0, rAt: '', looks: 0, shifts: 0, step: 0, sAt: '' };
+  for (const sky of ['noon', 'moonlit']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
+    const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; sc.opt.sky = sky; const sim = makeSim(sc.opt); sc.setup(sim); const B = sim.B, last = new Map();
+    for (let k = 0; k < 90 * 60; k++) {
+      sim.step(); const T = sim.t;
+      for (const b of B.BIRDS) {
+        const P = b.P, s = b.s; let L = last.get(b);
+        if (L && (b.st !== 'perch' || P !== L.P)) {   // (its leap: the last perched frame's share; startled, by its crouch's end)
+          if (L.ro > (L.st0 >= 0 ? RO_LEAP_ST : 1e-9)) { M.leapRo++; M.rAt = `${sky} ${size} ${seed} t ${T.toFixed(2)} leapt at ${L.ro.toFixed(3)} (${L.why})`; }
+          if (L.st0 >= 0) M.stHi = Math.max(M.stHi, (L.up >= 0 ? L.up : T) - L.st0); last.delete(b); L = null;
+        }
+        if (!P || b.st !== 'perch' || P.li < 0) continue;
+        if (!L) { last.set(b, L = { P, ro: 0, in0: -1, in1: -1, out0: -1, hd: P.hd1, pt: P.ptT, yawT: P.yawT, walk: P.walk, st0: -1, up: -1, roosted: false, sn: false }); M.perches++; }
+        const ro = s && s.seenF === B.DF() ? s.roY : B.roNow(P, T), at = `${sky} ${size} ${seed} t ${T.toFixed(2)}`;
+        if (ro > 0 && L.in0 < 0) L.in0 = T; if (ro >= 1 - 1e-9 && L.in1 < 0) { L.in1 = T; M.inLo = Math.min(M.inLo, T - L.in0); M.inHi = Math.max(M.inHi, T - L.in0); if (!L.roosted) { L.roosted = true; M.roosts++; } }
+        if (L.in1 >= 0 && ro < 1 - 1e-9 && L.out0 < 0) L.out0 = T; if (L.out0 >= 0 && ro <= 1e-9 && !L.outDone) { L.outDone = true; if (!P.leaving || P.leaving.why !== 'startle') { M.outHi = Math.max(M.outHi, T - L.out0); M.oAt = at; } }
+        if (P.roOn && P.hd1 !== L.hd) M.looks++; L.hd = P.hd1;
+        if (P.roOn && P.ptT !== L.pt && Math.abs(P.ptT - P.roT) > 1e-9) M.shifts++; L.pt = P.ptT;
+        if (P.yawT !== L.yawT) { if (ro > 1e-9) { M.turnRo++; M.rAt = `${at} turned at ${ro.toFixed(3)}`; } L.yawT = P.yawT; }
+        if (P.walk && T >= P.walk.t0 && L.walk !== P.walk) { if (ro > 1e-9) { M.walkRo++; M.rAt = `${at} walked at ${ro.toFixed(3)}`; } L.walk = P.walk; }
+        if (!P.leaving && Math.abs(ro - L.ro) > M.step) { M.step = Math.abs(ro - L.ro); M.sAt = at; }
+        if (P.leaving && P.leaving.why === 'startle' && L.st0 < 0) { L.st0 = T; M.startles++; } if (L.st0 >= 0 && ro <= 1e-9 && L.up < 0) L.up = T;
+        L.ro = ro; L.why = P.leaving ? P.leaving.why : '';
+        if (seed % 2 && L.in1 >= 0 && T - L.in1 > 3 && !P.leaving && !L.sn) { L.sn = true; B.leave(b, 'startle'); }
+      }
+    }
+  }
+  console.log(`# roosting chosen, over every key: day ${sh.noon[0].toFixed(3)}, afterglow ${sh.afterglow[0].toFixed(3)}, moon ${sh.moonlit[0].toFixed(3)}, ${sh.noon[1].toFixed(1)}-${sh.noon[2].toFixed(1)} s down; its beak inside its head by ${tuck.toFixed(4)} of a span at least`);
+  console.log(`# perches ${M.perches}, roosted ${M.roosts}: drawn in over ${M.inLo.toFixed(2)}-${M.inHi.toFixed(2)} s, awake again in ${M.outHi.toFixed(2)} s at most (${M.oAt}); startled ${M.startles}, awake in ${M.stHi.toFixed(3)} s; roosting at a turn ${M.turnRo}, a walk ${M.walkRo}, a leap ${M.leapRo} (${M.rAt}); looks round roosting ${M.looks}, shifts of weight ${M.shifts}; its share at most ${M.step.toFixed(3)} a frame (${M.sAt})`);
+  assert.ok(Math.abs(sh.noon[0] - 0.25) <= RO_SHARE, `by day ${sh.noon[0].toFixed(3)} roost`);
+  assert.ok(sh.afterglow[0] >= 0.75 && sh.moonlit[0] >= 0.75, `at dusk and night ${sh.afterglow[0].toFixed(3)}, ${sh.moonlit[0].toFixed(3)} roost`);
+  assert.ok(sh.noon[1] >= 15 - 1e-9 && sh.noon[2] <= 40 + 1e-9, `roosting ${sh.noon[1].toFixed(1)}-${sh.noon[2].toFixed(1)} s down`);
+  assert.ok(tuck > 0, `a roosting beak out of its head (${tuck.toFixed(4)})`);
+  assert.ok(M.roosts >= 20 && M.startles >= 5, `too few roosts or startles (${M.roosts}, ${M.startles})`);
+  assert.ok(M.inLo >= 1.4 && M.inHi <= 1.6, `drawn in over ${M.inLo.toFixed(2)}-${M.inHi.toFixed(2)} s`);
+  assert.ok(M.outHi <= 0.3 + 1 / 60 + 1e-9, `awake in ${M.outHi.toFixed(2)} s (${M.oAt})`);
+  assert.ok(M.stHi <= 0.12 + 1 / 60 + 1e-9, `startled, awake in ${M.stHi.toFixed(3)} s`);
+  assert.equal(M.turnRo + M.walkRo + M.leapRo, 0, `roosting at a turn, a walk or a leap (${M.rAt})`);
+  assert.equal(M.looks, 0, `${M.looks} looks round while roosting`);
+  assert.equal(M.shifts, 0, `${M.shifts} shifts of weight while roosting`);
+  assert.ok(M.step <= RO_STEP, `its roost's share ${M.step.toFixed(3)} in a frame (${M.sAt})`);
+});
+
 /* (the hub, 2026-12-10 23:13Z; standing up, the owner, 2026-12-25) the stretch stands up as the bird does: a gull on a name
    ledge and on a link, at every 10 deg of yaw, both sizes, asked to stretch (20 s down, no stretch yet, its turns held):
    on the name never (the letters' own rule), on a link at every yaw (seated, it waited while it faced within 35 deg of

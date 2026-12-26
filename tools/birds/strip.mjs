@@ -9,7 +9,8 @@
 // Each row one facing at one size, scaled so the bird settled on its perch is PX device px high (the page's phone draws
 // it about 75); the frames' times from the touch (or the leap) under them.
 //   node tools/birds/strip.mjs [--kind gull] [--yaws 90,45,180,0] [--px 75,25] [--fps 60] [--out DIR] [--seed 1]
-//   node tools/birds/strip.mjs --still [--kind gull] [--yaws 0,30,...] [--px 75,25] [--out DIR]   (settled, at each facing)
+//   node tools/birds/strip.mjs --still [--kind gull] [--yaws 0,30,...] [--px 75,25] [--out DIR] [--pitch 71] [--roost 0]
+//     (settled, at each facing; at a pitch, deg from level, and a roost's share, 0 awake to 1 roosting: 264 ptNow, roNow)
 // Writes DIR/strip-KIND-FPS.png (or DIR/still-KIND.png) and prints the outline's area, width and height a frame (device
 // px at the page's own size), their largest step, and frames where a part of the body stands apart from the wings.
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ import { SCENES } from '../../test/birds-scenes.mjs';
 
 const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : d; };
 const KIND = arg('kind', 'gull'), YAWS = arg('yaws', A.includes('--still') ? '0,30,60,90,120,150,180,-150,-120,-90,-60,-30' : '90,45,180,0').split(',').map(Number);
-const LAND = +arg('land', 0.5), LEAP = +arg('leap', 0.4), PXS = arg('px', '75,25').split(',').map(Number), FPS = +arg('fps', 60), OUT = path.resolve(arg('out', '.')), SEED = +arg('seed', 1), SKYN = arg('sky', 'fair'), ZOOM = +arg('zoom', 1);
+const LAND = +arg('land', 0.5), LEAP = +arg('leap', 0.4), PXS = arg('px', '75,25').split(',').map(Number), FPS = +arg('fps', 60), OUT = path.resolve(arg('out', '.')), SEED = +arg('seed', 1), SKYN = arg('sky', 'fair'), ZOOM = +arg('zoom', 1), PITCH = +arg('pitch', 71), ROOST = +arg('roost', 0);
 const SKY = [0.39, 0.25, 0.38], NV = 46;
 
 /* ---------------- the frames: the sim's drawing of one bird, copied ---------------- */
@@ -30,7 +31,7 @@ function snap(b, sim) {
   return { t: sim.t, st: b.st, D: Float64Array.from(s.D46), IZ: Float64Array.from(s.IZ), FE: Float64Array.from(s.FE), E: Float64Array.from(s.E), lod: s.halo > 0 ? 0 : s.lod, floor: s.floorPx,
     tip: s.F46 ? 0.5 * (Math.abs(s.F46[49]) + Math.abs(s.F46[88])) : 0, BT: bo ? Float64Array.from(s.BT) : null, BFE: bo ? Float64Array.from(s.BFE) : null, near: bo ? Float32Array.from(s.NEAR) : null, phi: s.bodyPhi, sgn: s.bodySgn, g: s.bodyG, fold: s.foldK === undefined ? null : s.foldK };
 }
-function quiet(P) { P.act = null; P.walk = null; P.nextAct = 1e9; P.hdNext = 1e9; P.stay = Infinity; }
+function quiet(P) { P.act = null; P.walk = null; P.nextAct = 1e9; P.hdNext = 1e9; P.stay = Infinity; P.roAt = 0; P.ptNext = 1e9; }
 /* a landing at a facing and the leap after it: the frames from LAND s before the touch to 0.1 s after it, and from the leave
    to LEAP s after its feet leave */
 function landAndLeap(kind, yaw, fps, seed) {
@@ -70,6 +71,7 @@ function settled(kind, yaws) {
   const out = [];
   for (const yaw of yaws) {
     const Q = b.P; Q.yaw = Q.yaw0 = Q.yawTo = yaw; Q.yawT = sim.t - 1; Q.yawD = 0; Q.hd0 = Q.hd1 = sim.B.headPick(b, yaw); Q.hdD = 0;
+    Q.pt0 = Q.pt1 = PITCH; Q.ptD = 0; Q.ro0 = Q.ro1 = ROOST; Q.roD = 0; Q.roOn = ROOST > 0;
     for (let k = 0; k < 3; k++) { quiet(Q); sim.step(); }
     out.push({ ...snap(b, sim), at: yaw });
   }
@@ -202,9 +204,9 @@ fs.mkdirSync(OUT, { recursive: true });
 if (A.includes('--still')) {
   const S = settled(KIND, YAWS), rows = [];
   for (const px of PXS) rows.push([`${px}px`, S.frames, S.tri, px, S.frames[0]]);
-  sheet(path.join(OUT, `still-${KIND}.png`), rows);
+  sheet(path.join(OUT, `still-${KIND}${ROOST ? '-roost' : ''}.png`), rows);
   for (const f of S.frames) { const m = measure(f, S.tri); console.log(`${KIND} yaw ${f.at}: area ${m.area.toFixed(0)} w ${m.w.toFixed(1)} h ${m.h.toFixed(1)} apart ${m.apart.toFixed(1)} join ${m.join.toFixed(1)} (max ${m.joinMax.toFixed(0)}, ${m.joinN} cells)`); }
-  console.log('wrote', path.join(OUT, `still-${KIND}.png`));
+  console.log('wrote', path.join(OUT, `still-${KIND}${ROOST ? '-roost' : ''}.png`));
 } else {
   const rows = [];
   for (const yaw of YAWS) {

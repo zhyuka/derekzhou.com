@@ -294,6 +294,7 @@
     if (!P.landYaw) { ptInit(b); P.yaw = yawN(roomYaw(b, C, apartYaw(b, touchYaw(b)))); headTo(b, P.yaw, HEAD_D); }   // (its attitude on the perch: any way round (touchYaw); decided at the last leg's start when it flew one) (its head turned to one side as it settles)
     P.yaw0 = P.yawTo = P.yaw; P.yawT = t; P.hdNext = t + headStill(b); P.ptNext = t + ptGap(b);
     P.stay = t + pick(b.r, PSTAY); P.nextAct = t + pick(b.r, [1.2, 2.5]); P.act = P.walk = null; P.rz = t + 1 + (b.vK & 3) / 2; P.sw = P.swing = P.swingV = P.swingP = 0;
+    roPlan(b);
     cp3(b.v, P.v);
     makeRoom(b);
   }
@@ -302,7 +303,7 @@
     var P = b.P, w = 0.7 * perchSpan(b, P.k);   // (its individual distance, 0.7 of a perched span: 260 pickLedge)
     for (var i = 0; i < PERCHED.length; i++) {
       var o = PERCHED[i]; if (o === b || o.st !== 'perch' || !o.P || o.P.kind !== P.kind || o.P.li < 0) continue;
-      var dx = o.P.x - P.x; if (Math.abs(dx) < w && Math.abs(o.P.fy - P.fy) < 1.2 * w) { o.P.walk = newWalk(o.P, dx >= 0 ? 1 : -1, 1 + Math.floor(o.r() * 3), 0.13 * w, t + o.lat, w); }
+      var dx = o.P.x - P.x; if (Math.abs(dx) < w && Math.abs(o.P.fy - P.fy) < 1.2 * w) { o.P.walk = newWalk(o.P, dx >= 0 ? 1 : -1, 1 + Math.floor(o.r() * 3), 0.13 * w, t + o.lat + roWake(o.P), w); }   // (a roosting one wakes first)
     }
   }
 

@@ -30,6 +30,28 @@
   function ptPick(b) { var P = b.P, n = ++P.ptN; return mix(0.5 + 0.5 * nz(P.ptK + 7 + 13 * n), P.ptB[0], P.ptB[1]); }
   function ptNow(P, T) { return P.ptB ? P.pt0 + (P.pt1 - P.pt0) * ease(P.ptD > 0 ? (T - P.ptT) / P.ptD : 1) : PERCH.pitch; }
   function ptGap(b) { return mix(0.5 + 0.5 * nz(b.P.ptK + 5 + 13 * b.P.ptN), PT_GAP[0], PT_GAP[1]); }
+  /* (the hub, 2026-12-26 21:33Z: "ROOSTING. A bird down for a while draws its neck in, fluffs up and sits still, its beak
+     tucked ... One number from 0 (awake) to 1 (roosting) blends the two bodies over about 1.5 s; about .3 s to wake; awake
+     before any turn, walk or leave, and on a startle at once. By day about one perched bird in four roosts after 15 to 40 s
+     down; at afterglow, blue hour and moon most do, any perching kind, and they stay longer. No looks round while
+     roosting") its roost picked at the touch (RO_DAY of them by day, RO_DARK at dusk and night, every crow on the name
+     then; RO_AFTER s down) and its stay made long enough to hold it (RO_STAY s roosting, RO_STAY_D at dusk and night).
+     Roosting it sits still: no look, no shift of weight, no turn, walk, rouse or stretch, no flock taking it; a bird leaning
+     stands up into its upright band as it draws in (the hub's shape, tried at pitch 78). It wakes over RO_OUT s (of its
+     share) before it leaves or steps aside for a newcomer, and in its crouch when startled (0.7 of it: awake before the leap). From the visit's noise
+     table by its perch's key (ptInit), so it draws nothing from its stream; 235 bodyNow draws its body by roNow */
+  var RO_DAY = 0.25, RO_DARK = 0.8, RO_AFTER = [15, 40], RO_STAY = [20, 50], RO_STAY_D = [60, 150], RO_IN = 1.5, RO_OUT = 0.3;
+  function roNow(P, T) { return P.roD > 0 ? P.ro0 + (P.ro1 - P.ro0) * ease((T - P.roT) / P.roD) : P.ro1; }
+  function roTo(P, v, D) { P.ro0 = roNow(P, t); P.ro1 = v; P.roT = t; P.roD = D; }
+  function roDark() { var cl = skyCls(); return cl === 'glow' || cl === 'blue' || cl === 'moon'; }
+  function roPlan(b) {   // (at the touch)
+    var P = b.P, dark = roDark(); P.ro0 = P.ro1 = P.roD = P.roAt = 0; P.roT = t; P.roOn = false;
+    if (P.li < 0 || (!(dark && b.kind === 'crow' && P.kind === 'name') && 0.5 + 0.5 * nz(P.ptK + 41) >= (dark ? RO_DARK : RO_DAY))) return;
+    P.roAt = t + mix(0.5 + 0.5 * nz(P.ptK + 43), RO_AFTER[0], RO_AFTER[1]);
+    P.stay = Math.max(P.stay, P.roAt + RO_IN + mix(0.5 + 0.5 * nz(P.ptK + 47), dark ? RO_STAY_D[0] : RO_STAY[0], dark ? RO_STAY_D[1] : RO_STAY[1]));
+  }
+  /* it wakes, if it roosts: over D s, or RO_OUT s of its share; the time until it is awake */
+  function roWake(P, D) { var r = roNow(P, t); P.roOn = false; P.roAt = 0; if (!(r > 0)) return 0; var w = D === undefined ? RO_OUT * r : D; roTo(P, 0, w); return w; }
   /* its head turned from where it is now to a new look for a facing (yaw), over D s */
   function headTo(b, yaw, D) { var P = b.P; P.hd0 = headNow(P, t); P.hd1 = headPick(b, yaw); P.hdT = t; P.hdD = D; }
   /* a walk's foot and hop at time T (the step's, or the frame's own): a hop of a step, then a pause; o[2] 1 once done */
@@ -80,16 +102,20 @@
     cp3(b.p, P.at); cp3(b.v, P.v);
     /* its turns: by steps, never a rotation in place; now and then a hop round */
     if (P.yawTo !== P.yaw && t - P.yawT >= P.yawD) P.yaw = P.yawTo;
-    if (t >= P.hdNext && t - P.yawT >= P.yawD) { headTo(b, P.yaw, HEAD_D); P.hdNext = t + HEAD_D + headStill(b); }   // (a look round, between its turns)
-    if (t >= P.ptNext && t - P.yawT >= P.yawD && !P.act && !P.walk) { P.pt0 = ptNow(P, t); P.pt1 = ptPick(b); P.ptT = t; P.ptD = mix(0.5 + 0.5 * nz(P.ptK + 3 + 13 * P.ptN), PT_D[0], PT_D[1]); P.ptNext = t + P.ptD + ptGap(b); }   // (a shift of its weight)
+    if (P.roAt && t >= P.roAt && !P.act && !P.walk && t - P.yawT >= P.yawD && t - P.ptT >= P.ptD && P.li >= 0) {   /* it roosts: drawn in over RO_IN s, standing up into its upright band if it leans */
+      P.roAt = 0; P.roOn = true; roTo(P, 1, RO_IN);
+      if (P.pt1 < PT_UP[0]) { P.pt0 = ptNow(P, t); P.pt1 = mix(0.5 + 0.5 * nz(P.ptK + 49), PT_UP[0], PT_UP[1]); P.ptT = t; P.ptD = RO_IN; }
+    }
+    if (t >= P.hdNext && t - P.yawT >= P.yawD && !P.roOn) { headTo(b, P.yaw, HEAD_D); P.hdNext = t + HEAD_D + headStill(b); }   // (a look round, between its turns)
+    if (t >= P.ptNext && t - P.yawT >= P.yawD && !P.act && !P.walk && !P.roOn) { P.pt0 = ptNow(P, t); P.pt1 = ptPick(b); P.ptT = t; P.ptD = mix(0.5 + 0.5 * nz(P.ptK + 3 + 13 * P.ptN), PT_D[0], PT_D[1]); P.ptNext = t + P.ptD + ptGap(b); }   // (a shift of its weight)
     /* (comfort moves, the hub's pick: idle motion for a perched guest) a rouse once soon after it lands, and once it has
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
-    if (!P.act && !P.walk && t - P.yawT >= P.yawD) {
+    if (!P.act && !P.walk && t - P.yawT >= P.yawD && !P.roOn) {
       if (P.rz && t >= P.rz) { if (P.kind !== 'name') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }   // (never on the name, nor a stretch: raised or shaken out there its wings stand in the letters' strokes, the hub, 2026-12-10 09:44Z, 13:08Z)
       else if (!P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (facing any way: standing up, its wings let down beside its tail stand up with it, from behind or before as from the side (260 PERCH: the stretch); seated, end-on they stood as an upright Y, and it waited until it had turned)
     }
-    if (t >= P.nextAct && !P.act && !P.walk) {
+    if (t >= P.nextAct && !P.act && !P.walk && !P.roOn) {
       var u = r(), to = null;
       /* its turns, through any angle and at random (the owner, 2026-11-30: "Shouldn't they be 360°"; 2026-12-25: "they
          should face in random directions": the wind's pull on them gone): now and then a hop round, or a step either way */
@@ -103,7 +129,7 @@
     /* it leaves: by its own wish, or to a flock of its kind passing */
     if (roost || P.wake) return;   // (a roosting crow, or one waiting its turn in the morning's departure)
     if (t >= P.stay) { leave(b, 'wish'); return; }
-    if (P.li >= 0 && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD)) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
+    if (P.li >= 0 && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD) && !P.roOn) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
   }
   function nearLedge(x, y, not) { var L = ledges(), best = -1, bd = 12; for (var i = 0; i < L.length; i++) { if (i === not) continue; var d = Math.abs(surfY(L[i].pts, x) - y); if (d < bd) { bd = d; best = i; } } return best; }   // (surfY NaN off a ledge: never under bd)
   function passingFlock(b, C) {
@@ -129,7 +155,8 @@
       P.yaw = P.yaw0 + (P.yawTo - P.yaw0) * ease(tu); P.yawD = 0;
       P.hd0 = P.hd1 = headNow(P, Math.min(t, Math.max(TD, P.hdT))); P.hdD = 0;   // (its head held where it was drawn, too)
     }
-    P.act = null; P.leaving = { t0: t, why: why, J: J, tc: why === 'startle' ? pick(b.r, [0.05, 0.12]) : pick(b.r, [0.12, 0.3]), hop0: h0 };   // (a hop in the air at the leave eased down over the crouch, never dropped: the hub's review 3)
+    var tc = why === 'startle' ? pick(b.r, [0.05, 0.12]) : pick(b.r, [0.12, 0.3]), wk = roWake(P, why === 'startle' ? 0.7 * tc : undefined);   // (roosting, it wakes first: startled, in its crouch, awake before its leap)
+    P.act = null; P.leaving = { t0: why === 'startle' ? t : t + wk, why: why, J: J, tc: tc, hop0: h0 };   // (a hop in the air at the leave eased down over the crouch, never dropped: the hub's review 3)
   }
   function leavingStep(b, dt, C) {
     var P = b.P, L = P.leaving, u = t - L.t0;
