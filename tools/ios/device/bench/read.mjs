@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 for (const f of process.argv.slice(2)) {
   let B = null;
-  for (const l of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^\d+ dz (.*)$/.exec(l); if (m) { try { const j = JSON.parse(JSON.parse(m[1])); if (j) B = j; } catch (e) { /* a partial line */ } } }
+  for (const l of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^\d+(?: ms)?\s+dz (.*)$/.exec(l); if (m) { try { const j = JSON.parse(JSON.parse(m[1])); if (j) B = j; } catch (e) { /* a partial line */ } } }
   if (!B) { console.log(`${f}: no bench readout`); continue; }
   console.log(`**${f}**: ${B.done} of ${B.n} variants, the clip on at ${B.on} ms${B.err ? ', ' + B.err : ''}\n`);
   console.log('| variant | chars | compile (ms) | first draw (ms) | longest stand (ms) | ok |\n|---|---|---|---|---|---|');
