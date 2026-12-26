@@ -1,76 +1,127 @@
-  /* ---------------- the perched body: a bird on its perch has a body, its folded wings on its sides ---------------- */
+  /* ---------------- the perched bird: its own wings folded round its breast, its head above them ---------------- */
 
-  /* (the hub's review of #727, 2026-12-26, on the owner's photo of blackbirds on wires and his "should be more like this":
-     folded wings alone read at true size as a post with a bar on top, a closed umbrella; pose alone can't make a bird,
-     for folded wings have no head and no breast) a bird on its perch has a BODY whose whole outline is the photo's birds;
-     in the air nothing changes. Measured on 25 birds of the photo (the hub's), the long axis 51-88 deg from level (median
-     71), the width over the length in ten equal parts from the crown to the tail's end, median (quartiles): .21 (.20-.24),
+  /* (the hub's reviews of #727, 2026-12-26, on the owner's photo of blackbirds on wires and his "should be more like
+     this": folded wings alone read at true size as a post with a bar on top, a closed umbrella, for folded wings have no
+     head and no breast; a body drawn over them "swaps our bird for another one at the touch"; so, from the owner's
+     question, "one bird. The perched bird is OUR flying bird with its wings folded ... The photo gives the pose and the
+     proportions, not a new body") its own two wings, folded, make most of what is seen: its back, its sides and its
+     tail; a body fills only what they can't, its round head with its beak and its breast between them. In the air
+     nothing changes. Measured on 25 birds of the photo (the hub's), the long axis 51-88 deg from level (median 71), the
+     width over the length in ten equal parts from the crown to the tail's end, median (quartiles): .21 (.20-.24),
      .28 (.26-.33), .34 (.30-.37), .35 (.32-.38), .34 (.32-.37), .30 (.27-.34), .22 (.20-.26), .18 (.15-.21), .16 (.15-.18),
-     .17 (.15-.18): a round crown, no thin neck, fullest at 30-50 %, narrowing to a tail half as wide with a squared end.
-     Side on the head a little forward with a short beak, the back one smooth line, the breast the rounder side; from
-     before and behind symmetrical, no beak from behind.
+     .17 (.15-.18): a round crown, no thin neck, fullest at 30-50 %, narrowing to a tail half as wide.
 
-     The shape (the hub's next review, 2026-12-26: ten widths can't tell a round head from a pointed one, and the five
-     spheres read at true size as a spearhead, a paintbrush; so it drew the shape beside the photo until it read as a bird
-     at 75 px and at 25 px): in shares of its length from the crown, toward the breast, a head of its own (a sphere, round
-     from any side), eight spheres down its body close enough that the hull of their discs reads as a curve at 3x (no
-     straight sides), a tail of three stations, wide at its root, waisted, and spread to a square end with rounded
-     corners and a shallow notch, and a stout beak, a wedge from inside the head to a point, level in the air.
-     Its head turns off its body (headAt): in the photo nearly every bird looks to one side, so its beak shows from behind
-     and before too. In the bird's own frame (x forward: up its body when perched; y left; z up: its back), spans, about
-     the folded wings: the crown BODY.xc over the shoulder (the wings' root, vertex 0), the tail's end BODY.xt below it, the
-     axis BODY.zax toward the breast. Seen as near flat as the perched bird is drawn (230 placeAt's flattening), the pass
-     (fs-paper-2) draws its outline exact and antialiased from fourteen points a bird (no mesh: a closed mesh's every edge
-     is shared, so the pass would draw its outline hard, stepped, and the night's halo would find no outline). Each of the
-     body's sections an ellipse, its breadth BODY.kap of its depth (a bird is deeper than broad); the head and the beak
-     round. Drawn over its folded wings, nothing of them showing, in one calm tone: its light changes smoothly round it
-     (bodyLight's six sides' light, blended between their middles: no facet's edge).
-     Its folded wings lie inside it (bodySq): nothing past its outline when it is settled. It grows out of the wings'
-     root over the flare's last 0.15 s as the wings fold (their fold, 230 poseFly) and goes back in on the leap
-     (BLEND_T[1], as the wings open): its size only, never its opacity. Its feet stay FOOT_K of the way from the shoulder
-     to the wings' tips (230 footOf): part of it hangs below where it lands */
-  var BODY = { xc: 0.075, xt: -0.37, zax: -0.035, kap: 0.94,
+     The outline (the hub drew it beside the photo until it read as a bird at 75 px and at 25 px), in shares of its length
+     from the crown, toward the breast: a head of its own (a sphere, round from any side), eight spheres down it close
+     enough that the hull of their discs reads as a curve at 3x (no straight sides), a tail, and a stout beak, a wedge from
+     inside the head to a point, level in the air. Its folded wings are laid on it (wingWrap): the wrists its shoulders,
+     the arms down its sides, the hands crossed and closing as its tail, the two overlapping down its back; its own facets
+     and planes, its own light. Its head turns off its body (headAt): in the photo nearly every bird looks to one side, so
+     its beak shows from behind and before too. In the bird's own frame (x forward: up its body when perched; y left; z
+     up: its back), spans: the crown BODY.xc over the shoulder (the wings' root, vertex 0), the tail's end BODY.xt below
+     it, the axis BODY.zax toward the breast. Seen as near flat as the perched bird is drawn (230 placeAt's flattening),
+     the pass (fs-paper-2) draws its head and breast exact and antialiased from fourteen points a bird (no mesh: a closed
+     mesh's every edge is shared, so the pass would draw its outline hard, stepped, and the night's halo would find no
+     outline), under each facet of its wings on the eye's side of it and over those past it (wingNear), its light
+     changing smoothly round it (bodyLight's six sides' light, blended between their middles). Each section an ellipse:
+     the wings' BODY.kap as broad as deep, the breast's BODY.kapB (inside the wings' edges seen from before); the head and
+     the beak round. One number, the fold (bodyGrow): how far its wings are folded, so the wings lie round it and the
+     breast and head come out from between them as they close, and go back in as they open on the leap: its size only,
+     never its opacity, no clock of its own. Its feet stay FOOT_K of the way from the shoulder to the wings' tips (230
+     footOf): part of it hangs below where it lands */
+  var BODY = { xc: 0.075, xt: -0.37, zax: -0.035, kap: 0.94, kapB: 0.8,
     head: [0.122, 0.036, 0.122],   // (its place down the axis from the crown, toward the breast, its radius: shares of its length)
-    st: [[0.185, 0.022, 0.131], [0.255, 0.010, 0.152], [0.33, 0.003, 0.168], [0.41, 0, 0.174], [0.49, 0, 0.168], [0.56, -0.004, 0.148], [0.625, -0.012, 0.119], [0.68, -0.02, 0.093]],   // (the body's spheres, so)
-    tail: [[0.66, -0.022, 0.080], [0.80, -0.028, 0.074], [1.0, -0.034, 0.096]], corner: 0.022, notch: 0.018,   // (its three stations: place, toward the breast, half width; between them as the pass draws it, fs-paper-2; its end's corners rounded, its notch)
+    st: [[0.185, 0.022, 0.131], [0.255, 0.010, 0.152], [0.33, 0.003, 0.168], [0.41, 0, 0.174], [0.49, 0, 0.168], [0.56, -0.004, 0.148], [0.625, -0.012, 0.119], [0.68, -0.02, 0.093]],   // (the outline's spheres, so: the wings lie over them, the breast is them, kapB as broad)
+    tail: [[0.66, -0.022, 0.080], [0.80, -0.028, 0.074], [1.0, -0.034, 0.096]],   // (the outline's tail: the wings' hands crossed down it)
+    tk: [[0, 1], [0.9, 0.95], [1.5, 0.7]],   // (the breast's root under its hands: along the outline's tail from its root to its waist, half widths of the root's)
     beak: [0.045, 0.012, 0.056, 0.19, 0.042, 0.008],   // (from the head's centre: its root along its way, down, its half width; its tip so: stout, a wedge)
-    kinds: { crow: { k: 1.06 }, swallow: { slim: 0.96, tail: 0.07, notch: 0.06 } } };   // (the crow larger; the swallow slimmer, its tail longer and its notch deeper)
-  var BDEF = {}, SQM = 0.86, SQ3 = new Float64Array(3);   // (SQM: the folded wings kept inside the body by this share of its radius: a facet's edge and the pass's filter clear of its outline)
+    kinds: { crow: { k: 1.06 }, swallow: { slim: 0.96, tail: 0.07 } } };   // (the crow larger; the swallow slimmer, its hands longer)
+  /* the folded wings laid over it (wingWrap): each wing point at its own share of its chord, from the leading edge (le, deg
+     about the axis from its side toward its back, by its place down the axis) to the trailing edge (te: past the spine, so
+     the two wings overlap down its back), on the outline's section OUT over the breast; down the axis so the hands' tips reach TIP of the
+     outline. Past TU of it the section closes to END of itself at the tail's end, and the leading edge turns a little under
+     it: the hands crossed and closing round as its tail, with depth from the side (side on a flat tail read as a stick) */
+  var WRAP = { le: [[0.17, -5], [0.3, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -20], [1.0, -30]], te: 106, out: 1.02, tip: 0.95, tu: 0.8, end: 0.5 };
+  var G_MIN = 0.002, BDEF = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
-     (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length */
+     (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
+     wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */
   function bodyDef(kind) {
     var d = BDEF[kind]; if (d) return d;
     var o = BODY.kinds[kind] || {}, K = o.k || 1, sl = o.slim || 1, L = (BODY.xc - BODY.xt) * K, xc = BODY.xc * K, i, T = BODY.tail, st;
-    d = BDEF[kind] = { L: L, xc: xc, xt: xc - L * (1 + (o.tail || 0)), S: new Float64Array(27), T: new Float64Array(9), K: new Float64Array(6), corner: BODY.corner * L, notch: (o.notch || BODY.notch) * L };
+    d = BDEF[kind] = { L: L, xc: xc, xt: xc - L * (1 + (o.tail || 0)), ax: 1, S: new Float64Array(27), T: new Float64Array(9), K: new Float64Array(6), ws: new Float64Array(NV), wd: new Int8Array(NV) };
     for (i = 0; i < 9; i++) { st = i ? BODY.st[i - 1] : BODY.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
     for (i = 0; i < 3; i++) { st = T[i]; d.T[3 * i] = xc - L * (st[0] + (i === 2 ? o.tail || 0 : 0)); d.T[3 * i + 1] = BODY.zax - st[1] * L; d.T[3 * i + 2] = st[2] * L * sl; }
     for (i = 0; i < 6; i++) d.K[i] = BODY.beak[i] * L;
+    chordShares(kind, d);
+    var G = touchGeom(kind); d.ax = (xc - WRAP.tip * (xc - d.xt)) / Math.min(G[3 * 16], G[3 * 29]);   // (down the axis so its hands' tips reach WRAP.tip of its outline: a crow's fold lays them shorter, a swallow's longer)   // (down the axis so its hands' tips reach WRAP.tip of its outline: a crow's fold lays them shorter, a swallow's longer)
     return d;
   }
-  /* its share grown: 1 perched; over the flare's last 0.15 s as its wings fold; back to 0 over the leap's crossfade */
-  function bodyGrow(b) {
-    if (b.st === 'perch') return 1;
-    if (b.st === 'land') return smoothK(0.75, 1, flareAt(b));
-    return (b.st === 'fly' || b.st === 'appr') && TD - b.lvT < BLEND_T[1] ? 1 - smoothK(0, BLEND_T[1], TD - b.lvT) : 0;
+  /* each wing point's share of its chord in its kind's fold (its touch pose): its depth below its leading edge (the M's
+     chain, 0-4-8-16 and 0-17-21-29) over the deepest of its wing's points within CH_X of it down the axis */
+  var CH_L = [0, 4, 8, 16], CH_R = [0, 17, 21, 29], CH_X = 0.035;
+  function wingSide(i) { return (i >= 4 && i <= 16) || (i >= 30 && i <= 37) ? 1 : (i >= 17 && i <= 29) || i >= 38 ? -1 : 0; }
+  function chainZ(G, ch, x) {
+    for (var k = 0; k < 3; k++) { var a = ch[k], c = ch[k + 1]; if (x >= G[3 * c] || k === 2) { var u = clamp((G[3 * a] - x) / ((G[3 * a] - G[3 * c]) || 1e-9), 0, 1); return G[3 * a + 2] + (G[3 * c + 2] - G[3 * a + 2]) * u; } }
+    return 0;
   }
-  /* the tail's half width at x (its frame), the pass's: from its root to its waist h2 + (h1 - h2)(1 - f)^2, from there to
-     its end h2 + (h3 - h2)f^1.6 */
-  function tailHw(T, x) {
-    var f;
-    if (x >= T[3]) { f = clamp((T[0] - x) / (T[0] - T[3]), 0, 1); return T[5] + (T[2] - T[5]) * (1 - f) * (1 - f); }
-    f = clamp((T[3] - x) / (T[3] - T[6]), 0, 1); return T[5] + (T[8] - T[5]) * Math.pow(f, 1.6);
+  function chordShares(kind, d) {
+    var G = touchGeom(kind), i, j, cm, top;
+    for (i = 0; i < NV; i++) d.wd[i] = wingSide(i);
+    for (i = 0; i < NV; i++) {
+      if (!d.wd[i]) continue;
+      top = chainZ(G, d.wd[i] > 0 ? CH_L : CH_R, G[3 * i]); cm = top;   // (its leading edge's height there, or its wing's highest there if higher: a crow's fold dips its edge to its tip under its hand)
+      for (j = 0; j < NV; j++) if (d.wd[j] === d.wd[i] && Math.abs(G[3 * j] - G[3 * i]) < CH_X) { top = Math.max(top, G[3 * j + 2]); cm = Math.min(cm, G[3 * j + 2]); }
+      d.ws[i] = clamp((top - G[3 * i + 2]) / Math.max(top - cm, 1e-3), 0, 1);
+    }
   }
-  /* a point of its folded wings (its frame, spans) moved w of the way inside the grown body: down its axis no higher
-     than the head's centre and no higher than the tail's notch, and about its axis within SQM of the section there (its
-     ellipse: breadth kap, depth 1) */
-  function bodySq(d, x, y, z, w, o) {
-    var S = d.S, T = d.T, xs = clamp(x, d.xt + 0.03 * d.L + d.notch, S[0]), za, r, i, u;
+  /* each facet of its wings on the eye's side of its body (1: drawn over it) or past it (0: its body over it, the pass):
+     the mean of its points' offsets from the body's axis along the view (s.SV, placeAt) */
+  var FACV = {};
+  function wingNear(s) {
+    var L = FACV[s.kind], i, j;
+    if (!L) {
+      var K = LB.flexKind(s.kind), T = K.tri, tf = K.tf, m = []; for (i = 0; i < NFAC; i++) m.push([]);
+      for (i = 0; i < tf.length; i++) for (j = 0; j < 3; j++) if (m[tf[i]].indexOf(T[3 * i + j]) < 0) m[tf[i]].push(T[3 * i + j]);
+      L = FACV[s.kind] = m;
+    }
+    for (i = 0; i < NFAC; i++) { var a = 0; for (j = 0; j < L[i].length; j++) a += s.SV[L[i][j]]; s.NEAR[i] = a < 0 ? 1 : 0; }
+  }
+  /* how far its wings are folded, 0 to 1: its hands' tips (16, 29) drawn in toward its midline, from where its flare
+     holds them to where its fold lays them, eased; in a landing, perched, and in a leap's first LVT s (never growing again
+     in the air); 0 in the air else. One number, read off its own wings: their wrap and the body's size both */
+  var TIPY = {}, TG3 = new Float64Array(3 * NV);
+  function tipY(G) { return 0.5 * (Math.abs(G[3 * 16 + 1]) + Math.abs(G[3 * 29 + 1])); }
+  function bodyGrow(b, s) {
+    if (!s || !s.F46) return b.st === 'perch' ? 1 : 0;
+    var k = 0;
+    if (b.st === 'perch') k = 1;
+    else if (b.st === 'land' || ((b.st === 'fly' || b.st === 'appr') && TD - b.lvT < LVT)) {
+      var R = TIPY[s.kind]; if (!R) { LB.geom(s.kind, PERCH.poses.flare, ZERO3, TG3, 'this'); R = TIPY[s.kind] = [tipY(TG3), tipY(touchGeom(s.kind))]; }
+      k = ease(clamp((R[0] - tipY(s.F46)) / (R[0] - R[1]), 0, 1));
+      if (b.st === 'land') k = flareAt(b) > PFOLD ? Math.max(k, s.foldL || 0) : Math.min(k, s.foldL || 0);   // (landing, growing only once its wings fold (the flare's last 0.3 s: 260 PFOLD), never going back; before it never growing: the approach's beats hold its tips in nearer than its flare does now and then, and a landing begun inside a leap lets the leap's fold go as its drawn wings open, never at a step (in 1/144 s, a perched gull sent in again 3 frames off its perch: 2.36x the form bound))
+      else k = Math.min(k, s.foldL || 0, s.xT0 >= 0 ? 1 - ease(clamp((TD - s.xT0) / XF_T, 0, 1)) : 0);   // (on the leap, never growing again, and no more than the fold's share left in its drawn wings (230 wingXF): a finch's beats never spread its tips as wide as its flare)
+    }
+    s.foldL = k; return k;
+  }
+  /* the outline's section at x (its frame): its axis (z) and radius, into SQ3 [z, r] */
+  function shellAt(d, x) {
+    var S = d.S, T = d.T, xs = Math.min(x, S[0]), i, u;
     if (xs >= S[24]) {
       for (i = 0; i < 7 && xs < S[3 * i + 3]; i++);
-      u = (S[3 * i] - xs) / (S[3 * i] - S[3 * i + 3]); za = S[3 * i + 1] + (S[3 * i + 4] - S[3 * i + 1]) * u; r = S[3 * i + 2] + (S[3 * i + 5] - S[3 * i + 2]) * u;
-    } else { i = xs >= T[3] ? 0 : 3; u = clamp((T[i] - xs) / (T[i] - T[i + 3]), 0, 1); za = T[i + 1] + (T[i + 4] - T[i + 1]) * u; r = tailHw(T, xs); }
-    var dy = y, dz = z - za, rho = Math.sqrt(dy * dy / (BODY.kap * BODY.kap) + dz * dz), f = rho > SQM * r ? SQM * r / rho : 1;
-    o[0] = x + (xs - x) * w; o[1] = y + (dy * f - y) * w; o[2] = z + (za + dz * f - z) * w;
+      u = (S[3 * i] - xs) / (S[3 * i] - S[3 * i + 3]); SQ3[0] = S[3 * i + 1] + (S[3 * i + 4] - S[3 * i + 1]) * u; SQ3[1] = S[3 * i + 2] + (S[3 * i + 5] - S[3 * i + 2]) * u;
+    } else { i = xs >= T[3] ? 0 : 3; u = clamp((T[i] - xs) / (T[i] - T[i + 3]), 0, 1); SQ3[0] = T[i + 1] + (T[i + 4] - T[i + 1]) * u; SQ3[1] = T[i + 2] + (T[i + 5] - T[i + 2]) * u; }
+  }
+  function leAt(u) { var L = WRAP.le, k; if (u <= L[0][0]) return L[0][1]; for (k = 1; k < L.length; k++) if (u <= L[k][0]) return L[k - 1][1] + (L[k][1] - L[k - 1][1]) * ease((u - L[k - 1][0]) / (L[k][0] - L[k - 1][0])); return L[L.length - 1][1]; }
+  /* a point of its wings (vertex i, its frame, spans) laid w of the way over the outline: down the axis by AX, about it
+     at its share of its chord between the leading edge's angle there and the trailing edge's */
+  var WW = new Float64Array(3);
+  function wingWrap(d, i, x, y, z, w, o) {
+    var sd = d.wd[i]; o[0] = x; o[1] = y; o[2] = z; if (!sd) return o;
+    var xs = x * d.ax; shellAt(d, xs);
+    var u = (d.xc - xs) / d.L, a0 = leAt(u), th = (a0 + (WRAP.te - a0) * d.ws[i]) * DEG, R = SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((u - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
+    WW[0] = xs; WW[1] = sd * BODY.kap * R * Math.cos(th); WW[2] = SQ3[0] + R * Math.sin(th);
+    o[0] = x + (WW[0] - x) * w; o[1] = y + (WW[1] - y) * w; o[2] = z + (WW[2] - z) * w;
     return o;
   }
   /* its head's turn (deg, about the up: its beak's way off its body's, left of it positive) drawn now: a perched bird's
@@ -80,8 +131,8 @@
     if (P && (b.st === 'perch' || b.st === 'land')) s.headY = P.hd0 + (P.hd1 - P.hd0) * ease(P.hdD > 0 ? (TD - P.hdT) / P.hdD : 1);
     return s.headY;
   }
-  /* its body on the window (device px, y up), fourteen points: its nine spheres (x, y, radius), the tail's three stations
-     (x, y, half width; the root's w its end's corners' radius, the waist's its notch's depth), the beak's root and tip
+  /* its body on the window (device px, y up), fourteen points: its nine spheres (x, y, radius), the pass's three tail stations
+     (x, y, half width; their w 0: tucked inside its last sphere, its wings' hands its tail), the beak's root and tip
      (x, y, half width): its form grown about the wings' root (s.V0), placed and flattened as its wings (230 placeAt); the
      sections' radius on the window by the eye's way round its axis; into s.BT, and the sides' turn on the window
      (s.bodyPhi, s.bodySgn) */
@@ -96,15 +147,14 @@
     s.BT[4 * j + 2] = rad / zc; s.BT[4 * j + 3] = 0; return true;
   }
   function bodyDraw(b, s, C) {
-    var g = s.bodyG; if (!(g > 0)) return false;
+    var g = s.bodyG; if (!(g > G_MIN)) return false;   // (below it, its body less than a hundredth of a pixel: none)
     var d = bodyDef(s.kind), B = s.B, sp = b.sz, k = (VW.outW / 2) / VW.tanX, gk = g * sp * k, i;
     var ex = -s.body[0], ey = -s.body[1], ez = -s.body[2], eY = ex * B[3] + ey * B[4] + ez * B[5], eZ = ex * B[6] + ey * B[7] + ez * B[8], en = Math.sqrt(eY * eY + eZ * eZ);
-    var cy = en > 1e-9 ? eY / en : Math.SQRT1_2, cz = en > 1e-9 ? eZ / en : Math.SQRT1_2, rk = Math.sqrt(BODY.kap * BODY.kap * cz * cz + cy * cy) * gk;
+    var cy = en > 1e-9 ? eY / en : Math.SQRT1_2, cz = en > 1e-9 ? eZ / en : Math.SQRT1_2, rk = Math.sqrt(BODY.kapB * BODY.kapB * cz * cz + cy * cy) * gk;
     BD[0] = g; BD[1] = s.flat || 0; BD[2] = sp;
     BD[3] = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2]; BD[4] = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2]; BD[5] = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < 9; i++) if (!bodyWin(s, C, d.S[3 * i], 0, d.S[3 * i + 1], d.S[3 * i + 2] * (i ? rk : gk), i)) return false;
-    for (i = 0; i < 3; i++) if (!bodyWin(s, C, d.T[3 * i], 0, d.T[3 * i + 1], d.T[3 * i + 2] * rk, 9 + i)) return false;
-    var sw = s.BT[46] / d.T[8]; s.BT[39] = d.corner * sw; s.BT[43] = d.notch * sw * gk / rk;   // (its end's corners and notch on the window, by its end's own scale there)
+    for (i = 0; i < 3; i++) if (!bodyWin(s, C, d.T[0] + (d.T[3] - d.T[0]) * BODY.tk[i][0], 0, d.T[1] + (d.T[4] - d.T[1]) * BODY.tk[i][0], BODY.tk[i][1] * d.T[2] * rk, 9 + i)) return false;   // (no tail of its own: its wings' hands are its tail; the breast's root narrowing down under them, so no slit of sky shows between its two hands there)
     /* its beak: from the head's centre along its way (level in the air: its pitch turned back, and its head's turn off its
        body's way) and down */
     var p = PERCH.pitch * DEG, cp = Math.cos(p), spp = Math.sin(p), hy = headAt(b, s) * DEG, ch = Math.cos(hy), sh = Math.sin(hy), K = d.K;

@@ -29,6 +29,7 @@
   var PGATE = 30;              // m: the gate's depth past the perch (the last leg's length: the research's last 30 m, in view)
   var PLAND = 1.2, PLAND_D = 10;   // the last of a landing (a curve to rest: landStep) from this tau (s) or this range (m)
   var PFLARE = 0.6;            // s of tau: the flare (the feet out from 0.15)
+  var PFOLD = 0.5;             // the flare's share from which its wings fold (its last 0.3 s: the hub's 2026-12-26 review, the bird's own wings closing round its breast slow enough to follow; 0.75 before)
   var PNOTICE = 9;             // s: the mean wait between the letters' turns to have a bird, memoryless (an exponential: arrivals at random, never a metronome) ...
   var PROOST = [3, 8];          // ... at afterglow and blue hour, when crows come in to roost on the name (delight-life 1: roost flights peak 15-30 min after sunset)
   var PFAR = 900, PFAR_K = 2.75;   // m and x PREACH: by day a bird this far off, this long coming, may be the letters' (the eye moves on: one ahead closes slowly)

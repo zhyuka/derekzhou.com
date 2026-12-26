@@ -72,7 +72,7 @@
     }
     if (b.st === 'land') {   // (the flare: wings open and a little forward, braking with the hands, the feet out)
       var u = flareAt(b), GL = glide22(kind, GT2);
-      gmix(GT1, GL, PERCH.poses.flare, smoothK(0, 0.5, u)); if (u > 0.75) gmix(GT1, GT1, foldOf(kind), smoothK(0.75, 1, u));   // (the wings folded over the flare's last 0.15 s, from its pose, never the glide's: it touches down already seated (the hub, 2026-12-10 19:58Z), no settle on the perch)
+      gmix(GT1, GL, PERCH.poses.flare, smoothK(0, 0.5, u)); if (u > PFOLD) gmix(GT1, GT1, foldOf(kind), smoothK(PFOLD, 1, u));   // (the wings folded over the flare's last 0.15 s, from its pose, never the glide's: it touches down already seated (the hub, 2026-12-10 19:58Z), no settle on the perch)
       gbeat(kind, f * 1.45 * Math.max(0, TD - b.P.tl) + (b.P.ph0 || 0), 0.9, GP22); var M = gmean(kind), wb = 0.45 * (1 - smoothK(0, 0.2, TD - b.P.tl));   // (no beat once the flare begins (the hub, 2026-12-10 16:48Z): the approach's stroke finished over 0.2 s, then a glide into the touch, braking with the hands; beating on, its up-strokes drew a landing at 32 % of its glide)   // (from the approach's beat's phase: a beat taken on at its own phase, not averaged with the opposite one in the hand-over (a gull beating up into its perch drew 37% of its glide's area: the by-eye review, 3a))
       for (var j = 0; j < 22; j++) s.P22[j] = GT1[j] + wb * (GP22[j] - M[j]);
       nob(s, wb); return;
@@ -128,9 +128,9 @@
   function wingKey(b) { var k = b.st === 'fly' ? 1 : b.st === 'appr' ? 2 : b.st === 'round' ? 3 : b.st === 'land' ? 4 : 5; k = k * 8 + (b.burst ? 4 : 0) + (b.st === 'appr' ? (b.flapA === 1 ? 2 : b.flapA === 0 ? 1 : 0) : 0); return k; }   // (not the leave: perchPose eases into its opening itself)
   function wingXF(b, s) {
     var k = wingKey(b), i;
-    if (s.xKey >= 0 && k !== s.xKey && s.buE !== TD) { s.XF22.set(s.LP22); s.XV22.set(s.LV22); s.XB3.set(s.LB3); s.xFW = s.lFW; s.xT0 = TD; s.xT1 = s.lT; var uq = b.st === 'perch' && (s.xKey >> 3) === 4 ? flareU(b, s.lT) : -1; s.xTq = uq >= 0.75 ? uq : -1; }
+    if (s.xKey >= 0 && k !== s.xKey && s.buE !== TD) { s.XF22.set(s.LP22); s.XV22.set(s.LV22); s.XB3.set(s.LB3); s.xFW = s.lFW; s.xT0 = TD; s.xT1 = s.lT; var uq = b.st === 'perch' && (s.xKey >> 3) === 4 ? flareU(b, s.lT) : -1; s.xTq = uq >= PFOLD ? uq : -1; }
     s.xKey = k;
-    if (s.xT0 >= 0) { var u = Math.max(0, TD - s.xT0) / XF_T; if (u >= 1) s.xT0 = -1; else { var w = ease(u), g = XF_V * (1 - Math.exp(-Math.max(0, TD - s.xT1) / XF_V)); var F = s.xTq >= 0 ? foldOf(s.kind) : null, dq = F ? 1 - smoothK(0.75, 1, Math.min(1, s.xTq)) : 0, kq = dq > 1e-9 ? (1 - smoothK(0.75, 1, Math.min(1, flareU(b, TD)))) / dq : 0; for (i = 0; i < 22; i++) { var o = F ? F[i] + (s.XF22[i] - F[i]) * kq : s.XF22[i] + s.XV22[i] * g; s.P22[i] = o + (s.P22[i] - o) * w; } for (i = 0; i < 3; i++) s.B3[i] = s.XB3[i] + (s.B3[i] - s.XB3[i]) * w; s.flapW = s.xFW + ((s.flapW || 0) - s.xFW) * w; } }   // (the pose, the glide's bank and the wings' angle of attack, all three)   // (from the old pose still moving as it was, its speed dying away over XF_V s: no stop at the change)
+    if (s.xT0 >= 0) { var u = Math.max(0, TD - s.xT0) / XF_T; if (u >= 1) s.xT0 = -1; else { var w = ease(u), g = XF_V * (1 - Math.exp(-Math.max(0, TD - s.xT1) / XF_V)); var F = s.xTq >= 0 ? foldOf(s.kind) : null, dq = F ? 1 - smoothK(PFOLD, 1, Math.min(1, s.xTq)) : 0, kq = dq > 1e-9 ? (1 - smoothK(PFOLD, 1, Math.min(1, flareU(b, TD)))) / dq : 0; for (i = 0; i < 22; i++) { var o = F ? F[i] + (s.XF22[i] - F[i]) * kq : s.XF22[i] + s.XV22[i] * g; s.P22[i] = o + (s.P22[i] - o) * w; } for (i = 0; i < 3; i++) s.B3[i] = s.XB3[i] + (s.B3[i] - s.XB3[i]) * w; s.flapW = s.xFW + ((s.flapW || 0) - s.xFW) * w; } }   // (the pose, the glide's bank and the wings' angle of attack, all three)   // (from the old pose still moving as it was, its speed dying away over XF_V s: no stop at the change)
     var dl = TD - s.lT; for (i = 0; i < 22; i++) { s.LV22[i] = dl > 0 && dl < 0.1 ? (s.P22[i] - s.LP22[i]) / dl : 0; s.LP22[i] = s.P22[i]; } s.lT = TD; for (i = 0; i < 3; i++) s.LB3[i] = s.B3[i]; s.lFW = s.flapW || 0;
   }
   /* onto the perch from the flare's fold-in: its own curve carried on to its end (its kind's fold, at rest: the fold-in's
@@ -209,7 +209,7 @@
   }
   /* ... the same geometry V moved to (px, py, pz): the rest rule's tries rebuild nothing */
   function placeAt(b, s, C, px, py, pz, V) {
-    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.bodyG = bodyGrow(b), wq = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? bodyDef(s.kind) : null;   // (its body grown: its folded wings drawn inside it, 235 bodySq; let out of it as they stretch)
+    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.bodyG = bodyGrow(b, s), wq = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? bodyDef(s.kind) : null;   // (its body grown: its folded folded wings laid round it, 235 wingWrap; let off it as they stretch)
     var ox = px - C.pos[0], oy = py - C.pos[1], oz = pz - C.pos[2], X = s.X46;
     s.V0[0] = V[0]; s.V0[1] = V[1]; s.V0[2] = V[2];
     /* (perched, and into it over the flare: s.flat) its depth along the view drawn at a tenth about its shoulder (the
@@ -219,11 +219,12 @@
     var d0 = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2], d1 = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2], d2 = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < NV; i++) {
       var vx = V[3 * i], vy = V[3 * i + 1], vz = V[3 * i + 2];
-      if (bd) { bodySq(bd, vx, vy, vz, wq, SQ3); vx = SQ3[0]; vy = SQ3[1]; vz = SQ3[2]; }
+      if (bd) { wingWrap(bd, i, vx, vy, vz, wq, WO3); vx = WO3[0]; vy = WO3[1]; vz = WO3[2]; if (s.SV) { shellAt(bd, vx); s.SV[i] = vy * d1 + (vz - SQ3[0]) * d2; } }
       var x = vx * sp, y = vy * sp, z = vz * sp, e = q * ((vx - V[0]) * d0 + (vy - V[1]) * d1 + (vz - V[2]) * d2) * sp;
       x -= e * d0; y -= e * d1; z -= e * d2;
       X[3 * i] = ox + x * B[0] + y * B[3] + z * B[6]; X[3 * i + 1] = oy + x * B[1] + y * B[4] + z * B[7]; X[3 * i + 2] = oz + x * B[2] + y * B[5] + z * B[8];
     }
+    if (bd && s.SV) wingNear(s);
     s.body[0] = ox; s.body[1] = oy; s.body[2] = oz;
     for (i = 0; i < 48; i++) { var vi = P16MAP[(i / 3) | 0]; s.X16[i] = vi < 0 ? s.body[i % 3] : X[3 * vi + i % 3]; }
   }
@@ -244,7 +245,7 @@
     var A = P.act; s.wOut = 0;
     if (A) {
       var ua = (TD - A.t0) / A.T, wa = Math.sin(Math.PI * clamp(ua, 0, 1));
-      if (A.k === 'wings') { var ws = 0.7 * ease(1.4 * wa); s.wOut = ws / 0.7; /* (its wings out of the fold, out of its body: placeAt, 235 bodySq) */ for (j = 0; j < 2; j++) { s.P22[j * NP] += (Q.stretch[j * NP] - s.P22[j * NP]) * ws; s.P22[j * NP + 3] += (Q.stretch[j * NP + 3] - s.P22[j * NP + 3]) * ws; } }   // (both wings let down from the shoulders and out a little, and folded again: its arms alone, its hands and pleats as folded, so it opens no seam of sky at any point of it, nor a crow's fingers (seated, raised, from the side they stood up as two thin strokes))
+      if (A.k === 'wings') { var ws = 0.7 * ease(1.4 * wa); s.wOut = ws / 0.7; /* (its wings out of the fold, off its body: placeAt, 235 wingWrap) */ for (j = 0; j < 2; j++) { s.P22[j * NP] += (Q.stretch[j * NP] - s.P22[j * NP]) * ws; s.P22[j * NP + 3] += (Q.stretch[j * NP + 3] - s.P22[j * NP + 3]) * ws; } }   // (both wings let down from the shoulders and out a little, and folded again: its arms alone, its hands and pleats as folded, so it opens no seam of sky at any point of it, nor a crow's fingers (seated, raised, from the side they stood up as two thin strokes))
       else { var sk = -6 * wa * (1 - Math.cos(TAU * 1.5 * ua * A.T)); s.P22[10] += sk; s.P22[NP + 10] += sk; }   // (a rouse: a slow shake (1.5 Hz, drawn under 4 Hz) of its folded pleats, both wings together and only closing them (opened, or each its own way, a seam of sky down its middle: 230 perchPose's spread), the arms still (seated, its arms shaken up stood a thin stroke end on, down dropped its wings under its feet), never a flicker (a real one is 10+ Hz, at a few px glitter))
     }
     nob(s, 0);

@@ -87,9 +87,10 @@ void main() {
     if (ci > cov) { cov = ci; fc = T.w & 255; }
   }
   /* the perched body (vL.z: which way its sides turn across its axis on the window, +-1; 0 none: every bird in the air,
-     whose pixels are as before): the hull of its nine spheres' discs (its head first), its tail (three stations, its
-     half width between them as 235 tailHw, its end square with rounded corners and a notch at its middle) and its beak
-     (a wedge to a point), filtered as the wings' outline; drawn over its folded wings, nothing of them showing, its light
+     whose pixels are as before): the hull of its nine spheres' discs (its head first), its breast's root (three stations
+     narrowing down under its hands, its half width between them as 235 tailHw; their w a corner and a notch, 0: no tail of
+     its own, its wings' hands are its tail) and its beak
+     (a wedge to a point), filtered as the wings' outline; drawn under its folded wings' facets on the eye's side of it and over those past it (each facet's flag, its light's alpha: 235 wingNear), its light
      blended round it between its six sides' middles (their angle about the axis from the eye's, vL.w, and the point's
      offset across the axis: 235) */
   float bd = 1e9, cb = 0.0; vec3 bfe = vec3(0.0);
@@ -114,7 +115,8 @@ void main() {
   }
   if (sealed) { cov = 1.0; if (ff < 0) ff = fs; }
   int facet = ff >= 0 ? ff : fc;
-  bool bpx = cb > 0.0 && (cb >= 0.5 || cb >= cov);   // (its body's pixel: its own tone, over the wings)
+  bool wo = facet >= 0 && cov >= 0.5 && texelFetch(uPts, ivec2(46 + facet, row), 0).a > 0.5;   // (a facet of its folded wings on the eye's side of its body: over it)
+  bool bpx = cb > 0.0 && !wo && (cb >= 0.5 || cb >= cov);   // (its body's pixel: its own tone, under the wings' near side, over their far side)
   if (bpx) { cov = max(cov, cb); facet = -1; }
   /* the pen floor along the leading edge's M: a wing seen edge-on is still the tattoo's line (in the one tone) */
   float hw = 0.5 * vK1.z * (1.0 - uGl.z * g);

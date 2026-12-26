@@ -800,8 +800,10 @@ const UP_NAMED = {
      20 runs over the bar against 16; on seeds 9-16 (no test's names) 10.70 s against 9.65, 13 runs over it on both. Named
      at their measure; four named before
      now under the bar and named no more (side 820x1180 +6.5 seed 1 0.183 s, 360x640 +6.5 seeds 1 and 3 0.200 and 0.167,
-     click 820x1180 seed 1's re-entry 0), and 820x1180 +6.5 seed 3 held 0.15 s longer */
-  'side 820x1180 6.5 5': [0.367, 0], 'side 360x640 6.5 5': [0.217, 0], 'side 360x640 6.5 6': [0.367, 0], 'side 360x640 -6.5 1': [0.267, 0],
+     click 820x1180 seed 1's re-entry 0), and 820x1180 +6.5 seed 3 held 0.15 s longer. (the hub's review of #727, 2026-12-26
+     05:16Z) its wings fold over the flare's last 0.3 s, so it stands up into its fold sooner: 360x640 +6.5 seed 6 0.367 ->
+     0.417 s, every other run within its name or the bar */
+  'side 820x1180 6.5 5': [0.367, 0], 'side 360x640 6.5 5': [0.217, 0], 'side 360x640 6.5 6': [0.417, 0], 'side 360x640 -6.5 1': [0.267, 0],
   'side 360x640 -6.5 3': [0.333, 0], 'side 2560x1440 6.5 5': [0.25, 0],
   };   // (-6.5 seeds 8 and 4, +6.5 seed 6, held upright by the land phase's bank, off since 262 LAND_BANK)
 test('a landing is never held upright: a line over 0.6 of its drawn span and over 16 px no more than 0.2 s in its last 2 s or the 1 s after a re-entry (side-wind sweep, perch, click and natural scenes)', () => {

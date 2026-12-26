@@ -139,13 +139,20 @@ const MAIN = {   // [last 2 s upright px, re-entry upright px, out of view s], m
    slash on some runs and not on others. Not more of it: over the sweep's 64 runs 32 draw less than main's and 23 more, the
    most upright line of each summed 1527.7 px against main's 1524.1; on seeds 9-16, which no test names, the held-upright
    time (test/birds.mjs) is 10.70 s against main's 9.65, 13 runs over its 0.2 s on both. The 23 named at their measure */
-const NAMED = { '6.5 5': [32.4, null, null],   // (the one, at its measure)
-  '6.5 3': [32.3, null, null], '6.5 7': [26.7, null, null], '6.5 8': [52.6, null, null], '-6.5 1': [44.6, null, null], '-6.5 2': [27.1, null, null],
-  '-6.5 6': [22.8, null, null], '-6.5 7': [34.2, null, null], '820x1180 6.5 1': [57.8, null, null], '820x1180 6.5 8': [49.0, null, null],
-  '820x1180 -6.5 1': [59.6, null, null], '820x1180 -6.5 2': [25.5, null, null], '820x1180 -6.5 6': [22.2, null, null], '820x1180 -6.5 7': [55.0, null, null],
-  '820x1180 -6.5 8': [45.4, null, null], '360x640 6.5 8': [44.7, null, null], '360x640 -6.5 2': [24.0, null, null], '360x640 -6.5 7': [41.8, null, null],
-  '2560x1440 6.5 3': [41.5, null, null], '2560x1440 6.5 5': [30.7, null, null], '2560x1440 6.5 6': [26.1, null, null], '2560x1440 -6.5 1': [53.8, null, null],
-  '2560x1440 -6.5 4': [30.2, null, null], '2560x1440 -6.5 8': [43.8, null, null] };
+/* (the hub's next review of #727, 2026-12-26: pitch 71, "re-aim the numbers: pitch") the landing's attitude eases over the
+   flare into the perched one (230), now 6 deg more upright: over the same 64 runs 22 draw more than main's and 34 less, the
+   most upright line of each summed 1410.1 px (1527.7 at 65, main's 1524.1); nine passed their names by 0.6-3.1 px (+6.5
+   seed 8 52.6 -> 55.4, -6.5 seed 2 27.1 -> 30.2), three now draw none (-6.5 seed 7, 820x1180 -6.5 seed 8, 2560x1440 -6.5
+   seed 7), and +6.5 seed 5 has drawn none since the owner's change. The 22 over main's named at their measure at 71 (the
+   hub's 05:16Z review: the wings fold over the flare's last 0.3 s, so the bird stands up into its fold sooner: summed
+   1408.8 px, 820x1180 -6.5 seed 7 54.3 -> 54.9, the rest within their names) */
+const NAMED = {
+  '6.5 3': [30.8, null, null], '6.5 7': [26.5, null, null], '6.5 8': [55.4, null, null], '-6.5 1': [45.2, null, null], '-6.5 2': [30.2, null, null],
+  '-6.5 6': [23.2, null, null], '820x1180 6.5 1': [58.8, null, null], '820x1180 6.5 8': [46.9, null, null],
+  '820x1180 -6.5 1': [60.2, null, null], '820x1180 -6.5 2': [26.1, null, null], '820x1180 -6.5 6': [22.6, null, null], '820x1180 -6.5 7': [54.9, null, null],
+  '360x640 6.5 8': [45.3, null, null], '360x640 -6.5 1': [41.9, null, null], '360x640 -6.5 2': [24.7, null, null], '360x640 -6.5 7': [42.0, null, null],
+  '2560x1440 6.5 3': [41.0, null, null], '2560x1440 6.5 5': [30.5, null, null], '2560x1440 6.5 6': [25.7, null, null], '2560x1440 -6.5 1': [53.9, null, null],
+  '2560x1440 -6.5 4': [29.1, null, null], '2560x1440 -6.5 8': [44.1, null, null] };
 /* (the hub, 2026-12-11 03:50Z) and its wings' line off the eye's ray, the median over its last 2 s to the touch (the land
    state in it): square across the ray a gull's wings lie along it, drawn edge on, small (a mitten or a Y); toward or away
    from the eye at a slant its M spreads. No more than 15 deg below main's, or 30 deg or more. Main 8bbc408d below, deg */

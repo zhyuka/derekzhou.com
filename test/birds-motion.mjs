@@ -344,8 +344,8 @@ function footAt(sim, b) {
   const zc = R[0] * C.f[0] + R[1] * C.f[1] + R[2] * C.f[2];
   return [W / 2 + (R[0] * C.r[0] + R[1] * C.r[1] + R[2] * C.r[2]) / zc * (W / 2) / B.VW.tanX, H / 2 - (R[0] * C.u[0] + R[1] * C.u[1] + R[2] * C.u[2]) / zc / B.VW.tanY * (H / 2)];
 }
-/* the window's y (CSS px, down) of every drawn point of a bird, its body's outline too (its spheres' discs, its tail's
-   corners, its beak's tip: s.BT, device px up, the sim's one a CSS px): its top and its bottom */
+/* the window's y (CSS px, down) of every drawn point of a bird, its body's outline too (its spheres' discs, its breast's
+   root, its beak's tip: s.BT, device px up, the sim's one a CSS px): its top and its bottom */
 function drawnY(sim, b) {
   const B = sim.B, C = sim.C, s = b.s; let y0 = 1e9, y1 = -1e9;
   for (let i = 0; i < NV; i++) { const X = s.X46[3 * i], Y = s.X46[3 * i + 1], Z = s.X46[3 * i + 2], zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2], sy = sim.H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / B.VW.tanY * (sim.H / 2); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
@@ -785,8 +785,8 @@ test('a perched bird stands with part of it below its ledge: 30-50 % of its draw
 });
 
 /* (the owner, 2026-12-01: "nvm don't use the small body/head bump") no bump on the M: a perched bird's wings are the wing
-   model's own form in its perched pose, folded down its back; its body (the hub, 2026-12-26) its own form beside them
-   (235), the wings drawn inside it (placeAt's squeeze, after the pose) */
+   model's own form in its perched pose, folded down its back; after the pose its folded wings are laid round its breast
+   (the hub, 2026-12-26: 235 wingWrap, in placeAt), the pose itself the M's own */
 const perchKinds = (sim) => Object.keys(sim.B.KINDS).filter((k) => sim.B.KINDS[k].perch);
 /* no bump: every settled perched frame of the perch scenes poses the wing model's own vertices (LB.geom of the pose it
    holds), none moved off the M by its pose (the body and head bump of #559-#564 moved 34 of them) */
@@ -809,21 +809,28 @@ test('a perched bird\'s wings are the M itself: every posed vertex the wing mode
 });
 /* (the owner, 2026-12-25: "in an upright-ish position (not horizontally flat...)"; before it, 2026-11-28: "Y do the birds look
    like that when perched lol wtf?", 12-01: no body, no head bump) a perched bird stands up on its letter as a bird on a wire:
-   its silhouette as drawn (its own triangles, on a grid of 3 cells a CSS px), on every perched frame of the perch, drop and
+   its silhouette as drawn (its own triangles and its body, on a grid of 3 cells a CSS px), on every perched frame of the perch, drop and
    click scenes, 16 seeds, both windows (sampled 20 times a second), has its long axis 55-90 deg from level (the window's: it
    stands up as the air's up, never along its ledge) and is solid, never a scrawl of strokes: at least 45 % of it 2 CSS px
    across or more (the mask opened by a 2 px disk; the gull, crow and finch at least 60 %; the swallow's forked tail and
    pointed wings, end on, its thinnest). Seated (2026-12-10 to 12-25) it lay along its ledge, its long axis within 25 deg
    of it: the owner's "horizontally flat". silBars: thin, the longest thin part within 45 deg of vertical (the seat's bar);
-   axis, the long axis (deg, the window's y up); hl, height over length; solid, the share the opening keeps */
-function silBars(P, T, sub = 3) {
+   axis, the long axis (deg, the window's y up); hl, height over length; solid, the share the opening keeps. s: a perched
+   bird's state, its body drawn with its triangles (its head and breast between its folded wings, 235: the hub's
+   review, 2026-12-26 05:16Z; its wings alone, laid round its breast, read 0 % solid side on as a stretch begins) */
+function silBars(P, T, sub = 3, s = null) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of P) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const Q = s && s.bodyOk && s.bodyG > 0 ? s.BT : null; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  if (Q) for (let i = 0; i < 14; i++) { const r = Q[4 * i + 2]; bx0 = Math.min(bx0, Q[4 * i] - r); bx1 = Math.max(bx1, Q[4 * i] + r); by0 = Math.min(by0, Q[4 * i + 1] - r); by1 = Math.max(by1, Q[4 * i + 1] + r); }
+  if (Q) { x0 = Math.min(x0, bx0); x1 = Math.max(x1, bx1); y0 = Math.min(y0, by0); y1 = Math.max(y1, by1); }
   const pad = 3, W = Math.ceil((x1 - x0 + 2 * pad) * sub), H = Math.ceil((y1 - y0 + 2 * pad) * sub), m = new Uint8Array(W * H), X = (q) => (q[0] - x0 + pad) * sub, Y = (q) => (q[1] - y0 + pad) * sub;
   for (let t = 0; t < T.length; t += 3) {
     const a = P[T[t]], b = P[T[t + 1]], c = P[T[t + 2]], ax = X(a), ay = Y(a), bx = X(b), by = Y(b), cx = X(c), cy = Y(c), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-9) continue;
     for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
       const px = x + 0.5, py = y + 0.5, w0 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, w1 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d; if (w0 >= 0 && w1 >= 0 && w0 + w1 <= 1) m[y * W + x] = 1; }
   }
+  if (Q) for (let y = Math.max(0, Math.floor((by0 - y0 + pad) * sub)); y <= Math.min(H - 1, Math.ceil((by1 - y0 + pad) * sub)); y++) for (let x = Math.max(0, Math.floor((bx0 - x0 + pad) * sub)); x <= Math.min(W - 1, Math.ceil((bx1 - x0 + pad) * sub)); x++)
+    if (!m[y * W + x] && bodyDist(Q, (x + 0.5) / sub + x0 - pad, (y + 0.5) / sub + y0 - pad) <= 0) m[y * W + x] = 1;
   let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, mx0 = 1e9, mx1 = -1e9, my0 = 1e9, my1 = -1e9;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; mx0 = Math.min(mx0, x); mx1 = Math.max(mx1, x); my0 = Math.min(my0, y); my1 = Math.max(my1, y); }
   if (!n) return null;
@@ -857,7 +864,7 @@ test('a perched bird stands upright on its letter: its long axis 55-90 deg from 
       for (const b of B.PERCHED) {
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || !(s.spanPx > 4)) continue;
         const pts = []; for (let i = 0; i < NV; i++) pts.push([s.D46[2 * i], s.D46[2 * i + 1]]);
-        const r = silBars(pts, B.LB.flexKind(b.kind).tri); if (!r) continue; n++;
+        const r = silBars(pts, B.LB.flexKind(b.kind).tri, 3, s); if (!r) continue; n++;
         const up = upOf(r), at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind} yaw ${P.yaw.toFixed(0)}, ${(sim.t - P.tt).toFixed(2)} s down${P.act ? ' (' + P.act.k + ')' : ''}${P.leaving ? ' (leaving)' : ''}`;
         if (up < 55) flat++; if (r.solid < solidOf(b.kind)) thin++;
         if (up < W.up[0]) W.up = [up, at]; if (r.solid - solidOf(b.kind) < W.solid[0]) W.solid = [r.solid - solidOf(b.kind), at + ` ${(100 * r.solid).toFixed(0)} %`];
@@ -890,7 +897,7 @@ test('the stretch stands up as the bird does: asked to stretch at every 10 deg o
       Q.nextAct = 1e9; sim.step(); const B = sim.B, s = b.s; if (Q.act && Q.act.k === 'wings') did = true;
       if (!s || b.st !== 'perch' || s.seenF !== B.DF() || !(s.spanPx > 4)) continue;
       const pts = []; for (let i = 0; i < NV; i++) pts.push([s.D46[2 * i], s.D46[2 * i + 1]]);
-      const r = silBars(pts, B.LB.flexKind(b.kind).tri); if (!r) continue; n++;
+      const r = silBars(pts, B.LB.flexKind(b.kind).tri, 3, s); if (!r) continue; n++;
       const up = upOf(r), at = `${size} ${where} yaw ${yaw}${Q.act ? ' (' + Q.act.k + ' ' + ((sim.t - Q.act.t0) / Q.act.T).toFixed(2) + ')' : ''}`;
       if (up < 55 || r.solid < solidOf(b.kind)) bad++;
       if (up < W.up[0]) W.up = [up, at]; if (r.solid < W.solid[0]) W.solid = [r.solid, at];
@@ -907,8 +914,8 @@ test('the stretch stands up as the bird does: asked to stretch at every 10 deg o
 /* (the hub's reviews of #727, 2026-12-26, on the owner's photo of blackbirds on wires, 2026-12-25: folded wings alone read
    at true size as a closed umbrella; five spheres as a spearhead) a perched bird has a body, its whole outline the
    photo's birds, the hub's drawn shape. bodyDist: its signed distance (device px, y up) at a point, from its fourteen
-   points (s.BT, 235 bodyDraw), the twin of the pass's (fs-paper-2: the hull of its nine spheres' discs, its tail of
-   three stations to a square end with rounded corners, a notch at its middle, its beak a wedge to a point; noBeak: its
+   points (s.BT, 235 bodyDraw), the twin of the pass's (fs-paper-2: the hull of its nine spheres' discs, its breast's
+   root of three stations narrowing down under its hands, its beak a wedge to a point; noBeak: its
    head and body alone). silBody: a bird as drawn on a grid of R cells a device px: 1 a cell of its wings' triangles, 2
    its body's alone; with each cell's body distance */
 /* a drawn bird's instance's corner, as 240 packBird writes it (its points' box, its body's too when it has one): the key
@@ -936,7 +943,7 @@ function bodyDist(Q, px, py, noBeak) {
   const K0 = P(12), K1 = P(13);
   return noBeak ? Math.min(d, dt) : Math.min(d, dt, hullD(px, py, K0[0], K0[1], K0[2], K1[0], K1[1], K1[2]));
 }
-function silBody(s, T, R, noBeak) {
+function silBody(s, T, R, noBeak, tf) {   // (tf: its triangles' facets, to draw its body over the facets past it, as the pass)
   const D = s.D46, bo = s.bodyOk && s.bodyG > 0, Q = s.BT; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
   if (bo) for (let i = 0; i < 14; i++) { const r = Q[4 * i + 2]; x0 = Math.min(x0, Q[4 * i] - r); x1 = Math.max(x1, Q[4 * i] + r); y0 = Math.min(y0, Q[4 * i + 1] - r); y1 = Math.max(y1, Q[4 * i + 1] + r); }
@@ -945,9 +952,10 @@ function silBody(s, T, R, noBeak) {
   for (let t = 0; t < T.length; t += 3) {
     const v = [T[t], T[t + 1], T[t + 2]].map((i) => [(D[2 * i] - x0) * R, (D[2 * i + 1] - y0) * R]), [[ax, ay], [bx, by], [cx, cy]] = v, d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-12) continue;
     for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
-      const px = x + 0.5, py = y + 0.5, w0 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, w1 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d; if (w0 >= 0 && w1 >= 0 && w0 + w1 <= 1) m[y * W + x] = 1; }
+      const px = x + 0.5, py = y + 0.5, w0 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, w1 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d; if (w0 >= 0 && w1 >= 0 && w0 + w1 <= 1) m[y * W + x] = !tf || !bo || s.NEAR[tf[t / 3]] > 0.5 ? 1 : m[y * W + x] || 3; }
   }
-  if (bo) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = bd[y * W + x] = bodyDist(Q, x0 + (x + 0.5) / R, y0 + (y + 0.5) / R, noBeak); if (v <= 0 && !m[y * W + x]) m[y * W + x] = 2; }
+  if (bo) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = bd[y * W + x] = bodyDist(Q, x0 + (x + 0.5) / R, y0 + (y + 0.5) / R, noBeak); if (v <= 0 && m[y * W + x] !== 1) m[y * W + x] = 2; }
+  for (let i = 0; i < W * H; i++) if (m[i] === 3) m[i] = 1;
   return { m, W, H, bd };
 }
 /* the hub's measure of the photo: the silhouette's long axis (its cells' principal axis), its length along it, and in ten
@@ -965,7 +973,7 @@ function widthProfile({ m, W, H }, extra = 0) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { const t = (x + 0.5 - mx) * ux + (y + 0.5 - my) * uy; pts.push([t, -(x + 0.5 - mx) * uy + (y + 0.5 - my) * ux]); t0 = Math.min(t0, t - 0.5); t1 = Math.max(t1, t + 0.5); }
   const L = (t1 - t0) / (1 + extra), lo = Array(10).fill(Infinity), hi = Array(10).fill(-Infinity);
   for (const [t, s] of pts) { const u = t1 - t, k = Math.min(9, Math.floor(u / L * 10)); if (Math.abs(u - (k + 0.5) * L / 10) > 0.75) continue; lo[k] = Math.min(lo[k], s - 0.5); hi[k] = Math.max(hi[k], s + 0.5); }
-  return lo.map((v, k) => (hi[k] - v) / L);
+  return lo.map((v, k) => (hi[k] > v ? (hi[k] - v) / L : 0));   // (a tenth with no cell at its middle: none wide there)
 }
 function skyHoles({ m, W, H }) {   // background cells no way out to the edge
   const g = Uint8Array.from(m, (v) => (v ? 1 : 0)), q = [0]; g[0] = 2;
@@ -988,35 +996,61 @@ function settledAt(kind, size, where, yaws, f) {
     f(b, sim);
   }
 }
-/* the photo's 25 birds (the hub's measure), width over length in ten equal parts from the crown: the quartiles. BODY_SLACK:
-   past them the drawn may go by 0.02 of its length (the photo's birds are seen side on or near it; seen from before or
-   behind, a bird's long axis leans toward or from the eye). Its head and body, its beak apart (its head turns, so its
-   beak shows from any side: the photo's measure of a bird looking to one side reads its head with its beak; the beak's
-   own test below); the swallow slimmer, so its lower quartiles by its slimness (never fatter), and its length the shape's
-   (its longer tail past it: widthProfile). Measured on the four kinds at 24 yaws, both windows, both ledges: 0.017 at
-   most (the gull from behind, its crown's tenth 0.183); its beak's tip past its head's disc by 0.15 of the head's radius
-   at least (BEAK_SHOWS 0.1; the crow side on, its head turned 48 deg toward the eye) */
-const PHOTO_LO = [0.20, 0.26, 0.30, 0.32, 0.32, 0.27, 0.20, 0.15, 0.15, 0.15], PHOTO_HI = [0.24, 0.33, 0.37, 0.38, 0.37, 0.34, 0.26, 0.21, 0.18, 0.18], BODY_SLACK = 0.02, BEAK_SHOWS = 0.1;
-test('a perched bird has a body, its outline the photo\'s birds: at every 15 deg of yaw its width within their quartiles, no sky enclosed, its wings inside it, its beak showing', () => {
-  let n = 0, worst = 0, at = '', holes = 0, hAt = '', out = 0, far = 0, oAt = '', beak = Infinity, bAt = ''; const yaws = []; for (let y = 0; y < 360; y += 15) yaws.push(y);
-  const mean = {}, sim0 = makeSim({}); sim0.step();
+/* the photo's 25 birds (the hub's measure), width over length in ten equal parts from the crown: the quartiles. Its head
+   and body, its beak apart (its head turns, so its beak shows from any side: the photo's measure of a bird looking to one
+   side reads its head with its beak; the beak's own test below); the swallow slimmer, so its lower quartiles by its
+   slimness (never fatter), and its length the shape's (its longer tail past it: widthProfile). Its beak's tip past its
+   head's disc by 0.15 of the head's radius at least (BEAK_SHOWS 0.1; the crow side on, its head turned 48 deg toward the
+   eye) */
+const PHOTO_LO = [0.20, 0.26, 0.30, 0.32, 0.32, 0.27, 0.20, 0.15, 0.15, 0.15], PHOTO_HI = [0.24, 0.33, 0.37, 0.38, 0.37, 0.34, 0.26, 0.21, 0.18, 0.18], BEAK_SHOWS = 0.1;
+/* (the hub's review of #727, 2026-12-26 05:16Z: "one bird. The perched bird is OUR flying bird with its wings folded ...
+   Seen from behind it is nearly all wings, with the head above them; from before, the breast between the two wings'
+   edges") the share of its outline its wings draw, seen from behind (the eye within 45 deg of its back, about its long
+   axis) and from before (within 45 deg of its breast), and cells of its body (its head and breast) not touching its wings */
+const BEHIND_WINGS = 0.55, BEFORE_BODY = 0.7;   // (measured 0.59 and 0.77 at the least)
+/* (the same, 05:16Z: "If a fuller outline and 'the same bird' pull against each other, the same bird wins, and tell me how
+   far from the target it ended") its own wings laid on the hub's outline end that far from the photo's quartiles, measured
+   on the 384 birds below, each kind pinned 0.005 past it: its head and body (the first eight tenths) a little fuller low
+   on its body (its 7th tenth, its wings' hands crossing there), the swallow's most (its longer hands); its tail (the last
+   two tenths) its two hands' tips, narrower than the photo's tails side on (a flat tail seen edge on: 0.15 short at most) */
+const BODY_PAST = { gull: 0.055, crow: 0.07, swallow: 0.125, finch: 0.05 }, TAIL_GAP = 0.155;
+function apartCells({ m, W, H }) {
+  const seen = new Uint8Array(W * H), q = []; for (let i = 0; i < W * H; i++) if (m[i] === 1) { seen[i] = 1; q.push(i); }
+  while (q.length) { const v = q.pop(), x = v % W, y = (v - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, w = y + dy; if (u >= 0 && u < W && w >= 0 && w < H && !seen[w * W + u] && m[w * W + u] === 2) { seen[w * W + u] = 1; q.push(w * W + u); } } }
+  let n = 0; for (let i = 0; i < W * H; i++) if (m[i] === 2 && !seen[i]) n++; return n;
+}
+function eyeSide(s) {   // (the eye about its long axis: +1 on its back, -1 on its breast)
+  const B = s.B, ex = -s.body[0], ey = -s.body[1], ez = -s.body[2], eY = ex * B[3] + ey * B[4] + ez * B[5], eZ = ex * B[6] + ey * B[7] + ez * B[8];
+  return eZ / (Math.hypot(eY, eZ) || 1);
+}
+test('a perched bird is its own wings folded round its breast: at every 15 deg of yaw its outline the photo\'s birds, no sky enclosed, nearly all wings from behind and its breast between them from before, its head never apart, its beak showing', () => {
+  let n = 0, tw = 0, tAt = '', holes = 0, hAt = '', apart = 0, aAt = '', beak = Infinity, bAt = '', back = 1, kAt = '', front = 1, fAt = ''; const yaws = []; for (let y = 0; y < 360; y += 15) yaws.push(y);
+  const mean = {}, past = {}, sim0 = makeSim({}); sim0.step();
   for (const kind of perchKinds(sim0)) for (const size of ['960x600', '390x844']) for (const where of ['name', 'link']) settledAt(kind, size, where, yaws, (b, sim) => {
     const s = b.s, B = sim.B, T = B.LB.flexKind(b.kind).tri, ya = `${kind} ${size} ${where} yaw ${b.P.yaw}, its head ${b.P.hd1.toFixed(0)}`;
     assert.ok(s && s.seenF === B.DF() && s.bodyOk && s.bodyG === 1, `${ya}: no body drawn`);
     const w = widthProfile(silBody(s, T, 140 / s.spanPx, true), (B.BODY.kinds[kind] || {}).tail || 0); n++; const M = mean[kind] || (mean[kind] = Array(10).fill(0));
     const sl = (B.BODY.kinds[kind] || {}).slim || 1;   // (the swallow slimmer: its lower quartiles so, never fatter)
-    w.forEach((v, k) => { M[k] += v; const d = Math.max(sl * PHOTO_LO[k] - v, v - PHOTO_HI[k], 0); if (d > worst) { worst = d; at = `${ya}, its ${k + 1}th tenth ${v.toFixed(3)}`; } });
-    const S = silBody(s, T, 2), h = skyHoles(S); if (h > holes) { holes = h; hAt = ya; }
-    for (let i = 0; i < S.m.length; i++) if (S.m[i] === 1 && S.bd[i] > 0) { out++; if (S.bd[i] > far) { far = S.bd[i]; oAt = ya; } }
+    const P = past[kind] || (past[kind] = { d: 0, at: '' });
+    w.forEach((v, k) => { M[k] += v; const d = Math.max(sl * PHOTO_LO[k] - v, v - PHOTO_HI[k], 0), t = `${ya}, its ${k + 1}th tenth ${v.toFixed(3)}`; if (k >= 8) { if (d > tw) { tw = d; tAt = t; } } else if (d > P.d) { P.d = d; P.at = t; } });
+    const S = silBody(s, T, 2, false, B.LB.flexKind(b.kind).tf), h = skyHoles(S); if (h > holes) { holes = h; hAt = ya; }
+    const ap = apartCells(S); if (ap > apart) { apart = ap; aAt = ya; }
+    let nw = 0, nb = 0; for (const v of S.m) if (v === 1) nw++; else if (v === 2) nb++;
+    const ez = eyeSide(s), sw = nw / (nw + nb);
+    if (ez > Math.SQRT1_2 && sw < back) { back = sw; kAt = ya; }
+    if (ez < -Math.SQRT1_2 && 1 - sw < front) { front = 1 - sw; fAt = ya; }
     /* its beak shows: its tip past its head's disc, as a share of the head's radius */
     const Q = s.BT, e = (Math.hypot(Q[52] - Q[0], Q[53] - Q[1]) + Q[54] - Q[2]) / Q[2]; if (e < beak) { beak = e; bAt = ya; }
   });
   for (const k in mean) console.log(`# ${k}: width over length by tenths, the mean of its yaws ${mean[k].map((v) => (v / (n / Object.keys(mean).length)).toFixed(2)).join(' ')}`);
-  console.log(`# ${n} settled perched birds: the farthest past the photo's quartiles ${worst.toFixed(3)} of its length (${at}); sky enclosed ${holes} cells (${hAt}); wing cells past its body ${out} (${far.toFixed(2)} px, ${oAt}); its beak past its head at least ${beak.toFixed(2)} of the head's radius (${bAt})`);
+  console.log(`# ${n} settled perched birds: its head and body (the first eight tenths) the farthest past the photo's quartiles ${Object.keys(past).map((k) => `${k} ${past[k].d.toFixed(3)} (${past[k].at})`).join(', ')} of its length, its tail (the last two: its hands' tips) ${tw.toFixed(3)} (${tAt}); sky enclosed ${holes} cells (${hAt}); seen from behind its wings at least ${back.toFixed(2)} of it (${kAt}), from before its breast and head at least ${front.toFixed(2)} (${fAt}); its body apart from its wings ${apart} cells (${aAt}); its beak past its head at least ${beak.toFixed(2)} of the head's radius (${bAt})`);
   assert.ok(n >= 4 * 2 * 2 * 24, `too few (${n})`);
-  assert.ok(worst <= BODY_SLACK, `a perched bird's width ${worst.toFixed(3)} of its length past the photo's quartiles (${at})`);
+  for (const k in past) assert.ok(past[k].d <= BODY_PAST[k], `a perched ${k}'s width ${past[k].d.toFixed(3)} of its length past the photo's quartiles (${past[k].at}), its pin ${BODY_PAST[k]}`);
+  assert.ok(tw <= TAIL_GAP, `a perched bird's tail ${tw.toFixed(3)} of its length past the photo's quartiles (${tAt})`);
   assert.equal(holes, 0, `sky enclosed by a perched bird: ${holes} cells (${hAt})`);
-  assert.equal(out, 0, `${out} cells of its folded wings outside its body (${far.toFixed(2)} px, ${oAt})`);
+  assert.ok(back >= BEHIND_WINGS, `seen from behind, its wings only ${back.toFixed(2)} of it (${kAt})`);
+  assert.ok(front >= BEFORE_BODY, `seen from before, its breast and head only ${front.toFixed(2)} of it (${fAt})`);
+  assert.equal(apart, 0, `its body apart from its wings: ${apart} cells (${aAt})`);
   assert.ok(beak >= BEAK_SHOWS, `its beak hidden in its head: past it ${beak.toFixed(2)} of the head's radius (${bAt})`);
 });
 
@@ -1054,35 +1088,71 @@ test('a perched bird\'s head turns off its body: within 75 deg, its beak off the
   assert.ok(step <= 26, `its head jumped ${step.toFixed(1)} deg in a frame (${sAt})`);
 });
 
-/* (the hub, 2026-12-26) its body grows out of the wing root over the flare as the wings fold, and goes back in on the leap:
-   its size alone (the pass draws it whole at every size: no alpha, no fade), and never a jump. Every drawn frame of every
-   bird in the drop, perch and click scenes, 6 seeds, both windows: in the air none (its share 0 and no body in its
-   instance), perched all of it (1), growing only in the flare and going in only on the leap, never by more than 0.18 of
-   itself a frame at 60 Hz (ease over the flare's last 0.15 s, 1.5/0.15 a second at its steepest: 0.167) */
-test('the body grows over the flare and goes in on the leap: its size only, none in the air, all of it perched, never a jump', () => {
-  let n = 0, grow = 0, go = 0, step = 0, sAt = ''; const bad = [];
-  for (const cs of ['drop', 'perch', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
-    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || []; const last = new Map();
-    for (let k = 0; k < 26 * 60; k++) {
-      if (sc.each) sc.each(sim, tags);
-      sim.step(); const B = sim.B, DF = B.DF();
+/* (the hub's review of #727, 2026-12-26 05:16Z: "The change has no moment. Tie the head and breast to how far the wings
+   are folded (one number, the fold), not to a clock of their own: wings open, no body; wings closing, the breast and
+   head come out from between them as they close round it; at the leap the same in reverse ... Size only, never
+   opacity") its body's size is its wings' fold: every drawn frame of every bird in the drop, perch and click scenes, 6
+   seeds, both windows. In the air none (its share 0 and no body in its instance), perched all of it (1), growing only in
+   a landing and going in only on a leap (its first LVT 0.8 s); in a landing its share is its wing tips' (16, 29) drawn
+   in from its flare's to its fold's, eased (235 bodyGrow), so it moves only as they do: never more in a frame than
+   ease's steepest (1.5) times their step; and its step a frame at 60 Hz within FOLD_STEP landing (the middle of the fold, its tips drawing in fastest; the fold over the
+   flare's last 0.3 s: 260 PFOLD) and LEAP_STEP leaping (the wings' own opening, as on main); on the leap gone by
+   LEAP_GONE, once its wings' fold has left its drawn wings (230 wingXF's XF_T, 0.22 s, and a frame) */
+const FOLD_STEP = 0.2, LEAP_STEP = 0.3, LEAP_GONE = 0.24;   // (measured 0.194, a swallow's quicker fold (a gull's 0.184), and 0.248)
+function tipRange(B, kind) {   // (its tips' spread at its flare less at its fold: 235 TIPY)
+  const G = new Float64Array(3 * NV), y = () => 0.5 * (Math.abs(G[49]) + Math.abs(G[88]));
+  B.LB.geom(kind, B.PERCH.poses.flare, new Float64Array(3), G, 'this'); const a = y(); B.LB.geom(kind, B.foldOf(kind), new Float64Array(3), G, 'this'); return a - y();
+}
+test('the body is the wings\' fold: it grows as they close in the flare and goes in as they open on the leap, its size only, none in the air, all of it perched', () => {
+  let n = 0, grow = 0, go = 0, stepL = 0, lAt = '', stepV = 0, vAt = '', tied = 0, tAt = ''; const bad = [], tipR = {}, kinds = {};
+  const see = (sim, tag, last) => {   // (every drawn bird's frame)
+    const B = sim.B, DF = B.DF();
       for (const b of B.BIRDS) {
         const s = b.s; if (!s || s.seenF !== DF) { last.delete(b); continue; }
-        const g = s.bodyOk ? s.bodyG : 0, leap = b.st !== 'perch' && b.st !== 'land' && B.TD() - b.lvT < 0.35, at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.st}`; n++;
+        const g = s.bodyOk ? s.bodyG : 0, leap = b.st !== 'perch' && b.st !== 'land' && B.TD() - b.lvT < 0.8, at = `${tag} t ${sim.t.toFixed(2)} ${b.kind} ${b.st}`; n++;
+        if (leap) kinds[b.kind] = (kinds[b.kind] || 0) + 1;
+        const tip = 0.5 * (Math.abs(s.F46[49]) + Math.abs(s.F46[88]));
         if (b.st === 'perch' && g !== 1) bad.push(`${at}: perched, its body ${g.toFixed(3)}`);
         if (b.st !== 'perch' && b.st !== 'land' && !leap && g !== 0) bad.push(`${at}: in the air, a body ${g.toFixed(3)}`);
-        const q = last.get(b); last.set(b, { g, leap });
+        if (leap && B.TD() - b.lvT > LEAP_GONE && g !== 0) bad.push(`${at}: ${(B.TD() - b.lvT).toFixed(2)} s off its perch, its wings' fold gone from them, a body ${g.toFixed(3)}`);   // (230 wingXF: the fold's share of its drawn wings gone over XF_T, 0.22 s)
+        const q = last.get(b); last.set(b, { g, leap, tip, st: b.st });
         if (q === undefined) continue; const p = q.g;
-        if (g > p) { grow++; if (b.st !== 'land' && b.st !== 'perch') bad.push(`${at}: grew out of the flare`); }
-        if (g < p) { go++; if (!leap && !q.leap) bad.push(`${at}: went in off the leap`); }   // (its last step to none the frame after the leap's 0.35 s)
-        if (Math.abs(g - p) > step) { step = Math.abs(g - p); sAt = at; }
+        if (g > p) { grow++; if (b.st !== 'land' && b.st !== 'perch') bad.push(`${at}: grew out of a landing`); }
+        if (g < p) { go++; if (!leap && !q.leap && !(b.st === 'land' && B.TD() - b.lvT < 0.8)) bad.push(`${at}: went in off the leap`); }   // (its last step to none the frame after the leap's; a landing begun inside a leap lets the leap's fold go on)
+        if (b.st === 'land' && q.st === 'land') {
+          if (Math.abs(g - p) > stepL) { stepL = Math.abs(g - p); lAt = at; }
+          const TR = tipR[b.kind] || (tipR[b.kind] = tipRange(B, b.kind)), r = Math.abs(g - p) / Math.max(1e-9, 1.5 * Math.abs(tip - q.tip) / TR); if (Math.abs(g - p) > 1e-6 && r > tied) { tied = r; tAt = at; }
+        }
+        if (leap && q.leap && Math.abs(g - p) > stepV) { stepV = Math.abs(g - p); vAt = at; }
       }
-    }
+  };
+  for (const cs of ['drop', 'perch', 'click']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 6; seed++) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || []; const last = new Map();
+    for (let k = 0; k < 26 * 60; k++) { if (sc.each) sc.each(sim, tags); sim.step(); see(sim, `${cs} ${size} ${seed}`, last); }
   }
-  console.log(`# drawn bird frames ${n}: the body growing on ${grow}, going in on ${go}; its largest step ${step.toFixed(3)} a frame (${sAt})`);
+  /* every kind that perches (the scenes' leaps all gulls'), flown down to a ledge near the eye and sent off 1 s after its
+     touch, as tools/birds/strip.mjs does: a finch's beats never spread its tips as wide as its flare, so its leap leaves
+     its body to the fold's share left in its drawn wings (235 bodyGrow, 230 wingXF) */
+  const sim0 = makeSim({}); sim0.step();
+  for (const kind of perchKinds(sim0)) for (let seed = 1; seed <= 2; seed++) {
+    const sc = SCENES.perch(seed, '960x600'); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5); const last = new Map();
+    const b = sim.flock(sim.ahead(30 + 10 * seed, seed === 1 ? 0.6 : -0.6, 6), 'single', kind, 1, sim.heading()).lead;
+    if (!sim.land(b, 0)) { bad.push(`${kind} ${seed}: no ledge`); continue; }
+    let tT = null, up = null;
+    for (let k = 0; k < 60 * 60 && !(up !== null && sim.t > up + 1); k++) {
+      sim.step(); see(sim, `${kind} ${seed}`, last);
+      if (b.st === 'perch' && tT === null) tT = sim.t;
+      if (tT !== null && up === null && sim.t > tT + 1) { if (b.st === 'perch') sim.B.leave(b, 'own'); up = sim.t; }
+    }
+    if (up === null) bad.push(`${kind} ${seed}: never down`);
+  }
+  console.log(`# drawn bird frames ${n}: the body growing on ${grow}, going in on ${go}; its largest step a frame landing ${stepL.toFixed(3)} (${lAt}), leaping ${stepV.toFixed(3)} (${vAt}); landing, its step over ease's steepest times its tips' at most ${tied.toFixed(3)} (${tAt}); leaping frames by kind ${JSON.stringify(kinds)}`);
   assert.deepEqual(bad.slice(0, 5), []);
+  for (const k of perchKinds(sim0)) assert.ok(kinds[k] > 20, `no ${k}'s leap drawn (${JSON.stringify(kinds)})`);
   assert.ok(grow > 100 && go > 100, `too few frames of it growing or going in (${grow}, ${go})`);
-  assert.ok(step <= 0.18, `the body jumped ${step.toFixed(3)} of itself in a frame (${sAt})`);
+  assert.ok(tied <= 1.001, `the body grew ${tied.toFixed(3)} times faster than its wings folded (${tAt}): a clock of its own`);
+  assert.ok(stepL <= FOLD_STEP, `the body grew ${stepL.toFixed(3)} of itself in a frame landing (${lAt})`);
+  assert.ok(stepV <= LEAP_STEP, `the body went in ${stepV.toFixed(3)} of itself in a frame leaping (${vAt})`);
 });
 
 /* (the hub, 2026-12-26: "the flight frames byte for byte as before") in the air nothing changes: every flying bird's
@@ -1258,9 +1328,10 @@ test('144 Hz: an approach begun inside a take-off keeps its attitude eased (ever
 const FS2 = fs.readFileSync(new URL('../src/birds/inkbirds/glsl/fs-paper-2.glsl', import.meta.url), 'utf8');
 const SEAL = +FS2.match(/const float SEAL = ([0-9.e+-]+);/)[1], OPPM = FS2.match(/dot\(n1\.xy, h\.xy\) < ([0-9.e+-]+)/);
 const OPP = OPPM ? +OPPM[1] : Infinity, GAP = /n1\.z \+ h\.z <= seal\) sealed = true/.test(FS2);   // (the rule as the shader has it: no opposition asked, any second edge seals; no gap asked, none bounds it)
-function cover(D, T, seal = 0) {
+function cover(D, T, seal = 0, BT = null) {   // (BT: its body's points, the grid over them too)
   const R = 2; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
+  if (BT) for (let i = 0; i < 14; i++) { const r = BT[4 * i + 2]; x0 = Math.min(x0, BT[4 * i] - r); x1 = Math.max(x1, BT[4 * i] + r); y0 = Math.min(y0, BT[4 * i + 1] - r); y1 = Math.max(y1, BT[4 * i + 1] + r); }
   const W = Math.ceil((x1 - x0) * R) + 4, H = Math.ceil((y1 - y0) * R) + 4, g = new Uint8Array(W * H), X = (i) => (D[2 * i] - x0) * R + 2, Y = (i) => (D[2 * i + 1] - y0) * R + 2;
   const E = new Map(), key = (a, b) => (a < b ? a * 64 + b : b * 64 + a), TR = [];
   for (let t = 0; t < T.length; t += 3) for (let j = 0; j < 3; j++) { const k = key(T[t + j], T[t + (j + 1) % 3]); E.set(k, (E.get(k) || 0) + 1); }
@@ -1287,11 +1358,14 @@ function cover(D, T, seal = 0) {
       if (!has[i]) { has[i] = 1; N1[3 * i] = hit[0]; N1[3 * i + 1] = hit[1]; N1[3 * i + 2] = hit[2]; } else if (N1[3 * i] * hit[0] + N1[3 * i + 1] * hit[1] < OPP && (!GAP || N1[3 * i + 2] + hit[2] <= seal)) g[i] = 3;
     });
   }
-  return { g, W, H, TR };
+  return { g, W, H, TR, x0, y0, R };
 }
-/* background pixels enclosed by a drawn bird's facets (cover: a perched bird's with the seal) */
-function enclosed(D, T, seal = 0) {
-  const { g, W, H } = cover(D, T, seal);
+/* background pixels enclosed by a drawn bird's facets (cover: a perched bird's with the seal), and its body (s: its state,
+   its head and breast between its folded wings: 235), the grid over both (its head above its wings reached the edge of
+   one over its wings alone and cut a corner of it off: 24 px read as enclosed) */
+function enclosed(D, T, seal = 0, s = null) {
+  const bo = s && s.bodyOk && s.bodyG > 0, { g, W, H, x0, y0, R } = cover(D, T, seal, bo ? s.BT : null);
+  if (bo) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!g[y * W + x] && bodyDist(s.BT, x0 + (x + 0.5 - 2) / R, y0 + (y + 0.5 - 2) / R) <= 0) g[y * W + x] = 1;
   const q = [0]; g[0] = 2; while (q.length) { const v = q.pop(), x = v % W, y = (v - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, w = y + dy; if (u >= 0 && u < W && w >= 0 && w < H && !g[w * W + u]) { g[w * W + u] = 2; q.push(w * W + u); } } }
   let holes = 0; for (let i = 0; i < W * H; i++) if (!g[i]) holes++;
   return holes;
@@ -1306,7 +1380,7 @@ test('no sky shows through a perched bird: no pixel of background enclosed by it
       sim.step(); if (k % 6) continue; const B = sim.B;
       for (const b of B.PERCHED) {
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || sim.t - P.tt < 2 || P.leaving) continue;
-        const holes = enclosed(s.D46, B.LB.flexKind(b.kind).tri, s.st === 'perch' ? SEAL : 0);
+        const holes = enclosed(s.D46, B.LB.flexKind(b.kind).tri, s.st === 'perch' ? SEAL : 0, s);
         n++; if (holes > worst) { worst = holes; at = `${size} ${seed} t ${sim.t.toFixed(2)} yaw ${P.yaw.toFixed(0)}`; }
       }
     }
@@ -1332,7 +1406,7 @@ function perchedAt(kind, size) {
   assert.equal(b.st, 'perch', `${kind} ${size}: not perched`); b.P.stay = Infinity;
   const tri = sim.B.LB.flexKind(kind).tri;
   return {
-    tri,
+    tri, bird: b,
     pose(yaw, ph) {   // (ph null: folded; else the stretch's point, 0-1)
       const Q = b.P; Q.yaw = Q.yawTo = yaw; Q.walk = null; Q.nextAct = 1e9; Q.act = null;
       if (ph === null) { for (let k = 0; k < 8; k++) sim.step(); } else { Q.act = { k: 'wings', t0: sim.t - ph * 1.4, T: 1.4 }; sim.step(); }
@@ -1353,7 +1427,7 @@ test('the standing fold shows no sky down its middle: a perched gull and swallow
     const G = perchedAt(kind, size); let n = 0, off = 0, on = 0, at = '';
     for (let y = -180; y < 180; y += 6) for (let k = 0; k < 2; k++) {
       const D = G.pose(y, null); if (!D) continue; n++;
-      const a = enclosed(D, G.tri, 0), b = enclosed(D, G.tri, SEAL); off += a; on += b;
+      const a = enclosed(D, G.tri, 0, G.bird.s), b = enclosed(D, G.tri, SEAL, G.bird.s); off += a; on += b;
       if ((a || b) && !at) at = `yaw ${y}, draw ${k}: ${a} px without the seal, ${b} with it`;
     }
     console.log(`# ${kind} ${size}: ${n} poses; sky enclosed without the seal ${off} px, with it ${on} px${at ? ' (first ' + at + ')' : ''}`);
@@ -1468,7 +1542,7 @@ test('leaving, little sky shows through the crouch (at most 8 px at 2x)', () => 
       sim.frame(1 / 60); if (!sim.B) continue; const DF = sim.B.DF();
       for (const b of tags) {
         const s = b.s, P = b.P; if (!s || s.seenF !== DF || b.st !== 'perch' || !P || !P.leaving) continue;
-        const h = enclosed(s.D46, sim.B.LB.flexKind(b.kind).tri, s.st === 'perch' ? SEAL : 0); n++; if (h > worst) { worst = h; at = `${cs} ${size} ${seed}, ${(sim.t - P.leaving.t0).toFixed(3)} s into the leave`; }
+        const h = enclosed(s.D46, sim.B.LB.flexKind(b.kind).tri, s.st === 'perch' ? SEAL : 0, s); n++; if (h > worst) { worst = h; at = `${cs} ${size} ${seed}, ${(sim.t - P.leaving.t0).toFixed(3)} s into the leave`; }
       }
     }
   }

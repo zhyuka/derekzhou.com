@@ -151,7 +151,7 @@
       if (!b.s) b.s = drawRec(b);
       s = b.s;
       var was = s.seenF === DF - 1;
-      if (!was) { s.xKey = -1; s.xT0 = -1; s.st = b.st; s.eOk = false; s.bT0 = -1; s.bFrom = null; s.spanPx = 0; s.ldt = 0; }   // (back in view: its tone and attitude begin afresh)
+      if (!was) { s.xKey = -1; s.xT0 = -1; s.foldL = 0; s.st = b.st; s.eOk = false; s.bT0 = -1; s.bFrom = null; s.spanPx = 0; s.ldt = 0; }   // (back in view: its tone and attitude begin afresh)
       /* (the owner, 2026-11-13: yes) a speck (under SPECK device px, flying) poses its wings and lights itself one frame
          in four at 60 Hz: SPECK_HZ times a second by the frame's own time (ft, TD), at its own phase (by its number):
          between, its form and tone are held and only its place and attitude move. (time-based-constants) One frame in
@@ -207,7 +207,9 @@
     for (i = 0; i < NV; i++) { var x = D[2 * i], y = D[2 * i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; BTX[r + 4 * i] = x; BTX[r + 4 * i + 1] = y; BTX[r + 4 * i + 2] = s.IZ[i]; BTX[r + 4 * i + 3] = 0; }
     var lod = FORCED || N > 0 ? 0 : s.lod;                // (the night's one tone, its glow: no planes; forced colours flat)
     if (lod > 0) for (i = 0; i < NFAC; i++) { BTX[r + 4 * (NV + i)] = s.FE[3 * i]; BTX[r + 4 * (NV + i) + 1] = s.FE[3 * i + 1]; BTX[r + 4 * (NV + i) + 2] = s.FE[3 * i + 2]; BTX[r + 4 * (NV + i) + 3] = 0; }
-    var bo = s.bodyOk && s.bodyG > 0;   // (its body: its fourteen points and its sides' light; its box about them; the pen floor along its leading edge in as it grows, inside it)
+    var bo = s.bodyOk && s.bodyG > 0;
+    for (i = 0; i < NFAC; i++) BTX[r + 4 * (NV + i) + 3] = bo ? s.NEAR[i] : 0;   // (each facet's side of its body, perched: over it (1) or under it; in the air 0, as every bird's before, its light or not)
+    // (its body: its fourteen points and its sides' light; its box about them; the pen floor along its leading edge in as it grows, inside it)
     if (bo) {
       for (i = 0; i < NBODY; i++) {
         var bx = s.BT[4 * i], by = s.BT[4 * i + 1], br = s.BT[4 * i + 2];
