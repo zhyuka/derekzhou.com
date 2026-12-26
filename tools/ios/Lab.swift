@@ -20,6 +20,8 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
   var secs = 30.0
   var tag = "cold"
   var clip = false
+  var nomms = false   // (-nomms 1: ManagedMediaSource hidden from the page, so site.js takes the plain address: the A/B of tools/ios/clip-check.mjs CLIP_AB)
+  var polls = 0
   var t0 = Date()
   var out: FileHandle?
   let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -29,6 +31,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
     if let u = d.string(forKey: "url"), let v = URL(string: u) { url = v }
     if d.double(forKey: "secs") > 0 { secs = d.double(forKey: "secs") }
     clip = d.bool(forKey: "clip")
+    nomms = d.bool(forKey: "nomms")
     if let p = Bundle.main.path(forResource: "observe", ofType: "js") { observe = (try? String(contentsOfFile: p, encoding: .utf8)) ?? "" }
     try? FileManager.default.removeItem(at: docs.appendingPathComponent("done"))
     let w = UIWindow(frame: UIScreen.main.bounds)
@@ -54,6 +57,7 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
     if clip { c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = .audio }   // (Safari's own: playsinline honoured, muted video autoplays)
+    if nomms { c.userContentController.addUserScript(WKUserScript(source: "try{delete window.ManagedMediaSource;window.ManagedMediaSource=undefined}catch(e){}", injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
     c.userContentController.addUserScript(WKUserScript(source: observe, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     let v = WKWebView(frame: window!.rootViewController!.view.bounds, configuration: c)
     v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -70,6 +74,12 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
     if clip {
       web?.evaluateJavaScript("(function(){var v=document.querySelector('video.clip'),c=document.querySelector('canvas.sky'),r=document.documentElement;return JSON.stringify(v?[v.classList.contains('on'),v.currentTime,v.paused,!!v.getAttribute('src'),v.error?v.error.code:0,getComputedStyle(r).getPropertyValue('--clip'),c?c.className:'',document.readyState,r.getAttribute('data-sky'),matchMedia('(prefers-reduced-motion: reduce)').matches,(function(){try{var g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info');return g?String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)):'no webgl2'}catch(x){return 'error'}})()]:null)})()") { [weak self] r, _ in
         self?.log("clip " + ((r as? String) ?? "null"))
+      }
+      polls += 1
+      if polls % 4 == 0 {   // (once a second, observe.js's readout too: the clip's presented frames, wall and mediaTime)
+        web?.evaluateJavaScript("JSON.stringify(window.__dz||null)") { [weak self] r, _ in
+          if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { self?.log("dz " + q) }
+        }
       }
       if Date().timeIntervalSince(t0) < secs { DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.poll() } }
       else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.next() } }

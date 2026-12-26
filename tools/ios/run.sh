@@ -28,7 +28,7 @@ xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl uninstall "$udid" com.derekzhou.lab 2>/dev/null || true
 xcrun simctl install "$udid" "$app"
-xcrun simctl launch --terminate-running-process "$udid" com.derekzhou.lab -url "$URL" -secs "$SECS" ${LAB_CLIP:+-clip 1}   # (LAB_CLIP=1: tools/ios/clip-check.mjs)
+xcrun simctl launch --terminate-running-process "$udid" com.derekzhou.lab -url "$URL" -secs "$SECS" ${LAB_CLIP:+-clip 1} ${LAB_NOMMS:+-nomms 1}   # (LAB_CLIP=1: tools/ios/clip-check.mjs; LAB_NOMMS=1: its plain-address half)
 data=$(xcrun simctl get_app_container "$udid" com.derekzhou.lab data)
 for i in $(seq 1 $(( (SECS * 2 + 60) ))); do [ -f "$data/Documents/done" ] && break; sleep 1; done
 [ -f "$data/Documents/done" ] || echo "::warning::the lab app did not finish both visits"
