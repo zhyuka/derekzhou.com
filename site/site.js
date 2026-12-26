@@ -39,7 +39,9 @@
   v.muted = true;
   function play() { var p = null; try { p = v.play(); } catch (e) { return; } if (p && p.catch) p.catch(function () {}); }   // (no autoplay: the still stays; world.js finds the video not playing)
   function plain() { if (failed) return; failed = true; if (!shown) { v.setAttribute('src', url); play(); } }
-  if (MS && window.fetch && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
+  /* (the iOS Simulator's clip check, 2026-12-26) the codec asked before the source is attached: a fall back to the plain
+     address after world.js has asked the video to play aborts that ask, and world.js then drops the clip as never shown */
+  if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
     try {
       var ms = new MS(), ou = URL.createObjectURL(ms), sb = null, q = [], end = false;
       var pump = function () {
