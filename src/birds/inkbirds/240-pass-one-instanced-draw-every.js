@@ -3,7 +3,7 @@
   /* drawn after the composite, at the canvas's own resolution: 7 instance attributes (28 floats) a bird, and its row
      of the points' texture (its 46 points on the window, device px, with their 1/depth; its 30 facets' light). The
      coverage is worked out per fragment, exactly, over the flexing form's 58 triangles (the outline antialiased by a box
-     filter, the edges the mesh shares inside the bird hard), the nearest facet by its depth (1/depth is affine on the
+     filter, the edges the mesh shares inside the bird hard, but a perched bird's folded wings' contours: fs-paper-2), the nearest facet by its depth (1/depth is affine on the
      window for a plane) taking the colour: the one tone mixed with the facet's own light by lodK (0 at true size: the
      one tone); the pen floor along the leading edge's M (the form's chain, CH); at night the halo about the outline's
      own edges. The two topologies (one surface: gull, swallow, finch; slotted fingers: goose, heron, ibis, crow, stork)
@@ -13,13 +13,13 @@
     function topo(kind) {
       var F = LB.flexKind(kind), T = F.tri, nT = T.length / 3, E = {}, i, j, out = [], bnd = [];
       function key(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
-      for (i = 0; i < nT; i++) for (j = 0; j < 3; j++) { var k = key(T[3 * i + j], T[3 * i + (j + 1) % 3]); E[k] = (E[k] || 0) + 1; }
+      for (i = 0; i < nT; i++) for (j = 0; j < 3; j++) { var k = key(T[3 * i + j], T[3 * i + (j + 1) % 3]); (E[k] = E[k] || []).push(T[3 * i + (j + 2) % 3]); }
       for (i = 0; i < nT; i++) {
-        var inn = 0;
-        for (j = 0; j < 3; j++) if (E[key(T[3 * i + j], T[3 * i + (j + 1) % 3])] > 1) inn |= 1 << j;
-        out.push('ivec4(' + T[3 * i] + ', ' + T[3 * i + 1] + ', ' + T[3 * i + 2] + ', ' + (F.tf[i] + 256 * inn) + ')');
+        var inn = 0, op = 0;   // (op: across each edge the mesh goes on across, the far point of the triangle there, six bits an edge)
+        for (j = 0; j < 3; j++) { var L = E[key(T[3 * i + j], T[3 * i + (j + 1) % 3])]; if (L.length > 1) { inn |= 1 << j; op += (L[0] === T[3 * i + (j + 2) % 3] ? L[1] : L[0]) * Math.pow(64, j); } }
+        out.push('ivec4(' + T[3 * i] + ', ' + T[3 * i + 1] + ', ' + T[3 * i + 2] + ', ' + (F.tf[i] + 256 * inn + 2048 * op) + ')');
       }
-      for (var k2 in E) if (E[k2] === 1) { var ab = k2.split('_'); bnd.push('ivec2(' + ab[0] + ', ' + ab[1] + ')'); }
+      for (var k2 in E) if (E[k2].length === 1) { var ab = k2.split('_'); bnd.push('ivec2(' + ab[0] + ', ' + ab[1] + ')'); }
       return { tri: out, bnd: bnd };
     }
     function arr(ty, nm, L) { return 'const ' + ty + ' ' + nm + '[' + L.length + '] = ' + ty + '[' + L.length + '](' + L.join(', ') + ');\n'; }

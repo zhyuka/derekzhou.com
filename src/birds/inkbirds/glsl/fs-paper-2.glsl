@@ -63,6 +63,13 @@ void main() {
   float w = max(vK1.w * uLand.z, 0.5), cov = 0.0, fz = -1.0, seal = SEAL * vL.y;
   int ff = -1, fc = -1, fs = -1;
   vec3 n1 = vec3(0.0); bool sealed = false;
+  /* a perched bird's folded wings (vL.z: its body drawn) turn away from the eye across edges the mesh goes on across: where
+     the triangle across one lies on the same side of it on the window, that edge is the fold's contour, its outline, and
+     drawn hard it stepped down the bird's sides (the hub, 2026-12-26: "small stair nicks along both edges", the bird on
+     the Z at 3x); so a contour is filtered as the outline is, and a pixel inside one is let through only where nothing of
+     the bird lies half a pixel past it (pc, pn: the nearest such contour, probed below: a pleat's two folds, a wing over
+     its body, stay solid) */
+  bool pz = vL.z != 0.0; float pc = 1e9; vec2 pn = vec2(0.0);
   for (int i = 0; i < NTRI + UZ; i++) {
     ivec4 T = sl ? TRI1[i] : TRI0[i];
     vec2 a = ptXY(T.x, row), b = ptXY(T.y, row), c = ptXY(T.z, row);
@@ -71,15 +78,21 @@ void main() {
     vec2 lo3 = min(a, min(b, c)) - w, hi3 = max(a, max(b, c)) + w;
     if (q.x < lo3.x || q.y < lo3.y || q.x > hi3.x || q.y > hi3.y) continue;
     float sg = ar > 0.0 ? 1.0 : -1.0, gw = uGl.z * g;
-    float s = 0.0, n = 0.0, hard = 1.0; int inn = T.w >> 8;
-    edgeCov(sg * ed(q, a, b), (inn & 1) == 1, w, gw, s, n, hard);
-    edgeCov(sg * ed(q, b, c), ((inn >> 1) & 1) == 1, w, gw, s, n, hard);
-    edgeCov(sg * ed(q, c, a), ((inn >> 2) & 1) == 1, w, gw, s, n, hard);
+    float s = 0.0, n = 0.0, hard = 1.0; int inn = (T.w >> 8) & 7, op = T.w >> 11;
+    float d0 = sg * ed(q, a, b), d1 = sg * ed(q, b, c), d2 = sg * ed(q, c, a);
+    bool k0 = pz && (inn & 1) == 1 && sg * ed(ptXY(op & 63, row), a, b) < 0.0;
+    bool k1 = pz && ((inn >> 1) & 1) == 1 && sg * ed(ptXY((op >> 6) & 63, row), b, c) < 0.0;
+    bool k2 = pz && ((inn >> 2) & 1) == 1 && sg * ed(ptXY((op >> 12) & 63, row), c, a) < 0.0;
+    edgeCov(d0, (inn & 1) == 1 && !k0, w, gw, s, n, hard);
+    edgeCov(d1, ((inn >> 1) & 1) == 1 && !k1, w, gw, s, n, hard);
+    edgeCov(d2, ((inn >> 2) & 1) == 1 && !k2, w, gw, s, n, hard);
+    if (d0 <= 0.0 && d1 <= 0.0 && d2 <= 0.0) {
+      if (k0 && -d0 < pc) { pc = -d0; vec2 e = b - a; pn = sg * vec2(e.y, -e.x) / max(length(e), 1e-5); }
+      if (k1 && -d1 < pc) { pc = -d1; vec2 e = c - b; pn = sg * vec2(e.y, -e.x) / max(length(e), 1e-5); }
+      if (k2 && -d2 < pc) { pc = -d2; vec2 e = a - c; pn = sg * vec2(e.y, -e.x) / max(length(e), 1e-5); }
+    } else if (seal > 0.0 && !sealed) { vec3 h = sealHit(q, a, b, c, sg, inn, seal); if (h.z > 0.0) { if (fs < 0) { n1 = h; fs = T.w & 255; } else if (dot(n1.xy, h.xy) < -0.5 && n1.z + h.z <= seal) sealed = true; } }
     float ci = (n > 0.0 ? clamp(s - (n - 1.0), 0.0, 1.0) : 1.0) * hard;
-    if (ci <= 0.0) {
-      if (seal > 0.0 && !sealed) { vec3 h = sealHit(q, a, b, c, sg, inn, seal); if (h.z > 0.0) { if (fs < 0) { n1 = h; fs = T.w & 255; } else if (dot(n1.xy, h.xy) < -0.5 && n1.z + h.z <= seal) sealed = true; } }
-      continue;
-    }
+    if (ci <= 0.0) continue;
     /* its nearness here: 1/depth, barycentric on the window (exact for a plane seen in perspective) */
     float la = clamp(((b.x - q.x) * (c.y - q.y) - (b.y - q.y) * (c.x - q.x)) / ar, 0.0, 1.0), lb = clamp(((c.x - q.x) * (a.y - q.y) - (c.y - q.y) * (a.x - q.x)) / ar, 0.0, 1.0), lc = max(0.0, 1.0 - la - lb);
     float iz = la * ptZ(T.x, row) + lb * ptZ(T.y, row) + lc * ptZ(T.z, row);
@@ -114,10 +127,21 @@ void main() {
     }
   }
   if (sealed) { cov = 1.0; if (ff < 0) ff = fs; }
+  if (pz && cov < 1.0 && cb < 1.0 && pc < 0.5 * w) {
+    vec2 qp = q + pn * (pc + 0.5 * w);
+    for (int i = 0; i < NTRI + UZ; i++) {
+      ivec4 T = sl ? TRI1[i] : TRI0[i];
+      vec2 a = ptXY(T.x, row), b = ptXY(T.y, row), c = ptXY(T.z, row);
+      float ar = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      if (abs(ar) < 1e-4) continue;
+      float sg = ar > 0.0 ? 1.0 : -1.0;
+      if (sg * ed(qp, a, b) <= 0.0 && sg * ed(qp, b, c) <= 0.0 && sg * ed(qp, c, a) <= 0.0) { cov = 1.0; break; }
+    }
+  }
   int facet = ff >= 0 ? ff : fc;
   bool wo = facet >= 0 && cov >= 0.5 && texelFetch(uPts, ivec2(46 + facet, row), 0).a > 0.5;   // (a facet of its folded wings on the eye's side of its body: over it)
   bool bpx = cb > 0.0 && !wo && (cb >= 0.5 || cb >= cov);   // (its body's pixel: its own tone, under the wings' near side, over their far side)
-  if (bpx) { cov = max(cov, cb); facet = -1; }
+  if (bpx) { cov = max(cov, cb); facet = -1; } else if (pz) cov = max(cov, cb);   // (its body under a near facet: as solid as itself)
   /* the pen floor along the leading edge's M: a wing seen edge-on is still the tattoo's line (in the one tone) */
   float hw = 0.5 * vK1.z * (1.0 - uGl.z * g);
   float ds = 1e9;

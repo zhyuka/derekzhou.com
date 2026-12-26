@@ -917,7 +917,8 @@ test('the stretch stands up as the bird does: asked to stretch at every 10 deg o
    points (s.BT, 235 bodyDraw), the twin of the pass's (fs-paper-2: the hull of its nine spheres' discs, its breast's
    root of three stations narrowing down under its hands, its beak a wedge to a point; noBeak: its
    head and body alone). silBody: a bird as drawn on a grid of R cells a device px: 1 a cell of its wings' triangles, 2
-   its body's alone; with each cell's body distance */
+   its body's alone; with each cell's body distance; pen (its form's chain, K.chain): with the pass's pen along its
+   leading edge's M (s.floorPx wide), its wings' */
 /* a drawn bird's instance's corner, as 240 packBird writes it (its points' box, its body's too when it has one): the key
    that finds its instance among the draw's */
 function instCorner(s) {
@@ -943,11 +944,11 @@ function bodyDist(Q, px, py, noBeak) {
   const K0 = P(12), K1 = P(13);
   return noBeak ? Math.min(d, dt) : Math.min(d, dt, hullD(px, py, K0[0], K0[1], K0[2], K1[0], K1[1], K1[2]));
 }
-function silBody(s, T, R, noBeak, tf) {   // (tf: its triangles' facets, to draw its body over the facets past it, as the pass)
+function silBody(s, T, R, noBeak, tf, pen) {   // (tf: its triangles' facets, to draw its body over the facets past it, as the pass)
   const D = s.D46, bo = s.bodyOk && s.bodyG > 0, Q = s.BT; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
   if (bo) for (let i = 0; i < 14; i++) { const r = Q[4 * i + 2]; x0 = Math.min(x0, Q[4 * i] - r); x1 = Math.max(x1, Q[4 * i] + r); y0 = Math.min(y0, Q[4 * i + 1] - r); y1 = Math.max(y1, Q[4 * i + 1] + r); }
-  x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
+  const pd = 2 + (pen ? s.floorPx : 0); x0 -= pd; y0 -= pd; x1 += pd; y1 += pd;
   const W = Math.ceil((x1 - x0) * R), H = Math.ceil((y1 - y0) * R), m = new Uint8Array(W * H), bd = bo ? new Float32Array(W * H) : null;
   for (let t = 0; t < T.length; t += 3) {
     const v = [T[t], T[t + 1], T[t + 2]].map((i) => [(D[2 * i] - x0) * R, (D[2 * i + 1] - y0) * R]), [[ax, ay], [bx, by], [cx, cy]] = v, d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-12) continue;
@@ -956,6 +957,13 @@ function silBody(s, T, R, noBeak, tf) {   // (tf: its triangles' facets, to draw
   }
   if (bo) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = bd[y * W + x] = bodyDist(Q, x0 + (x + 0.5) / R, y0 + (y + 0.5) / R, noBeak); if (v <= 0 && m[y * W + x] !== 1) m[y * W + x] = 2; }
   for (let i = 0; i < W * H; i++) if (m[i] === 3) m[i] = 1;
+  if (pen) {
+    const hw = 0.5 * s.floorPx, P = pen.map((i) => [D[2 * i], D[2 * i + 1]]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const px = x0 + (x + 0.5) / R, py = y0 + (y + 0.5) / R;
+      for (let i = 0; i < 6; i++) { const [ax, ay] = P[i], bx = P[i + 1][0] - ax, by = P[i + 1][1] - ay, h = Math.min(1, Math.max(0, ((px - ax) * bx + (py - ay) * by) / Math.max(bx * bx + by * by, 1e-12))); if (Math.hypot(px - ax - bx * h, py - ay - by * h) <= hw) { m[y * W + x] = 1; break; } }
+    }
+  }
   return { m, W, H, bd };
 }
 /* the hub's measure of the photo: the silhouette's long axis (its cells' principal axis), its length along it, and in ten
@@ -974,6 +982,37 @@ function widthProfile({ m, W, H }, extra = 0) {
   const L = (t1 - t0) / (1 + extra), lo = Array(10).fill(Infinity), hi = Array(10).fill(-Infinity);
   for (const [t, s] of pts) { const u = t1 - t, k = Math.min(9, Math.floor(u / L * 10)); if (Math.abs(u - (k + 0.5) * L / 10) > 0.75) continue; lo[k] = Math.min(lo[k], s - 0.5); hi[k] = Math.max(hi[k], s + 0.5); }
   return lo.map((v, k) => (hi[k] > v ? (hi[k] - v) / L : 0));   // (a tenth with no cell at its middle: none wide there)
+}
+/* (the hub's review of #727 on 3fd80e4c, 2026-12-26 11:33Z) its cells along its long axis (as widthProfile): how far
+   from the crown (u) and across (c); tailNotch: the deepest dip in how far down it reaches, across it, between two
+   reaches farther down ("the two hand tips end apart, so the tail reads as two legs with a gap ... one squared tail, with
+   a notch of .02 of its length at the most"); napeBump: seen side on, how far its line on its back's side (the side its
+   wings' trailing edge, 10, lies of their leading edge, 8) falls after a hump before it climbs past it again, from the
+   crown to the back's widest, in fiftieths of its length ("the wrist stands up behind the head as a second bump on the
+   nape. Lay it flush, so the line runs smoothly from crown to back"); both over its length */
+function axisCells({ m, W, H }) {
+  let n = 0, mx = 0, my = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { n++; mx += x; my += y; }
+  mx /= n; my /= n; let sxx = 0, syy = 0, sxy = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { const dx = x - mx, dy = y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+  const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); let ux = Math.cos(th), uy = Math.sin(th); if (uy < 0) { ux = -ux; uy = -uy; }
+  let t0 = Infinity, t1 = -Infinity; const pts = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { const t = (x + 0.5 - mx) * ux + (y + 0.5 - my) * uy; pts.push([t, -(x + 0.5 - mx) * uy + (y + 0.5 - my) * ux]); t0 = Math.min(t0, t - 0.5); t1 = Math.max(t1, t + 0.5); }
+  return { pts: pts.map(([t, c]) => [t1 - t, c]), L: t1 - t0, ux, uy };
+}
+function tailNotch(S, extra = 0) {
+  const A = axisCells(S), e = new Map();
+  for (const [u, c] of A.pts) { const k = Math.round(c); e.set(k, Math.max(e.has(k) ? e.get(k) : -Infinity, u)); }
+  const v = [...e.keys()].sort((a, b) => a - b).map((k) => e.get(k)), n = v.length, lm = Array(n), rm = Array(n);
+  let a = -Infinity; for (let i = 0; i < n; i++) { lm[i] = a; a = Math.max(a, v[i]); } a = -Infinity; for (let i = n - 1; i >= 0; i--) { rm[i] = a; a = Math.max(a, v[i]); }
+  let d = 0; for (let i = 0; i < n; i++) d = Math.max(d, Math.min(lm[i], rm[i]) - v[i]);
+  return d / (A.L / (1 + extra));
+}
+function napeBump(S, D) {
+  const A = axisCells(S), side = Math.sign((D[20] - D[16]) * -A.uy + (D[21] - D[17]) * A.ux), N = 50, b = Array(N).fill(-Infinity);
+  for (const [u, c] of A.pts) { const k = Math.min(N - 1, Math.floor(u / A.L * N)); b[k] = Math.max(b[k], side * c); }
+  let ub = 15; for (let k = 15; k < 38; k++) if (b[k] > b[ub]) ub = k;
+  let h = 0; for (let k = 0; k < ub; k++) { let lo = b[k]; for (let j = k + 1; j <= ub && b[j] < b[k]; j++) lo = Math.min(lo, b[j]); h = Math.max(h, b[k] - lo); }
+  return h / A.L;
 }
 function skyHoles({ m, W, H }) {   // background cells no way out to the edge
   const g = Uint8Array.from(m, (v) => (v ? 1 : 0)), q = [0]; g[0] = 2;
@@ -1007,13 +1046,20 @@ const PHOTO_LO = [0.20, 0.26, 0.30, 0.32, 0.32, 0.27, 0.20, 0.15, 0.15, 0.15], P
    Seen from behind it is nearly all wings, with the head above them; from before, the breast between the two wings'
    edges") the share of its outline its wings draw, seen from behind (the eye within 45 deg of its back, about its long
    axis) and from before (within 45 deg of its breast), and cells of its body (its head and breast) not touching its wings */
-const BEHIND_WINGS = 0.55, BEFORE_BODY = 0.7;   // (measured 0.59 and 0.77 at the least)
+const BEHIND_WINGS = 0.55, BEFORE_BODY = 0.7;   // (measured 0.57 and 0.77 at the least)
 /* (the same, 05:16Z: "If a fuller outline and 'the same bird' pull against each other, the same bird wins, and tell me how
    far from the target it ended") its own wings laid on the hub's outline end that far from the photo's quartiles, measured
-   on the 384 birds below, each kind pinned 0.005 past it: its head and body (the first eight tenths) a little fuller low
-   on its body (its 7th tenth, its wings' hands crossing there), the swallow's most (its longer hands); its tail (the last
-   two tenths) its two hands' tips, narrower than the photo's tails side on (a flat tail seen edge on: 0.15 short at most) */
-const BODY_PAST = { gull: 0.055, crow: 0.07, swallow: 0.125, finch: 0.05 }, TAIL_GAP = 0.155;
+   on the 384 birds below, each kind pinned 0.005 past it: its head and body (the first eight tenths) a little narrower at
+   its shoulders (its 3rd tenth: 0.047 the gull, the crow and the finch, 0.034 the swallow; on 3fd80e4c fuller low on its
+   body, its hands crossing there, 0.049-0.117, the pen's turn behind its head widening it); its tail (the last two
+   tenths) its hands' tips drawn together over its breast's root, square, a little narrower than the photo's tails (0.052
+   short at most; on 3fd80e4c 0.15, its tips meeting side on as a flat tail's end, seen edge on) */
+const BODY_PAST = { gull: 0.052, crow: 0.052, swallow: 0.039, finch: 0.052 }, TAIL_GAP = 0.057;
+/* (11:33Z) its tail's notch at most TAIL_NOTCH, the hub's (measured 0.010 at the most, a swallow from before: its hands' tips drawn together and
+   its breast's root past them, square, 235 WRAP.tq, tz and BODY.tk; on 3fd80e4c 0.13, a gull or a finch from before or behind); side on, its
+   nape's line falling after a hump NAPE_HUMP at most (measured 0.0067, a gull's round head turned off its body; on
+   3fd80e4c 0.026, a swallow's wrist: its wings' root, 0, and the pen's turn there behind its head) */
+const TAIL_NOTCH = 0.02, NAPE_HUMP = 0.01;
 function apartCells({ m, W, H }) {
   const seen = new Uint8Array(W * H), q = []; for (let i = 0; i < W * H; i++) if (m[i] === 1) { seen[i] = 1; q.push(i); }
   while (q.length) { const v = q.pop(), x = v % W, y = (v - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, w = y + dy; if (u >= 0 && u < W && w >= 0 && w < H && !seen[w * W + u] && m[w * W + u] === 2) { seen[w * W + u] = 1; q.push(w * W + u); } } }
@@ -1024,7 +1070,7 @@ function eyeSide(s) {   // (the eye about its long axis: +1 on its back, -1 on i
   return eZ / (Math.hypot(eY, eZ) || 1);
 }
 test('a perched bird is its own wings folded round its breast: at every 15 deg of yaw its outline the photo\'s birds, no sky enclosed, nearly all wings from behind and its breast between them from before, its head never apart, its beak showing', () => {
-  let n = 0, tw = 0, tAt = '', holes = 0, hAt = '', apart = 0, aAt = '', beak = Infinity, bAt = '', back = 1, kAt = '', front = 1, fAt = ''; const yaws = []; for (let y = 0; y < 360; y += 15) yaws.push(y);
+  let n = 0, tw = 0, tAt = '', holes = 0, hAt = '', apart = 0, aAt = '', beak = Infinity, bAt = '', back = 1, kAt = '', front = 1, fAt = '', notch = 0, nAt = '', nape = 0, pAt = ''; const yaws = []; for (let y = 0; y < 360; y += 15) yaws.push(y);
   const mean = {}, past = {}, sim0 = makeSim({}); sim0.step();
   for (const kind of perchKinds(sim0)) for (const size of ['960x600', '390x844']) for (const where of ['name', 'link']) settledAt(kind, size, where, yaws, (b, sim) => {
     const s = b.s, B = sim.B, T = B.LB.flexKind(b.kind).tri, ya = `${kind} ${size} ${where} yaw ${b.P.yaw}, its head ${b.P.hd1.toFixed(0)}`;
@@ -1034,6 +1080,8 @@ test('a perched bird is its own wings folded round its breast: at every 15 deg o
     const P = past[kind] || (past[kind] = { d: 0, at: '' });
     w.forEach((v, k) => { M[k] += v; const d = Math.max(sl * PHOTO_LO[k] - v, v - PHOTO_HI[k], 0), t = `${ya}, its ${k + 1}th tenth ${v.toFixed(3)}`; if (k >= 8) { if (d > tw) { tw = d; tAt = t; } } else if (d > P.d) { P.d = d; P.at = t; } });
     const S = silBody(s, T, 2, false, B.LB.flexKind(b.kind).tf), h = skyHoles(S); if (h > holes) { holes = h; hAt = ya; }
+    const K = B.LB.flexKind(b.kind), S8 = silBody(s, T, 8, true, K.tf, K.chain), nt = tailNotch(S8, (B.BODY.kinds[kind] || {}).tail || 0); if (nt > notch) { notch = nt; nAt = ya; }
+    if (Math.abs(eyeSide(s)) <= Math.SQRT1_2) { const nb = napeBump(S8, s.D46); if (nb > nape) { nape = nb; pAt = ya; } }
     const ap = apartCells(S); if (ap > apart) { apart = ap; aAt = ya; }
     let nw = 0, nb = 0; for (const v of S.m) if (v === 1) nw++; else if (v === 2) nb++;
     const ez = eyeSide(s), sw = nw / (nw + nb);
@@ -1044,7 +1092,10 @@ test('a perched bird is its own wings folded round its breast: at every 15 deg o
   });
   for (const k in mean) console.log(`# ${k}: width over length by tenths, the mean of its yaws ${mean[k].map((v) => (v / (n / Object.keys(mean).length)).toFixed(2)).join(' ')}`);
   console.log(`# ${n} settled perched birds: its head and body (the first eight tenths) the farthest past the photo's quartiles ${Object.keys(past).map((k) => `${k} ${past[k].d.toFixed(3)} (${past[k].at})`).join(', ')} of its length, its tail (the last two: its hands' tips) ${tw.toFixed(3)} (${tAt}); sky enclosed ${holes} cells (${hAt}); seen from behind its wings at least ${back.toFixed(2)} of it (${kAt}), from before its breast and head at least ${front.toFixed(2)} (${fAt}); its body apart from its wings ${apart} cells (${aAt}); its beak past its head at least ${beak.toFixed(2)} of the head's radius (${bAt})`);
+  console.log(`# its tail's notch at most ${notch.toFixed(4)} of its length (${nAt}); side on, its nape's line falling after a hump ${nape.toFixed(4)} (${pAt})`);
   assert.ok(n >= 4 * 2 * 2 * 24, `too few (${n})`);
+  assert.ok(notch <= TAIL_NOTCH, `its tail notched ${notch.toFixed(4)} of its length, two legs (${nAt})`);
+  assert.ok(nape <= NAPE_HUMP, `a second hump on its nape, ${nape.toFixed(4)} of its length (${pAt})`);
   for (const k in past) assert.ok(past[k].d <= BODY_PAST[k], `a perched ${k}'s width ${past[k].d.toFixed(3)} of its length past the photo's quartiles (${past[k].at}), its pin ${BODY_PAST[k]}`);
   assert.ok(tw <= TAIL_GAP, `a perched bird's tail ${tw.toFixed(3)} of its length past the photo's quartiles (${tAt})`);
   assert.equal(holes, 0, `sky enclosed by a perched bird: ${holes} cells (${hAt})`);

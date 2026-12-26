@@ -33,15 +33,19 @@
     head: [0.122, 0.036, 0.122],   // (its place down the axis from the crown, toward the breast, its radius: shares of its length)
     st: [[0.185, 0.022, 0.131], [0.255, 0.010, 0.152], [0.33, 0.003, 0.168], [0.41, 0, 0.174], [0.49, 0, 0.168], [0.56, -0.004, 0.148], [0.625, -0.012, 0.119], [0.68, -0.02, 0.093]],   // (the outline's spheres, so: the wings lie over them, the breast is them, kapB as broad)
     tail: [[0.66, -0.022, 0.080], [0.80, -0.028, 0.074], [1.0, -0.034, 0.096]],   // (the outline's tail: the wings' hands crossed down it)
-    tk: [[0, 1], [0.9, 0.95], [1.5, 0.7]],   // (the breast's root under its hands: along the outline's tail from its root to its waist, half widths of the root's)
+    tk: [[0, 1], [0.9, 0.95], [0.05, 1]],   // (the breast's root under its hands: along the outline's tail from its root to its waist, half widths of the root's; its end past its hands' tips by .05 of the outline, as broad and deep as their own section there: one square tail end, their pen's caps on it)
     beak: [0.045, 0.012, 0.056, 0.19, 0.042, 0.008],   // (from the head's centre: its root along its way, down, its half width; its tip so: stout, a wedge)
     kinds: { crow: { k: 1.06 }, swallow: { slim: 0.96, tail: 0.07 } } };   // (the crow larger; the swallow slimmer, its hands longer)
   /* the folded wings laid over it (wingWrap): each wing point at its own share of its chord, from the leading edge (le, deg
      about the axis from its side toward its back, by its place down the axis) to the trailing edge (te: past the spine, so
      the two wings overlap down its back), on the outline's section OUT over the breast; down the axis so the hands' tips reach TIP of the
      outline. Past TU of it the section closes to END of itself at the tail's end, and the leading edge turns a little under
-     it: the hands crossed and closing round as its tail, with depth from the side (side on a flat tail read as a stick) */
-  var WRAP = { le: [[0.17, -5], [0.3, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -20], [1.0, -30]], te: 106, out: 1.02, tip: 0.95, tu: 0.8, end: 0.5 };
+     it: the hands crossed and closing round as its tail, with depth from the side (side on a flat tail read as a stick).
+     Past TQ its hands' tips turn to its sides, level with its axis, and are drawn TZ of the way together (the hub's review
+     of 3fd80e4c, 11:33Z: the two tips ended apart, "the tail reads as two legs with a gap ... Bring them together into one
+     squared tail"; the crow's crossed at its back, "a small round ball after a pinch"): over its breast's root's square
+     end, one tail of even width */
+  var WRAP = { le: [[0.17, -5], [0.3, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -20], [1.0, -30]], te: 106, out: 1.02, tip: 0.95, tu: 0.8, end: 0.5, tq: 0.88, tz: 0.5 };
   var G_MIN = 0.002, BDEF = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
      (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
@@ -53,8 +57,10 @@
     for (i = 0; i < 9; i++) { st = i ? BODY.st[i - 1] : BODY.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
     for (i = 0; i < 3; i++) { st = T[i]; d.T[3 * i] = xc - L * (st[0] + (i === 2 ? o.tail || 0 : 0)); d.T[3 * i + 1] = BODY.zax - st[1] * L; d.T[3 * i + 2] = st[2] * L * sl; }
     for (i = 0; i < 6; i++) d.K[i] = BODY.beak[i] * L;
+    var xe = xc - (WRAP.tip + BODY.tk[2][0]) * (xc - d.xt), ue = (xc - xe) / L; d.tkE = (d.T[0] - xe) / (d.T[0] - d.T[3]);   // (its breast's root's end: along its tail, and its half width, its hands' own section there (wingWrap's))
+    shellAt(d, xe); d.tkR = BODY.tk[2][1] * SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((ue - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
     chordShares(kind, d);
-    var G = touchGeom(kind); d.ax = (xc - WRAP.tip * (xc - d.xt)) / Math.min(G[3 * 16], G[3 * 29]);   // (down the axis so its hands' tips reach WRAP.tip of its outline: a crow's fold lays them shorter, a swallow's longer)   // (down the axis so its hands' tips reach WRAP.tip of its outline: a crow's fold lays them shorter, a swallow's longer)
+    var G = touchGeom(kind); d.ax = (xc - WRAP.tip * (xc - d.xt)) / Math.min(G[3 * 16], G[3 * 29]);   // (down the axis so its hands' tips reach WRAP.tip of its outline: a crow's fold lays them shorter, a swallow's longer)
     return d;
   }
   /* each wing point's share of its chord in its kind's fold (its touch pose): its depth below its leading edge (the M's
@@ -117,10 +123,11 @@
      at its share of its chord between the leading edge's angle there and the trailing edge's */
   var WW = new Float64Array(3);
   function wingWrap(d, i, x, y, z, w, o) {
-    var sd = d.wd[i]; o[0] = x; o[1] = y; o[2] = z; if (!sd) return o;
+    var sd = d.wd[i]; o[0] = x; o[1] = y; o[2] = z;
+    if (!sd) { if (i === 0) { shellAt(d, x); o[1] = y - y * w; o[2] = z + (SQ3[0] - z) * w; } return o; }   // (its wings' root, 0, the pen's turn: on the axis in its neck as they fold, not behind its head, "a second bump on the nape" (11:33Z))
     var xs = x * d.ax; shellAt(d, xs);
-    var u = (d.xc - xs) / d.L, a0 = leAt(u), th = (a0 + (WRAP.te - a0) * d.ws[i]) * DEG, R = SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((u - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
-    WW[0] = xs; WW[1] = sd * BODY.kap * R * Math.cos(th); WW[2] = SQ3[0] + R * Math.sin(th);
+    var u = (d.xc - xs) / d.L, a0 = leAt(u), tk = ease(clamp((u - WRAP.tq) / (WRAP.tip - WRAP.tq), 0, 1)), th = (a0 + (WRAP.te - a0) * d.ws[i]) * (1 - tk) * DEG, R = SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((u - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
+    WW[0] = xs; WW[1] = sd * BODY.kap * R * Math.cos(th) * (1 - WRAP.tz * tk); WW[2] = SQ3[0] + R * Math.sin(th);
     o[0] = x + (WW[0] - x) * w; o[1] = y + (WW[1] - y) * w; o[2] = z + (WW[2] - z) * w;
     return o;
   }
@@ -150,11 +157,11 @@
     var g = s.bodyG; if (!(g > G_MIN)) return false;   // (below it, its body less than a hundredth of a pixel: none)
     var d = bodyDef(s.kind), B = s.B, sp = b.sz, k = (VW.outW / 2) / VW.tanX, gk = g * sp * k, i;
     var ex = -s.body[0], ey = -s.body[1], ez = -s.body[2], eY = ex * B[3] + ey * B[4] + ez * B[5], eZ = ex * B[6] + ey * B[7] + ez * B[8], en = Math.sqrt(eY * eY + eZ * eZ);
-    var cy = en > 1e-9 ? eY / en : Math.SQRT1_2, cz = en > 1e-9 ? eZ / en : Math.SQRT1_2, rk = Math.sqrt(BODY.kapB * BODY.kapB * cz * cz + cy * cy) * gk;
+    var cy = en > 1e-9 ? eY / en : Math.SQRT1_2, cz = en > 1e-9 ? eZ / en : Math.SQRT1_2, rk = Math.sqrt(BODY.kapB * BODY.kapB * cz * cz + cy * cy) * gk, rkE = Math.sqrt(BODY.kap * BODY.kap * cz * cz + cy * cy) * gk;
     BD[0] = g; BD[1] = s.flat || 0; BD[2] = sp;
     BD[3] = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2]; BD[4] = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2]; BD[5] = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < 9; i++) if (!bodyWin(s, C, d.S[3 * i], 0, d.S[3 * i + 1], d.S[3 * i + 2] * (i ? rk : gk), i)) return false;
-    for (i = 0; i < 3; i++) if (!bodyWin(s, C, d.T[0] + (d.T[3] - d.T[0]) * BODY.tk[i][0], 0, d.T[1] + (d.T[4] - d.T[1]) * BODY.tk[i][0], BODY.tk[i][1] * d.T[2] * rk, 9 + i)) return false;   // (no tail of its own: its wings' hands are its tail; the breast's root narrowing down under them, so no slit of sky shows between its two hands there)
+    for (i = 0; i < 3; i++) { var tq = i < 2 ? BODY.tk[i][0] : d.tkE; if (!bodyWin(s, C, d.T[0] + (d.T[3] - d.T[0]) * tq, 0, d.T[1] + (d.T[4] - d.T[1]) * tq, i < 2 ? BODY.tk[i][1] * d.T[2] * rk : d.tkR * rkE, 9 + i)) return false; }   // (no tail of its own: its wings' hands are its tail; the breast's root narrowing down under them, so no slit of sky shows between its two hands there)
     /* its beak: from the head's centre along its way (level in the air: its pitch turned back, and its head's turn off its
        body's way) and down */
     var p = PERCH.pitch * DEG, cp = Math.cos(p), spp = Math.sin(p), hy = headAt(b, s) * DEG, ch = Math.cos(hy), sh = Math.sin(hy), K = d.K;

@@ -466,11 +466,18 @@ tail, so the crossed hands close round it with depth from the side: laid flat on
 out, the section closing to half of itself over the outline's last fifth (WRAP.tu, end) so the tips meet as a tail's
 end. Its share of its chord is its depth below the highest of its wing there in its kind's fold (its leading edge, the
 M's chain, or higher: a crow's fold dips its edge to its tip under its hand), over the deepest (chordShares, once a
-kind); its hands' tips reach 0.95 of the outline (WRAP.tip: each kind's own stretch, a crow's fold laying them shorter). Its own facets and planes, its own light: the wings as in the air, closed
+kind); its hands' tips reach 0.95 of the outline (WRAP.tip: each kind's own stretch, a crow's fold laying them shorter).
+Past .88 of it (WRAP.tq) its hands' tips turn to its sides, level with its axis, and are drawn half-way together (WRAP.tz):
+one squared tail, its end the breast's root's (below), with no notch between two tips (the hub's review of 3fd80e4c,
+2026-12-26 11:33Z: the gull's two tips ended apart, from before and behind "two legs with a gap"; the crow's crossed at its
+back, "a small round ball after a pinch"). Its wings' root (point 0, where the pen's line turns) is laid on the axis in
+its neck as they fold, not left behind its head ("the wrist stands up behind the head as a second bump on the nape").
+Its own facets and planes, its own light: the wings as in the air, closed
 neatly along it, the hands crossed and coming together as its tail.
 The body is only what folded wings cannot give: the round head with its beak, and the breast between the wings
 (the same spheres, 0.8 as broad as deep: inside the wings' edges seen from before; its root narrowing on down under
-the hands, BODY.tk, or a slit of sky showed between them at the tail's root at 3-4 of 384 facings). The pass draws it under each
+the hands, BODY.tk, or a slit of sky showed between them at the tail's root at 3-4 of 384 facings; its end .05 of the
+outline past its hands' tips, as broad and deep as their own section there, so the tail ends square). The pass draws it under each
 facet of the wings on the eye's side of it and over those past it (wingNear: each facet's flag, the mean of its points'
 offsets from the axis along the view, in its light texel's alpha; every bird in the air 0, as before): seen from behind
 it is nearly all wings, the head above them; from before, the breast between the two wings' edges; side on, the wing
@@ -498,6 +505,14 @@ It is not a mesh: a chain of spheres seen near flat (230 placeAt's flattening) o
 the window, and the pass (fs-paper-2) draws that hull exact from fourteen points a bird (its row's texels BODY0 to
 BODY0+13: the nine spheres' centres and drawn radii, three stations of its breast's root narrowing down under its
 hands (the wings' hands are its tail), and the beak's root and tip), antialiased as the wings' outline, the night's halo about it.
+The pass draws the edges its wings share inside a bird hard, with no antialiasing (a seam drawn half and half shows
+the sky through it), but a perched bird's folded wings turn their facets away from the eye along their sides, so its
+outline there runs along shared edges, and drawn hard it stepped (the hub, 11:33Z: "small stair nicks along both
+edges", a phone frame at 3x). So each triangle knows, across each edge it shares, the far point of the triangle there
+(240 PASS_TOPO's T.w, six bits an edge); a perched bird's shared edge whose far point lies on the same side as its own
+triangle's (the mesh folds back there: its outline) is antialiased as an outline edge, and a pixel just inside it
+takes the coverage of what lies beyond (another facet, or its body under a near facet); every bird in the air the same
+as before.
 Its light changes smoothly round it: bodyLight lights six sides about its axis as the wings' facets are lit
 (facetpose's light; each side its own normal's, never flipped toward the eye), and the pass blends between their
 middles by the point's angle about the axis (the eye's angle, aL.w, and the point's offset across it; aL.z its sign on
@@ -505,10 +520,15 @@ the window, 0 for no body: every bird in the air). Across the join the two read 
 it, 6.2 levels of 255 apart at most (the fair sky, every kind at 8 yaws, landing and leaving).
 Pinned (test/birds-motion.mjs): the four kinds set down on a name and a link ledge, both windows, at every 15 deg of yaw
 (384 birds), each its head turned as it would be for that facing: its head and body (the first eight tenths) past the photo's quartiles by
-at most 0.049 of its length (the gull), 0.064 (the crow), 0.041 (the finch), 0.117 (the swallow: its longer hands), each
-low on its body where its hands cross (its 7th tenth), each pinned 0.005 past it; its tail (the last two tenths: its
-hands' tips) short of them by 0.15 at most (side on, its tips meeting as a flat tail's end, seen edge on); no sky
-enclosed (a pixel at 2 cells); seen from behind its wings at least 0.59 of it, from before its breast and head at least
+at most 0.047 of its length (the gull, the crow and the finch), 0.034 (the swallow), each a little narrow at its
+shoulders (its 3rd tenth; on 3fd80e4c 0.049-0.117, fuller low on its body where its hands cross, the pen's turn behind its
+head widening it), each pinned 0.005 past it; its tail (the last two tenths: its
+hands' tips over its breast's root) short of them by 0.052 at most; its tail's notch (how far its end dips, across it,
+between two reaches farther down) 0.010 of its length at the most (a swallow from before; pinned 0.02, the hub's; on 3fd80e4c 0.13, a gull or a finch from before or behind); side
+on, its nape's line from the crown to its back's widest falling after a hump 0.0067 at the most (a gull's round head
+turned off its body; pinned 0.01; 3fd80e4c's swallow 0.026, its wings' root behind its head) (both at 8 cells a pixel,
+the pen drawn); no sky
+enclosed (a pixel at 2 cells); seen from behind its wings at least 0.57 of it, from before its breast and head at least
 0.77; its head never apart from its wings; its beak's tip past its head's disc by 0.15 of the head's radius at least; every drawn frame of the perch, drop and click
 scenes (6 seeds, both windows, 30 s): its head's turn within 75 deg, still its beak at least 40 deg off the eye's line,
 each look round 0.15 s and a bird's looks at least 2.5 s apart (196 looks, the closest 2.70 s), at most 25 deg a frame;
