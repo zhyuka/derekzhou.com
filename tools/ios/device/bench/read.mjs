@@ -14,6 +14,10 @@ for (const f of process.argv.slice(2)) {
       const g = B.gaps.filter((x) => x[0] === r.mode && x[1] >= r.compile && x[1] <= (r.compiled || r.end || 1e12) + 300).map(stand);
       const c = B.rows.filter((x) => x[0] === r.mode).map((x) => x[3]);
       console.log(`| ${r.mode} | ${r.ready - r.start} | ${r.whole ? 'yes' : 'no'} | ${g.filter((x) => x > 100).length} | ${g.length ? Math.max(...g) : 0} | ${c.join(', ')} |`);
+      if (r.mode === 'h') {   // (h's second clip, through ManagedMediaSource, beside the first)
+        const g2 = B.gaps.filter((x) => x[0] === 'h2' && x[1] >= r.compile && x[1] <= (r.compiled || r.end || 1e12) + 300).map(stand);
+        console.log(`| h2 (the second clip) | ${(r.second || 0) - r.start} | yes | ${g2.filter((x) => x > 100).length} | ${g2.length ? Math.max(...g2) : 0} | (the same compiles) |`);
+      }
     }
     continue;
   }
