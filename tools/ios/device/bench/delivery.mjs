@@ -14,7 +14,7 @@ const H = { cloudbox: 'a3e4be1e', sea: '11cf6098', stone: 'e8dd7870', sky: '14f6
 const P = Object.entries(H).map(([n, h]) => { const p = wk.find(([v, f]) => fnv(f) === h); if (!p) throw new Error('no ' + n); return [n, p[0], p[1]]; });
 const fm = fs.readFileSync(fmp4F).toString('base64');
 process.stdout.write(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><body style="margin:0;background:#000">
-<canvas id=c width=64 height=64 style="position:fixed;right:0;top:0;width:96px;height:96px;z-index:2"></canvas>
+<canvas id=c width=64 height=64 style="position:fixed;left:0;bottom:0;width:8px;height:8px;z-index:2"></canvas><div id=m style="position:fixed;right:0;top:0;width:96px;height:96px;z-index:3;background:#000"></div>
 <script>
 var P = ${JSON.stringify(P)}, FM = '${fm}', NAME = '${clipName}';
 var MODES = ['a', 'b', 'c', 'd', 'e1', 'e2'], COL = { a: [1, 0, 0], b: [0, 1, 0], c: [0, 0, 1], d: [1, 1, 0], e1: [1, 0, 1], e2: [0, 1, 1] };
@@ -78,11 +78,11 @@ clipUrl(function (url) {
   B.url = url; B.tx = TX; var m = 0;
   (function mode() {
     if (m >= MODES.length) { B.end = now(); B.tx = TX; return; }
-    var md = MODES[m], c = COL[md]; gl.clearColor(c[0], c[1], c[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    var md = MODES[m], c = COL[md]; document.getElementById('m').style.background = 'rgb(' + c.map(function (x) { return x * 255; }).join(',') + ')';   // (the mode's colour, for the film: a plain element, as a canvas's buffer is cleared once shown)
     var rec = { mode: md, start: now() }; B.modes.push(rec);
     video(md, url, function (v, whole) {
       rec.ready = now(); rec.whole = whole;
-      setTimeout(function () { rec.compile = now(); compileAll(md, function () { rec.compiled = now(); setTimeout(function () { rec.end = now(); v.pause(); v.remove(); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); B.done = m + 1; m++; setTimeout(mode, 1000); }, 1500); }); }, 1000);
+      setTimeout(function () { rec.compile = now(); compileAll(md, function () { rec.compiled = now(); setTimeout(function () { rec.end = now(); v.pause(); v.remove(); document.getElementById('m').style.background = '#000'; B.done = m + 1; m++; setTimeout(mode, 1000); }, 1500); }); }, 1000);
     });
   })();
 });
