@@ -20,6 +20,9 @@
     var v = /** @type {HTMLVideoElement | null} */ (document.querySelector('video.clip')), m = /"(\/assets\/clip\/[a-z]+-\d+-\d+x\d+)"/.exec(getComputedStyle(root).getPropertyValue('--clip') || '');
     if (!v || !m || reduced()) return;
     CLIP.v = v; CLIP.on = true; v.muted = true;
+    /* (SPEED, 2026-12-26) site.js starts the clip as the body is parsed (outside the clips' key): the playing video is
+       taken over, its first frame already marked on or awaited; started here only where site.js did not */
+    if (v.getAttribute('src')) { if (v.classList.contains('on')) clipSeen(); else if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(clipSeen); return; }
     v.setAttribute('src', m[1] + '.mp4'); clipPlay(v);   // (H.264 at a fixed QP: one file every browser plays; the hub, 2026-12-23)
   }
   function clipPlay(v) {
