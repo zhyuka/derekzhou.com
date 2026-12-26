@@ -69,7 +69,9 @@ Date(` and its one getRandomValues; any URL hook (location., URLSearchParams), n
 or eval (but sound.js's one fetch of its literal /assets/sound/ sheet, and the world's one
 fetch of the opening still's sidecar, a literal path under /assets/still/: the owner, 2026-12-09; hour.js's
 preload of that same sidecar beside the still, the still's path with .side.json, which the world's fetch takes:
-one request a visit, none under reduced motion or forced colours: the owner, 2026-12-10), any sound
+one request a visit, none under reduced motion or forced colours: the owner, 2026-12-10; and site.js's one
+fetch of the opening's clip, on iOS and iPadOS only, a literal path under /assets/clip/, none under reduced motion:
+the owner, 2026-12-26), any sound
 outside sound.js and score.js (the one AudioContext the switch's, made once; the score builds only on it), and any worker but the plan's (one, started by the world by its
 literal name); any dev or record hook (window.__*, window.claude,
 console) or an attribute read on `<html>` but the hour's data-sky,
