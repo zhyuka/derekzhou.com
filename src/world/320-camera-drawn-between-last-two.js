@@ -4,7 +4,7 @@
   function camPose(V, u, a, out) {
     var A = CSP, Bs = CS;   // (at the junction too, CSP being the arrival's own place: arrive)
     var x = lerp(A.x, Bs.x, a), y = lerp(A.y, Bs.y, a), z = lerp(A.z, Bs.z, a);
-    var yaw = A.yawV + angDiff(Bs.yawV, A.yawV) * a, uth = lerp(A.thU, Bs.thU, a), roll = lerp(A.roll, Bs.roll, a);
+    var yaw = A.yawV + angDiff(Bs.yawV, A.yawV) * a, uth = lerp(A.thU, Bs.thU, a);
     y += (SV.u > 0 ? lerp(CAMLIFT, SV.cl, SV.u) : CAMLIFT) * Math.min(V.clear[1], 12);   // (A2: the still's lift, eased)
     // the pitch: the realm's framing for this window's shape, a look at the ground ahead, the visitor's tilt
     var look = V.def.look || 90, fx = Math.sin(yaw), fz = Math.cos(yaw);
@@ -22,12 +22,11 @@
     var cp = Math.cos(pitch), f0 = fx * cp, f1 = Math.sin(pitch), f2 = fz * cp;
     var r0 = -f2, r2 = f0, rl = Math.sqrt(r0 * r0 + r2 * r2) || 1; r0 /= rl; r2 /= rl;
     var u0 = -r2 * f1, u1 = r2 * f0 - r0 * f2, u2 = r0 * f1;
-    var cr = Math.cos(roll), sr = Math.sin(roll);
     out.pos[0] = x; out.pos[1] = y; out.pos[2] = z;
     out.f[0] = f0; out.f[1] = f1; out.f[2] = f2;
-    out.r[0] = r0 * cr + u0 * sr; out.r[1] = u1 * sr; out.r[2] = r2 * cr + u2 * sr;
-    out.u[0] = u0 * cr - r0 * sr; out.u[1] = u1 * cr; out.u[2] = u2 * cr - r2 * sr;
-    out.roll = roll; out.pitch = pitch; out.inCloud = 0; out.arrive = 0; out.yaw = yaw;
+    out.r[0] = r0; out.r[1] = 0; out.r[2] = r2;   // (level always: the view turns and tilts, it never leans)
+    out.u[0] = u0; out.u[1] = u1; out.u[2] = u2;
+    out.pitch = pitch; out.inCloud = 0; out.arrive = 0; out.yaw = yaw;
     out.cover = 0; out.pmode = 0; out.hold = -1; out.open = -1; out.expo = 1;
     return out;
   }

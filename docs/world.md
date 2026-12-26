@@ -124,7 +124,7 @@ the ridge's lift 2-15 m over its clearance and settles back in the lee
 (270's liftStep, delight-life 9): three first-order stages, all slow, so
 the rise holds nothing past 0.1 Hz (24 dB down there; the 0.2-0.4 Hz
 sway that sickens most, 39-57 dB), added over the height's spring, never through it; the
-heading, the pitch and the roll are untouched (test/unit/flight-sim.mjs).
+heading and the pitch are untouched (test/unit/flight-sim.mjs).
 A form too wide for the usual look (500 m or more across, out to 4 km)
 stretches the slip's plan to its far side, sampled as often as the usual
 plan: left alone, the flight passes forms up to 1.6 km wide met 3.2 km off
@@ -134,7 +134,9 @@ A drag anywhere (touch, pen, or a mouse with its main button held; it
 starts after 8 px, so a tap stays a tap; a drag begun on a link steers and
 never follows it) turns the view and the flight, 90 degrees across the
 window's width, the scene following the finger; up and down it tilts the
-view and the flight climbs or dives; let go moving, the turn runs on a
+view and the flight climbs or dives. The horizon stays level through every turn: the view never leans
+(the owner, 2026-12-26: "make the world stop tilting when I turn"; a flyer's bank had rolled it up to 2 deg into
+each turn; test/unit/flight.mjs). Let go moving, the turn runs on a
 little at the finger's speed as it lifts and eases out; let go after it
 rested (24 ms or more), it stays where it is. The steering reads a pointer's moves only while it is pressed;
 the birds' play reads a hovering one (docs/birds.md: THE POINTER); no key is read, nothing is stored. Two fingers are never steering
