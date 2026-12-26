@@ -1415,7 +1415,8 @@ function perchedAt(kind, size) {
   };
 }
 /* (a) the standing fold's seams (the owner, 2026-12-25: upright-ish): its two wings meet edge over edge down its middle
-   (the arms swept 2 deg past straight back, 260 PERCH), so seen from before or behind no seam of sky runs down it. The
+   (laid round its outline past its spine, 235 WRAP.te; before the wrap, the arms swept 2 deg past straight back, 260
+   PERCH), so seen from before or behind no seam of sky runs down it. The
    seat's seams the seal was made for (a gull seated at yaw 172-190: 29 of 80 poses on the laptop showed sky without it,
    39 px) are gone: forced, a gull and a swallow set down on a name ledge (perchedAt: never flown in), folded, every
    6 deg of yaw, each drawn twice (its sway and breath move an edge across pixel centres by fractions of a pixel), every

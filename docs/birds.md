@@ -422,6 +422,8 @@ perch's 4 deg elevation toward the eye), the arms short and swept down its sides
 tail, the pleats closed. Side on: a slanted body, the breast and crown at the top, the tail hanging down behind; from
 before or behind: an upright body tapering to its tail. The arms sweep 2 deg past straight back (-88), so the two wings
 meet edge over edge down its middle: at -90 they met edge to edge, and from before or behind a seam of sky ran down it.
+(Since the hub's review of #727, 2026-12-26 05:16Z, the wrap lays its folded wings round its outline whatever the sweep:
+their overlap down its back is 235 WRAP.te, 106 deg, past its spine.)
 The fold (PERCH.poses.fold) is the gull's and the finch's; the crow and the swallow each have their own (PERCH.folds,
 foldOf): in the gull's, the crow's long fingers stood apart as slots of sky, so its pleats close further and its hands
 lie lower, and the swallow's fork met down its middle in a seam, so its arms lie a little tighter. Each was found by
@@ -550,7 +552,8 @@ plants, aimed at the stands-on-top test, went with it. So did REACH_INK's (260: 
 reach): the ledges are still read for a seated gull's reach, but a standing bird is narrow, and on ledges with half its
 reach in ink it stood behind none (every name ledge's test passed). The pleats' plant (spread 60) opened no sky on the
 standing fold, its hands fanned down its back still overlapping (drawn at 24 yaws: solid); it is aimed instead at the
-fold's crossing, the arms swept straight back (-90), a seam of sky down its middle, which the standing-fold test fails.
+fold's crossing: its folded wings' trailing edges at its spine (235 WRAP.te 90), edge to edge, not crossed, which the
+outline test fails (with the wrap the arms' sweep no longer parts them: swept straight back, -90, its test passed).
 THE WAY IT FACES: any way round, at random (the owner, 2026-12-25: "they should face in random directions"). Each landing
 picks its heading evenly over the whole circle (touchYaw, 262: the wind no longer in it), and on the perch it turns at
 random, a step of 10-40 deg either way or now and then a hop round 90 or 180 (264; wantYaw, the wind's bias, gone).
