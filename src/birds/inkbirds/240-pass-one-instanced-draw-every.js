@@ -8,6 +8,7 @@
      one tone); the pen floor along the leading edge's M (the form's chain, CH); at night the halo about the outline's
      own edges. The two topologies (one surface: gull, swallow, finch; slotted fingers: goose, heron, ibis, crow, stork)
      are written into the shader from LB.flexKind */
+  var BODY0 = NV + NFAC + 6;   // the perched body's nine points in a bird's row, after its six sides' light (235)
   var PASS_TOPO = (function () {
     function topo(kind) {
       var F = LB.flexKind(kind), T = F.tri, nT = T.length / 3, E = {}, i, j, out = [], bnd = [];
@@ -24,12 +25,12 @@
     function arr(ty, nm, L) { return 'const ' + ty + ' ' + nm + '[' + L.length + '] = ' + ty + '[' + L.length + '](' + L.join(', ') + ');\n'; }
     var a = topo('gull'), b = topo('goose');
     return { src: arr('ivec4', 'TRI0', a.tri) + arr('ivec4', 'TRI1', b.tri) + arr('ivec2', 'BE0', a.bnd) + arr('ivec2', 'BE1', b.bnd) +
-      'const int NBE0 = ' + a.bnd.length + ', NBE1 = ' + b.bnd.length + ', NTRI = ' + a.tri.length + ';\n' + arr('int', 'CH', CHAIN) };
+      'const int NBE0 = ' + a.bnd.length + ', NBE1 = ' + b.bnd.length + ', NTRI = ' + a.tri.length + ', BODY0 = ' + BODY0 + ';\n' + arr('int', 'CH', CHAIN) };
   })();
   var GRADE_GLSL = `@glsl grade-glsl`;
   var VS_PAPER = HOST.glsl.HEAD + HOST.glsl.FRAME_U + (HOST.glsl.AIR || HOST.glsl.LIB) + `@glsl vs-paper` + GRADE_GLSL + `@glsl vs-paper-2`;
   var FS_PAPER = HOST.glsl.HEAD + HOST.glsl.FRAME_U + `@glsl fs-paper` + PASS_TOPO.src + GRADE_GLSL + `@glsl fs-paper-2`;
-  var NF = 28, PTW = NV + NFAC + 4, CAP = MAXP, BTX = new Float32Array(CAP * PTW * 4), BT = null, PTS_UNIT = 6;   // 7 vec4 a bird; its 46 points and 30 facet lights a row of the points' texture, unit 6
+  var NF = 28, PTW = BODY0 + 9, CAP = MAXP, BTX = new Float32Array(CAP * PTW * 4), BT = null, PTS_UNIT = 6;   // 7 vec4 a bird; its 46 points and 30 facet lights a row of the points' texture, unit 6; a perched bird's body's six sides' light and nine points after them
   var PROG = null, BROKEN = false, VAO = null, VBO = null, RING = null, RI = 0, INST = new Float32Array(CAP * NF), UGR = new Float32Array([1, 1, 0, 1]), USC = new Float32Array(4), UCL = new Float32Array(2), ULAND = new Float32Array(3), UBL = new Float32Array(4), UGL = new Float32Array([0.02, 0.09, 0.35, 0.5]), UMODE = new Float32Array([0, GLOW_ENC, HALO_A, 0]), UINKF = new Float32Array(3);
   /* (UGL, the light wrap: the bloom's light under the bird from, to; the paper thinned by (px), lifted by) */
   /* the paper's program: asked for as the module is made (the engine links it while its still sky shows, never in
@@ -77,12 +78,13 @@
      toward its previous step (QB: 0 for one not stepped this step): every posed thing reads these, never the step's clock */
   var TD = 0, AD = 0, QB = 0;
   function poseDrawn(b, s, C, N, moving, bb) {
-    if (s.hold) return holdMove(b, s, C, bb);
+    if (s.hold) { s.bodyOk = false; return holdMove(b, s, C, bb); }
     AD = b.age - bb; QB = b.stT === t && !b.cs && STEP_DT > 0 ? clamp(bb / STEP_DT, 0, 1) : 0;   // (a coarse step (a speck's, a far or unseen flock's) is drawn carried on along its way, never lerped a step's share of several)
     var ok = b.st === 'perch' ? posePerch(b, C, s) : poseFly(b, C, s, !moving, bb);
     if (!ok || !projectBird(s, C, N)) return false;
     bodyAt(s, C, s.HB);
     lightBird(s, !moving, s.ldt); s.ldt = 0;
+    s.bodyOk = bodyDraw(b, s, C); if (s.bodyOk && s.lod > 0) bodyLight(s);   // (perched, or growing or going in: its body, 235)
     cloudWeights(s, C);
     return true;
   }
@@ -205,13 +207,23 @@
     for (i = 0; i < NV; i++) { var x = D[2 * i], y = D[2 * i + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; BTX[r + 4 * i] = x; BTX[r + 4 * i + 1] = y; BTX[r + 4 * i + 2] = s.IZ[i]; BTX[r + 4 * i + 3] = 0; }
     var lod = FORCED || N > 0 ? 0 : s.lod;                // (the night's one tone, its glow: no planes; forced colours flat)
     if (lod > 0) for (i = 0; i < NFAC; i++) { BTX[r + 4 * (NV + i)] = s.FE[3 * i]; BTX[r + 4 * (NV + i) + 1] = s.FE[3 * i + 1]; BTX[r + 4 * (NV + i) + 2] = s.FE[3 * i + 2]; BTX[r + 4 * (NV + i) + 3] = 0; }
+    var bo = s.bodyOk && s.bodyG > 0;   // (its body: its nine points and its sides' light; its box about them; the pen floor along its leading edge in as it grows, inside it)
+    if (bo) {
+      for (i = 0; i < 9; i++) {
+        var bx = s.BT[4 * i], by = s.BT[4 * i + 1], br = i === 8 ? 0 : s.BT[4 * i + 2];
+        BTX[r + 4 * (BODY0 + i)] = bx; BTX[r + 4 * (BODY0 + i) + 1] = by; BTX[r + 4 * (BODY0 + i) + 2] = s.BT[4 * i + 2]; BTX[r + 4 * (BODY0 + i) + 3] = s.BT[4 * i + 3];
+        if (bx - br < x0) x0 = bx - br; if (bx + br > x1) x1 = bx + br; if (by - br < y0) y0 = by - br; if (by + br > y1) y1 = by + br;
+      }
+      if (lod > 0) for (i = 0; i < 6; i++) { BTX[r + 4 * (NV + NFAC + i)] = s.BFE[3 * i]; BTX[r + 4 * (NV + NFAC + i) + 1] = s.BFE[3 * i + 1]; BTX[r + 4 * (NV + NFAC + i) + 2] = s.BFE[3 * i + 2]; BTX[r + 4 * (NV + NFAC + i) + 3] = 0; }
+      floor *= 1 - s.bodyG;
+    }
     INST[o] = x0; INST[o + 1] = y0; INST[o + 2] = x1; INST[o + 3] = y1;
     INST[o + 4] = nB; INST[o + 5] = LB.flexKind(s.kind).slotted ? 1 : 0; INST[o + 6] = floor; INST[o + 7] = s.filt;
     INST[o + 8] = s.E[0]; INST[o + 9] = s.E[1]; INST[o + 10] = s.E[2]; INST[o + 11] = 1;
     INST[o + 12] = s.body[0]; INST[o + 13] = s.body[1]; INST[o + 14] = s.body[2]; INST[o + 15] = slack;
     INST[o + 16] = s.cw[0]; INST[o + 17] = s.cw[1]; INST[o + 18] = s.cw[2]; INST[o + 19] = N;
     INST[o + 20] = haloE; INST[o + 21] = 1; INST[o + 22] = gE; INST[o + 23] = gdir;   // ([21], aM.y: the light's scale, 1 for every bird)
-    INST[o + 24] = lod; INST[o + 25] = s.st === 'perch' ? 1 : 0; INST[o + 26] = 0; INST[o + 27] = 0;   // ([25], aL.y: the seal, a perched bird's: fs-paper-2)
+    INST[o + 24] = lod; INST[o + 25] = s.st === 'perch' ? 1 : 0; INST[o + 26] = bo ? s.bodySgn : 0; INST[o + 27] = bo ? s.bodyPhi : 0;   // ([25], aL.y: the seal, a perched bird's: fs-paper-2; [26], [27]: its body (0 none) and its sides' turn on the window, 235)
   }
 
 

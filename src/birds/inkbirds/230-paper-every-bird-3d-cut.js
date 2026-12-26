@@ -209,15 +209,18 @@
   }
   /* ... the same geometry V moved to (px, py, pz): the rest rule's tries rebuild nothing */
   function placeAt(b, s, C, px, py, pz, V) {
-    var i, sp = b.sz, B = s.B, q = s.flat || 0;
+    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.bodyG = bodyGrow(b), wq = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? bodyDef(s.kind) : null;   // (its body grown: its folded wings drawn inside it, 235 bodySq; let out of it as they stretch)
     var ox = px - C.pos[0], oy = py - C.pos[1], oz = pz - C.pos[2], X = s.X46;
+    s.V0[0] = V[0]; s.V0[1] = V[1]; s.V0[2] = V[2];
     /* (perched, and into it over the flare: s.flat) its depth along the view drawn at a tenth about its shoulder (the
        wings' root, vertex 0), as seen, nothing: a bird is near flat at its distance, so at any yaw its form is its own,
        not the perspective's (the owner, 2026-11-30: "Shouldn't they be 360°"; drawn whole, a three-quarter bird low on a
        phone hung its tips 9.6 px lower; footWin draws its feet so too) */
     var d0 = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2], d1 = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2], d2 = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < NV; i++) {
-      var x = V[3 * i] * sp, y = V[3 * i + 1] * sp, z = V[3 * i + 2] * sp, e = q * ((V[3 * i] - V[0]) * d0 + (V[3 * i + 1] - V[1]) * d1 + (V[3 * i + 2] - V[2]) * d2) * sp;
+      var vx = V[3 * i], vy = V[3 * i + 1], vz = V[3 * i + 2];
+      if (bd) { bodySq(bd, vx, vy, vz, wq, SQ3); vx = SQ3[0]; vy = SQ3[1]; vz = SQ3[2]; }
+      var x = vx * sp, y = vy * sp, z = vz * sp, e = q * ((vx - V[0]) * d0 + (vy - V[1]) * d1 + (vz - V[2]) * d2) * sp;
       x -= e * d0; y -= e * d1; z -= e * d2;
       X[3 * i] = ox + x * B[0] + y * B[3] + z * B[6]; X[3 * i + 1] = oy + x * B[1] + y * B[4] + z * B[7]; X[3 * i + 2] = oz + x * B[2] + y * B[5] + z * B[8];
     }
@@ -238,10 +241,10 @@
     for (j = 0; j < 2; j++) { s.P22[j * NP + 10] += sv; s.P22[j * NP] += av; }
     var bh = 0.45 * (1 + wave(b.vK + 19, AD / (2.3 * (1 + 0.25 * nz(b.vK + 37)))));   // (its breath moves the hands only, lowering them a little: lifting the arms too deepened the seat's V (2026-12-10), and standing (2026-12-25) a lift of the hands drew them apart down its middle, from before a slit of sky up its breast (960x600 seed 1, a gull at yaw 179: 12 px); lowered 0-0.9 deg they meet as folded)
     s.P22[4] -= bh; s.P22[NP + 4] -= bh;
-    var A = P.act;
+    var A = P.act; s.wOut = 0;
     if (A) {
       var ua = (TD - A.t0) / A.T, wa = Math.sin(Math.PI * clamp(ua, 0, 1));
-      if (A.k === 'wings') { var ws = 0.7 * ease(1.4 * wa); for (j = 0; j < 2; j++) { s.P22[j * NP] += (Q.stretch[j * NP] - s.P22[j * NP]) * ws; s.P22[j * NP + 3] += (Q.stretch[j * NP + 3] - s.P22[j * NP + 3]) * ws; } }   // (both wings let down from the shoulders and out a little, and folded again: its arms alone, its hands and pleats as folded, so it opens no seam of sky at any point of it, nor a crow's fingers (seated, raised, from the side they stood up as two thin strokes))
+      if (A.k === 'wings') { var ws = 0.7 * ease(1.4 * wa); s.wOut = ws / 0.7; /* (its wings out of the fold, out of its body: placeAt, 235 bodySq) */ for (j = 0; j < 2; j++) { s.P22[j * NP] += (Q.stretch[j * NP] - s.P22[j * NP]) * ws; s.P22[j * NP + 3] += (Q.stretch[j * NP + 3] - s.P22[j * NP + 3]) * ws; } }   // (both wings let down from the shoulders and out a little, and folded again: its arms alone, its hands and pleats as folded, so it opens no seam of sky at any point of it, nor a crow's fingers (seated, raised, from the side they stood up as two thin strokes))
       else { var sk = -6 * wa * (1 - Math.cos(TAU * 1.5 * ua * A.T)); s.P22[10] += sk; s.P22[NP + 10] += sk; }   // (a rouse: a slow shake (1.5 Hz, drawn under 4 Hz) of its folded pleats, both wings together and only closing them (opened, or each its own way, a seam of sky down its middle: 230 perchPose's spread), the arms still (seated, its arms shaken up stood a thin stroke end on, down dropped its wings under its feet), never a flicker (a real one is 10+ Hz, at a few px glitter))
     }
     nob(s, 0);
@@ -287,7 +290,7 @@
   var PRB = null;
   /* a scratch bird record for a rest solved ahead (the touch's, a turn's end): its kind's form on a basis of its own */
   function prb(b) {
-    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3), flat: 0.9 };
+    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3), flat: 0.9, V0: new Float64Array(3), bodyG: 0, BT: new Float32Array(36) };
     PRB.kind = FP.kinds[b.kind] && KMD[b.kind] ? b.kind : 'gull'; return PRB;
   }
   function landRest(b, C) {

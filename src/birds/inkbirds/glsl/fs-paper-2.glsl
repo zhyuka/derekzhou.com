@@ -1,6 +1,17 @@
 
 float ed(vec2 q, vec2 a, vec2 b) { vec2 e = b - a; float l = length(e); return l < 1e-5 ? -1e4 : dot(q - a, vec2(e.y, -e.x)) / l; }
 float sdSeg(vec2 q, vec2 a, vec2 b) { vec2 pa = q - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0); return length(pa - ba * h); }
+/* the hull of two discs on the window (a, b: centre xy, radius z): its signed distance, the share along from a to b, and
+   the point's offset across the axis (right of it, from a toward b) over the radius there */
+vec3 roundCone(vec2 p, vec4 a, vec4 b) {
+  vec2 e = b.xy - a.xy; float h = length(e);
+  if (h <= abs(a.z - b.z) + 1e-4) { float da = length(p - a.xy) - a.z, db = length(p - b.xy) - b.z; return da < db ? vec3(da, 0.0, 0.0) : vec3(db, 1.0, 0.0); }
+  vec2 ay = e / h; float sx = dot(p - a.xy, vec2(-ay.y, ay.x)), qy = dot(p - a.xy, ay), qx = abs(sx);
+  float bb = (a.z - b.z) / h, aa = sqrt(1.0 - bb * bb), k = -bb * qx + aa * qy, t = clamp(qy / h, 0.0, 1.0);
+  float d = k < 0.0 ? length(vec2(qx, qy)) - a.z : (k > aa * h ? length(vec2(qx, qy - h)) - b.z : aa * qx + bb * qy - a.z);
+  return vec3(d, t, sx / max(mix(a.z, b.z, t), 1e-3));
+}
+vec4 bodyPt(int i, int r) { return texelFetch(uPts, ivec2(BODY0 + i, r), 0); }
 /* the points are read from the row where each is used, never held in a local array: 46 points indexed by the mesh's
    tables stood in memory on a tiler's GPU (a Mali spilled 432 bytes a fragment) and in FXC's indexable temporaries;
    the same texel, so the same value. uZ (never set: 0) keeps FXC from unrolling the triangle and outline loops; on WebKit (PLAIN_LOOPS) the bounds are plain constants, as in the world's shaders (WebKit boot) */
@@ -75,6 +86,32 @@ void main() {
     if (ci >= 0.5 && iz > fz) { fz = iz; ff = T.w & 255; }
     if (ci > cov) { cov = ci; fc = T.w & 255; }
   }
+  /* the perched body (vL.z: which way its sides turn across its axis on the window, +-1; 0 none: every bird in the air,
+     whose pixels are as before): the hull of its five spheres' discs, its tail (square across its end; a swallow's
+     notched) and its beak, filtered as the wings' outline; nearer than its far wing, behind its near one (its axis's
+     1/depth against the wings' nearest facet); each of its six sides a facet (30-35), its angle about the axis from the
+     eye's (vL.w) and the point's offset across the axis (235) */
+  float bd = 1e9;
+  if (vL.z != 0.0) {
+    float biz = 0.0, bu = 0.0;
+    for (int i = 0; i < 4 + UZ; i++) { vec4 A = bodyPt(i, row), B = bodyPt(i + 1, row); vec3 rc = roundCone(q, A, B); if (rc.x < bd) { bd = rc.x; biz = mix(A.w, B.w, rc.y); bu = rc.z; } }
+    vec4 T0 = bodyPt(5, row), T1 = bodyPt(6, row), K0 = bodyPt(7, row), K1 = bodyPt(8, row);
+    vec2 ta = T1.xy - T0.xy; float tl = max(length(ta), 1e-3); ta /= tl;
+    float tu = dot(q - T0.xy, ta), tv = dot(q - T0.xy, vec2(-ta.y, ta.x)), th = clamp(tu / tl, 0.0, 1.0), hh = mix(T0.z, T1.z, th);
+    float dtl = max(max(-tu, tu - tl), abs(tv) - hh);
+    if (K1.z > 0.0) { float nw = 0.6 * T1.z, nk = K1.z / max(nw, 1e-3); dtl = max(dtl, -((tl - tu) - K1.z + abs(tv) * nk) / sqrt(1.0 + nk * nk)); }
+    if (dtl < bd) { bd = dtl; biz = mix(T0.w, T1.w, th); bu = clamp(tv / max(hh, 1e-3), -1.0, 1.0); }
+    float dbk = roundCone(q, vec4(K0.xyz, 0.0), vec4(K1.xy, 0.0, 0.0)).x;   // (to a point: exact past its tip, so no streak beyond it)
+    if (dbk < bd) { bd = dbk; biz = K0.w; bu = 0.0; }
+    float cb = clamp(0.5 - (bd + uGl.z * g) / w, 0.0, 1.0);
+    if (cb > 0.0) {
+      float ang = vL.w + vL.z * asin(clamp(bu, -1.0, 1.0));
+      int bf = 30 + min(5, int(floor(fract((ang - 1.0471976) / 6.2831853) * 6.0)));
+      bool wn = ff >= 0 && fz > biz;
+      if (cb >= 0.5 && !wn) ff = bf;
+      if (cb > cov) { cov = cb; if (!wn) fc = bf; }
+    }
+  }
   if (sealed) { cov = 1.0; if (ff < 0) ff = fs; }
   int facet = ff >= 0 ? ff : fc;
   /* the pen floor along the leading edge's M: a wing seen edge-on is still the tattoo's line (in the one tone) */
@@ -109,6 +146,7 @@ void main() {
     float dt = 1e9;
     if (sl) { for (int i = 0; i < NBE1 + UZ; i++) dt = min(dt, sdSeg(q, ptXY(BE1[i].x, row), ptXY(BE1[i].y, row))); }
     else { for (int i = 0; i < NBE0 + UZ; i++) dt = min(dt, sdSeg(q, ptXY(BE0[i].x, row), ptXY(BE0[i].y, row))); }
+    if (vL.z != 0.0) dt = min(dt, max(bd, 0.0));
     float e = max(vZ.z, 0.5), dd = max(min(dt, ds) - hw, 0.0);
     halo = vZ.w * exp(-dd / e) * (1.0 - smoothstep(2.5 * e, 4.0 * e, dd)) * (1.0 - cov);
     if (vW.z >= 0.0) halo *= max(gfill, 0.5 * clamp(vW.z / 0.7, 0.0, 1.0));
