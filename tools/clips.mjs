@@ -160,12 +160,17 @@ export function fragment(src) {
   // the init segment: the moov as it is, its sample tables emptied, with mvex
   const empty = { stts: full('stts', 0, 0, u32(0)), stsc: full('stsc', 0, 0, u32(0)), stsz: full('stsz', 0, 0, u32(0, 0)), stco: full('stco', 0, 0, u32(0)) };
   const stbl2 = mk('stbl', raw(b, kid(b, stbl, 'stsd')), empty.stts, empty.stsc, empty.stsz, empty.stco);
+  // (the iOS Simulator's clip check, 2026-12-26: Safari played the remux from its address as 32 s, the moov's own 16 s and
+  // then the fragments' 16 again) the durations zeroed and the edit list (a plain 1:1 map) left out, as ffmpeg writes a
+  // fragmented file: the length is the fragments' alone, in every browser
+  const zero = (x, at0, at1) => { const c = Buffer.from(raw(b, x)); if (c[8] === 1) c.writeBigUInt64BE(0n, at1); else c.writeUInt32BE(0, at0); return c; };
   const minf2 = mk('minf', ...boxes(b, minf[1] + 8, minf[2]).map((x) => x[0] === 'stbl' ? stbl2 : raw(b, x)));
-  const mdia2 = mk('mdia', ...boxes(b, mdia[1] + 8, mdia[2]).map((x) => x[0] === 'minf' ? minf2 : raw(b, x)));
-  const trak2 = mk('trak', ...boxes(b, trak[1] + 8, trak[2]).map((x) => x[0] === 'mdia' ? mdia2 : raw(b, x)));
+  const mdia2 = mk('mdia', ...boxes(b, mdia[1] + 8, mdia[2]).map((x) => x[0] === 'minf' ? minf2 : x[0] === 'mdhd' ? zero(x, 24, 32) : raw(b, x)));
+  const trak2 = mk('trak', ...boxes(b, trak[1] + 8, trak[2]).filter((x) => x[0] !== 'edts').map((x) => x[0] === 'mdia' ? mdia2 : x[0] === 'tkhd' ? zero(x, 28, 36) : raw(b, x)));
   const mvex = mk('mvex', full('trex', 0, 0, u32(tid, 1, 0, 0, 0)));
-  const moov2 = mk('moov', ...boxes(b, moov[1] + 8, moov[2]).filter((x) => x[0] !== 'udta').map((x) => x[0] === 'trak' ? trak2 : raw(b, x)), mvex);
-  const out = [raw(b, ftyp), moov2];
+  const mdhd = kid(b, mdia, 'mdhd'), tts = b.readUInt32BE(mdhd[1] + (b[mdhd[1] + 8] === 1 ? 28 : 20));
+  const moov2 = mk('moov', ...boxes(b, moov[1] + 8, moov[2]).filter((x) => x[0] !== 'udta').map((x) => x[0] === 'trak' ? trak2 : x[0] === 'mvhd' ? zero(x, 24, 32) : raw(b, x)), mvex);
+  const out = [raw(b, ftyp), moov2], frags = [];
   // the fragments
   for (let s = 0, seq = 1, t = 0; s < n; seq++) {
     const e = Math.min(n, s + FRAG), k = e - s, data = Buffer.concat(off.slice(s, e).map((o, i) => b.subarray(o, o + size[s + i])));
@@ -173,9 +178,14 @@ export function fragment(src) {
     const trunLen = 12 + 8 + 16 * k, tfhd = full('tfhd', 0, 0x020000, u32(tid)), tfdt = full('tfdt', 1, 0, u32(Math.floor(t / 2 ** 32), t % 2 ** 32));
     const moofLen = 8 + 16 + 8 + tfhd.length + tfdt.length + trunLen;
     const trun = full('trun', 1, 0x000f01, u32(k, moofLen + 8), ...rows);
-    out.push(mk('moof', full('mfhd', 0, 0, u32(seq)), mk('traf', tfhd, tfdt, trun)), mk('mdat', data));
+    frags.push(mk('moof', full('mfhd', 0, 0, u32(seq)), mk('traf', tfhd, tfdt, trun)), mk('mdat', data));
     for (let i = s; i < e; i++) t += dur[i];
     s = e;
   }
-  return Buffer.concat(out);
+  // one segment index over every fragment (as ffmpeg's global_sidx): the whole length, read without reading the fragments
+  // (Chromium's plain path read 2.2 s at its metadata without it); Media Source passes it by
+  const fbytes = frags.reduce((a, x) => a + x.length, 0), total = dur.reduce((a, x) => a + x, 0);
+  if (fbytes >= 2 ** 31 || total >= 2 ** 32) throw new Error('fmp4: too long for one segment reference');
+  const sidx = full('sidx', 1, 0, u32(tid, tts, 0, 0, 0, 0), Buffer.from([0, 0, 0, 1]), u32(fbytes, total, 0x90000000));
+  return Buffer.concat([...out, sidx, ...frags]);
 }
