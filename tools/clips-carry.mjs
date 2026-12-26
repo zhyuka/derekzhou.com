@@ -7,7 +7,9 @@
 // name, every clip of the base set the new release lacks is copied to it (its asset name carries its sha256, so it is the
 // same bytes); the bake then bakes only what is still missing. Any sample different or missing in the base: nothing is
 // carried, and the bake bakes the whole set as before.
-// The base: the newest other clips-* release that holds clips (a chain of world changes carries from set to set).
+// The base: the fullest other clips-* release, the newest where two hold as many (a chain of world changes carries from set
+// to set). Not simply the newest that holds clips: a head's set left part baked when its PR moved on (234 of 576,
+// 2026-12-26) stood before the whole one, lacked a sample, and the next key was baked from nothing though not a frame had changed.
 // --check: the samples against this key's own set, nothing copied (is the bake byte for byte reproducible?).
 //   node tools/clips-carry.mjs --key KEY --samples DIR [--check]     (GITHUB_TOKEN, GITHUB_REPOSITORY)
 import fs from 'node:fs';
@@ -41,7 +43,7 @@ export async function carry({ key, samples, repo, token, check = false, fetch = 
   if (!mine) throw new Error('no release ' + TAG(key) + ' (the prep job makes it)');
   const cands = check ? [mine] : rels.filter((x) => /^clips-[0-9a-f]{64}$/.test(x.tag_name) && x.tag_name !== TAG(key)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   let from = null, fromA = null;
-  for (const c of cands) { const a = await assetsOf(api, h, c.id, fetch); if (a.length) { from = c; fromA = a; break; } }
+  for (const c of cands) { const a = await assetsOf(api, h, c.id, fetch); if (a.length > (fromA ? fromA.length : 0)) { from = c; fromA = a; } }   // (cands newest first, so of two as full the newer stays)
   if (!from) return { carried: 0, why: 'no other clip set to carry over' };
   const byName = new Map(fromA.map((x) => { const m = ASSET.exec(x.name); return [m[1] + '.mp4', { a: x, sha: m[2] }]; }));
   if (check) {   // (reproducible? each sample against this key's own clip of that name)

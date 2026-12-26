@@ -7,7 +7,7 @@ name: Clips
 # the clips it lacks (tools/gpu/bake-clips.js: the stills' llvmpipe path, the canvas read back, OpenH264 at a fixed QP),
 # each uploaded as it is baked, in the hub's order (iPhone Safari's bands, the other phone bands, landscape, squarish).
 # Live never waits: the build places whatever the release holds (an opening and shape with no clip shows its still).
-# A world whose key has a full set bakes nothing; a fresh key whose seven sample clips are the last set's bytes carries
+# A world whose key has a full set bakes nothing; a key short of a full set whose seven sample clips are the last set's bytes carries
 # that set over (the carry job, tools/clips-carry.mjs). main's copy of this file and tools/ runs (workflow_run).
 
 on:
@@ -79,9 +79,11 @@ jobs:
   # baking it again: seven sample clips baked here as the bake would bake them (iPhone Safari's 393x629: day at lands 0,
   # 4, 7, 11, 12 and 15, night at 15), and only if every one is the last set's bytes (tools/clips-carry.mjs) is every clip
   # of that set copied to this key's release. Else nothing is carried and the bake bakes the set as before
+  # (any set short of whole, 64 openings by 9 shapes, not only an empty one: 2026-12-26, a set 74 clips in was baked on for
+  # hours with the whole of the last one, byte for byte the same, beside it)
   carry:
     needs: prep
-    if: (needs.prep.outputs.up == '0' || inputs.check) && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    if: (fromJSON(needs.prep.outputs.up || '0') < 576 || inputs.check) && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
