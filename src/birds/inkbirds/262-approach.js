@@ -2,7 +2,7 @@
   function startApproach(b, P, delay) {
     splitOff(b);
     b.st = 'appr'; b.P = P; b.hT = t; b.vLo = airLo(b); b.vHi = airHi(b); P.t0 = t + (delay || 0); P.tries = P.d0 = P.tau0 = P.go = P.hold = 0; P.turned = P.viaGate = false;
-    P.D = perchDepth(b, P.k); P.rest = null;
+    P.D = perchDepth(b, P.k); P.rest = null; P.rx = 0;
     PW.appr = b; PERCHED.push(b);
   }
   /* the perch's place in the world now (its body's rest point: over its foot by its standing height) and its motion */
@@ -10,14 +10,14 @@
   function perchWorld(b, C, dt) {
     var P = b.P; perchFoot(P, PF2);
     if (!(PF2[0] === PF2[0])) return false;
-    var up = P.rest || 0.42 * perchSpan(b, P.k);   // (CSS px from its foot to its body: the rest rule's, once it is known)
+    var up = P.rest || 0.42 * perchSpan(b, P.k);   // (CSS px from its feet up to its body, and P.rx across: the rest rule's, once it is known)
     rayAt(C, PF2[0], PF2[1], P.D, PFQ);   // (the perch's motion is its foot's: the body's rest over it changing (a crouch, a turn) is not the perch moving)
     var et = t - (P.tAt === undefined ? t - dt : P.tAt); P.tAt = t;   // (the time since it was last placed: a step missed counts)
     if (P.ok && et > 1e-4) { var k = b.fa && b.st === 'appr' ? 1 : Math.min(1, et / 0.12);   // (the visit's first arrival, in at the cut as the eye's motion begins: the perch's motion as it is, not eased up to from rest)
       for (var i = 0; i < 3; i++) P.v[i] += ((PFQ[i] - P.af[i]) / et - P.v[i]) * k; }
     else camV(P.v);
     P.af.set(PFQ);
-    rayAt(C, PF2[0], PF2[1] - up, P.D, P.at); P.ok = true; P.foot.set(PF2);
+    rayAt(C, PF2[0] + (P.rx || 0), PF2[1] - up, P.D, P.at); P.ok = true; P.foot.set(PF2);
     return true;
   }
   /* a landing's airspeeds: a gull's whole range, not its cruise's (slow flight down to 0.45 of its pace, feet and flaps
@@ -214,8 +214,8 @@
     if (d > P.d0 * 1.25 + 10) { if (++P.go > 3 || stillPerch(P)) { goRound(b, 0, dt); return; }   // (a still perch: once, then round (row 28: never a loop behind the eye and a third way in); one on the move, three times)
       P.d0 = 0; if (!onWindow(b, C)) regate(P); coast(b, dt); return; }   // (out of view, by the gate again: never in at it unseen)
     if (tau <= PLAND || d <= PLAND_D) {   /* the last of it: down a curve to rest on the perch, from where it is and how it moves */
-      P.yaw = roomYaw(b, C, apartYaw(b, restYaw(touchYaw(b, C)))); P.landYaw = true; landRest(b, C);   // (its yaw on the perch decided now, its rest solved once for it: fixed through the landing)
-      perchFoot(P, PF2); rayAt(C, PF2[0], PF2[1] - P.rest, P.D, P.at);
+      P.yaw = yawN(roomYaw(b, C, apartYaw(b, touchYaw(b)))); P.landYaw = true; P.hd0 = P.hd1 = headPick(b, P.yaw); P.hdD = 0; landRest(b, C);   // (its yaw on the perch decided now, its rest solved once for it: fixed through the landing)
+      perchFoot(P, PF2); rayAt(C, PF2[0] + P.rx, PF2[1] - P.rest, P.D, P.at);
       rx = b.p[0] - P.at[0] + P.v[0] * dt; ry = b.p[1] - P.at[1] + P.v[1] * dt; rz = b.p[2] - P.at[2] + P.v[2] * dt; d = len3(rx, ry, rz);   // (from the perch a step ago: where the bird is, before this step)
       var wx = b.v[0] - P.v[0], wy = b.v[1] - P.v[1], wz = b.v[2] - P.v[2], wc = -(rx * wx + ry * wy + rz * wz) / (d || 1);
       b.st = 'land'; b.flareU = 0; P.tl = t - dt; P.ph0 = b.flapA > 0 ? (b.age * ((b.w && b.w.f) || 3) * 1.1) % 1 : 0; P.r0 = [rx, ry, rz]; P.u0 = [wx, wy, wz]; P.T = clamp(2 * d / Math.max(wc, 2), 0.8, b.fa ? FA_LT : 2.6);   // (P.ph0: the flare's braking beat taken on at the approach's own phase, 230)
@@ -240,12 +240,9 @@
   /* the last of the landing, in the perch's frame: a curve from where it is, at the speed it has, to rest on the perch
      (a cubic: its place and its motion at both ends, so no jump and no overshoot; head-on, an even braking), the flare
      its last PFLARE s: its body pitched up to near upright, its wings forward and spread as brakes, its feet out */
-  /* the way it will stand facing, over the whole circle (the owner, 2026-11-30: "Shouldn't they be 360°"): in a wind over
-     1 m/s two in five within 70 deg of into it, the rest anywhere */
-  function touchYaw(b, C) {
-    var wr = windOn(C.r), wf = windOn(C.f);
-    return wr * wr + wf * wf > 1 && b.r() < 0.4 ? Math.atan2(-wr, -wf) / DEG + (b.r() - 0.5) * 140 : (b.r() - 0.5) * 360;
-  }
+  /* the way it will stand facing: at random, over the whole circle, each landing its own (the owner, 2026-11-30:
+     "Shouldn't they be 360°"; 2026-12-25: "they should face in random directions"; the wind's two in five into it gone) */
+  function touchYaw(b) { return (b.r() - 0.5) * 360; }
   function landStep(b, dt, C) {
     var P = b.P;
     if (!perchWorld(b, C, dt)) { giveUp(b, dt); return; }
@@ -294,8 +291,8 @@
   function touchDown(b, C) {
     var P = b.P;
     b.st = 'perch'; P.tt = t; if (PW.appr === b) PW.appr = null;
-    if (!P.landYaw) P.yaw = roomYaw(b, C, apartYaw(b, restYaw(touchYaw(b, C))));   // (its attitude on the perch: any way round (touchYaw); decided at the last leg's start when it flew one)
-    P.yaw0 = P.yawTo = P.yaw; P.yawT = t;
+    if (!P.landYaw) { P.yaw = yawN(roomYaw(b, C, apartYaw(b, touchYaw(b)))); headTo(b, P.yaw, HEAD_D); }   // (its attitude on the perch: any way round (touchYaw); decided at the last leg's start when it flew one) (its head turned to one side as it settles)
+    P.yaw0 = P.yawTo = P.yaw; P.yawT = t; P.hdNext = t + headStill(b);
     P.stay = t + pick(b.r, PSTAY); P.nextAct = t + pick(b.r, [1.2, 2.5]); P.act = P.walk = null; P.rz = t + 1 + (b.vK & 3) / 2; P.sw = P.swing = P.swingV = P.swingP = 0;
     cp3(b.v, P.v);
     makeRoom(b);

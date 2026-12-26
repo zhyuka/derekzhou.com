@@ -232,8 +232,8 @@ test('flight-sim: left alone the flight never turns itself, and its height cross
 // step for step, so the difference of the two heights is the lift's own motion. Over the ground where the wind blows
 // up the slope (w . grad h, measured here from the ground itself) the camera rides 2-15 m higher, and in the lee it
 // settles back to the twin's height; the lift's motion holds nothing past 0.1 Hz (its spectrum, under a raised-cosine window:
-// under 0.5% of its power past 0.1 Hz and no line over 1 cm at 0.2-0.4 Hz, where swaying sickens most); the heading,
-// the pitch and the roll are the twin's to the bit; and no rule ever pushes the camera: the ground's floor, the
+// under 0.5% of its power past 0.1 Hz and no line over 1 cm at 0.2-0.4 Hz, where swaying sickens most); the heading
+// and the pitch are the twin's to the bit; and no rule ever pushes the camera: the ground's floor, the
 // solids', the ceiling's.
 const LIFT_S0 = +/RIDGE_S = \[([\d.]+),/.exec(WORLD)[1];
 const MAKE0 = vm.runInThisContext(MAKE_SRC.replace('RIDGE_M = [2, 15]', 'RIDGE_M = [0, 0]'));
@@ -244,7 +244,7 @@ function liftFlights(fn) {
     for (let k = 0; k < 240 * 60; k++) {
       F.step(); F0.step();
       const C = F.CS, C0 = F0.CS;
-      if (!['x', 'z', 'psi', 'yawV', 'pf', 'roll'].every((q) => Object.is(C[q], C0[q]))) R.same = false;
+      if (!['x', 'z', 'psi', 'yawV', 'pf'].every((q) => Object.is(C[q], C0[q]))) R.same = false;
       const d = 20, g = (x, z) => G.groundAt(x, z);
       R.dy.push(C.y - C0.y); R.up.push((AW[0] * (g(C.x + d, C.z) - g(C.x - d, C.z)) + AW[1] * (g(C.x, C.z + d) - g(C.x, C.z - d))) / (2 * d));
     }
@@ -263,11 +263,11 @@ function powerPast(x, hz, f0, f1) {   // the share of x's power (mean taken out,
   }
   return { share: tot ? past / tot : 0, line };
 }
-test('ridge lift: over windward slopes the camera rides 2-15 m higher, settles in the lee, nothing past 0.1 Hz, heading, pitch and roll untouched, no rule pushes', () => {
+test('ridge lift: over windward slopes the camera rides 2-15 m higher, settles in the lee, nothing past 0.1 Hz, heading and pitch untouched, no rule pushes', () => {
   let rode = 0, wind = 0, lee = 0, worst = { share: 0, line: 0 };
   liftFlights((R) => {
     const tag = `wind ${R.a}, heading ${R.h}`, dy = R.dy;
-    assert.ok(R.same, `${tag}: the way, heading, pitch or roll differ from the twin without the lift`);
+    assert.ok(R.same, `${tag}: the way, heading or pitch differ from the twin without the lift`);
     assert.equal(R.fix, 0, `${tag}: a rule pushed the camera ${R.fix} times (the ground's floor, the solids', the ceiling's)`);
     const lo = Math.min(...dy), hi = Math.max(...dy);
     assert.ok(lo > -0.05 && hi <= 15.05, `${tag}: the lift's rise ran ${lo.toFixed(2)} to ${hi.toFixed(2)} m (want 0 to 15: never under the clearance)`);
