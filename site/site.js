@@ -54,13 +54,17 @@
         for (var i = 4; i + 8 < c.length && i < 65536; i++) if (c[i] == 97 && c[i + 1] == 118 && c[i + 2] == 99 && c[i + 3] == 67) { t = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + c[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
         if (!t || !MS.isTypeSupported(t)) { plain(); return; }
         try {
+          /* the head first (the moov, the index and the fragments of the first second, about 20 KB: what the first frame
+             needs), the rest once it is in: WebKit took 4 s to take in the whole 300 KB while the world booted */
+          var d = new DataView(buf), at = 0, n = 0, rest = null;
+          while (at + 8 <= buf.byteLength && n < 16) { var z = d.getUint32(at); if (z < 8) break; if (d.getUint32(at + 4) == 0x6d646174) n += 2; at += z; }   // (8 moof + mdat pairs: 32 samples)
+          rest = at < buf.byteLength ? buf.slice(at) : null;
           sb = ms.addSourceBuffer(t);
-          sb.addEventListener('updateend', function () { try { if (ms.readyState == 'open') ms.endOfStream(); } catch (e) {} });
+          sb.addEventListener('updateend', function () { try { if (rest) { var r = rest; rest = null; sb.appendBuffer(r); } else if (ms.readyState == 'open') ms.endOfStream(); } catch (e) { plain(); } });
           sb.addEventListener('error', plain);
-          sb.appendBuffer(buf);
+          sb.appendBuffer(buf.slice(0, at));
         } catch (e) { plain(); }
       };
-      setTimeout(function () { if (!open) plain(); }, 2000);   // (a source that never opens: the plain address)
       ms.addEventListener('sourceopen', function () { open = true; URL.revokeObjectURL(ou); go(); });
       fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) { plain(); return; } buf = b; go(); }, plain);
       v.disableRemotePlayback = true; v.setAttribute('src', ou);
