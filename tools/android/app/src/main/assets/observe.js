@@ -15,7 +15,7 @@
      the fragment source, matched to a shader's name off the phone). */
 (function () {
   if (window.__dz) return;
-  var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, gmax: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
+  var P = performance, D = window.__dz = { sync: [], v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, gmax: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
   function now() { return P.now(); }
   function stage() { return D.t.shown ? (D.t.moving ? null : 'move') : (D.t.pre ? 'pre' : 'boot'); }
   try {
@@ -35,12 +35,22 @@
      late, about nought when the picture stood still), after ([ms, gap] for every animation-frame gap over 50 ms in the
      10 s after the cut, the first 60) } */
   var C = D.clip = { on: 0, first: 0, cut: 0, n: 0, drop: 0, gaps: [], after: [] }, cv = null, cl = 0, cp = -1, cm = -1;
+  /* (the hub, 2026-12-27) C.q: the video's own count, getVideoPlaybackQuality(), sampled each animation frame and each
+     video frame until the cut, a row when the dropped count moves, else at most one each 100 ms: [ms, totalVideoFrames, droppedVideoFrames, the video's time in ms].
+     A gap whose dropped count does not move was a late report, not a lost picture. */
+  C.q = [];
+  function qual() {
+    if (!cv || C.cut || !cv.getVideoPlaybackQuality || C.q.length >= 400) return;
+    var q = cv.getVideoPlaybackQuality(), r = C.q[C.q.length - 1];
+    if (!r || r[2] !== q.droppedVideoFrames || (r[1] !== q.totalVideoFrames && now() - r[0] >= 100)) C.q.push([Math.round(now()), q.totalVideoFrames, q.droppedVideoFrames, Math.round(cv.currentTime * 1000)]);
+  }
   function vframe(t, m) {
     if (!cv || C.cut) return;
-    if (!C.first) C.first = Math.round(t);
+    if (!C.first) C.first = Math.round(t); qual();
     if (cl && t - cl > 50 && C.gaps.length < 60) C.gaps.push([Math.round(t), Math.round(t - cl), m && cm >= 0 ? Math.round((m.mediaTime - cm) * 1000) : -1]);
     if (m) cm = m.mediaTime;
     if (cp >= 0 && m && m.presentedFrames > cp + 1) C.drop += m.presentedFrames - cp - 1;
+    if (m && C.gaps.length && C.gaps[C.gaps.length - 1][0] === Math.round(t) && cp >= 0) C.gaps[C.gaps.length - 1].push(m.presentedFrames - cp);   // (2026-12-27) frames presented across the gap
     if (m) cp = m.presentedFrames; cl = t; C.n++;
     cv.requestVideoFrameCallback(vframe);
   }
@@ -58,6 +68,7 @@
     if (last && s && t - last > D.gmax[s]) D.gmax[s] = Math.round(t - last);
     if (D.t.shown && !D.t.moving && t > D.t.shown) D.t.moving = Math.round(t);
     if (C.cut && last && t - C.cut < 10000 && t - last > 50 && C.after.length < 60) C.after.push([Math.round(t), Math.round(t - last)]);
+    qual();
     if (D.flyPump) D.flyPump();
     last = t; requestAnimationFrame(frame);
   }
@@ -96,6 +107,7 @@
     G[name] = function () {
       var s = stage(), a = arguments, t = sync(a) ? now() : 0, r = o.apply(this, a);
       if (t && s) { D.gpu[s] += now() - t; if (!D.t.shown && /Pixels|SubData/.test(name)) D.n.rb++; }
+      if (t && D.sync.length < 120 && now() - t >= 2) D.sync.push([Math.round(t), Math.round(now() - t), name]);   // (the hub, 2026-12-27) each synchronous wait of 2 ms or more: [start, ms, call]
       return r;
     };
   }
