@@ -1521,10 +1521,14 @@ test('perched birds keep their distance: same-row pairs 0.7 of a span apart at t
    heading (the yaw of its wings' line about the eye's up) turns no more than 15 deg in a 1/60 s frame (measured 6.2;
    before, the flying attitude took over at once and spun it 80 deg in a step) */
 /* (2026-12-09) seeds 1-10: on seeds 1-8, six of main's eleven take-offs were perched birds leaving to join a flock going down
-   into the cloud, which they no longer do (passingFlock); seeds 9 and 10 put the sample back over its ten. */
+   into the cloud, which they no longer do (passingFlock); seeds 9 and 10 put the sample back over its ten. (The hub's review
+   of #736, 2026-12-27 05:19Z: a bigger flock sent first, more of it down; a join waits on any calm leave) the tagged birds
+   leave less within their 40 s: 8 on seeds 1-10; seeds 15 and 16 put it back over ten (18, the worst turn 10.6 deg, perch
+   390x844 seed 5). */
+const TAKEOFF_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16];
 test('a take-off turns out of its perched facing smoothly (at most 15 deg a 1/60 s frame)', () => {
   let n = 0, worst = 0, at = '';
-  for (const cs of ['perch', 'drop']) for (const size of CI_SIZES) for (let seed = 1; seed <= 10; seed++) {
+  for (const cs of ['perch', 'drop']) for (const size of CI_SIZES) for (const seed of TAKEOFF_SEEDS) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], H = new Map();
     for (let k = 0; k < 40 * 60; k++) {
       sim.frame(1 / 60); if (!sim.B) continue; const C = sim.C, DF = sim.B.DF();
@@ -1690,7 +1694,7 @@ function perchedAt(kind, size) {
   assert.equal(b.st, 'perch', `${kind} ${size}: not perched`); b.P.stay = Infinity;
   const tri = sim.B.LB.flexKind(kind).tri;
   return {
-    tri, bird: b,
+    tri, bird: b, B: sim.B,
     pose(yaw, ph) {   // (ph null: folded; else the stretch's point, 0-1)
       const Q = b.P; Q.yaw = Q.yawTo = yaw; Q.walk = null; Q.nextAct = 1e9; Q.act = null;
       if (ph === null) { for (let k = 0; k < 8; k++) sim.step(); } else { Q.act = { k: 'wings', t0: sim.t - ph * 1.4, T: 1.4 }; sim.step(); }
@@ -2072,6 +2076,28 @@ test('perched neighbours never stand as one stamp: never the same pose and yaw i
   console.log(`# looks with two or more perched: ${looks}; neighbours within 2 spans: ${pairs}; the nearest pose rows ${(100 * near).toFixed(1)}% apart; the same pose and yaw: ${same}${at ? ' (' + at + ')' : ''}`);
   assert.ok(pairs >= 500, `too few perched neighbours (${pairs})`);
   assert.equal(same, 0, `${same} looks with two neighbours as one stamp (${at})`);
+});
+
+/* (the hub, 2026-12-26 21:33Z: a flock's share down together, side by side on one word) a landing neighbour counts (260
+   apartYaw): a crow on the sentence turned to -168.8 deg while the one landing beside it, fixed at -166.6 since its flare
+   began, was not yet perched, and the two stood as one stamp (natural fair 390x844, 99.4 s). Since the hub's review of
+   #736 (bigger flocks first, more of one down) the stamp test's runs no longer meet that moment, so the rule is asked
+   directly: a gull set on a name ledge (perchedAt), a neighbour half a span off on its row, landing (or perched) and
+   facing Y; asked to face Y, at every 15 deg, it stands YAW_APART or more off it; a neighbour flying is not counted */
+test('a landing neighbour counts: a perched bird turning beside one that is landing stands turned off its fixed facing', () => {
+  const G = perchedAt('gull', '960x600'), b = G.bird;
+  const P = b.P, sp = G.B.perchSpan(b, P.k), q = { st: 'land', P: { x: P.x + 0.5 * sp, fy: P.fy, yaw: 0, yawTo: 0 } }, PER = G.B.PERCHED;
+  let least = 360, flyOff = 0, n = 0;
+  PER.push(q);
+  try {
+    for (let Y = -180; Y < 180; Y += 15) for (const st of ['land', 'perch', 'fly']) {
+      q.st = st; q.P.yaw = q.P.yawTo = Y; const y = G.B.apartYaw(b, Y), off = Math.abs(((y - Y) % 360 + 540) % 360 - 180);
+      if (st === 'fly') flyOff = Math.max(flyOff, off); else { least = Math.min(least, off); n++; }
+    }
+  } finally { PER.splice(PER.indexOf(q), 1); }
+  console.log(`# ${n} facings beside a landing or perched neighbour: turned off it ${least.toFixed(1)} deg at least; beside a flying one ${flyOff.toFixed(1)} at most`);
+  assert.ok(least >= 12, `a bird faced within ${least.toFixed(1)} deg of its landing or perched neighbour`);
+  assert.equal(flyOff, 0, 'a flying neighbour turned it');
 });
 
 /* (the hub's by-eye review, 2026-12-02, 2; ruled 19:53Z and 21:24Z) no head-on scratch across the words. A slash: a flying
