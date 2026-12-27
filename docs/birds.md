@@ -454,28 +454,40 @@ on top, a square shoulder and two bars below: a closed umbrella. Pose alone can'
 head and no breast"; then a drawn shape over the wings, which "swaps our bird for another one at the touch"; then, from
 the owner's question, 05:16Z: "one bird. The perched bird is OUR flying bird with its wings folded, seen to be the same
 paper-and-ink bird before, during and after. The photo gives the pose and the proportions, not a new body"). The hub
-measured 25 birds of the owner's photo: the long axis 51-88 deg from level (median 71); the width over the length in ten
-equal parts from the crown to the tail's end, at each part's middle, median (quartiles), .21 (.20-.24), .28 (.26-.33),
-.34 (.30-.37), .35 (.32-.38), .34 (.32-.37), .30 (.27-.34), .22 (.20-.26), .18 (.15-.21), .16 (.15-.18), .17 (.15-.18).
+measured 25 birds of the owner's photo: the long axis 51-88 deg from level (median 71). The proportions are the owner's
+next photos (2026-12-26, pigeons and blackbirds on wires: "Ur birds on wire looks off. Idk the proportions and shapes
+or something. And ur heads look huge lmao"): on 8 of their birds (the hub's measure) the width over the length in
+twenty equal parts from the crown to the tail's end, at each part's middle, median, .13 .16 .17 .22 .31 .35 .37 .36 .36
+.35 .33 .33 .32 .30 .25 .21 .21 .22 .22 .22 (the 12th and 13th read without the wire before them, .34 and .37 with it): a
+small head, a neck sloping into the shoulders, widest from 30 to 55 %, a waist at 75 %, then a long square tail of even
+width. The first photo's outline had a head .244 of the length across.
 Its own two wings, folded, make most of what is seen: its back, its sides and its tail (wingWrap, applied in placeAt
 after the pose). Each wing point is laid on the outline the hub drew beside the photo (BODY, in shares of its length
-from the crown, toward the breast: a head sphere at .122, r .122; eight spheres down it, .185 to .68, fullest .174 at
-.41; their sections ellipses, the wings' 0.94 as broad as deep): down the axis by its place in the fold, and about the axis at its own share of its chord, from its leading edge's angle there
+from the crown, toward the breast, the hub's tuning beside the photos in tools/birds/strip.mjs: the crown .125 of the
+outline's spans over the shoulder, so the neck slopes into the shoulders; a head sphere at .074, r .074, .148 across;
+eight spheres down it, .14 to .69, fullest .18 at .39; a tail, its waist .21 across at .8, .22 at its end; their
+sections ellipses, the wings' 0.96 as broad as deep): down the axis by its place in the fold, and about the axis at its own share of its chord, from its leading edge's angle there
 (WRAP.le: just below the side at the wrists, so the wrists are its shoulders, and a little further under toward the
-tail, so the crossed hands close round it with depth from the side: laid flat on its back, side on they read as a stick) to past the spine (WRAP.te 106 deg: the two wings overlap down its back), 1.02 of the outline
-out, the section closing to half of itself over the outline's last fifth (WRAP.tu, end) so the tips meet as a tail's
-end. Its share of its chord is its depth below the highest of its wing there in its kind's fold (its leading edge, the
+tail, so the crossed hands close round it with depth from the side: laid flat on its back, side on they read as a stick) to past the spine (WRAP.te 106 deg: the two wings overlap down its back), 0.95 of the outline
+out (just inside the breast, which rounds the outline between their points), the section closing to .92 of itself over
+the outline's last sixth (WRAP.tu, end): the tail as wide at its end as at its waist. Its share of its chord is its depth below the highest of its wing there in its kind's fold (its leading edge, the
 M's chain, or higher: a crow's fold dips its edge to its tip under its hand), over the deepest (chordShares, once a
 kind); its hands' tips reach 0.95 of the outline (WRAP.tip: each kind's own stretch, a crow's fold laying them shorter).
-Past .88 of it (WRAP.tq) its hands' tips turn to its sides, level with its axis, and are drawn half-way together (WRAP.tz):
+Past .9 of it (WRAP.tq) its hands' tips turn to its sides, level with its axis, and are drawn .35 of the way together (WRAP.tz):
 one squared tail, its end the breast's root's (below), with no notch between two tips (the hub's review of 3fd80e4c,
 2026-12-26 11:33Z: the gull's two tips ended apart, from before and behind "two legs with a gap"; the crow's crossed at its
 back, "a small round ball after a pinch"). Its wings' root (point 0, where the pen's line turns) is laid on the axis in
 its neck as they fold, not left behind its head ("the wrist stands up behind the head as a second bump on the nape").
+The pen along its leading edge (230 floorPx: 1.5-2.5 CSS px, so a large share of a small bird) is laid inside the
+outline by its own half width (235 PEN_IN, from the last frame's pen at its distance; never past 0.4 of the section in):
+its outer edge the outline. Laid on it, the pen's turn at the wrists stood out as small corners at a finch's and a
+swallow's shoulders, before and behind (the hub, 21:33Z: "Lay them flush as the gull's"), and fattened the smallest birds
+(a swallow 14 px high read .39 of its length across from behind, its own outline .32). Its feet fall .59-.62 of its
+drawn length from the crown (the crow's .555; the photos' 60-65 %; .58 before the new length), so FOOT_K stays.
 Its own facets and planes, its own light: the wings as in the air, closed
 neatly along it, the hands crossed and coming together as its tail.
 The body is only what folded wings cannot give: the round head with its beak, and the breast between the wings
-(the same spheres, 0.8 as broad as deep: inside the wings' edges seen from before; its root narrowing on down under
+(the same spheres, as broad as deep: just outside the wings' facets seen from before, inside their pen; its root narrowing on down under
 the hands, BODY.tk, or a slit of sky showed between them at the tail's root at 3-4 of 384 facings; its end .05 of the
 outline past its hands' tips, as broad and deep as their own section there, so the tail ends square). The pass draws it under each
 facet of the wings on the eye's side of it and over those past it (wingNear: each facet's flag, the mean of its points'
@@ -519,17 +531,18 @@ middles by the point's angle about the axis (the eye's angle, aL.w, and the poin
 the window, 0 for no body: every bird in the air). Across the join the two read as one: every cell wholly its body against every cell wholly its wings within a pixel of
 it, 6.2 levels of 255 apart at most (the fair sky, every kind at 8 yaws, landing and leaving).
 Pinned (test/birds-motion.mjs): the four kinds set down on a name and a link ledge, both windows, at every 15 deg of yaw
-(384 birds), each its head turned as it would be for that facing: its head and body (the first eight tenths) past the photo's quartiles by
-at most 0.047 of its length (the gull, the crow and the finch), 0.034 (the swallow), each a little narrow at its
-shoulders (its 3rd tenth; on 3fd80e4c 0.049-0.117, fuller low on its body where its hands cross, the pen's turn behind its
-head widening it), each pinned 0.005 past it; its tail (the last two tenths: its
-hands' tips over its breast's root) short of them by 0.052 at most; its tail's notch (how far its end dips, across it,
-between two reaches farther down) 0.010 of its length at the most (a swallow from before; pinned 0.02, the hub's; on 3fd80e4c 0.13, a gull or a finch from before or behind); side
-on, its nape's line from the crown to its back's widest falling after a hump 0.0067 at the most (a gull's round head
+(384 birds), each its head turned as it would be for that facing, as drawn (its pen too), its beak apart: each kind's
+median at each twentieth off the photos' by at most 0.030 of its length (the gull), 0.029 (the crow), 0.047 (the
+swallow, slimmer at its shoulders), 0.025 (the finch), each fullest a little low (at 55-60 %, .36-.37 against .33), each
+pinned 0.005 past it; widest at .375-.425 of its length (within 30-55 %); its tail's last five twentieths within 0.039 of
+each other (pinned 0.044; narrowing a little to its end, .23 to .20, the photos' .21 to .22); its head (the widest of its
+first three twentieths) at most 0.173 of its length on every bird (pinned 0.19, the hub's; #727's 0.28); its tail's notch (how far its end dips, across it,
+between two reaches farther down) 0.0116 of its length at the most (a swallow from behind; pinned 0.02, the hub's; on 3fd80e4c 0.13, a gull or a finch from before or behind; the photos' shape with its pen on the outline 0.027); side
+on, its nape's line from the crown to its back's widest falling after a hump 0.0055 at the most (a swallow's round head
 turned off its body; pinned 0.01; 3fd80e4c's swallow 0.026, its wings' root behind its head) (both at 8 cells a pixel,
 the pen drawn); no sky
-enclosed (a pixel at 2 cells); seen from behind its wings at least 0.57 of it, from before its breast and head at least
-0.77; its head never apart from its wings; its beak's tip past its head's disc by 0.15 of the head's radius at least; every drawn frame of the perch, drop and click
+enclosed (a pixel at 2 cells); seen from behind its wings, their pen theirs, at least 0.56 of it, from before its breast and head at least
+0.79 of what its facets and its body draw; its head never apart from its wings or their pen; its beak's tip past its head's disc by 0.15 of the head's radius at least; every drawn frame of the perch, drop and click
 scenes (6 seeds, both windows, 30 s): its head's turn within 75 deg, still its beak at least 40 deg off the eye's line,
 each look round 0.15 s and a bird's looks at least 2.5 s apart (196 looks, the closest 2.70 s), at most 25 deg a frame;
 every drawn frame of the same scenes (26 s) and of each perching kind flown down near the eye and sent off 1 s after its

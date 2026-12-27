@@ -966,22 +966,21 @@ function silBody(s, T, R, noBeak, tf, pen) {   // (tf: its triangles' facets, to
   }
   return { m, W, H, bd };
 }
-/* the hub's measure of the photo: the silhouette's long axis (its cells' principal axis), its length along it, and in ten
+/* the hub's measure of the photos: the silhouette's long axis (its cells' principal axis), its length along it, and in N
    equal parts from the crown (the end up the window) the width across it at the part's middle, over the length (the
-   hub's drawn shape gives its own ten widths so: from behind .20 .26 .31 .33 .33 .31 .24 .14 .14 .17 against its .20 .28
-   .31 .35 .35 .32 .25 .16 .16 .17; the widest across each part read 0.03-0.05 wider where the width changes fast within
-   it, the crown, the tail's root and its end). extra: a kind's tail longer than the shape's (the swallow's, 235 BODY), its
-   length the shape's: the crown to where the shape's tail ends */
-function widthProfile({ m, W, H }, extra = 0) {
+   widest across each part reads wider where the width changes fast within it: the crown, the neck, the tail's root).
+   extra: a kind's tail longer than the shape's (the swallow's, 235 BODY), its length the shape's: the crown to where the
+   shape's tail ends */
+function widthProfile({ m, W, H }, extra = 0, N = 20) {
   let n = 0, mx = 0, my = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { n++; mx += x; my += y; }
   mx /= n; my /= n; let sxx = 0, syy = 0, sxy = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { const dx = x - mx, dy = y - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
   const th = 0.5 * Math.atan2(2 * sxy, sxx - syy); let ux = Math.cos(th), uy = Math.sin(th); if (uy < 0) { ux = -ux; uy = -uy; }
   let t0 = Infinity, t1 = -Infinity; const pts = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { const t = (x + 0.5 - mx) * ux + (y + 0.5 - my) * uy; pts.push([t, -(x + 0.5 - mx) * uy + (y + 0.5 - my) * ux]); t0 = Math.min(t0, t - 0.5); t1 = Math.max(t1, t + 0.5); }
-  const L = (t1 - t0) / (1 + extra), lo = Array(10).fill(Infinity), hi = Array(10).fill(-Infinity);
-  for (const [t, s] of pts) { const u = t1 - t, k = Math.min(9, Math.floor(u / L * 10)); if (Math.abs(u - (k + 0.5) * L / 10) > 0.75) continue; lo[k] = Math.min(lo[k], s - 0.5); hi[k] = Math.max(hi[k], s + 0.5); }
-  return lo.map((v, k) => (hi[k] > v ? (hi[k] - v) / L : 0));   // (a tenth with no cell at its middle: none wide there)
+  const L = (t1 - t0) / (1 + extra), lo = Array(N).fill(Infinity), hi = Array(N).fill(-Infinity);
+  for (const [t, s] of pts) { const u = t1 - t, k = Math.min(N - 1, Math.floor(u / L * N)); if (Math.abs(u - (k + 0.5) * L / N) > 0.75) continue; lo[k] = Math.min(lo[k], s - 0.5); hi[k] = Math.max(hi[k], s + 0.5); }
+  return lo.map((v, k) => (hi[k] > v ? (hi[k] - v) / L : 0));   // (a part with no cell at its middle: none wide there)
 }
 /* (the hub's review of #727 on 3fd80e4c, 2026-12-26 11:33Z) its cells along its long axis (as widthProfile): how far
    from the crown (u) and across (c); tailNotch: the deepest dip in how far down it reaches, across it, between two
@@ -1035,29 +1034,35 @@ function settledAt(kind, size, where, yaws, f) {
     f(b, sim);
   }
 }
-/* the photo's 25 birds (the hub's measure), width over length in ten equal parts from the crown: the quartiles. Its head
-   and body, its beak apart (its head turns, so its beak shows from any side: the photo's measure of a bird looking to one
-   side reads its head with its beak; the beak's own test below); the swallow slimmer, so its lower quartiles by its
-   slimness (never fatter), and its length the shape's (its longer tail past it: widthProfile). Its beak's tip past its
-   head's disc by 0.15 of the head's radius at least (BEAK_SHOWS 0.1; the crow side on, its head turned 48 deg toward the
-   eye) */
-const PHOTO_LO = [0.20, 0.26, 0.30, 0.32, 0.32, 0.27, 0.20, 0.15, 0.15, 0.15], PHOTO_HI = [0.24, 0.33, 0.37, 0.38, 0.37, 0.34, 0.26, 0.21, 0.18, 0.18], BEAK_SHOWS = 0.1;
+/* the owner's photos, 2026-12-26 (pigeons on wires: "Ur birds on wire looks off. Idk the proportions and shapes or
+   something. And ur heads look huge"), the hub's measure of 8 birds: width over length in twenty equal parts from the
+   crown, the median (its 12th and 13th parts read without the wire in them, .34 and .37 with it): a small head, a neck
+   sloping into the shoulders, widest from 30 to 55 %, a waist at 75 %, then a long square tail of even width. A perched
+   bird as drawn (its pen too: it is seen), its head and body, its beak apart (its head turns, so its beak shows from any
+   side; the beak's own test below), its length the shape's (the swallow's longer tail past it: widthProfile); each
+   kind's median over its birds (every yaw, two windows, a name's ledge and a link's) at each twentieth, and its head
+   (the widest of its first three twentieths) at most HEAD_W of its length on every bird, at every yaw: the head the
+   hub's .244 of the length across (#727) can't come back. Its beak's tip past its head's disc by 0.15 of the head's
+   radius at least (BEAK_SHOWS 0.1; the crow side on, its head turned 48 deg toward the eye) */
+const PHOTO_20 = [0.13, 0.16, 0.17, 0.22, 0.31, 0.35, 0.37, 0.36, 0.36, 0.35, 0.33, 0.33, 0.32, 0.30, 0.25, 0.21, 0.21, 0.22, 0.22, 0.22], HEAD_W = 0.19, BEAK_SHOWS = 0.1;
 /* (the hub's review of #727, 2026-12-26 05:16Z: "one bird. The perched bird is OUR flying bird with its wings folded ...
    Seen from behind it is nearly all wings, with the head above them; from before, the breast between the two wings'
    edges") the share of its outline its wings draw, seen from behind (the eye within 45 deg of its back, about its long
-   axis) and from before (within 45 deg of its breast), and cells of its body (its head and breast) not touching its wings */
-const BEHIND_WINGS = 0.55, BEFORE_BODY = 0.7;   // (measured 0.57 and 0.77 at the least)
-/* (the same, 05:16Z: "If a fuller outline and 'the same bird' pull against each other, the same bird wins, and tell me how
-   far from the target it ended") its own wings laid on the hub's outline end that far from the photo's quartiles, measured
-   on the 384 birds below, each kind pinned 0.005 past it: its head and body (the first eight tenths) a little narrower at
-   its shoulders (its 3rd tenth: 0.047 the gull, the crow and the finch, 0.034 the swallow; on 3fd80e4c fuller low on its
-   body, its hands crossing there, 0.049-0.117, the pen's turn behind its head widening it); its tail (the last two
-   tenths) its hands' tips drawn together over its breast's root, square, a little narrower than the photo's tails (0.052
-   short at most; on 3fd80e4c 0.15, its tips meeting side on as a flat tail's end, seen edge on) */
-const BODY_PAST = { gull: 0.052, crow: 0.052, swallow: 0.039, finch: 0.052 }, TAIL_GAP = 0.057;
-/* (11:33Z) its tail's notch at most TAIL_NOTCH, the hub's (measured 0.010 at the most, a swallow from before: its hands' tips drawn together and
-   its breast's root past them, square, 235 WRAP.tq, tz and BODY.tk; on 3fd80e4c 0.13, a gull or a finch from before or behind); side on, its
-   nape's line falling after a hump NAPE_HUMP at most (measured 0.0067, a gull's round head turned off its body; on
+   axis: its pen, their leading edge, theirs) and from before (within 45 deg of its breast: its facets alone, for its
+   pen, the wings' edge, is drawn over its breast there, a phone's small bird near all pen), and cells of its body (its
+   head and breast) not touching its wings or their pen (the owner's photos, 2026-12-26: its breast as broad as deep,
+   just outside its wings, so seen from before it covers their facets but for their pen) */
+const BEHIND_WINGS = 0.55, BEFORE_BODY = 0.7;   // (measured 0.56 and 0.79 at the least)
+/* (the hub's review of #727, 05:16Z: "If a fuller outline and 'the same bird' pull against each other, the same bird wins,
+   and tell me how far from the target it ended") each kind's median as far from the photos' as PROFILE_OFF at the most,
+   at any twentieth, pinned 0.005 past what the 384 birds below measure; its widest twentieth (the median's)
+   within WIDEST of its length from the crown, and its last five (its tail) within TAIL_EVEN of each other: one tail of
+   even width */
+const PROFILE_OFF = { gull: 0.035, crow: 0.034, swallow: 0.052, finch: 0.030 }, WIDEST = [0.3, 0.55], TAIL_EVEN = 0.044;   // (MEASURED: 0.030, 0.029, 0.047, 0.025, each fullest a little low, at 55-60 %, the swallow slimmer at its shoulders; widest 0.375-0.425; its tail's five 0.039 apart at the most, narrowing a little to its end)
+/* (11:33Z) its tail's notch at most TAIL_NOTCH, the hub's (measured 0.0116 at the most, a swallow from behind: its hands' tips drawn together and
+   its breast's root past them, square, 235 WRAP.tq, tz and BODY.tk; on 3fd80e4c 0.13, a gull or a finch from before or behind; the owner's
+   photos' shape (2026-12-26) with its pen laid on the outline, 0.027, a swallow from before: 235 PEN_IN); side on, its
+   nape's line falling after a hump NAPE_HUMP at most (measured 0.0055, a swallow's round head turned off its body; on
    3fd80e4c 0.026, a swallow's wrist: its wings' root, 0, and the pen's turn there behind its head) */
 const TAIL_NOTCH = 0.02, NAPE_HUMP = 0.01;
 function apartCells({ m, W, H }) {
@@ -1070,34 +1075,40 @@ function eyeSide(s) {   // (the eye about its long axis: +1 on its back, -1 on i
   return eZ / (Math.hypot(eY, eZ) || 1);
 }
 test('a perched bird is its own wings folded round its breast: at every 15 deg of yaw its outline the photo\'s birds, no sky enclosed, nearly all wings from behind and its breast between them from before, its head never apart, its beak showing', () => {
-  let n = 0, tw = 0, tAt = '', holes = 0, hAt = '', apart = 0, aAt = '', beak = Infinity, bAt = '', back = 1, kAt = '', front = 1, fAt = '', notch = 0, nAt = '', nape = 0, pAt = ''; const yaws = []; for (let y = 0; y < 360; y += 15) yaws.push(y);
-  const mean = {}, past = {}, sim0 = makeSim({}); sim0.step();
+  let n = 0, head = 0, hdAt = '', holes = 0, hAt = '', apart = 0, aAt = '', beak = Infinity, bAt = '', back = 1, kAt = '', front = 1, fAt = '', notch = 0, nAt = '', nape = 0, pAt = ''; const yaws = []; for (let y = 0; y < 360; y += 15) yaws.push(y);
+  const prof = {}, sim0 = makeSim({}); sim0.step();
   for (const kind of perchKinds(sim0)) for (const size of ['960x600', '390x844']) for (const where of ['name', 'link']) settledAt(kind, size, where, yaws, (b, sim) => {
     const s = b.s, B = sim.B, T = B.LB.flexKind(b.kind).tri, ya = `${kind} ${size} ${where} yaw ${b.P.yaw}, its head ${b.P.hd1.toFixed(0)}`;
     assert.ok(s && s.seenF === B.DF() && s.bodyOk && s.bodyG === 1, `${ya}: no body drawn`);
-    const w = widthProfile(silBody(s, T, 140 / s.spanPx, true), (B.BODY.kinds[kind] || {}).tail || 0); n++; const M = mean[kind] || (mean[kind] = Array(10).fill(0));
-    const sl = (B.BODY.kinds[kind] || {}).slim || 1;   // (the swallow slimmer: its lower quartiles so, never fatter)
-    const P = past[kind] || (past[kind] = { d: 0, at: '' });
-    w.forEach((v, k) => { M[k] += v; const d = Math.max(sl * PHOTO_LO[k] - v, v - PHOTO_HI[k], 0), t = `${ya}, its ${k + 1}th tenth ${v.toFixed(3)}`; if (k >= 8) { if (d > tw) { tw = d; tAt = t; } } else if (d > P.d) { P.d = d; P.at = t; } });
-    const S = silBody(s, T, 2, false, B.LB.flexKind(b.kind).tf), h = skyHoles(S); if (h > holes) { holes = h; hAt = ya; }
-    const K = B.LB.flexKind(b.kind), S8 = silBody(s, T, 8, true, K.tf, K.chain), nt = tailNotch(S8, (B.BODY.kinds[kind] || {}).tail || 0); if (nt > notch) { notch = nt; nAt = ya; }
+    const K = B.LB.flexKind(b.kind), ex = (B.BODY.kinds[kind] || {}).tail || 0, w = widthProfile(silBody(s, T, 140 / s.spanPx, true, null, K.chain), ex); n++;
+    (prof[kind] || (prof[kind] = PHOTO_20.map(() => []))).forEach((a, k) => a.push(w[k]));
+    const hw = Math.max(w[0], w[1], w[2]); if (hw > head) { head = hw; hdAt = ya; }
+    const S = silBody(s, T, 2, false, K.tf), SP = silBody(s, T, 2, false, K.tf, K.chain), h = skyHoles(S); if (h > holes) { holes = h; hAt = ya; }
+    const S8 = silBody(s, T, 8, true, K.tf, K.chain), nt = tailNotch(S8, ex); if (nt > notch) { notch = nt; nAt = ya; }
     if (Math.abs(eyeSide(s)) <= Math.SQRT1_2) { const nb = napeBump(S8, s.D46); if (nb > nape) { nape = nb; pAt = ya; } }
-    const ap = apartCells(S); if (ap > apart) { apart = ap; aAt = ya; }
-    let nw = 0, nb = 0; for (const v of S.m) if (v === 1) nw++; else if (v === 2) nb++;
-    const ez = eyeSide(s), sw = nw / (nw + nb);
-    if (ez > Math.SQRT1_2 && sw < back) { back = sw; kAt = ya; }
-    if (ez < -Math.SQRT1_2 && 1 - sw < front) { front = 1 - sw; fAt = ya; }
+    const ap = apartCells(SP); if (ap > apart) { apart = ap; aAt = ya; }
+    const share = (X) => { let nw = 0, nb = 0; for (const v of X.m) if (v === 1) nw++; else if (v === 2) nb++; return nw / (nw + nb); }, ez = eyeSide(s);
+    if (ez > Math.SQRT1_2) { const sw = share(SP); if (sw < back) { back = sw; kAt = ya; } }
+    if (ez < -Math.SQRT1_2) { const sb = 1 - share(S); if (sb < front) { front = sb; fAt = ya; } }
     /* its beak shows: its tip past its head's disc, as a share of the head's radius */
     const Q = s.BT, e = (Math.hypot(Q[52] - Q[0], Q[53] - Q[1]) + Q[54] - Q[2]) / Q[2]; if (e < beak) { beak = e; bAt = ya; }
   });
-  for (const k in mean) console.log(`# ${k}: width over length by tenths, the mean of its yaws ${mean[k].map((v) => (v / (n / Object.keys(mean).length)).toFixed(2)).join(' ')}`);
-  console.log(`# ${n} settled perched birds: its head and body (the first eight tenths) the farthest past the photo's quartiles ${Object.keys(past).map((k) => `${k} ${past[k].d.toFixed(3)} (${past[k].at})`).join(', ')} of its length, its tail (the last two: its hands' tips) ${tw.toFixed(3)} (${tAt}); sky enclosed ${holes} cells (${hAt}); seen from behind its wings at least ${back.toFixed(2)} of it (${kAt}), from before its breast and head at least ${front.toFixed(2)} (${fAt}); its body apart from its wings ${apart} cells (${aAt}); its beak past its head at least ${beak.toFixed(2)} of the head's radius (${bAt})`);
+  const med = (a) => { const v = [...a].sort((x, y) => x - y), h = v.length >> 1; return v.length % 2 ? v[h] : 0.5 * (v[h - 1] + v[h]); }, off = {}, widest = {}, even = {};
+  console.log(`# the photos: width over length by twentieths, the median ${PHOTO_20.map((v) => v.toFixed(2)).join(' ')}`);
+  for (const k in prof) {
+    const M = prof[k].map(med); let o = 0, oj = 0, wi = 0; M.forEach((v, j) => { if (Math.abs(v - PHOTO_20[j]) > o) { o = Math.abs(v - PHOTO_20[j]); oj = j; } if (v > M[wi]) wi = j; });
+    off[k] = { d: o, at: oj + 1 }; widest[k] = (wi + 0.5) / 20; const tl = M.slice(15); even[k] = Math.max(...tl) - Math.min(...tl);
+    console.log(`# ${k}: the median of its birds ${M.map((v) => v.toFixed(2)).join(' ')}; off the photos' ${o.toFixed(3)} at most (its ${oj + 1}th twentieth), widest at ${widest[k].toFixed(3)}, its tail's five ${even[k].toFixed(3)} apart`);
+  }
+  console.log(`# ${n} settled perched birds: its head at most ${head.toFixed(3)} of its length across (${hdAt}); sky enclosed ${holes} cells (${hAt}); seen from behind its wings at least ${back.toFixed(2)} of it (${kAt}), from before its breast and head ${front.toFixed(2)} (${fAt}); its body apart from its wings ${apart} cells (${aAt}); its beak past its head ${beak.toFixed(2)} of its radius (${bAt})`);
   console.log(`# its tail's notch at most ${notch.toFixed(4)} of its length (${nAt}); side on, its nape's line falling after a hump ${nape.toFixed(4)} (${pAt})`);
   assert.ok(n >= 4 * 2 * 2 * 24, `too few (${n})`);
+  assert.ok(head <= HEAD_W, `its head ${head.toFixed(3)} of its length across (${hdAt}), past ${HEAD_W}`);
   assert.ok(notch <= TAIL_NOTCH, `its tail notched ${notch.toFixed(4)} of its length, two legs (${nAt})`);
   assert.ok(nape <= NAPE_HUMP, `a second hump on its nape, ${nape.toFixed(4)} of its length (${pAt})`);
-  for (const k in past) assert.ok(past[k].d <= BODY_PAST[k], `a perched ${k}'s width ${past[k].d.toFixed(3)} of its length past the photo's quartiles (${past[k].at}), its pin ${BODY_PAST[k]}`);
-  assert.ok(tw <= TAIL_GAP, `a perched bird's tail ${tw.toFixed(3)} of its length past the photo's quartiles (${tAt})`);
+  for (const k in off) assert.ok(off[k].d <= PROFILE_OFF[k], `a perched ${k}'s median ${off[k].d.toFixed(3)} of its length off the photos' at its ${off[k].at}th twentieth, its pin ${PROFILE_OFF[k]}`);
+  for (const k in widest) assert.ok(widest[k] >= WIDEST[0] && widest[k] <= WIDEST[1], `a perched ${k} widest ${widest[k].toFixed(3)} of its length from its crown, not within ${WIDEST}`);
+  for (const k in even) assert.ok(even[k] <= TAIL_EVEN, `a perched ${k}'s tail not of even width: its last five twentieths ${even[k].toFixed(3)} of its length apart`);
   assert.equal(holes, 0, `sky enclosed by a perched bird: ${holes} cells (${hAt})`);
   assert.ok(back >= BEHIND_WINGS, `seen from behind, its wings only ${back.toFixed(2)} of it (${kAt})`);
   assert.ok(front >= BEFORE_BODY, `seen from before, its breast and head only ${front.toFixed(2)} of it (${fAt})`);
