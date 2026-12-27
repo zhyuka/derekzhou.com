@@ -642,8 +642,10 @@ hour and moon 0.8 of them (RO_DARK), any perching kind, 60-150 s. No looks round
 roosting. The roosting body is the hub's own (its review of #736, 2026-12-27 05:19Z: the first, its head drawn into the
 shoulders and its beak inside it, "shows a pale bullet, not a bird"): a small head, 0.16 of its length across (the awake
 one's 0.148; the first's 0.236), sunk to the shoulders over a breast fluffed to 0.43, its beak showing (past its head by
-0.71 of its radius) and drawn down into the breast, its tip 20 deg under its way against the awake one's 11 (the roosting
-test: RO_HEAD, the outline test's HEAD_W of 0.19; RO_SHOWS; RO_TUCK 6 deg more than awake). Drawn, the outline's first
+0.66 of its radius) at the awake beak's slope, its tip 11 deg under its way against the awake one's 12 (the hub,
+2026-12-27 07:43Z: drawn down into the breast, 20 deg, its tip lay on it and the chin between them closed a device pixel
+of sky, 960x600 seed 3 at yaw 80 and the standing fold's gull at yaw 150; at the awake slope none, and it looks the same)
+(the roosting test: RO_HEAD, the outline test's HEAD_W of 0.19; RO_SHOWS; RO_SLOPE, within 3 deg of the awake slope). Drawn, the outline's first
 three twentieths reach 0.32 of its length (its shoulders within them), so the outline test's head bar is the awake bird's.
 Ledges on every word (260 ledges). The sentence's lines, the credit and the links, from the page's own laid-out boxes
 (the sentence's span's getClientRects, which wrap by window: WLINES) and the font's glyph tops (PERCH_INK), as the links'

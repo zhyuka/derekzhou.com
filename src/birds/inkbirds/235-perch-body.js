@@ -70,12 +70,14 @@
      which I drew for the gull and the crow and shot on the page; it reads as a hunched bird with a small tucked head and
      beak") its body roosting: the crown lower (xc .10), a small head (.16 across, the awake one's .148) sunk to the
      shoulders, a short neck swelling into a breast fluffed out to .43 across, the tail the awake one's, the beak out of
-     the head but drawn down into the breast (its tip 20 deg under its way, the awake one's 11); the wings' sections
-     rounder (kap .97). A bird's body is one number between the two (s.roY, 264 roNow: 0 awake, 1 roosting), each of its
+     the head at the awake one's slope (its tip 11 deg under its way, the awake one's 12); the wings' sections rounder
+     (kap .97). (The hub, 2026-12-27 07:43Z) its tip first drawn down into the breast (.045 down, 20 deg) lay on it, and
+     the chin between them closed a device pixel of sky (960x600 seed 3 at yaw 80; the standing fold's gull at yaw 150):
+     .03, the awake slope, closes none, and drawn for the gull and the crow it looks the same. A bird's body is one number between the two (s.roY, 264 roNow: 0 awake, 1 roosting), each of its
      numbers between theirs (bodyNow) */
   var ROOST = { xc: 0.1, kap: 0.97, head: [0.078, 0.036, 0.08],
     st: [[0.135, 0.026, 0.083], [0.18, 0.018, 0.118], [0.24, 0.008, 0.17], [0.32, 0, 0.206], [0.43, 0, 0.214], [0.53, -0.004, 0.203], [0.61, -0.012, 0.173], [0.69, -0.02, 0.13]],
-    beak: [0.03, 0.012, 0.028, 0.122, 0.045, 0.007] };
+    beak: [0.03, 0.012, 0.028, 0.122, 0.03, 0.007] };
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
      (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
      wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */
