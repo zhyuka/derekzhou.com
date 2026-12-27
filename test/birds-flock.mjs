@@ -230,3 +230,23 @@ test('geese and herons glide in their turns (at least half of turns over 30 deg)
     if (kind === 'goose') assert.ok(r.flap >= 0.85 && r.flap <= 0.95, `geese beating ${(100 * r.flap).toFixed(1)} % of the time (85-95)`);
   }
 });
+
+/* (the hub's review of #736, 2026-12-27 05:19Z: "a bigger flock is sent by first") recruit, among the sky's flocks of a
+   perching kind in its reach, sends the one nearest by its distance squared over its size squared (its size up to 8, as a
+   group lands): of a loose 6 at 600 m and a pair at 300 m, the 6; of a lone gull at 200 m and a loose 6 at 1,000 m, the 6;
+   of a loose 12 at 1,300 m and a loose 8 at 1,000 m, the 8 (its size counted to 8 only). Made in view of an eye held still
+   (none behind it), the sky's own flocks out of the count (a crossing, which recruit never sends) */
+test('recruit sends a bigger flock first: its distance squared over its size squared, its size counted up to 8', () => {
+  const run = (a, b) => {
+    const sc = SCENES.natural(1, '960x600'); sc.opt.speed = 0; sc.opt.yaw = 0; sc.opt.draw = { data: null };
+    const sim = makeSim(sc.opt); sc.setup(sim); for (let k = 0; k < 30; k++) sim.step();
+    const B = sim.B, C = sim.C; for (const F of B.FLOCKS) F.crossA = 1;
+    const mk = ([n, d], side) => { const x = C.pos[0] + d * C.f[0] + side * 60 * C.r[0], z = C.pos[2] + d * C.f[2] + side * 60 * C.r[2]; return B.newFlock(x, C.pos[1] + 30, z, Math.atan2(C.r[0], C.r[2]), 'day', [n > 2 ? 'loose' : n > 1 ? 'pair' : 'single', 'gull', n], 1); };
+    const Fa = mk(a, -1), Fb = mk(b, 1); Fa.goal = null; Fb.goal = null; B.recruit(0);
+    const ga = Fa.goal && Fa.goal.k === 'pass', gb = Fb.goal && Fb.goal.k === 'pass';
+    assert.ok(ga !== gb, `recruit sent ${ga && gb ? 'both' : 'neither'} (${JSON.stringify(a)} against ${JSON.stringify(b)})`);
+    return ga ? a : b;
+  };
+  const cases = [[[6, 600], [2, 300], [6, 600]], [[1, 200], [6, 1000], [6, 1000]], [[12, 1300], [8, 1000], [8, 1000]]];
+  for (const [a, b, want] of cases) { const got = run(a, b); console.log(`# ${a[0]} at ${a[1]} m against ${b[0]} at ${b[1]} m: sent the ${got[0]} at ${got[1]} m`); assert.deepEqual(got, want); }
+});
