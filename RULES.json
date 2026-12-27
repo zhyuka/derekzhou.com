@@ -380,7 +380,7 @@
     {
       "id": "absence-network-sound-cursor",
       "area": "absences",
-      "rule": "No URL hook (location., URLSearchParams), network call or eval, but one: no sound until the visitor presses the sound icon, and then sound.js alone makes the one audio context, inside that press, and fetches the one sheet of notes (a literal path under /assets/sound/, from 'self'), once, for the score (score.js) to play; the score makes no context and fetches nothing; nothing of it is fetched or made before. And one more: the world fetches the opening still's sidecar (its camera and where it is sky, so the ink birds fly over the still before the show, behind its land), a literal path under /assets/still/, from 'self', once, before the show; under reduced motion it fetches nothing. hour.js asks for that same sidecar beside the still, a preload of the still's own path with .side.json for .avif (link.side, the one href it sets but the still's), once a visit, and the world's one fetch takes that response: one request for it a visit; under reduced motion or forced colours neither asks. No worker but the plan's, started by its literal name; no module or audio worklet; no cursor: rule (OS cursors only). The site's own code is blind: no telemetry, beacon or store (Cloudflare Web Analytics, injected by Cloudflare, is the one exception). Following the Work link's own href by its click(), once, at the paper, is not a URL hook.",
+      "rule": "No URL hook (location., URLSearchParams), network call or eval, but one: no sound until the visitor presses the sound icon, and then sound.js alone makes the one audio context, inside that press, and fetches the one sheet of notes (a literal path under /assets/sound/, from 'self'), once, for the score (score.js) to play; the score makes no context and fetches nothing; nothing of it is fetched or made before. And one more: the world fetches the opening still's sidecar (its camera and where it is sky, so the ink birds fly over the still before the show, behind its land), a literal path under /assets/still/, from 'self', once, before the show; under reduced motion it fetches nothing. hour.js asks for that same sidecar beside the still, a preload of the still's own path with .side.json for .avif (link.side, the one href it sets but the still's), once a visit, and the world's one fetch takes that response: one request for it a visit; under reduced motion or forced colours neither asks. And one more, on iOS and iPadOS only: site.js fetches the opening's own clip (the file the video element downloads by its address everywhere else), a literal path under /assets/clip/, from 'self', once a visit, to feed the video through ManagedMediaSource, so it plays on while the world compiles; if that fails before the first frame the video takes the plain address, once; under reduced motion it fetches nothing. No worker but the plan's, started by its literal name; no module or audio worklet; no cursor: rule (OS cursors only). The site's own code is blind: no telemetry, beacon or store (Cloudflare Web Analytics, injected by Cloudflare, is the one exception). Following the Work link's own href by its click(), once, at the paper, is not a URL hook.",
       "source": [
         {
           "quote": "yes we need analytics",
@@ -407,6 +407,12 @@
           "date": "2026-12-10",
           "doc": "docs/security.md",
           "via": "the owner's answer to the hub: hour.js preloads the opening still's sidecar beside the still, the same file, once a visit, about 0.2 s sooner; and (2026-12-11, \"1. Yes\") the hub, not the session refused it, writes this rule's wording"
+        },
+        {
+          "quote": "Ok",
+          "date": "2026-12-26",
+          "doc": "docs/security.md",
+          "via": "the owner's answer to the hub: the site's code downloads the opening clip itself, once per visit, the same clip from his own site with no tracking, so the iPhone's player does not stop while the world is made ready behind it"
         }
       ],
       "enforced_by": [

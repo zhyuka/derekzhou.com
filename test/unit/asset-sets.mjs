@@ -61,7 +61,8 @@ test('asset sets: each set at its own address; the same set at the same; what th
   const sky = name.split('-')[0], k = name.split('-')[1], clip = ({ dawn: 'day', rain: 'sunset' }[sky] || sky) + '-' + k + '-' + shape + '.mp4';
   const other = name.replace(/-(hi|lo)-/, (m, t) => '-' + (t === 'hi' ? 'lo' : 'hi') + '-');
   const A = stillsDir({ [name]: Buffer.from('still A'), [other]: Buffer.from('other A') }), B = stillsDir({ [name]: Buffer.from('still B'), [other]: Buffer.from('other A') });
-  const CL = clipsDir({ [clip]: Buffer.from('clip one'), 'night-9-393x524.mp4': Buffer.from('clip two') }), CP = clipsDir({ [clip]: Buffer.from('clip one') });
+  const FX = fs.readFileSync(new URL('../fixtures/clip/clip.mp4', import.meta.url));   // (a real clip: the build fragments what it places, tools/fmp4.mjs)
+  const CL = clipsDir({ [clip]: FX, 'night-9-393x524.mp4': FX }), CP = clipsDir({ [clip]: FX });
   const [a1, a2, b, p] = ['a1', 'a2', 'b', 'p'].map((x) => path.join(dist, x));
   const rs = await Promise.all([build(a1, { STILLS_DIR: A, CLIPS_DIR: CL }), build(a2, { STILLS_DIR: A, CLIPS_DIR: CL }), build(b, { STILLS_DIR: B, CLIPS_DIR: CL }), build(p, { STILLS_DIR: A, CLIPS_DIR: CP })]);
   for (const x of rs) assert.equal(x.code, 0, x.out);

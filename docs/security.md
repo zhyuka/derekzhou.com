@@ -26,8 +26,13 @@ worker-src 'self' on the two home blocks that start it (/ and /index.html;
 block in \_headers (/plan.js: immutable, default-src 'none'; a
 worker's policy is its script's headers, not the page's, and no other
 rule sets one on that path).
-Otherwise WebGL2 from same-origin scripts, that one worker, no blobs,
-no fetches but one, no eval; Web Audio only after the visitor presses the sound icon
+The clip (SPEED, 2026-12-26; the hub) needs one more on the same two blocks: media-src 'self' blob:,
+for on iOS and iPadOS site.js feeds the clip through ManagedMediaSource, whose object URL is a blob:
+address (a clip played from its own address stops while the GPU process compiles the world's programs);
+it fetches the clip itself, a literal /assets/clip/ path from 'self' (the same file the video element
+downloads everywhere else), under the connect-src 'self' already there.
+Otherwise WebGL2 from same-origin scripts, that one worker, no other blobs,
+no other fetches, no eval; Web Audio only after the visitor presses the sound icon
 (the switch, sound.js, makes the one AudioContext inside that press and fetches its one
 sheet of notes, a literal /assets/sound/ path from 'self', hence the home page's connect-src
 'self'; no module, worklet or media element; Permissions-Policy's autoplay=() stays, as
@@ -64,7 +69,9 @@ Date(` and its one getRandomValues; any URL hook (location., URLSearchParams), n
 or eval (but sound.js's one fetch of its literal /assets/sound/ sheet, and the world's one
 fetch of the opening still's sidecar, a literal path under /assets/still/: the owner, 2026-12-09; hour.js's
 preload of that same sidecar beside the still, the still's path with .side.json, which the world's fetch takes:
-one request a visit, none under reduced motion or forced colours: the owner, 2026-12-10), any sound
+one request a visit, none under reduced motion or forced colours: the owner, 2026-12-10; and site.js's one
+fetch of the opening's clip, on iOS and iPadOS only, a literal path under /assets/clip/, none under reduced motion:
+the owner, 2026-12-26), any sound
 outside sound.js and score.js (the one AudioContext the switch's, made once; the score builds only on it), and any worker but the plan's (one, started by the world by its
 literal name); any dev or record hook (window.__*, window.claude,
 console) or an attribute read on `<html>` but the hour's data-sky,
