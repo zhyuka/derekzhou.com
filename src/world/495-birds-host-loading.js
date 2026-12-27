@@ -14,7 +14,7 @@
   var BIRDF = null;
   function registerBirds(factory) {
     if (REC) REC.regs.push(['inkbirds', +clockNow().toFixed(1)]);   // (E0: the ink birds' file, the last deferred script, ends here)
-    HW.boxes = WORDS;
+    HW.boxes = WORDS; HW.lines = WLINES;
     if (BIRDS || BIRDF || typeof factory !== 'function') return;
     BIRDF = factory;
     if (gl && STILLMODE) makeBirds();   // (fast500 4a: otherwise made in the next frame, birdsLate: never GL calls in a script's task)

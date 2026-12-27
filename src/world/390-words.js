@@ -1,5 +1,9 @@
   /* ---------------------------------------------------------------- the words */
   var WORDS = new Float32Array(24), WORDCOL = null;
+  /* (the hub, 2026-12-26 21:33Z: ledges on every word, "the sentence wraps by window, so its ledges come from the page's own
+     laid-out boxes") the line under the name line by line: its span's own boxes, one a line as the page wraps it (x0, y0,
+     x1, y1, canvas px; a line not there 0 wide), read with the boxes: the birds' perches (260 ledges) */
+  var WLINES = new Float32Array(32);
   var wordEls = { name: document.querySelector('h1'), bio: document.querySelector('.words'),   /* the page's line under the name */ credit: document.querySelector('.credit'), links: document.querySelectorAll('footer a') };
   /* the name is lettered (an inline SVG in the h1, no bio): its box is the ink's own, the path's bounds in the
      drawing put where the svg stands (read once, then only scaled); without it, the h1's box */
@@ -26,6 +30,8 @@
     }
     if (!(namePath && nameInk(cr, k))) box(wordEls.name, 0);
     box(wordEls.bio, 1); box(wordEls.credit, 2); box(wordEls.links[0], 3); box(wordEls.links[1], 4); box(wordEls.links[2], 5);
+    var ls = wordEls.bio && wordEls.bio.firstElementChild, LR = ls ? ls.getClientRects() : [], i;
+    for (i = 0; i < 8; i++) { var q = i < LR.length ? LR[i] : null; WLINES[4 * i] = q ? (q.left - cr.left) * k : 0; WLINES[4 * i + 1] = q ? (q.top - cr.top) * k : 0; WLINES[4 * i + 2] = q ? (q.right - cr.left) * k : 0; WLINES[4 * i + 3] = q ? (q.bottom - cr.top) * k : 0; }
   }
   /* (the owner's word of 2026-10-21: "remove that white background behind the text. it's fine failing
      accesibility"; the owner's word of 2026-11-03: "lets only use white text for everything so never use any scenes

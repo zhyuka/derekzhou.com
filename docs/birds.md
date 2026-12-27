@@ -182,7 +182,10 @@ over it. The first e, the r and the u hold none, each named in the test
 with its reason: the first e has 14.7 % of its ink in a perched gull's
 reach; the r's shoulder is sharp, its flanks 42-45 deg; the u's tail
 slopes 21-33 deg, and where it is under 22 deg its own arm puts 13.4 %
-of the ink in reach. A landing on the name draws its letter first,
+of the ink in reach. (For the upright bird, since 2026-12-26: THE LIFE ON
+THE WORDS, below. Its reach is 45 units each side and 114 up, no ink in
+it at all, on strokes to 30 deg: 28 ledges on 7 letters, the first e
+among them; the r and the u still none.) A landing on the name draws its letter first,
 each letter with a ledge alike, then a ledge on it (the hub, 13:08Z: by
 ledge alone the Z's top, 9 of the 13, took most of them); measured where
 it is made, every letter 10 % of 1,000 draws or more (test/unit/letters.mjs),
@@ -197,9 +200,11 @@ mean 9 s (PNOTICE: memoryless, never a metronome; the owner, 2026-11-28:
 "isn't it supposed to be random"), and at each a bird of a perching kind
 (gull, crow, swallow, finch) in front of the camera may notice the
 letters: a lone bird, or one to three of a passing flock while the rest
-fly on. By day it may be up to 900 m off and 55 s from the perch (PFAR,
+fly on (since 2026-12-26 every word's, and 3 to 8 together: below). By day it may be up to 900 m off and 55 s from the perch (PFAR,
 PFAR_K: the perch moves with the eye, so one ahead closes slowly), turns
-overlap, and up to 8 are on the name at once; at dusk and night the
+overlap, and up to 8 are on the name at once (since 2026-12-26 PMAX on
+the words: 14 on a laptop, 10 on a phone by day, 8 at dusk and night;
+the name's letters still 8 at most); at dusk and night the
 roost's rules hold as they were (one approach at a time, 200 m and 20 s,
 a crow coming to roost 400 m and 40 s, every 3-8 s at dusk; 6 at once).
 Measured (tools/birds/sim.mjs, 20 visits of 10 minutes a sky at 960x600,
@@ -418,7 +423,7 @@ birds look fat when perched lol. And why r they always either facing left/right?
 taking back the small body and head while perched: "nvm don't use the small body/head bump"). A perched bird's wings are
 the same ink form as in flight: the wing model's own vertices for its pose (LB.geom), no bump on them; its body is its
 laid round its body (ITS BODY, below): the body is only the head and the breast the folded wings cannot give. It stands upright-ish, as a bird on a wire: its body pitched up 71 deg (PERCH.pitch, 260: the photo's median; its sway 2 deg, and the
-perch's 4 deg elevation toward the eye), the arms short and swept down its sides, the hands folded down its back to the
+perch's 4 deg elevation toward the eye; since 2026-12-26 each bird its own, THE LIFE ON THE WORDS), the arms short and swept down its sides, the hands folded down its back to the
 tail, the pleats closed. Side on: a slanted body, the breast and crown at the top, the tail hanging down behind; from
 before or behind: an upright body tapering to its tail. The arms sweep 2 deg past straight back (-88), so the two wings
 meet edge over edge down its middle: at -90 they met edge to edge, and from before or behind a seam of sky ran down it.
@@ -541,7 +546,7 @@ between two reaches farther down) 0.0116 of its length at the most (a swallow fr
 on, its nape's line from the crown to its back's widest falling after a hump 0.0055 at the most (a swallow's round head
 turned off its body; pinned 0.01; 3fd80e4c's swallow 0.026, its wings' root behind its head) (both at 8 cells a pixel,
 the pen drawn); no sky
-enclosed (a pixel at 2 cells); seen from behind its wings, their pen theirs, at least 0.56 of it, from before its breast and head at least
+enclosed (a pixel at 2 cells); seen from behind its wings, their pen theirs, at least 0.56 of it (0.54 since the life on the words: each bird's head its own pick; bar .53, the trailing edges' plant 0.52), from before its breast and head at least
 0.79 of what its facets and its body draw; its head never apart from its wings or their pen; its beak's tip past its head's disc by 0.15 of the head's radius at least; every drawn frame of the perch, drop and click
 scenes (6 seeds, both windows, 30 s): its head's turn within 75 deg, still its beak at least 40 deg off the eye's line,
 each look round 0.15 s and a bird's looks at least 2.5 s apart (196 looks, the closest 2.70 s), at most 25 deg a frame;
@@ -555,7 +560,9 @@ bird off a perch in the run left out: its tone eases out of the perched one over
 plants: a fat breast, its wings not laid round it (folded flat down its middle), their far side drawn over its breast,
 its body on a clock of its own, gone at the leap in a frame, held to its tips alone on the leap, the fold back in
 0.15 s, a landing begun inside a leap dropping the leap's fold in a frame (the second landing's test: 2.36x the form
-bound), its head turned any way (its beak hidden), a look round as a jump, a flying bird's instance changed.
+bound; since the life on the words no scene's landing begins so, and a test of its own asks for it: each perch scene's
+bird, 3 s down, sent at once to another ledge of its word, its last leg at once, 10 landings begun inside the leap, the
+fold's largest drop 0.109 a 144 Hz frame, 0.2 its bar, the plant's 1.0), its head turned any way (its beak hidden), a look round as a jump, a flying bird's instance changed.
 The change, landing and leaving, measured on the pass's twin (tools/birds/strip.mjs: the real module's frames drawn as
 the pass draws them, each frame's outline at the page's own size) against main's for each kind at 8 yaws, 60 and 120
 fps (the frames where its body's size changes, against main's fold: a landing's last 0.15 s, a leap's first 0.2 s):
@@ -594,7 +601,9 @@ Standing, it is no sliver side on (the seat's settled M was, 0.16-0.17 of its sp
 and restYaw gone). Its heading is kept within a half turn of 0 (yawN, 260): turns at random wound it past -560 deg, and
 a forced turn then spun 1,131 deg in one hop. Nor do two neighbours stand as one stamp (the by-eye review, 3b): a bird
 landing or turning within 2 spans of a perched one that faces, or is turning to face, within 12 deg of its way stands
-14-24 deg off it (apartYaw, 260), and each has its own rest and its own breath's pace. Over 1,002 landings of the perch
+14-24 deg off it (apartYaw, 260), and each has its own rest and its own breath's pace. A landing neighbour counts too
+(since the flocks come down together, 2026-12-26): its facing is fixed at its flare's start, and a crow on the sentence
+turned to within 2.2 deg of one landing beside it, the two as one stamp until it was perched. Over 1,002 landings of the perch
 scene: by 45 deg octant 11.4-14.3 % at the touch and 11.9-13.4 % of perched time (the test's bounds 9-16 % each); its
 drawn silhouette shorter than 0.22 of its span (a sliver) on 0.0 % of 200,385 perched steps (bound: none). Its depth along the view is drawn at a tenth about its shoulder
 (placeAt, s.flat: eased in over the flare's second half and out over the crouch, on the drawn points and never the
@@ -615,6 +624,93 @@ Pinned by "the M itself", "has a body, its outline the photo's birds", "head tur
 the flare", "in the air nothing changes", "stands upright on its letter", "part of it below its ledge", "stands in the air", "faces any
 way round, at random", "keep their distance", "a take-off turns out of its perched facing smoothly", "no sky shows
 through a perched bird", "the standing fold shows no sky down its middle" and "little sky shows through the crouch".
+
+THE LIFE ON THE WORDS (the hub, 2026-12-26 21:33Z, "PR 2, THE LIFE", from the photos of birds on wires: "In the photos
+no two stand alike"; and an older rule of the owner's, "why doesn it perch on other letters too why is it only some
+spots").
+Poses (264 ptInit, ptPick, ptNow). Each perched bird its own pitch, picked at the landing: about two in three 68-85 deg
+(PT_UP), one in four 45-60 (PT_LEAN, its tail out behind), the rest between (PT_MID); now and then (every 6-20 s, PT_GAP)
+a shift of its weight to another pitch of its band, over 0.3-0.6 s eased (PT_D). Its feet stay its feet: restSolve
+stands it on its ledge every frame, the pitch about them. On the small text always upright (a lean puts its tail into the
+glyph beside); on a name ledge narrower than the upright bird's reach (260 NAME_PMIN, rw) only the pitches it holds (pmin:
+the gull's half width 104 of the name's units leaning at 45 deg, 85 at 60, 68 at 71, 45 at 85, PITCH_HW).
+Roosting (235 ROOST, 264 roPlan). A bird down a while draws its neck in, fluffs up and sits still, its beak tucked: one
+number from 0 (awake) to 1 (roosting) blends the two bodies (bodyNow) over 1.5 s (RO_IN), and wakes in 0.3 s (RO_OUT);
+awake before any turn, walk or leave, and on a startle at once (the crouch waits for it). By day one perched bird in four
+(RO_DAY) roosts after 15-40 s down (RO_AFTER), its stay made long enough to hold it (20-50 s roosting); at afterglow, blue
+hour and moon 0.8 of them (RO_DARK), any perching kind, 60-150 s. No looks round, no turns and no comfort moves while
+roosting; the roosting body's head is wider than the awake bar (0.236 of its length against HEAD_W), which bars the awake
+bird only.
+Ledges on every word (260 ledges). The sentence's lines, the credit and the links, from the page's own laid-out boxes
+(the sentence's span's getClientRects, which wrap by window: WLINES) and the font's glyph tops (PERCH_INK), as the links'
+always were; never on an underline. Each ledge carries its block (name, line, credit, links), its word (numbered across
+the page) and its letter; every word holds one at every window (test/birds-motion.mjs, 7 windows: the sentence's 12 words,
+the credit's 6, the links' 3; 134-135 ledges). On the name the reach was measured again for the upright bird: 45 of the
+name's units each side and 114 up (REACH, its most upright), no ink at all in it, on strokes to 30 deg (SLOPE): 28 ledges
+on 7 letters, the r and the u none (the r's shoulder too sharp, the u's tail steep and its own arm in the reach).
+The pick (260 pickIn). A text block by its share of the ledges, then a word of it, then a letter of the word, then a ledge
+of the letter, so no spot is a favourite: of 40,000 draws every word 0.97-1.03 of its share, every letter 0.87-1.24.
+The name's letters are the drawing's own (260 NAME_LT: D e r e k, Z h o u by their extents along its 1310 units) and its
+words split at the space after the k; a run of ledges along one stroke (PW.nameG) is a walk's, not a letter (the k's stem
+and arm are two runs of one letter, and the widest gap between runs fell at the r, which holds none, so the D and the
+first e had been a word of their own, a quarter of the name's draws each).
+The visit's first arrival draws its letter so too (by word, then letter). A way in longer than FA_LEN (46 m) is taken
+only where no draw has another with its wings off the ray (2560x1440 held drew the first e from 49.1 m, down at 5.10 s;
+the base's ways at most 44.5 m). On 2560x1440 held, seed 1 (every sky) has no other: its six draws are 47.5-51.8 m out
+or have their wings on the ray, and its second e's is down at 4.75 s against the 4.7 s bar (test/birds.mjs names it).
+Since the last fixes (the last leg near the eye, below; a landing neighbour's facing) seed 1 comes from the same way with
+any length allowed, and the rule now changes only seed 2 there: 3.95 s down against 4.65, from 39.2 m or nearer against
+46.8 (all 42 skies' runs under the bar either way). Its number, tested: of the 623 first arrivals on every window, sky
+and seed, the eye flying and held, 14 come from over 46 m (seed 1's pair on every sky, 46.7 and 48.1 m a step in), the
+next longest 39.2 m; with any length allowed, 21.
+The last leg near the eye (262 NEARER). Gated beyond its perch, a gull too fast across its line to turn in swung round
+the perch in front of it, out of the window's side and back into view 8.4 m from the eye (a 137 px stroke; perch
+960x600 seed 5, wind +6.5, the h): the last leg kept no distance from the eye because it was meant never to come
+nearer it than the perch. Now, once nearer the eye than its perch by 2 m, it keeps off the eye as anywhere (clearOfEye);
+that run passes 15.7 m off, out of view, and comes in with the wind behind it (named in test/birds-wind.mjs). The
+visit's first arrival keeps its own way.
+The side-wind sweep's ledges (test/birds-wind.mjs sideLand). Its gull went where the base's own draw sent it, so with the
+draw by word and letter no run kept its ledge and no table its meaning. It is now sent to fixed ledges, one a run: the
+middle ledge of the name's D, second e, k, Z, h and o, and of the links' row its first, middle and last, by seed and
+wind's side (the next of them if its pick declines one). The base sent to the same ledges: 45 of the 64 still-perch runs
+and 168 of the 233 into-the-wind landings fly a ledge it also offers that bird, and measure as its runs do but for each
+bird's own pitch (the last 2 s upright line, -24.7 to +21 px a run); the rest fly ledges it never offered that bird,
+measured alone. The tables are this branch's measure on them, each run named with its reason where it passes an older bar.
+Together (260 notice, 262 landGap). When a flock passes in reach a real share comes down together: up to half of it, 3 to
+8 (GROUP), over different words, a third of them (SIDE_P) beside one already taken, as on a wire; they set off 0.1-0.5 s
+apart (PEEL) and touch 0.2-1.5 s apart (GAP), each paced to its own slot, on perches of one depth class (K_BAND, 0.4 of the
+first's size: a word's bird and a name's are 4 times apart in depth, and one group can't close on both together). They
+leave in ones and twos (a neighbour following 0.3-1.2 s after, PAIR_P 0.4), together when startled; at most two join a
+passing flock in 1.5 s (JOIN_W). A visit with no flock in reach stays as quiet as before: a lone bird now and then
+(recruit). Birds on the words at once, at most (PMAX): 14 on a laptop and 10 on a phone (the narrower side under 600 CSS
+px) by day, 8 at dusk and night; the name's letters still 8. Measured (test/birds-motion.mjs, 8 visits of 300 s by day): at
+960x600 113 groups ({1: 90, 2: 14, 3: 7, 4: 2}: the flocks in reach are mostly pairs and threes, half of them rounded up),
+27 of 34 touch gaps in 0.2-1.5 s (the least 0.30 s), 11 of 47 side by side on one word, at most 14 perched; at 390x844 116
+groups, at most 10; by moonlight at most 3.
+The cost at the cap (the hub asked: "if the frame time allows"). The birds' step and their instances built, in the sim
+(tools/birds/sim.mjs, the real module) with the words filled to the cap by day and held there, 3 seeds of 3,000 frames at
+1/60 s, on a 4-core cloud machine, idle, b8b9ccb at its 8 against this at its own, each run twice: on 390x844 at 10 the
+mean 0.210-0.226 ms a frame (the quietest 500 frames 0.164-0.186, p99 0.52-0.61) against 0.220-0.231 (0.161-0.168,
+0.57-0.70) at 8, the same within the runs' spread; on 960x600 at 14 0.391-0.411 (0.301-0.312, 0.86-1.06) against
+0.287-0.322 (0.188-0.235, 0.63-0.83), about 0.1 ms more. test/birds.mjs's own bar on the phone's frame (the quietest
+batch under 0.12 ms here, a slow phone 4 times slower) holds at 0.068 ms. The GPU's side, the one instanced pass with 2
+to 6 perched birds more in it, is not measured here (no GPU on this machine): a real phone's frame is the owner's to
+read (docs/verify.md).
+The small text (260 ledgeSize, FOOT_TOP). A bird on the sentence, the credit or a link is smaller, its line's gap setting
+it: its top at most the gap less 1.5 px into the line above (INK_GAP 1 px clear of it), 0.66 of a gull's span tall
+(HK_TOP); on a phone about 4-11 px tall, 40 m out. It stands on its letter's top, not hung below it: its feet the share
+FOOT_TOP of the way from its shoulder to its tail's end (gull 1.23, crow 1.37, finch 1.24, swallow 1.12; at 1.0 the gull
+put 17.5 % of itself below its feet, into the glyphs under it), at most 5 % below; a ledge whose bird would touch another
+glyph's box is dropped; on the links, whose birds are the links' size (30-42 px tall), the stand line is UP_BELOW
+(3.2 %) of the bird's reach over the glyph's box where that is more than the ledge's 1.5 px less the overshoot (a link's
+gull put its tail's end 1.07 px under its line, 2.84 % of 42 px, onto the glyph's box); it turns round on its feet, no hop (a hop lifted it into the line above); no rouse or stretch on
+the sentence or the credit (a raised wing stands into the line above; the links keep them). The words are drawn over it,
+always, and nothing masks it. Readable (test/birds-motion.mjs): its drawn box clear of every glyph's box (0.00 % of any,
+the nearest 0.1-0.74 px) and into the line above at most 0.5 px; the only light it adds is its night halo (HALO_A 0.14),
+and on the worst night and dusk ground measured under the words (tools/visit/word-contrast.mjs, every opening, phone and
+laptop: the sentence's Y .143, 5.29:1; the credit's .139, 4.84; the links' .124, 5.87) a word keeps 4.5:1 while the halo's
+mean over its glyphs' ground stays under .034 (sentence), .014 (credit) and .053 (links): measured .0064-.0076, .0033 and
+.0102-.0198.
 
 THE ROOST ON THE NAME (delight-life 1). Crows come in to roost on the letters
 at dusk and leave as one at first light, on the sky's state, never a timer:

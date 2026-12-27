@@ -25,7 +25,9 @@
   var PT_UP = [68, 85], PT_LEAN = [45, 60], PT_MID = [60, 68], PT_D = [0.3, 0.6], PT_GAP = [6, 20];
   function ptInit(b) {
     var P = b.P; P.ptK = b.vK + 1501 + 31 * Math.floor(t * 61); var u = 0.5 + 0.5 * nz(P.ptK);   // (its key for this perch: the landing's time)
-    P.ptB = u < 2 / 3 ? PT_UP : u < 11 / 12 ? PT_LEAN : PT_MID; P.ptN = 0; P.pt0 = P.pt1 = ptPick(b); P.ptD = 0; P.ptT = t;
+    P.ptB = P.up || u < 2 / 3 ? PT_UP : u < 11 / 12 ? PT_LEAN : PT_MID;   // (on the small text upright: 260 ledges)
+    if (P.pmin > P.ptB[0]) P.ptB = P.pmin > P.ptB[1] ? [Math.max(PT_UP[0], P.pmin), Math.max(PT_UP[1], P.pmin)] : [P.pmin, P.ptB[1]];   // (no more leaning than its ledge has room for: 260 pmin)
+    P.ptN = 0; P.pt0 = P.pt1 = ptPick(b); P.ptD = 0; P.ptT = t;
   }
   function ptPick(b) { var P = b.P, n = ++P.ptN; return mix(0.5 + 0.5 * nz(P.ptK + 7 + 13 * n), P.ptB[0], P.ptB[1]); }
   function ptNow(P, T) { return P.ptB ? P.pt0 + (P.pt1 - P.pt0) * ease(P.ptD > 0 ? (T - P.ptT) / P.ptD : 1) : PERCH.pitch; }
@@ -104,7 +106,7 @@
     if (P.yawTo !== P.yaw && t - P.yawT >= P.yawD) P.yaw = P.yawTo;
     if (P.roAt && t >= P.roAt && !P.act && !P.walk && t - P.yawT >= P.yawD && t - P.ptT >= P.ptD && P.li >= 0) {   /* it roosts: drawn in over RO_IN s, standing up into its upright band if it leans */
       P.roAt = 0; P.roOn = true; roTo(P, 1, RO_IN);
-      if (P.pt1 < PT_UP[0]) { P.pt0 = ptNow(P, t); P.pt1 = mix(0.5 + 0.5 * nz(P.ptK + 49), PT_UP[0], PT_UP[1]); P.ptT = t; P.ptD = RO_IN; }
+      if (P.pt1 < PT_UP[0]) { P.pt0 = ptNow(P, t); P.ptB = PT_UP; P.pt1 = mix(0.5 + 0.5 * nz(P.ptK + 49), PT_UP[0], PT_UP[1]); P.ptT = t; P.ptD = RO_IN; }   // (upright from then: its band too)
     }
     if (t >= P.hdNext && t - P.yawT >= P.yawD && !P.roOn) { headTo(b, P.yaw, HEAD_D); P.hdNext = t + HEAD_D + headStill(b); }   // (a look round, between its turns)
     if (t >= P.ptNext && t - P.yawT >= P.yawD && !P.act && !P.walk && !P.roOn) { P.pt0 = ptNow(P, t); P.pt1 = ptPick(b); P.ptT = t; P.ptD = mix(0.5 + 0.5 * nz(P.ptK + 3 + 13 * P.ptN), PT_D[0], PT_D[1]); P.ptNext = t + P.ptD + ptGap(b); }   // (a shift of its weight)
@@ -112,25 +114,27 @@
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
        https://doi.org/10.1111/j.1749-6632.1988.tb38594.x */
     if (!P.act && !P.walk && t - P.yawT >= P.yawD && !P.roOn) {
-      if (P.rz && t >= P.rz) { if (P.kind !== 'name') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }   // (never on the name, nor a stretch: raised or shaken out there its wings stand in the letters' strokes, the hub, 2026-12-10 09:44Z, 13:08Z)
-      else if (!P.sw && !roost && t - P.tt > 20 && P.kind !== 'name') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (facing any way: standing up, its wings let down beside its tail stand up with it, from behind or before as from the side (260 PERCH: the stretch); seated, end-on they stood as an upright Y, and it waited until it had turned)
+      if (P.rz && t >= P.rz) { if (P.kind !== 'name' && P.kind !== 'line' && P.kind !== 'credit') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }   // (never on the name, nor on the line or the credit (its wings raised there stand in the line above), nor a stretch: raised or shaken out there its wings stand in the letters' strokes, the hub, 2026-12-10 09:44Z, 13:08Z)
+      else if (!P.sw && !roost && t - P.tt > 20 && P.kind !== 'name' && P.kind !== 'line' && P.kind !== 'credit') { P.act = { k: 'wings', t0: t, T: pick(r, [1.2, 1.6]) }; P.sw = 1; }   // (facing any way: standing up, its wings let down beside its tail stand up with it, from behind or before as from the side (260 PERCH: the stretch); seated, end-on they stood as an upright Y, and it waited until it had turned)
     }
     if (t >= P.nextAct && !P.act && !P.walk && !P.roOn) {
       var u = r(), to = null;
       /* its turns, through any angle and at random (the owner, 2026-11-30: "Shouldn't they be 360°"; 2026-12-25: "they
          should face in random directions": the wind's pull on them gone): now and then a hop round, or a step either way */
-      if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, [0.2, 0.4]); P.hopTurn = true; }   // (never in its first 2 s down)
+      if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, P.up ? [0.35, 0.6] : [0.2, 0.4]); P.hopTurn = !P.up; }   // (never in its first 2 s down) (on the small text round on its feet, no hop: a hop lifts it a sixth of its height, into the line above, and off a glyph a few px wide)
       else if (u < 0.7) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
       if (to !== null) { to = apartYaw(b, to); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { var wn = to - yawN(to); P.yaw0 = P.yaw - wn; P.yawTo = to - wn; P.yawT = t; headTo(b, P.yawTo, P.yawD); P.hdNext = Math.max(P.hdNext, t + P.yawD + headStill(b)); } }   // (on the name, never a turn into the strokes beside it: 230 inkPts)   // (each turn counted from where it ends, as -180 to 180 deg: whole turns taken off the turn's two ends, which draw the same, its yaw stepping to the end at the turn's end as ever (taken off its yaw at the start, it stepped mid-turn: 21 sweeps in the life test); its turns at random, never drawn back toward a facing, wound it on, -565 to 565 deg in one turn of a test's)
-      else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k); P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * 3), 0.08 * ps, t, 0.7 * ps); }
+      else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k), nw = Math.min(3, Math.floor((P.rw - REACH[0]) / (0.08 * ps / nameMap()[2]))); if (nw >= 1) P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * nw), 0.08 * ps, t, 0.7 * ps); }   // (as far as its ledge's reach clear of ink allows: 260 rw)
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
     if (P.act && t - P.act.t0 > P.act.T) P.act = null;
     /* it leaves: by its own wish, or to a flock of its kind passing */
     if (roost || P.wake) return;   // (a roosting crow, or one waiting its turn in the morning's departure)
+    if (P.goT !== undefined && t >= P.goT && !P.roOn && !(t - P.yawT < P.yawD)) { leave(b, 'pair'); return; }   // (with a neighbour that went: pairGo)
     if (t >= P.stay) { leave(b, 'wish'); return; }
-    if (P.li >= 0 && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD) && !P.roOn) { var J = passingFlock(b, C); if (J) { leave(b, 'join', J); return; } }   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
+    if (P.li >= 0 && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD) && !P.roOn) { var J = passingFlock(b, C); if (J && t - PW.jn[0] >= JOIN_W) { PW.jn[0] = PW.jn[1]; PW.jn[1] = t; leave(b, 'join', J); return; } }   // (two at most in any JOIN_W s: the hub, 2026-12-26 21:33Z, "They leave in ones and twos, or together when startled"; a flock passing took three at once)   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
   }
+  var JOIN_W = 1.5;
   function nearLedge(x, y, not) { var L = ledges(), best = -1, bd = 12; for (var i = 0; i < L.length; i++) { if (i === not) continue; var d = Math.abs(surfY(L[i].pts, x) - y); if (d < bd) { bd = d; best = i; } } return best; }   // (surfY NaN off a ledge: never under bd)
   function passingFlock(b, C) {
     for (var i = 0; i < FLOCKS.length; i++) {
@@ -156,7 +160,16 @@
       P.hd0 = P.hd1 = headNow(P, Math.min(t, Math.max(TD, P.hdT))); P.hdD = 0;   // (its head held where it was drawn, too)
     }
     var tc = why === 'startle' ? pick(b.r, [0.05, 0.12]) : pick(b.r, [0.12, 0.3]), wk = roWake(P, why === 'startle' ? 0.7 * tc : undefined);   // (roosting, it wakes first: startled, in its crouch, awake before its leap)
+    if (why === 'wish') pairGo(b);
     P.act = null; P.leaving = { t0: why === 'startle' ? t : t + wk, why: why, J: J, tc: tc, hop0: h0 };   // (a hop in the air at the leave eased down over the crouch, never dropped: the hub's review 3)
+  }
+  /* they leave in ones and twos (the hub, 2026-12-26 21:33Z: "They leave in ones and twos, or together when startled"): one
+     going of its own wish takes one in PAIR_P of those that came down with it (its group), awake, perched and not on its
+     way already, PAIR_T s after it; the startle (jab) is the row together, as ever */
+  var PAIR_P = 0.4, PAIR_T = [0.3, 1.2];
+  function pairGo(b) {
+    var P = b.P; if (!P.grp || b.r() >= PAIR_P) return;
+    for (var i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o === b || o.st !== 'perch' || !o.P || o.P.grp !== P.grp || o.P.leaving || o.P.goT !== undefined || o.P.roOn || o.P.wake) continue; o.P.goT = t + pick(o.r, PAIR_T); return; }
   }
   function leavingStep(b, dt, C) {
     var P = b.P, L = P.leaving, u = t - L.t0;
@@ -278,7 +291,7 @@
      the eye's); in from deeper, or (to keep its wings off the ray in a wind toward the eye) out from nearer, at the perch's
      height, FA_OUTP the worse; eased into the line to its perch over FA_BL m before its landing (PLAND_D), which takes at
      most FA_LT s (on its spiral it comes in across its line, slower closing: else down by 4.5 s, not 3.8) */
-  var FA_ANG = 60 * DEG, FA_RAY = 60 * DEG, FA_BANK = 10, FA_WR = [16 * DEG, 28 * DEG], FA_UPW = 0.3, FA_UPF = 0.6, FA_UPA = 7 * DEG, FA_OUTP = 8 * DEG, FA_FLY = 3, FA_TRIES = 6, FA_BL = 8, FA_LT = 1.8, FA_CL = 0.5;
+  var FA_ANG = 60 * DEG, FA_RAY = 60 * DEG, FA_BANK = 10, FA_WR = [16 * DEG, 28 * DEG], FA_UPW = 0.3, FA_UPF = 0.6, FA_UPA = 7 * DEG, FA_OUTP = 8 * DEG, FA_FLY = 3, FA_TRIES = 6, FA_BL = 8, FA_LT = 1.8, FA_CL = 0.5, FA_LEN = 46;
   /* the spiral about the eye from where a bird is (Q) to a perch (A): its way at an angle B to the inward ray (horizontal),
      tan B = the turn about the eye left over the log of the range's ratio left (a log spiral: B held all the way) */
   var FAU = [0, 0, 0], P0FA = { at: null };
@@ -365,10 +378,18 @@
          width): a wind toward the eye on a phone held still turned every usual way's heading through the air across the
          view, its wings' line down the ray, and the narrow window left no room for the way out from nearer (seeds 4 and 6:
          no first arrival on any sky); from farther out that way has its room, its wings off the ray, readable as any */
+      /* (the hub, 2026-12-26 21:33Z: ledges on every letter that holds the upright bird) a way in longer than FA_LEN m is
+         taken only where no draw has another with its wings off the ray: it comes after all of those and before any whose
+         wings are not (ranked below all, a long way gave way to a short one's upright wings: 960x600 held seed 12, 20 px).
+         At its pace a longer way is down after the hub's bars (by 4 s up to 1920 wide, 4.7 s at 2560): 2560x1440 held seed
+         1 drew the first e, new with the upright bird's reach, whose way in began 49.1 m out, down at 5.10 s; the base's
+         ways in at most 44.5 m, down by 4.55 s. (Since the last leg near the eye, 262 NEARER, seed 1 comes so with any length
+         allowed, and this changes seed 2 there: down at 3.95 s against 4.65; test/birds.mjs FA_FAR counts the long ways) */
       for (var go = 0; go < FA_OX.length && !P; go++) for (var tr = 0; tr < FA_TRIES && bw < 0; tr++) {
         var Pt = pickLedge(b, r, 'name'); if (!Pt || ledges()[Pt.li].top || !(perchFoot(Pt, ft)[0] === ft[0])) continue;   // (a ledge of the name, chosen fresh as any bird's: 260)
         if (!sd) { var wr = windOn(C.r); sd = Math.abs(wr) > 1 ? Math.sign(wr) : Pt.x < W / 2 ? -1 : 1; }   // (in a side wind from its downwind side: the last leg into the wind, 262; else the edge nearer its letter; a pair from one side)
-        var w = faSolve(b, Pt, C, i, sd, vx, vz, FA_OX[go]); if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); } else if (!P && w > aw) { aw = w; aP = Pt; FBA.set(FS2B); }
+        var w = faSolve(b, Pt, C, i, sd, vx, vz, FA_OX[go]); rayAt(C, FS2B[2], FS2B[1], FS2B[0], Q); if (w >= 0 && len3(Q[0] - FS2B[4], Q[1] - FS2B[5], Q[2] - FS2B[6]) > FA_LEN) w = -1e-6;   // (a way in over FA_LEN, its wings off the ray: the next draw's, unless none is shorter; still before any whose wings are not)
+        if (w > bw) { bw = w; P = Pt; FB2.set(FS2B); } else if (!P && w > aw) { aw = w; aP = Pt; FBA.set(FS2B); }
       }
       /* (the hub, 2026-12-11 14:17Z) else the best of them: where no draw's way keeps its wings off the ray, the first gull flies
          the best draw seen (360x640 seed 12, and seed 4 held: every way's wings within 16 deg of the ray, none passed and the

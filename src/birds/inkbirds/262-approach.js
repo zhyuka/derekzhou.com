@@ -55,14 +55,16 @@
      makes the last leg PGATE m: so it comes in from the side and beyond, matching the perch's motion as it closes
      (from straight ahead it could close only by flying slower than the camera, barely over its stall) */
   var GQ = [0, 0, 0], GP = { x: 0, y: 0, z: 0, n: 0 }, GA = [0, 0, 0];
-  function gateFor(b, P, C) {
+  function gateFor(b, P, C, aFix) {
     /* tried every 30 deg round the foot on the window, 0.36 of its least side and 0.12 of its longest out (kept a margin in): the
        one wanting least depth for a last leg of PGATE m (the most from the side: the quickest in), the bird's own side
-       first (each 30 deg from it costs 2 m), over it rather than under */
-    var q = projB(b, C), a0;
-    if (q.z > 0.5) a0 = Math.atan2(q.y - P.foot[1], q.x - P.foot[0]);
+       first (each 30 deg from it costs 2 m), over it rather than under; in a group (260 notice) its leader's side
+       (aFix: the side of its perch the first of them came in by), each 30 deg from it costing 20 m */
+    var q = projB(b, C), a0, hc = aFix === undefined ? 2 : 20;
+    if (aFix !== undefined) a0 = aFix;
+    else if (q.z > 0.5) a0 = Math.atan2(q.y - P.foot[1], q.x - P.foot[0]);
     else a0 = (b.p[0] - C.pos[0]) * C.r[0] + (b.p[2] - C.pos[2]) * C.r[2] >= 0 ? -0.5 : Math.PI + 0.5;
-    var L = 0.36 * Math.min(W, H) + 0.12 * Math.max(W, H), best = null, bs = 1e9, k, dz, wr = P.li < 0 ? 0 : windOn(C.r);
+    var L = 0.36 * Math.min(W, H) + 0.12 * Math.max(W, H), best = null, bs = 1e9, k, dz, wr = P.li < 0 ? 0 : windOn(C.r), ba = a0;
     rayAt(C, P.foot[0], P.foot[1], P.D, GA);
     if (slackPerch(b, P)) {   // (a slack perch: its gate beside it at its own depth, if one fits on the window: see slackPerch)
       for (k = 0; k < 12; k++) {
@@ -70,19 +72,89 @@
         if (Math.abs(Math.cos(sa)) < 0.86) continue;   // (beside it: within 30 deg of level on the window, never over or under it)
         var sx = clamp(P.foot[0] + Math.cos(sa) * L, 0.1 * W, 0.9 * W), sy = clamp(P.foot[1] + Math.sin(sa) * L, 0.08 * H, 0.9 * H);
         rayAt(C, sx, sy, P.D, GQ); if (dist3(GQ, GA) < SLACK_GATE) continue;
-        var ss = 2 * sk + 60 * Math.max(0, sy - P.foot[1]) / H;
-        if (ss < bs) { bs = ss; best = [sx, sy, P.D]; }
+        var ss = hc * sk + 60 * Math.max(0, sy - P.foot[1]) / H;
+        if (ss < bs) { bs = ss; best = [sx, sy, P.D]; ba = sa; }
       }
-      if (best) return best;
+      if (best) { P.ga = ba; return best; }
     }
     for (k = 0; k < 12; k++) {
       var hk = Math.ceil(k / 2), a = a0 + (k % 2 ? 1 : -1) * hk * Math.PI / 6;
       var gx = clamp(P.foot[0] + Math.cos(a) * L, 0.1 * W, 0.9 * W), gy = clamp(P.foot[1] + Math.sin(a) * L, 0.08 * H, 0.9 * H);
       for (dz = 4; dz < 60; dz += 2) { rayAt(C, gx, gy, P.D + dz, GQ); if (dist3(GQ, GA) >= PGATE) break; }
-      var sc = dz + 2 * hk + 60 * Math.max(0, gy - P.foot[1]) / H + (Math.abs(wr) > 1 && Math.cos(a) * Math.sign(wr) < 0.5 ? 100 : 0);   // (from under it costs: it would climb at its slowest)   // (and in a side wind, from any but the downwind side, the gate's way well out along the wind, not over or under the perch: the last leg runs into the wind, physics: birds/wind; landings on ledges fail in wind from behind, doi:10.7554/eLife.43842)
-      if (sc < bs) { bs = sc; best = [gx, gy, P.D + dz]; }
+      var sc = dz + hc * hk + 60 * Math.max(0, gy - P.foot[1]) / H + (Math.abs(wr) > 1 && Math.cos(a) * Math.sign(wr) < 0.5 ? 100 : 0);   // (from under it costs: it would climb at its slowest)   // (and in a side wind, from any but the downwind side, the gate's way well out along the wind, not over or under the perch: the last leg runs into the wind, physics: birds/wind; landings on ledges fail in wind from behind, doi:10.7554/eLife.43842)
+      if (sc < bs) { bs = sc; best = [gx, gy, P.D + dz]; ba = a; }
     }
-    return best;
+    P.ga = ba; return best;
+  }
+  /* a group's (260 notice): the side its first planned gate is on, and each member's touch a gap after the last one
+     planned before it. At its gate its time to touch by the closing's law (lastLegT), e; its touch planned (eta) for
+     then, or a GAP after the last its group planned, if later, or, ahead of the rest, no sooner than the latest an
+     ungated one of them could touch (its way to its gate at its closing on it, then as long from there as this one's;
+     within SLOT_WAIT s) less a mean gap for each of them, so the group comes down in one run, its last setting its end
+     (a flock's birds strung out 70 m along its way gated 3 s apart each, and the first waiting alone, touched so). Through its last leg it keeps to that plan closed loop: each step its closing the law's
+     slowed by the factor (1 to SLOT_MAX) that brings it down then from where it is (slowFor), and never sooner than its
+     gap after the touch of each one planned before it, as that one's touch stands now (exact once it is on its landing's
+     curve: touchAt), so a closing that runs slow or quick is taken up as it goes; a plan made again keeps its own */
+  var SLOT_MAX = 3, SLOT_WAIT = 20, SQ = [0, 0, 0];
+  function touchAt(o) {
+    var Q = o.P; if (o.st === 'perch') return Q.tt; if (o.st === 'land') return Q.tl + Q.T;
+    return o.st === 'appr' && Q.eta && Q.d0 ? t + lastLegT(Q, len3(o.p[0] - Q.at[0], o.p[1] - Q.at[1], o.p[2] - Q.at[2]), Q.sl) : -1e9;
+  }
+  function lastLegT(P, d, s) {   // (s, from d m: the closing's time to the landing's curve, tau-dot PTAU scaled s, until tau PLAND or PLAND_D m, and the curve's, 2 tau long within its bounds)
+    var tf = P.tau0 * Math.pow(Math.min(d / P.d0, 1.2), PTAU), dl = Math.max(PLAND_D, P.d0 * Math.pow(PLAND / (s * P.tau0), 1 / PTAU)), tl = d <= dl ? tf : P.tau0 * Math.pow(dl / P.d0, PTAU);
+    return s * (tf - tl) / PTAU + clamp(2 * s * tl, 0.8, 2.6);
+  }
+  function slowFor(P, d) {
+    var T = P.eta, lo = 1, hi = SLOT_MAX, i;
+    for (i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o.P && o.P !== P && o.P.grp === P.grp && o.P.eta && o.P.ord < P.ord) T = Math.max(T, touchAt(o) + P.gap); }
+    var rem = T - t;
+    if (!(rem > lastLegT(P, d, 1))) return 1;
+    if (rem >= lastLegT(P, d, hi)) return hi;
+    for (i = 0; i < 10; i++) { var m = 0.5 * (lo + hi); if (lastLegT(P, d, m) < rem) lo = m; else hi = m; }
+    return lo;
+  }
+  function groupSide(b, P) { for (var i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o !== b && o.P && o.P.grp === P.grp && o.P.ga !== undefined) return o.P.ga; } return undefined; }
+  /* (and on its landing's curve) the curve's length, its time to touch, made longer if it would touch less than its gap
+     after one of its group planned before it (on its curve or down: its touch exact), to at most LAND_X times the
+     length its pace asks: up to 1.5 the curve (a cubic from its place at its pace to rest) still never passes its
+     perch and comes back (at 1.5, (1 - s)^3 of the way) */
+  var LAND_X = 1.5;
+  function landGap(b, P, d, wc) {
+    var T = P.tl + P.T, n = 2 * d / Math.max(wc, 2);
+    for (var i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o !== b && o.P && o.P.grp === P.grp && o.P.eta && o.P.ord < P.ord && (o.st === 'land' || o.st === 'perch')) T = Math.max(T, touchAt(o) + P.gap); }
+    P.T = Math.max(P.T, Math.min(T - P.tl, LAND_X * n));
+  }
+  /* (before its gate) one of a group ahead of the rest eases its run to its gate, to as little as PACE_MIN of it: there
+     no sooner than the latest of the others still on their way to theirs (each at its closing on its gate now, which
+     moves with the eye; within SLOT_WAIT s) less a mean gap for each of them after it, so a flock strung out along its
+     way comes in together (by its run's asked pace, 14 m/s, a gull behind closed half as fast on a gate riding the eye's
+     12 m/s, and the first waited too little) */
+  var PACE_MIN = 0.4;
+  function paceFor(b, P, C, gd, sp) {
+    var me = gd / Math.max(sp, 1), late = -1e9, m = 0;
+    for (var i = 0; i < PERCHED.length; i++) {
+      var o = PERCHED[i], Q = o.P; if (o === b || !Q || Q.grp !== P.grp || o.st !== 'appr' || Q.gated || !Q.gate || t < Q.t0) continue;
+      rayAt(C, Q.gate[0], Q.gate[1], Q.gate[2], SQ); var ox = SQ[0] - o.p[0], oy = SQ[1] - o.p[1], oz = SQ[2] - o.p[2], od = len3(ox, oy, oz) || 1;
+      var ot = od / Math.max(((o.v[0] - Q.v[0]) * ox + (o.v[1] - Q.v[1]) * oy + (o.v[2] - Q.v[2]) * oz) / od, 2);
+      if (ot > me && ot < SLOT_WAIT) { late = Math.max(late, ot); m++; }
+    }
+    var want = late - m * 0.5 * (GAP[0] + GAP[1]);
+    return want > me ? Math.max(PACE_MIN, me / want) : 1;
+  }
+  function slot(b, P, C) {
+    if (P.eta) return;
+    var e = t + lastLegT(P, P.d0, 1), last = -1e9, nx = -1e9, m = 0;
+    P.gap = pick(b.r, GAP); P.ord = 0; P.sl = 1;
+    for (var i = 0; i < PERCHED.length; i++) {
+      var o = PERCHED[i]; if (o === b || !o.P || o.P.grp !== P.grp) continue;
+      if (o.P.eta) { last = Math.max(last, o.P.eta); P.ord++; }
+      else if (o.st === 'appr' && o.P.gate && t >= o.P.t0) {
+        rayAt(C, o.P.gate[0], o.P.gate[1], o.P.gate[2], SQ); var gx = SQ[0] - o.p[0], gy = SQ[1] - o.p[1], gz = SQ[2] - o.p[2], gd = len3(gx, gy, gz) || 1;
+        var pn = e + gd / Math.max(((o.v[0] - o.P.v[0]) * gx + (o.v[1] - o.P.v[1]) * gy + (o.v[2] - o.P.v[2]) * gz) / gd, 2);
+        if (pn < e + SLOT_WAIT) { nx = Math.max(nx, pn); m++; }
+      }
+    }
+    P.eta = Math.max(e, last + P.gap, nx - m * 0.5 * (GAP[0] + GAP[1]));
   }
   /* in view (a margin in), beyond the perch, and able to close quickly from there (straight ahead it cannot); or in
      view and nearer than the last leg already */
@@ -141,7 +213,7 @@
      against 83; the hub, 10:44Z); where none fits, the gate beyond it, as before. A ledge's only: the pointer's tip, its pace changing
      with the hand, crossed the line and back, its gate switched beside and beyond, and a gull in a gale was turned
      through its form's bound (144 Hz, galeCursor 960x600 seed 2: 1.20x) */
-  var SLACK_GATE = 9;
+  var SLACK_GATE = 9, NEARER = 2;
   function slackPerch(b, P) { return P.li >= 0 && !stillPerch(P) && airNeed(P.v) < airLo(b) + 1; }
   function withWind(b, P, C, wr) { if (Math.abs(wr) <= 1 || !stillPerch(P)) return false; var ar = (b.v[0] - WINDV[0]) * C.r[0] + (b.v[2] - WINDV[2]) * C.r[2]; return ar * Math.sign(wr) > GATE_WITH * b.V; }
   function approachStep(b, dt, C) {
@@ -154,7 +226,7 @@
        view already, beyond it and near; from there the last leg is a line between two points in view, so in view all
        its way (the view is convex) */
     if (!P.gated) {
-      if (!P.gate) P.gate = gateFor(b, P, C);
+      if (!P.gate) P.gate = gateFor(b, P, C, P.grp ? groupSide(b, P) : undefined);
       rayAt(C, P.gate[0], P.gate[1], P.gate[2], GQ);
       var gx = GQ[0] - b.p[0], gy = GQ[1] - b.p[1], gz = GQ[2] - b.p[2], gd = len3(gx, gy, gz);
       var ux = b.v[0] - P.v[0], uy = b.v[1] - P.v[1], uz = b.v[2] - P.v[2], cn = -(rx * ux + ry * uy + rz * uz) / (d || 1);   // (closing now)
@@ -190,6 +262,7 @@
         if (d > P.pb || len3(P.v[0], 0, P.v[2]) < 1) P.pb = d; else if (d < P.pb - 1) { P.pb = d; P.gbT = t; }
         if (t - P.t0 - P.hold > P.gT && (t - P.gbT > 4 || t - P.t0 - P.hold > 3 * P.gT)) { goRound(b, 0, dt); return; }   // (past its time, round only once it has stopped gaining on the gate: on a quick eye, through the wind, a bird with little air speed to spare over the perch's closes slowly, never not at all)
         var gk = Math.min(14, 0.5 * gd, 0.35 * d + 2) / gd;   // (never so quick near the perch that the last leg cannot stop it)
+        if (P.grp) gk *= paceFor(b, P, C, gd, gk * gd);   // (one of a group ahead of the rest: eased, so they come in together)
         AV[0] = P.v[0] + gx * gk; AV[1] = P.v[1] + gy * gk; AV[2] = P.v[2] + gz * gk;
         /* never against the perch's way: a bird ahead lets the perch come to it (flying on its way, slower), so it has
            no turn about to make at the end */
@@ -206,10 +279,10 @@
         return;
       }
     }
-    if (!P.d0) { P.d0 = Math.max(d, 8); P.tau0 = P.d0 / closeOn(b, P, rx, ry, rz, d, P.d0); }
+    if (!P.d0) { P.d0 = Math.max(d, 8); P.tau0 = P.d0 / closeOn(b, P, rx, ry, rz, d, P.d0); if (P.grp) slot(b, P, C); }
     /* the closing by the tau-dot law, by the way left (closed loop: the closing a constant tau-dot gives at this range,
        v0 (d/d0)^(1 - tau-dot), so a bird slower than it asks only takes longer, never falls behind a clock) */
-    var vc = (P.d0 / P.tau0) * Math.pow(Math.min(d / P.d0, 1.2), 1 - PTAU), tau = d / vc;
+    var vc = (P.d0 / P.tau0) * Math.pow(Math.min(d / P.d0, 1.2), 1 - PTAU) / (P.eta ? (P.sl = slowFor(P, d)) : 1), tau = d / vc;
     /* carried away from it (past it, or blown off): planned again from here, three times at most, then round */
     if (d > P.d0 * 1.25 + 10) { if (++P.go > 3 || stillPerch(P)) { goRound(b, 0, dt); return; }   // (a still perch: once, then round (row 28: never a loop behind the eye and a third way in); one on the move, three times)
       P.d0 = 0; if (!onWindow(b, C)) regate(P); coast(b, dt); return; }   // (out of view, by the gate again: never in at it unseen)
@@ -218,7 +291,7 @@
       perchFoot(P, PF2); rayAt(C, PF2[0] + P.rx, PF2[1] - P.rest, P.D, P.at);
       rx = b.p[0] - P.at[0] + P.v[0] * dt; ry = b.p[1] - P.at[1] + P.v[1] * dt; rz = b.p[2] - P.at[2] + P.v[2] * dt; d = len3(rx, ry, rz);   // (from the perch a step ago: where the bird is, before this step)
       var wx = b.v[0] - P.v[0], wy = b.v[1] - P.v[1], wz = b.v[2] - P.v[2], wc = -(rx * wx + ry * wy + rz * wz) / (d || 1);
-      b.st = 'land'; b.flareU = 0; P.tl = t - dt; P.ph0 = b.flapA > 0 ? (b.age * ((b.w && b.w.f) || 3) * 1.1) % 1 : 0; P.r0 = [rx, ry, rz]; P.u0 = [wx, wy, wz]; P.T = clamp(2 * d / Math.max(wc, 2), 0.8, b.fa ? FA_LT : 2.6);   // (P.ph0: the flare's braking beat taken on at the approach's own phase, 230)
+      b.st = 'land'; b.flareU = 0; P.tl = t - dt; P.ph0 = b.flapA > 0 ? (b.age * ((b.w && b.w.f) || 3) * 1.1) % 1 : 0; P.r0 = [rx, ry, rz]; P.u0 = [wx, wy, wz]; P.T = clamp(2 * d / Math.max(wc, 2), 0.8, b.fa ? FA_LT : 2.6); if (P.grp) landGap(b, P, d, wc);   // (P.ph0: the flare's braking beat taken on at the approach's own phase, 230)
       landCurve(b, dt);   // (the curve begun a step back and flown now: the step it switches in is not lost)
       return;
     }
@@ -232,10 +305,16 @@
     var ux = b.v[0] - P.v[0], uy = b.v[1] - P.v[1], uz = b.v[2] - P.v[2], ue = (ux * ex + uy * ey + uz * ez) / el;
     AV[0] -= PDAMP * (ux - ue * ex / el); AV[1] -= PDAMP * (uy - ue * ey / el); AV[2] -= PDAMP * (uz - ue * ez / el);
     keepInView(b, AV, C);
-    /* (no clearOfEye here: the last leg runs between two points at the perch's depth or deeper, so never nearer the eye
-       than the perch; on a phone that is nearer than clearOfEye's few spans, and it would push the bird off its landing) */
+    /* (no clearOfEye here while the last leg runs between two points at the perch's depth or deeper, never nearer the eye
+       than the perch: on a phone that is nearer than clearOfEye's few spans, and it would push the bird off its landing.
+       (The hub, 2026-12-26 21:33Z: ledges on every word) but once nearer the eye than its perch by NEARER m it keeps off
+       the eye as anywhere: a gull gated 21 m beyond its perch at 13 m/s across its line could not turn in, swung round
+       the perch at 27 m, in front of it and out of the window's side, and came back into view 8.4 m from the eye, drawn
+       as a 137 px stroke (perch 960x600 seed 5, wind +6.5, sent to the h, its ledge 3.9 px from the base's: the reach
+       measured again; now 15.7 m off, out of view). The visit's first arrival keeps its own way (264: its spiral about
+       the eye) */
     b.flapA = b.flap = (s < 0.45 && !b.fa) || ry < -1 ? 1 : 0;   // (down with strong beats; up into it gliding; under it, beating: a glide cannot climb. The visit's first arrival glides its way in, its M spread: 264)
-    flyAV(b, dt);
+    flyAV(b, dt, !b.fa && len3(b.p[0] - C.pos[0], b.p[1] - C.pos[1], b.p[2] - C.pos[2]) < len3(P.at[0] - C.pos[0], P.at[1] - C.pos[1], P.at[2] - C.pos[2]) - NEARER ? 1 : 0);
   }
   /* the last of the landing, in the perch's frame: a curve from where it is, at the speed it has, to rest on the perch
      (a cubic: its place and its motion at both ends, so no jump and no overshoot; head-on, an even braking), the flare
@@ -270,7 +349,7 @@
     var P = b.P; P.tries++;
     if (P.tries > 1 || fast) toAir(b, null);
     /* once round: after 4 s, once at least 3 spans (and 25 m) from the perch, in again; given up after 14 s */
-    else { b.st = 'round'; P.roundT = t; P.d0 = 0; }
+    else { b.st = 'round'; P.roundT = t; P.d0 = 0; P.grp = 0; P.eta = 0; }   // (round, on its own: out of its group's touches, 260 GROUP)
     coast(b, dt);
   }
   function regate(P) { P.d0 = 0; P.gated = false; P.gate = null; P.gT = 0; P.t0 = t; }   // (in again by a gate, from now)

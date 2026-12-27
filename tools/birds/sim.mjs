@@ -28,15 +28,18 @@ export const gustFine = (U) => GUST_L * U / GUST_FINE;
    (the hub, 2026-12-11 12:14Z: CI's scenes on a tablet, a narrow phone and a wide window too) 820x1180, 360x640 and
    2560x1440 measured the same way (scripts off, the fonts blocking, as tools/still-words.mjs does: it gives the two above
    exactly) on main d7f353eb; (the hub, 2026-12-12 02:59Z: the click scene's near picks as CI extras) 414x896 and 1920x1080
-   the same way on main 714b37c8 (the five above measured again there, every value as kept) */
+   the same way on main 714b37c8 (the five above measured again there, every value as kept); (the hub, 2026-12-26 21:33Z: ledges on every
+   word) lines: the line's span's boxes, one a line as it wraps (390 WLINES), measured the same way on the branch of PR 2
+   (2026-12-26), each window's moved by its line box's own offset to the boxes above (the phones' stood 20-22.5 px higher on
+   today's page: the lines kept with the boxes they belong to) */
 export const SIZES = {
-  '960x600': { W: 960, H: 600, boxes: [279.25, 120.24, 680.69, 214.56, 278, 247.84, 660.5, 326.88, 278, 358.88, 682, 378.38, 38.39, 550.2, 72.09, 571.2, 96.09, 550.2, 131.3, 571.2, 155.3, 550.2, 209.59, 571.2], nvb: [278.018, 119.016, 0.30837] },
-  '390x844': { W: 390, H: 844, boxes: [25.05, 253.41, 364.89, 333.25, 24, 366.34, 366, 445.37, 24, 477.37, 366, 496.87, 24, 803, 57.7, 824, 81.7, 803, 116.91, 824, 140.91, 803, 195.2, 824], nvb: [24.014, 252.37, 0.261047] },
-  '820x1180': { W: 820, H: 1180, boxes: [209.25, 402.84, 610.69, 497.16, 208, 530.45, 590.5, 609.48, 208, 641.48, 612, 660.98, 32.8, 1134.41, 66.5, 1155.41, 90.5, 1134.41, 125.7, 1155.41, 149.7, 1134.41, 204, 1155.41], nvb: [208.018, 401.619, 0.30837] },
-  '360x640': { W: 360, H: 640, boxes: [24.96, 158.99, 335, 231.83, 24, 264.83, 336, 343.86, 24, 375.86, 336, 395.36, 24, 599, 57.7, 620, 81.7, 599, 116.91, 620, 140.91, 599, 195.2, 620], nvb: [24.007, 158.044, 0.238157] },
-  '414x896': { W: 414, H: 896, boxes: [25.13, 275.56, 388.81, 361.01, 24, 394.17, 390, 473.2, 24, 505.2, 390, 524.7, 24, 855, 57.7, 876, 81.7, 855, 116.91, 876, 140.91, 855, 195.2, 876], nvb: [24.02, 274.455, 0.279359] },
-  '1920x1080': { W: 1920, H: 1080, boxes: [759.25, 339.44, 1160.69, 433.75, 758, 467.04, 1140.5, 546.07, 758, 578.07, 1162, 597.57, 48, 1019, 81.7, 1040, 105.7, 1019, 140.91, 1040, 164.91, 1019, 219.2, 1040], nvb: [758.018, 338.212, 0.30837] },
-  '2560x1440': { W: 2560, H: 1440, boxes: [1079.25, 512.24, 1480.69, 606.55, 1078, 639.84, 1460.5, 718.87, 1078, 750.87, 1482, 770.37, 48, 1379, 81.7, 1400, 105.7, 1379, 140.91, 1400, 164.91, 1379, 219.2, 1400], nvb: [1078.018, 511.013, 0.30837] },
+  '960x600': { W: 960, H: 600, boxes: [279.25, 120.24, 680.69, 214.56, 278, 247.84, 660.5, 326.88, 278, 358.88, 682, 378.38, 38.39, 550.2, 72.09, 571.2, 96.09, 550.2, 131.3, 571.2, 155.3, 550.2, 209.59, 571.2], nvb: [278.018, 119.016, 0.30837], lines: [278, 249.84, 609.45, 271.84, 278, 276.19, 584.56, 298.19, 278, 302.53, 448.25, 324.53] },
+  '390x844': { W: 390, H: 844, boxes: [25.05, 253.41, 364.89, 333.25, 24, 366.34, 366, 445.37, 24, 477.37, 366, 496.87, 24, 803, 57.7, 824, 81.7, 803, 116.91, 824, 140.91, 803, 195.2, 824], nvb: [24.014, 252.37, 0.261047], lines: [24, 368.34, 355.45, 390.34, 24, 394.68, 330.56, 416.68, 24, 421.03, 194.25, 443.03] },
+  '820x1180': { W: 820, H: 1180, boxes: [209.25, 402.84, 610.69, 497.16, 208, 530.45, 590.5, 609.48, 208, 641.48, 612, 660.98, 32.8, 1134.41, 66.5, 1155.41, 90.5, 1134.41, 125.7, 1155.41, 149.7, 1134.41, 204, 1155.41], nvb: [208.018, 401.619, 0.30837], lines: [208, 532.45, 539.45, 554.45, 208, 558.79, 514.56, 580.79, 208, 585.13, 378.25, 607.13] },
+  '360x640': { W: 360, H: 640, boxes: [24.96, 158.99, 335, 231.83, 24, 264.83, 336, 343.86, 24, 375.86, 336, 395.36, 24, 599, 57.7, 620, 81.7, 599, 116.91, 620, 140.91, 599, 195.2, 620], nvb: [24.007, 158.044, 0.238157], lines: [24, 266.83, 322.53, 288.84, 24, 293.18, 330.56, 315.18, 24, 319.52, 227.17, 341.52] },
+  '414x896': { W: 414, H: 896, boxes: [25.13, 275.56, 388.81, 361.01, 24, 394.17, 390, 473.2, 24, 505.2, 390, 524.7, 24, 855, 57.7, 876, 81.7, 855, 116.91, 876, 140.91, 855, 195.2, 876], nvb: [24.02, 274.455, 0.279359], lines: [24, 396.17, 355.45, 418.17, 24, 422.52, 330.56, 444.52, 24, 448.86, 194.25, 470.86] },
+  '1920x1080': { W: 1920, H: 1080, boxes: [759.25, 339.44, 1160.69, 433.75, 758, 467.04, 1140.5, 546.07, 758, 578.07, 1162, 597.57, 48, 1019, 81.7, 1040, 105.7, 1019, 140.91, 1040, 164.91, 1019, 219.2, 1040], nvb: [758.018, 338.212, 0.30837], lines: [758, 469.04, 1089.45, 491.04, 758, 495.38, 1064.56, 517.38, 758, 521.73, 928.25, 543.73] },
+  '2560x1440': { W: 2560, H: 1440, boxes: [1079.25, 512.24, 1480.69, 606.55, 1078, 639.84, 1460.5, 718.87, 1078, 750.87, 1482, 770.37, 48, 1379, 81.7, 1400, 105.7, 1379, 140.91, 1400, 164.91, 1379, 219.2, 1400], nvb: [1078.018, 511.013, 0.30837], lines: [1078, 641.84, 1409.45, 663.84, 1078, 668.18, 1384.56, 690.18, 1078, 694.53, 1248.25, 716.53] },
 };
 const G = 9.81;
 /* the page's own frustum for a window of this shape (src/world/386-frustum-resize.js frustumFor, FOV_LONG 72 deg across the
@@ -71,7 +74,7 @@ function scripts() {
   src = src.replace(at, at + '    if (!self.__SIM) self.__SIM = { BIRDS: BIRDS, FLOCKS: FLOCKS, PERCHED: PERCHED, PW: PW, PTR: PTR, LVC: LVC, RO: RO,\n' +
     '      t: function () { return t; }, W: function () { return [W, H]; }, MODEL_K: MODEL_K, FDEV_MAX: FDEV_MAX, WINDV: WINDV,\n' +
     '      hidden: hidden, hideTop: hideTop, airT: airT, perchFoot: perchFoot, footOf: footOf, perchSpan: perchSpan, projReal: projReal, skyCls: skyCls,\n' +
-    '      newFlock: newFlock, pageTakes: function (b, C) { var cl = skyCls(), dusk = cl === \'glow\' || cl === \'blue\', dark = dusk || cl === \'moon\', ro = dusk && b.kind === \'crow\'; camV(VPN); return reachT(b, C, dark ? (ro ? 400 : 200) : PFAR) <= (dark ? (ro ? 2 : 1) : PFAR_K) * PREACH; }, newGoal: newGoal, slopeW: slopeW, pickLedge: pickLedge, startApproach: startApproach, touchDown: touchDown, SLEEP: SLEEP, DF: function () { return DF; }, leave: leave, STEP_DT: function () { return STEP_DT; }, LB: LB, VW: VW, ledges: ledges, surfY: surfY, nameInk: nameInk, nameMap: nameMap, inkPts: inkPts, roomYaw: roomYaw, PERCH_INK: PERCH_INK, passage: passage, passWay: passWay, PASSW: PASSW, sightD: sightD, newWalk: newWalk, perchSpan: perchSpan, BW: BW, TD: function () { return TD; }, AD: function () { return AD; }, POP: POP, liveCount: liveCount, slotAt: slotAt, TP: TP, placeVel: placeVel, perchBasis: perchBasis, PERCH: PERCH, KINDS: KINDS, headPick: headPick, ptInit: ptInit, ptNow: ptNow, roNow: roNow, roPlan: roPlan, RO_DAY: RO_DAY, RO_DARK: RO_DARK, RO_AFTER: RO_AFTER, RO_IN: RO_IN, RO_OUT: RO_OUT, ROOST: ROOST, bodyNow: bodyNow, PT_UP: PT_UP, PT_LEAN: PT_LEAN, PT_MID: PT_MID, PT_D: PT_D, PT_GAP: PT_GAP, bodyDef: bodyDef, BODY: BODY, landRest: landRest, foldOf: foldOf, bodyGrow: bodyGrow, flareAt: flareAt, wingWrap: wingWrap, WRAP: WRAP };\n');
+    '      newFlock: newFlock, pageTakes: function (b, C) { var cl = skyCls(), dusk = cl === \'glow\' || cl === \'blue\', dark = dusk || cl === \'moon\', ro = dusk && b.kind === \'crow\'; camV(VPN); return reachT(b, C, dark ? (ro ? 400 : 200) : PFAR) <= (dark ? (ro ? 2 : 1) : PFAR_K) * PREACH; }, newGoal: newGoal, slopeW: slopeW, pickLedge: pickLedge, pickIn: pickIn, PMAX: PMAX, startApproach: startApproach, touchDown: touchDown, SLEEP: SLEEP, DF: function () { return DF; }, leave: leave, STEP_DT: function () { return STEP_DT; }, LB: LB, VW: VW, ledges: ledges, surfY: surfY, nameInk: nameInk, nameMap: nameMap, inkPts: inkPts, roomYaw: roomYaw, PERCH_INK: PERCH_INK, passage: passage, passWay: passWay, PASSW: PASSW, sightD: sightD, newWalk: newWalk, perchSpan: perchSpan, BW: BW, TD: function () { return TD; }, AD: function () { return AD; }, POP: POP, liveCount: liveCount, slotAt: slotAt, TP: TP, placeVel: placeVel, perchBasis: perchBasis, PERCH: PERCH, KINDS: KINDS, headPick: headPick, ptInit: ptInit, ptNow: ptNow, roNow: roNow, roPlan: roPlan, RO_DAY: RO_DAY, RO_DARK: RO_DARK, RO_AFTER: RO_AFTER, RO_IN: RO_IN, RO_OUT: RO_OUT, ROOST: ROOST, bodyNow: bodyNow, PT_UP: PT_UP, PT_LEAN: PT_LEAN, PT_MID: PT_MID, PT_D: PT_D, PT_GAP: PT_GAP, bodyDef: bodyDef, BODY: BODY, landRest: landRest, foldOf: foldOf, bodyGrow: bodyGrow, flareAt: flareAt, wingWrap: wingWrap, WRAP: WRAP };\n');
   const model = ['facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].map((f) => new vm.Script(fs.readFileSync(path.join(ROOT, 'src/birds/model', f + '.js'), 'utf8'), { filename: f + '.js' }));
   SCRIPTS = { model, birds: new vm.Script(src, { filename: 'inkbirds.js' }) };
   return SCRIPTS;
@@ -88,7 +91,7 @@ function scriptsOf(text) {   // the wing model as scripts() reads it, with the c
    stub; draw.data(array, n) sees every buffer the draw uploads), dt (the step, s: DT unless set; 1/60 is the page's), frames (sim.frame(fdt) draws display frames between steps, as the
    page does: the camera and the birds at the loop's alpha) } */
 export function makeSim(o = {}) {
-  const Z0 = SIZES[o.size || '960x600'], Z = { W: Z0.W, H: Z0.H, boxes: Z0.boxes.slice(), nvb: Z0.nvb.slice() }, W = Z.W, H = Z.H, FR = frustumFor(W / H), SPEED = o.speed ?? 12, seed = o.seed ?? 11;
+  const Z0 = SIZES[o.size || '960x600'], Z = { W: Z0.W, H: Z0.H, boxes: Z0.boxes.slice(), nvb: Z0.nvb.slice(), lines: Float32Array.from((Z0.lines || []).concat(new Array(32).fill(0)).slice(0, 32)) }, W = Z.W, H = Z.H, FR = frustumFor(W / H), SPEED = o.speed ?? 12, seed = o.seed ?? 11;
   const C = { pos: o.pos ? o.pos.slice() : [0, 40, 0], f: [0, 0, 1], r: [-1, 0, 0], u: [0, 1, 0], pitch: 0, roll: 0, inCloud: 0, cover: 0 };
   const PT = { x: 0, y: 0, n: 0, gone: true, down: false, steer: false, touch: false };
   const clicks = (o.clicks || []).slice().sort((a, b) => a.t - b.t);
@@ -99,7 +102,7 @@ export function makeSim(o = {}) {
   const NOOP = () => null, GLF = {}, dd = o.draw && o.draw.data;
   if (dd) { GLF.bufferSubData = (t, off, a, s, n) => dd(a, n); GLF.texSubImage2D = (t, l, x, y, w, h, f, ty, a) => dd(a, w * h * 4); }
   const glStub = new Proxy({}, { get: (_, k) => { let v = GLF[k]; if (v === undefined) v = GLF[k] = typeof k === 'string' && /^[A-Z0-9_]+$/.test(k) ? 1 : NOOP; return v; } });
-  const PROG = { p: {}, u: {}, ok: true }, LIGHT = { fog: [1e-4, 1 / 260, 0, 1.1e-4] }, WORDS = { boxes: Z.boxes, nvb: Z.nvb, kind: 'light' }, FORCED = { on: false };
+  const PROG = { p: {}, u: {}, ok: true }, LIGHT = { fog: [1e-4, 1 / 260, 0, 1.1e-4] }, WORDS = { boxes: Z.boxes, nvb: Z.nvb, lines: Z.lines, kind: 'light' }, FORCED = { on: false };
   const HOST = { gl: glStub, glsl: { HEAD: '', FRAME_U: '', LIB: '', AIR: '' }, program: () => PROG, linked: () => !!o.draw, warm() {}, frameUniforms() {},
     view: (v) => { v.cssW = W; v.cssH = H; v.outW = W; v.outH = H; v.dpr = 1; v.bdpr = 1; v.ddpr = 1; v.tanX = FR.tanX; v.tanY = FR.tanY; v.sUx = v.sUy = v.hUx = v.hUy = o.rung || 1; return v; },   // (o.rung: the governor's render scale, 1 at its top rung)
     camera: () => (o.frames ? CD : C), cameraStep: () => C, wind: (v, y) => { const k = y === undefined ? 1 : Math.log(Math.max(y, 0.003) / 0.003) / Math.log(40 / 0.003); v[0] = o.wind ? o.wind[0] * k : 0; v[1] = 0; v[2] = o.wind ? o.wind[1] * k : 0; return v; },   // (the world's log law about AIR_H.birds, 40 m: z0 as 215's)
@@ -173,7 +176,7 @@ export function makeSim(o = {}) {
         r.kind = P.kind; r.D = P.D; r.gated = !!P.gated; r.d0 = P.d0; r.tau0 = P.tau0; r.go = P.go; r.tries = P.tries; r.pf = d; r.rng = rng; r.close = -(d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (rng || 1);
         r.tau = r.close > 1e-3 ? rng / r.close : Infinity;
         const f = B.perchFoot(P, [0, 0]); r.foot = f.slice(); r.walking = !!P.walk;
-        if (b.st === 'perch') { r.yaw = P.yaw; r.yawTo = P.yawTo; r.hopTurn = !!P.hopTurn; r.act = P.act ? P.act.k : null; r.leaving = !!P.leaving; }
+        if (b.st === 'perch') { r.yaw = P.yaw; r.yawTo = P.yawTo; r.hopTurn = !!P.hopTurn; r.act = P.act ? P.act.k : null; r.leaving = !!P.leaving; r.up = !!P.up; r.ro = !!P.roOn; }
       }
       return r;
     },

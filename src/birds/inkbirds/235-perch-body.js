@@ -57,7 +57,7 @@
      itself past TU .84 (to half past .8 before): the tail as wide at its end as at its waist; the tips turned to the
      sides past TQ .9 and drawn TZ .35 together (.88 and .5 before) */
   var WRAP = { le: [[0.22, -5], [0.36, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -14], [1.0, -20]], te: 106, out: 0.95, tip: 0.95, tu: 0.84, end: 0.92, tq: 0.9, tz: 0.35 };
-  var G_MIN = 0.002, BDEF = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
+  var G_MIN = 0.002, BDEF = {}, BDEFR = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
   /* the pen along its leading edge (230 projectBird's floorPx: device px, so a larger share of a small bird) laid inside the
      outline by its own half width, its outer edge the outline: its line's points (the chain, CH_L and CH_R) drawn in by
      PEN_IN, the half width in its own units at its distance (230 placeAt, from the last frame's pen). Laid on the
@@ -77,9 +77,9 @@
      (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
      wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */
   function bodyDef(kind, ro) {
-    var d = ro ? BDEF[kind + '/ro'] : BDEF[kind]; if (d) return d;
+    var d = ro ? BDEFR[kind] : BDEF[kind]; if (d) return d;
     var Q = ro ? ROOST : BODY, o = BODY.kinds[kind] || {}, K = o.k || 1, sl = o.slim || 1, L = (Q.xc - BODY.xt) * K, xc = Q.xc * K, i, T = BODY.tail, st;
-    d = bodyBlank(); d.L = L; d.xc = xc; d.xt = xc - L * (1 + (o.tail || 0)); d.kap = Q.kap; if (ro) BDEF[kind + '/ro'] = d; else BDEF[kind] = d;
+    d = bodyBlank(); d.L = L; d.xc = xc; d.xt = xc - L * (1 + (o.tail || 0)); d.kap = Q.kap; if (ro) BDEFR[kind] = d; else BDEF[kind] = d;
     for (i = 0; i < 9; i++) { st = i ? Q.st[i - 1] : Q.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
     for (i = 0; i < 3; i++) { st = T[i]; d.T[3 * i] = xc - L * (st[0] + (i === 2 ? o.tail || 0 : 0)); d.T[3 * i + 1] = BODY.zax - st[1] * L; d.T[3 * i + 2] = st[2] * L * sl; }
     for (i = 0; i < 6; i++) d.K[i] = Q.beak[i] * L;

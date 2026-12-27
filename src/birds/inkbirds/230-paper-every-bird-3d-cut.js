@@ -261,10 +261,14 @@
      below the ink, the belly and the tail behind the letter as a wire passes before a bird. Solved on the window: into
      RX its body's place beside its feet (CSS px across), returned its height over them (CSS px up) */
   var FOOTB = {}, RX = 0, FTW = [0, 0];
-  function footOf(kind) { var f = FOOTB[kind], g, i; if (!f) { g = touchGeom(kind); f = FOOTB[kind] = new Float64Array(3); for (i = 0; i < 3; i++) f[i] = g[i] + FOOT_K * (0.5 * (g[48 + i] + g[87 + i]) - g[i]); } return f; }   // (the tail's end: the two tips, vertices 16 and 29)
+  function footOf(kind, fk) {   // (cached by kind, then a scan of its few shares: no key made a call)
+    if (fk === undefined) fk = FOOT_K; var A = FOOTB[kind] || (FOOTB[kind] = []), f, g, i;
+    for (i = 0; i < A.length; i += 2) if (A[i] === fk) return A[i + 1];
+    g = touchGeom(kind); f = new Float64Array(3); for (i = 0; i < 3; i++) f[i] = g[i] + fk * (0.5 * (g[48 + i] + g[87 + i]) - g[i]); A.push(fk, f); return f;
+  }   // (fk: its perch's, 260 FOOT_TOP on the small text)   // (the tail's end: the two tips, vertices 16 and 29)
   /* its feet on the window (o: CSS px) with its body at the world point p, on its basis and depth's flattening (placeAt's) */
   function footWin(b, s, C, p, o) {
-    var F = footOf(s.kind), B = s.B, q = s.flat || 0, sp = b.sz, i;
+    var F = footOf(s.kind, b.P ? b.P.fk : FOOT_K), B = s.B, q = s.flat || 0, sp = b.sz, i;
     var d0 = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2], d1 = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2], d2 = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2], e = q * (F[0] * d0 + F[1] * d1 + F[2] * d2);
     var x = (F[0] - e * d0) * sp, y = (F[1] - e * d1) * sp, z = (F[2] - e * d2) * sp;
     for (i = 0; i < 3; i++) RQ2[i] = p[i] - C.pos[i] + x * B[i] + y * B[3 + i] + z * B[6 + i];

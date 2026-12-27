@@ -1,5 +1,5 @@
 {
-  "_": "each 35-birds test's seconds as a plant's run: the named test alone at a plant's 60 visits (BIRDS_VISITS), its check's start included, the median of the plants caught by it on #671's prove at 768cef14 (its five prove shards' result lines, [N s], 2026-12-11: 68 tests from 92 plants; the two runs that went on to the whole suite left out). tools/check.mjs --prove deals the plants to its shards longest first by these; a test not here counts its birds-seconds.json seconds x 0.12, and one in neither 30 s x 0.12. Prove's result lines give each plant's seconds ([N s]) to refresh it from.",
+  "_": "each 35-birds test's seconds as a plant's run: the named test alone at a plant's 60 visits (BIRDS_VISITS), its check's start included, the median of the plants caught by it on #671's prove at 768cef14 (its five prove shards' result lines, [N s], 2026-12-11: 68 tests from 92 plants; the two runs that went on to the whole suite left out). tools/check.mjs --prove deals the plants to its shards longest first by these; a test not here counts its birds-seconds.json seconds x 0.12, and one in neither 30 s x 0.12. Prove's result lines give each plant's seconds ([N s]) to refresh it from. (2026-12-27: 17 tests more, the birds life PR's, each its plants' median on a 4-core machine under a load of 6-9, halved)",
   "tests": {
     "144 Hz: a bird leaving in the middle of a hop-turn holds its turn (no snap)": 12.9,
     "144 Hz: a bird walking from one ledge onto the next along the name does not snap": 50.7,
@@ -57,12 +57,29 @@
     "slope soaring: a gull in a windward face's lift glides along it and climbs; no glide climbs outside lift": 1.7,
     "the birds take well under a millisecond of a slow phone's frame": 9.8,
     "the name offers ledges on at least 5 of its letters (both sizes)": 0.3,
-    "the name's letters hold ledges: at least 6 of the 9 at both sizes, the first e, the r and the u without, each for its reason": 0.2,
+    "the name's letters hold ledges: at least 7 of the 9 at every size, the r and the u without, each for its reason": 0.2,
     "the night passage: a high goose skein crosses the sky and flies on": 17.3,
     "the seal closes the seated gull's seams: seated at yaw 172-190, no sky shows": 0.7,
     "the stretch never breaks the seated bars: asked to stretch at every 10 deg of yaw, on the name and on a link, it waits while it faces end-on": 94.8,
     "the visit's first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held": 3.3,
     "the world left to itself: turns by bank, adds and takes out unseen, stays bounded": 5.5,
-    "the world never holds more than 256 birds: the sky's flocks forced past it are trimmed, then refused (laptop)": 0.7
+    "the world never holds more than 256 birds: the sky's flocks forced past it are trimmed, then refused (laptop)": 0.7,
+    "a bird down a while roosts: one in four by day after 15-40 s, most at dusk and night, drawn in over 1.5 s and still, no look round, awake in 0.3 s before any turn, walk or leave, at once when startled": 70.8,
+    "a bird on the small text: under the line above, clear of every glyph, its night halo keeping every word 4.5:1": 34.5,
+    "a flock in reach sends 3 to 8 down together over different words, their touches 0.2-1.5 s apart; they leave in ones and twos; never more than PMAX perched": 6.1,
+    "a perch is picked by block (its share of the ledges), then word, then letter: no word or letter a favourite": 0.2,
+    "a perched bird faces any way round, at random: 1,000 landings by octant, each 9-16 %, never a sliver": 221.9,
+    "a perched bird is its own wings folded round its breast: at every 15 deg of yaw its outline the photo's birds, no sky enclosed, nearly all wings from behind and its breast between them from before, its head never apart, its beak showing": 36.5,
+    "a perched bird stands at its own pitch on its letter: its long axis at least 40 deg from level and no flatter than its pitch less 10, and solid (every perched frame, 16 seeds)": 1217.1,
+    "a perched bird stands with part of it below its ledge on the name (30-50 % of its drawn height under its feet), on the small text on its letter's top (at most 5 %), on every perched frame": 19.6,
+    "a perched bird's head turns off its body: within 75 deg, its beak off the eye's line, a quick look round now and then, never a jump": 27.3,
+    "a perched bird's wings are the M itself: every posed vertex the wing model's own (no bump on it)": 8.7,
+    "a walk planned toward a stroke that falls from its height stops before the fall (a synthetic stroke)": 0.2,
+    "each perched bird its own pitch: about two in three 68-85 deg, one in four 45-60, the rest between, picked at the landing, now and then a shift of its weight over 0.3-0.6 s, eased, its feet still": 24.9,
+    "every word of the small text holds a ledge at every window, each on a glyph's top in its own word, never on an underline": 0.2,
+    "in the air nothing changes: every flying bird's instance and row the same bytes as before the body": 3.6,
+    "perched neighbours never stand as one stamp: never the same pose and yaw in one frame": 101.2,
+    "the body is the wings' fold: it grows as they close in the flare and goes in as they open on the leap, its size only, none in the air, all of it perched": 32.0,
+    "the stretch stands up as the bird does: asked to stretch at every 10 deg of yaw, on a link it stretches facing any way, on the name never": 465.1
   }
 }

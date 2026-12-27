@@ -264,7 +264,9 @@ test('144 Hz: a bird walking from one ledge onto the next along the name does no
    perched bird is turned round (each way in turn, as its own hop-turn does, its next act put off past it) every 1.5 s
    from 2.2 s after its touch, over the life scenes' minute, drawn at 144 Hz; most stand on ledges of 10 px or less. Its
    body's second difference on every frame of a turn, within the 144 Hz body bound (measured: 493 turns, 45,147 frames,
-   worst 0.58x on a 4.8 px ledge; the hop's lift in at once, not along its arc, 5.38x) */
+   worst 0.58x on a 4.8 px ledge; the hop's lift in at once, not along its arc, 5.38x). (The hub, 2026-12-26 21:33Z: the
+   small text's birds) on the line, the credit and the links a bird turns round on its feet, no hop (264: a hop lifts it a
+   sixth of its height, into the line above): those turns too, as its own are */
 test('144 Hz: a hop-turn on a narrow glyph does not kink (every perched bird turned round)', () => {
   const hz = 144, k60 = (60 / hz) ** 2; let turns = 0, frames = 0, narrow = 0, worst = 0, at = '';
   for (const size of CI_SIZES) for (let seed = 1; seed <= 8; seed++) {
@@ -277,13 +279,13 @@ test('144 Hz: a hop-turn on a narrow glyph does not kink (every perched bird tur
         if (P.yawTo !== undefined && sim.t - P.yawT < P.yawD + 0.3) continue;
         if ((next.get(b) || 0) > sim.t) continue; next.set(b, sim.t + 1.5);
         const y = P.yaw || 0, to = (y >= 0 ? -1 : 1) * Math.max(60, Math.abs(y));
-        P.yaw0 = y; P.yawTo = to; P.yawT = sim.t; P.yawD = 0.2 + 0.2 * ((turns * 7919) % 100) / 100; P.hopTurn = true; P.face = to >= 0 ? 1 : -1;
+        P.yaw0 = y; P.yawTo = to; P.yawT = sim.t; P.yawD = 0.2 + 0.2 * ((turns * 7919) % 100) / 100; P.hopTurn = !P.up; P.face = to >= 0 ? 1 : -1;
         P.nextAct = sim.t + P.yawD + 1; turns++;   // (as its own hop-turn puts off its next act: no other turn starts inside this one)
       }
       sim.frame(1 / hz); if (!sim.B) continue; const DF = sim.B.DF(), L = sim.B.ledges();
       for (const b of sim.B.PERCHED) {
         const s = b.s, P = b.P; if (!s || s.seenF !== DF || b.st !== 'perch' || !P || P.kind === 'pointer' || P.leaving) { H.delete(b); continue; }
-        let h = H.get(b); if (!h) H.set(b, h = []); h.push({ k, x: s.HB[0], y: s.HB[1], sp: s.spanPx, turning: P.hopTurn && sim.t - P.yawT < P.yawD + 0.05 }); if (h.length > 3) h.shift();
+        let h = H.get(b); if (!h) H.set(b, h = []); h.push({ k, x: s.HB[0], y: s.HB[1], sp: s.spanPx, turning: sim.t - P.yawT < P.yawD + 0.05 }); if (h.length > 3) h.shift();
         if (h.length < 3 || h[2].k !== h[0].k + 2 || h[1].sp < 6 || !h[1].turning) continue;
         const Lg = L[P.li], w = Lg ? Lg.pts[Lg.pts.length - 1][0] - Lg.pts[0][0] : Infinity; frames++; if (w <= 10) narrow++;
         const bb = Math.hypot(h[0].x - 2 * h[1].x + h[2].x, h[0].y - 2 * h[1].y + h[2].y) / h[1].sp / (0.1 * Math.max(k60, 0.3));
@@ -335,10 +337,10 @@ test('every landing starts its flare from none (a second landing keeps nothing o
   assert.equal(stale, 0, `${stale} landings began with the last landing's flare (${at})`);
 });
 
-/* its feet as drawn on the window (CSS px): FOOT_K of the way from its shoulder to its tail's end in its perched pose (230
+/* its feet as drawn on the window (CSS px): its perch's share of the way (P.fk: FOOT_K on the name, 260 FOOT_TOP on the small text) from its shoulder to its tail's end in its perched pose (230
    footOf, the same point whatever its wings do), placed with its body and its basis and flattened as 230 placeAt draws it */
 function footAt(sim, b) {
-  const B = sim.B, C = sim.C, W = sim.W, H = sim.H, s = b.s, F = B.footOf(s.kind), M = s.B, q = s.flat || 0, sp = b.sz;
+  const B = sim.B, C = sim.C, W = sim.W, H = sim.H, s = b.s, F = B.footOf(s.kind, b.P ? b.P.fk : undefined), M = s.B, q = s.flat || 0, sp = b.sz;
   const d = [0, 3, 6].map((j) => M[j] * C.f[0] + M[j + 1] * C.f[1] + M[j + 2] * C.f[2]), e = q * (F[0] * d[0] + F[1] * d[1] + F[2] * d[2]);
   const x = (F[0] - e * d[0]) * sp, y = (F[1] - e * d[1]) * sp, z = (F[2] - e * d[2]) * sp, R = [0, 1, 2].map((i) => s.body[i] + x * M[i] + y * M[3 + i] + z * M[6 + i]);
   const zc = R[0] * C.f[0] + R[1] * C.f[1] + R[2] * C.f[2];
@@ -466,15 +468,18 @@ function behindInk(sim, b) {
    (260 nameLedges' own tests, 2026-12-11): the first e, 14.7 % of ink in a seated gull's reach (the D's loop and its
    own); the r, its shoulder sharp (the chain 17-23 units a column) and its flanks 42-45 deg; the u, its tail 21-33 deg
    and, where under 22 deg, 13.4 % of ink in reach (its own arm). The D holds its swash's top since the name box's top
-   is read as sky. Letters by x in the name's units (LETTERS, below: the letter-first draw's own) */
-const NO_LEDGE = { e: 'the first e: ink in reach 14.7 %', r: 'a sharp shoulder, flanks 42-45 deg', u: 'its tail 21-33 deg, 13.4 % of ink in reach under 22' };
-test('the name\'s letters hold ledges: at least 6 of the 9 at both sizes, the first e, the r and the u without, each for its reason', () => {
+   is read as sky. Letters by x in the name's units (LETTERS, below: the letter-first draw's own). (The hub, 2026-12-26
+   21:33Z: "every letter of the name that can hold the new, narrower upright bird (REACH was set for the flat seated gull:
+   measure it again)") measured again on the standing gull (260 REACH, SLOPE): at least 7, the first e now among them; the r
+   (its shoulder sharp) and the u (its tail steep, its own arm in reach) still without */
+const NO_LEDGE = { r: 'a sharp shoulder, flanks 42-45 deg', u: 'its tail steep, its own arm in the upright gull\'s reach' };
+test('the name\'s letters hold ledges: at least 7 of the 9 at every size, the r and the u without, each for its reason', () => {
   for (const size of CI_SIZES) {
     const sc = SCENES.perch(2, size); sc.opt.draw = null; const sim = makeSim(sc.opt); sim.run(0.2);
     const B = sim.B, nm = B.nameMap(), xs = B.ledges().filter((q) => q.kind === 'name').map((q) => (q.x - nm[0]) / nm[2]);
     const held = LETTERS.filter(([, a, z]) => xs.some((x) => x >= a && x < z)).map(([n]) => n), without = LETTERS.map(([n]) => n).filter((n) => !held.includes(n));
     console.log(`# ${size}: ${xs.length} name ledges on ${held.length} letters (${held.join(', ')}); without: ${without.map((n) => n + (NO_LEDGE[n] ? ' (' + NO_LEDGE[n] + ')' : ' (no reason named)')).join('; ')}`);
-    assert.ok(held.length >= 6, `${size}: ledges on only ${held.length} of the 9 letters`);
+    assert.ok(held.length >= 7 && held.includes('e'), `${size}: ledges on only ${held.length} of the 9 letters (${held.join(', ')})`);
     assert.deepEqual(without.filter((n) => !NO_LEDGE[n]), [], `${size}: a letter without a ledge and no reason named`);
   }
 });
@@ -628,6 +633,43 @@ test('a bird\'s second landing is as smooth as its first (land, leave, land: eve
   assert.ok(worstB.b <= 1, `body jump ${worstB.b.toFixed(2)}x its bound at ${worstB.at}`);
 });
 
+/* (35-birds.sh's plant on 235's foldL) a landing begun inside a leap: the body the leap was folding away eased out from
+   where the leap left it, never dropped in a frame. On b8b9ccb the perch scene's own timing made one (820x1180 seed 4: a
+   gull off the name and straight back onto it from a passing flock, 0.03 s after its perch, its fold at 0.997) and the
+   second-landing test above caught the plant there, 2.49x its form bound; the life on the words moved the scenes' flocks
+   and none begins so now. So it is asked for: each perch scene's bird, 3 s down, leaves and is sent at once to another
+   ledge of the word it left (4 px or more off), its last leg at once (as the visit's first arrival's: 264), and its drawn
+   fold read frame by frame from its leave to 0.4 s into its landing. Its form is not scored here: a landing curve begun
+   so jumps 0.24-0.34 of its span 0.15 s in, on b8b9ccb as here (made only by this forcing: the world's gate sends a bird
+   so near in only from its cone, and the base's one came in at 0.48 of the form bound) */
+test('a landing begun inside a leap eases the leap\'s fold out: its body share never drops more than 0.2 in a 144 Hz frame', () => {
+  let n = 0, worst = 0, at = '';
+  for (const size of CI_SIZES) for (let seed = 1; seed <= SEEDS; seed++) {
+    const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
+    const sim = makeSim(sc.opt), b = (sc.setup(sim) || [])[0], m = { st: 'wait' }; if (!b) continue;
+    let prev = -1, tl = -1, began = false;
+    for (let k = 0; k < 40 * 144 && !(tl >= 0 && sim.t - tl > 0.4); k++) {
+      sim.frame(1 / 144); if (!sim.B) continue; const B = sim.B, f = b.s ? b.s.foldL || 0 : 0;
+      if (m.st === 'sent') {
+        if (b.st === 'land' && tl < 0) { tl = sim.t; began = prev > 0.5; if (began) n++; }
+        if (began && prev >= 0 && prev - f > worst) { worst = prev - f; at = `${size} seed ${seed} ${b.st} at ${sim.t.toFixed(3)} s`; }
+        if (tl >= 0 && !began) break;
+      }
+      prev = f;
+      if (m.st === 'wait' && b.st === 'perch' && b.P) { m.st = 'perched'; m.t = sim.t; }
+      else if (m.st === 'perched' && sim.t - m.t > 3 && b.st === 'perch') { m.kind = b.P.kind; m.wd = b.P.wd; m.x = b.P.x; B.leave(b, 'own'); m.st = 'left'; }
+      else if (m.st === 'left' && b.st === 'fly') {
+        let P = null; for (let j = 0; j < 60 && !(P && Math.abs(P.x - m.x) > 4); j++) P = B.pickLedge(b, b.r, m.kind, j < 30 ? m.wd : undefined);
+        if (!P || Math.abs(P.x - m.x) <= 4 || m.kind === 'pointer') break;
+        B.startApproach(b, P, 0); P.gated = true; m.st = 'sent';
+      }
+    }
+  }
+  console.log(`# landings begun inside a leap: ${n}; the fold's largest drop in a frame ${worst.toFixed(3)} (${at})`);
+  assert.ok(n >= 6, `only ${n} landings begun inside a leap`);
+  assert.ok(worst <= 0.2, `the leap's fold dropped ${worst.toFixed(3)} in a frame at ${at}`);
+});
+
 test('a speck moves evenly: its coarse steps are not drawn a share of one step back', () => {
   let sum = 0, n = 0, max = 0, at = '';
   for (const size of CI_SIZES) for (let seed = 1; seed <= SEEDS; seed++) for (const F of run('natural', seed, 60, 30, null, size, true).values())
@@ -762,9 +804,14 @@ test('144 Hz: a bird leaving in the middle of a hop-turn holds its turn (no snap
    position") a perched bird stands on its ledge as a bird on a wire, part of it below: on every perched frame of the drop,
    perch and click scenes (6 seeds, both windows: its turns, hops, walks, rouses, stretches and take-offs, on the letters and
    on the pointer), 30-50 % of its drawn height under its feet (footAt: two fifths folded, and to half with its wings let
-   down in a stretch). (Before, seated, it stood on top of its ink: none of it more than 2 px under its feet) */
-test('a perched bird stands with part of it below its ledge: 30-50 % of its drawn height under its feet, on every perched frame', () => {
-  let n = 0, out = 0; const lo = [1, ''], hi = [0, ''];
+   down in a stretch). (Before, seated, it stood on top of its ink: none of it more than 2 px under its feet.) (The hub,
+   2026-12-26 21:33Z: "Birds on the sentence and credit are smaller ... The words are drawn over them, always; measure
+   that every word a bird stands behind stays readable (4.5:1 for the small text)") on the small text (the line, the
+   credit and the links: 260 FOOT_TOP) it stands on its letter's top, at most TOP_BELOW of it under its feet (its tail's
+   tip), so none of it is behind the letters' ink; on the name and the pointer, as the owner asked */
+const TOP_BELOW = 0.05;
+test('a perched bird stands with part of it below its ledge on the name (30-50 % of its drawn height under its feet), on the small text on its letter\'s top (at most 5 %), on every perched frame', () => {
+  let n = 0, out = 0, nt = 0, outT = 0; const lo = [1, ''], hi = [0, ''], hiT = [0, ''];
   for (const cs of ['drop', 'perch', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [];
@@ -775,12 +822,14 @@ test('a perched bird stands with part of it below its ledge: 30-50 % of its draw
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || !(s.spanPx > 4)) continue;
         const [y0, y1] = drawnY(sim, b), f = footAt(sim, b), sh = (y1 - f[1]) / Math.max(y1 - y0, 1e-6); n++;
         const at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind} yaw ${P.yaw.toFixed(0)}${P.act ? ' (' + P.act.k + ')' : ''}${P.leaving ? ' (leaving)' : ''}${P.kind === 'pointer' ? ' (pointer)' : ''}`;
+        if (P.up) { nt++; n--; if (sh > TOP_BELOW) outT++; if (sh > hiT[0]) { hiT[0] = sh; hiT[1] = at; } continue; }
         if (sh < 0.3 || sh > 0.5) out++; if (sh < lo[0]) { lo[0] = sh; lo[1] = at; } if (sh > hi[0]) { hi[0] = sh; hi[1] = at; }
       }
     }
   }
-  console.log(`# perched frames: ${n}; the share of its height under its feet ${(100 * lo[0]).toFixed(1)} % (${lo[1]}) to ${(100 * hi[0]).toFixed(1)} % (${hi[1]}); outside 30-50 % on ${out}`);
-  assert.ok(n > 10000, 'too few perched frames');
+  console.log(`# perched frames on the name and the pointer: ${n}; the share of its height under its feet ${(100 * lo[0]).toFixed(1)} % (${lo[1]}) to ${(100 * hi[0]).toFixed(1)} % (${hi[1]}); outside 30-50 % on ${out}\n# on the small text: ${nt}; under its feet at most ${(100 * hiT[0]).toFixed(1)} % (${hiT[1]}); over ${100 * TOP_BELOW} % on ${outT}`);
+  assert.ok(n > 5000 && nt > 5000, `too few perched frames (${n}, ${nt})`);
+  assert.equal(outT, 0, `${outT} perched frames on the small text with over ${100 * TOP_BELOW} % of the bird below its feet (${(100 * hiT[0]).toFixed(1)} %, ${hiT[1]})`);
   assert.equal(out, 0, `${out} perched frames with under 30 % or over 50 % of the bird below its feet (${(100 * lo[0]).toFixed(1)} %, ${lo[1]}; ${(100 * hi[0]).toFixed(1)} %, ${hi[1]})`);
 });
 
@@ -902,8 +951,8 @@ test('each perched bird its own pitch: about two in three 68-85 deg, one in four
         const P = b.P, s = b.s; if (!P || b.st !== 'perch' || !P.ptB) continue;
         let L = last.get(P); if (!L) { last.set(P, L = { T: P.ptT, pv: NaN }); perches++; }
         const at = `${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind}`, pn = B.ptNow(P, sim.t);
-        if (pn < P.ptB[0] - 1e-9 || pn > P.ptB[1] + 1e-9) { out++; oAt = `${at} ${pn.toFixed(1)} in [${P.ptB}]`; }
-        if (P.ptT !== L.T) { shifts++; dLo = Math.min(dLo, P.ptD); dHi = Math.max(dHi, P.ptD); if (L.T > P.tt + 1e-9 && P.ptT - L.T < gap) { gap = P.ptT - L.T; gAt = at; } L.T = P.ptT; }
+        if ((pn < P.ptB[0] - 1e-9 || pn > P.ptB[1] + 1e-9) && !(P.roOn && P.ptD === B.RO_IN && sim.t - P.ptT < P.ptD)) { out++; oAt = `${at} ${pn.toFixed(1)} in [${P.ptB}]`; }   // (but its standing up to roost, from its lean into the upright band: the roost's own ease, its test's)
+        if (P.ptT !== L.T) { if (!(P.roOn && P.ptD === B.RO_IN)) { shifts++; dLo = Math.min(dLo, P.ptD); dHi = Math.max(dHi, P.ptD); if (L.T > P.tt + 1e-9 && P.ptT - L.T < gap) { gap = P.ptT - L.T; gAt = at; } } L.T = P.ptT; }   // (its standing up to roost is the roost's, RO_IN long: the roost test's)
         if (s && s.seenF === B.DF()) {
           if (L.pv === L.pv && Math.abs(s.ptY - L.pv) > step) { step = Math.abs(s.ptY - L.pv); sAt = at; } L.pv = s.ptY;
           if (sim.t - P.ptT < P.ptD && P.li >= 0 && !P.hop && !(P.yawTo !== undefined && sim.t - P.yawT < P.yawD)) { const f = footAt(sim, b), y = B.surfY(B.ledges()[P.li].pts, f[0]); if (y === y && Math.abs(f[1] - y) > air) { air = Math.abs(f[1] - y); aAt = at; } }
@@ -1126,14 +1175,22 @@ function skyHoles({ m, W, H }) {   // background cells no way out to the edge
 }
 /* a kind settled on a ledge (where: name or link) and turned to each yaw in turn (no act, no walk, no turn of its own),
    its head turned as it would be for that facing (264 headPick), still */
+const REF_PITCH = 71;   // (230 PERCH.pitch: the pose the shape tests read, the hub's photos laid at it, #735)
 function settledAt(kind, size, where, yaws, f) {
   const sc = SCENES.perch(2, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5);
   const b = sim.flock(sim.ahead(40, 0.6, 6), 'single', kind, 1, sim.heading()).lead;
-  let P = null; for (let k = 0; k < 4000 && !(P && P.kind === where); k++) P = sim.B.pickLedge(b, b.r);
+  /* (the hub, 2026-12-26 21:33Z: ledges on every word) a link's ledge now the links' own row (the credit's glyphs, the base's
+     'link' draw here at 395,365 on 960x600, are their own kind, their birds smaller): the one nearest the window's middle,
+     as the base's was. At the row's corner (45,554 on 960x600) the finch at yaw 240 shows one 2 px cell of its body apart
+     from its wings, the base's the same there (sent to it), seen at a slant from the window's corner */
+  let P = null, li = -1;
+  if (where === 'link') { const L = sim.B.ledges(); let bd = Infinity; L.forEach((q, i) => { if (q.kind === 'link' && Math.abs(q.x - sim.W / 2) < bd) { bd = Math.abs(q.x - sim.W / 2); li = i; } }); }
+  for (let k = 0; k < 6000 && !(P && P.kind === where && (li < 0 || P.li === li)); k++) P = sim.B.pickLedge(b, b.r, li < 0 ? undefined : 'link');
   assert.ok(P && P.kind === where, `${size}: no ${where} ledge`);
   sim.B.startApproach(b, P, 0); sim.step(); for (let i = 0; i < 3; i++) b.p[i] = P.at[i]; sim.B.touchDown(b, sim.C);
   for (let k = 0; k < 60; k++) { b.P.act = null; b.P.walk = null; b.P.nextAct = 1e9; b.P.rz = 0; sim.step(); }
   const Q = b.P; Q.stay = Infinity;
+  Q.ptB = [REF_PITCH, REF_PITCH]; Q.pt0 = Q.pt1 = REF_PITCH; Q.ptD = 0; Q.ptNext = 1e9; Q.roAt = 0;   // (at the pitch the photos' shape was laid at: each bird's own pitch has its own test)
   for (const yaw of yaws) {
     Q.yaw = Q.yaw0 = Q.yawTo = yaw; Q.yawT = sim.t - 1; Q.yawD = 0; Q.sw = 0; Q.hd0 = Q.hd1 = sim.B.headPick(b, yaw); Q.hdD = 0; Q.hdNext = 1e9;
     for (let k = 0; k < 3; k++) { Q.act = null; Q.walk = null; Q.nextAct = 1e9; Q.rz = 0; sim.step(); }
@@ -1158,7 +1215,7 @@ const PHOTO_20 = [0.13, 0.16, 0.17, 0.22, 0.31, 0.35, 0.37, 0.36, 0.36, 0.35, 0.
    pen, the wings' edge, is drawn over its breast there, a phone's small bird near all pen), and cells of its body (its
    head and breast) not touching its wings or their pen (the owner's photos, 2026-12-26: its breast as broad as deep,
    just outside its wings, so seen from before it covers their facets but for their pen) */
-const BEHIND_WINGS = 0.55, BEFORE_BODY = 0.7;   // (measured 0.56 and 0.79 at the least)
+const BEHIND_WINGS = 0.53, BEFORE_BODY = 0.7;   // (measured 0.56 and 0.79 at the least on b8b9ccb, its bar .55; since the words' life (the hub, 2026-12-26 21:33Z) 0.54, a gull on the links' middle ledge at yaw 300, its head turned 22: each bird's head its own pick, and the birds born before it are others now. 235 WRAP.te's plant (te 90: its wings' trailing edges apart down its spine) 0.52 here, 0.53 on b8b9ccb)
 /* (the hub's review of #727, 05:16Z: "If a fuller outline and 'the same bird' pull against each other, the same bird wins,
    and tell me how far from the target it ended") each kind's median as far from the photos' as PROFILE_OFF at the most,
    at any twentieth, pinned 0.005 past what the 384 birds below measure; its widest twentieth (the median's)
@@ -1305,7 +1362,11 @@ test('the body is the wings\' fold: it grows as they close in the flare and goes
   for (const kind of perchKinds(sim0)) for (let seed = 1; seed <= 2; seed++) {
     const sc = SCENES.perch(seed, '960x600'); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sim.run(0.5); const last = new Map();
     const b = sim.flock(sim.ahead(30 + 10 * seed, seed === 1 ? 0.6 : -0.6, 6), 'single', kind, 1, sim.heading()).lead;
-    if (!sim.land(b, 0)) { bad.push(`${kind} ${seed}: no ledge`); continue; }
+    /* (the hub, 2026-12-26 21:33Z: ledges on every word) to the name or a link, near the eye as the strip's: left to the pick
+       most draws are now the sentence's and the credit's, 40-53 m out, and the finch of seed 1 was not down in 60 s */
+    let Pn = null; for (let k = 0; k < 4000 && !(Pn && (Pn.kind === 'name' || Pn.kind === 'link')); k++) Pn = sim.B.pickLedge(b, b.r);
+    if (!Pn || !(Pn.kind === 'name' || Pn.kind === 'link')) { bad.push(`${kind} ${seed}: no ledge`); continue; }
+    sim.B.startApproach(b, Pn, 0);
     let tT = null, up = null;
     for (let k = 0; k < 60 * 60 && !(up !== null && sim.t > up + 1); k++) {
       sim.step(); see(sim, `${kind} ${seed}`, last);
@@ -1330,7 +1391,13 @@ test('the body is the wings\' fold: it grows as they close in the flare and goes
    perched one over its first seconds of flight, and a perched bird's tone is its folded wings' inside its body); its
    row found by its first point, its texture's width from the two uploads (the body's texels after the 76 a bird had,
    so only those 76 are read) */
-const FLIGHT_BYTES = '1b8b150e83e4ff76';
+/* (the hub, 2026-12-26 21:33Z: ledges on every word, flocks down together) the world's events moved: more of its birds
+   come down, drawn by word and letter, and the first arrival's letter so too, so which birds fly where in these 20 s
+   moved, and the bytes with them (c577d81's 1b8b150e83e4ff76 until this branch). The drawing in the air did not: each
+   flying row keyed by its frame and its bird's state (p, v, psi), the base (b8b9ccb) against this branch, 86,506 of
+   this branch's 88,592 rows have a state the base also drew, and all 86,506 are the same bytes (the rest, birds whose
+   way moved, the first arrival's among them from frame 0). Pinned again at this branch's measure */
+const FLIGHT_BYTES = '4b4baf84d4823b65';
 test('in the air nothing changes: every flying bird\'s instance and row the same bytes as before the body', () => {
   const h = createHash('sha256'); let rows = 0;
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 2; seed++) {
@@ -1815,7 +1882,10 @@ test('144 Hz: a bird riding a moving pointer moves smoothly with it (posed at th
 
 /* (comfort moves, the hub's pick) a rouse on the name is slow and small: drawn at 4 Hz or under (a real one shakes at
    10+ Hz, which at a few px reads as glitter) and its points within a stroke of the name's ink (24 of its 314 units)
-   of where they stood as it began. Every rouse in the perch scenes, both windows, at 60 Hz */
+   of where they stood as it began. Every rouse in the perch scenes, both windows, at 60 Hz. (The hub, 2026-12-26 21:33Z:
+   ledges on every word) a rouse is drawn only on the links (never on the name, 264, nor now on the sentence or the
+   credit: a raised wing stands into the line above), and the base's 27 were all on its 'link' ledges, the credit's glyphs
+   among them; the scenes' sent birds now draw every word, and the 30 s held 4. So they are sent to the links */
 test('a rouse on the name is slow and small (at most 4 Hz, within a stroke of where it stood)', () => {
   const sh = (f, i) => [f.D[2 * i] - f.hb[0], f.D[2 * i + 1] - f.hb[1]], hz = 60;
   let n = 0, worstA = { r: 0 }, worstF = { f: 0 };
@@ -1823,7 +1893,9 @@ test('a rouse on the name is slow and small (at most 4 Hz, within a stroke of wh
     const bx = SIZES[size].boxes, stroke = 24 / 314 * (bx[3] - bx[1]);
     for (let seed = 1; seed <= Math.max(SEEDS, 6); seed++) {
       const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
-      const sim = makeSim(sc.opt); sc.setup(sim); const tr = new Map();
+      const sim = makeSim(sc.opt); const tr = new Map();
+      sim.land = (b, delay) => { let P = null; for (let k = 0; k < 4000 && !(P && P.kind === 'link'); k++) P = sim.B.pickLedge(b, b.r); if (!P || P.kind !== 'link') return false; sim.B.startApproach(b, P, delay || 0); return true; };
+      sc.setup(sim);
       for (let k = 0; k < 30 * hz; k++) {
         sim.frame(1 / hz); if (!sim.B) continue; const DF = sim.B.DF();
         for (const b of sim.B.BIRDS) { const s = b.s; if (!s || s.seenF !== DF || b.st !== 'perch') continue; let a = tr.get(b); if (!a) tr.set(b, a = []); a.push({ hb: [s.HB[0], s.HB[1]], D: Float64Array.from(s.D46), act: b.P.act }); }
@@ -2020,4 +2092,173 @@ test('no bird is drawn inside a cloud, nor out of one but through its surface', 
   assert.ok(n > 10000, `only ${n} drawn bird-frames`);
   assert.equal(inside, 0, `a bird drawn inside a cloud (${at})`);
   assert.equal(out, 0, `a bird drawn out of a cloud but through its surface (${at})`);
+});
+
+/* ---------------- the life on the words (the hub, 2026-12-26 21:33Z, on the owner's photos of birds on wires: "shouldn't
+   more land on any words randomly like when there flocks etc.") ---------------- */
+
+/* "MORE LAND, ON ANY WORDS ... ledges on every word: the sentence's lines, the credit, the links and every letter of the
+   name that can hold the new, narrower upright bird ... Never on an underline. The sentence wraps by window, so its
+   ledges come from the page's own laid-out boxes and the font's glyph tops, as the links' do": at every window the sim
+   knows (the sentence wrapped as the built page wraps it: SIZES' lines), every word of the line (its 12), of the credit and
+   of the links holds a ledge, and every ledge on the small text stands on a glyph's top in its own word (its feet at most
+   3 px over the glyph's ink: never on the links' underline, under their baselines) */
+const smallWords = (B) => { const PI = B.PERCH_INK; let cw = 0, inw = false; for (const c of PI.credit) { if (c && !inw) cw++; inw = !!c; } return { line: PI.bio.w.length, credit: cw, links: PI.links.length }; };
+test('every word of the small text holds a ledge at every window, each on a glyph\'s top in its own word, never on an underline', () => {
+  for (const size of Object.keys(SIZES)) {
+    const sim = makeSim({ size }); sim.step(); const B = sim.B, L = B.ledges(), GB = B.PW.glyphs, want = smallWords(B), got = {};
+    for (const q of L) {
+      if (q.blk === 'name') continue; (got[q.blk] = got[q.blk] || new Set()).add(q.wd);
+      const g = GB.find((g) => g[4] === q.wd && q.x >= g[0] && q.x <= g[2] && q.y >= g[1] - 3 && q.y <= g[1]);
+      assert.ok(g, `${size}: a ${q.blk} ledge (word ${q.wd}, at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}) on no glyph's top in its word`);
+    }
+    console.log(`# ${size}: ${L.length} ledges; on ${Object.entries(want).map(([k, n]) => `the ${k} ${(got[k] || new Set()).size} of ${n} words`).join(', ')}`);
+    for (const k of Object.keys(want)) assert.equal((got[k] || new Set()).size, want[k], `${size}: the ${k} has ledges on ${(got[k] || new Set()).size} of its ${want[k]} words`);
+  }
+});
+
+/* "Pick the place at random: a text block first by its share of the ledges, then a word, then a letter, so no spot is a
+   favourite": 260 pickIn over every ledge, 40,000 draws at two windows: each block drawn within 1.5 points of its share of
+   the ledges; in a block each word within 0.75-1.25 of an even share of its block's draws; in a word of two letters or more
+   each letter within 0.6-1.4 of an even share of its word's */
+test('a perch is picked by block (its share of the ledges), then word, then letter: no word or letter a favourite', () => {
+  for (const size of ['960x600', '390x844']) {
+    const sim = makeSim({ size }); sim.step(); const B = sim.B, L = B.ledges(), N = 40000; let s = 7;
+    /* the labels the shares are counted on are the page's own: the name's letters by the drawing's extents (LETTERS, the
+       name's units) and its words split at the space after the k, so a letter's two runs of ledges (the k's stem and arm)
+       are one letter, and a word is never the letters either side of one that holds none (the widest gap between runs fell
+       at the r: the D and the first e were a word, each a quarter of the name's draws) */
+    const nm = B.nameMap(), mis = [];
+    for (const q of L) { if (q.kind !== 'name') continue; const u = (q.x - nm[0]) / nm[2], li = LETTERS.findIndex(([, a0, z]) => u >= a0 && u < z);
+      if (q.lt !== li || q.wd !== (li >= 5 ? 1 : 0)) mis.push(`x ${u.toFixed(0)}: ${LETTERS[li] ? LETTERS[li][0] : '?'} labelled word ${q.wd} letter ${q.lt}`); }
+    assert.deepEqual(mis, [], `${size}: the name's ledges labelled off their letters`);
+    const r = () => { s = (s + 0x6d2b79f5) | 0; let z = Math.imul(s ^ (s >>> 15), 1 | s); z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z; return ((z ^ (z >>> 14)) >>> 0) / 4294967296; }, nb = {}, cb = {}, cw = {}, cl = {}, words = {}, lets = {};
+    for (const q of L) { nb[q.blk] = (nb[q.blk] || 0) + 1; (words[q.blk] = words[q.blk] || new Set()).add(q.wd); (lets[q.blk + ':' + q.wd] = lets[q.blk + ':' + q.wd] || new Set()).add(q.lt); }
+    for (let i = 0; i < N; i++) { const q = L[B.pickIn(r, L, null, L.length)], kw = q.blk + ':' + q.wd; cb[q.blk] = (cb[q.blk] || 0) + 1; cw[kw] = (cw[kw] || 0) + 1; cl[kw + ':' + q.lt] = (cl[kw + ':' + q.lt] || 0) + 1; }
+    let bOff = 0, wLo = 9, wHi = 0, lLo = 9, lHi = 0, wAt = '', lAt = '';
+    for (const k of Object.keys(nb)) {
+      bOff = Math.max(bOff, Math.abs((cb[k] || 0) / N - nb[k] / L.length));
+      for (const w of words[k]) {
+        const kw = k + ':' + w, f = (cw[kw] || 0) / ((cb[k] || 0) / words[k].size); if (f < wLo) { wLo = f; wAt = kw; } if (f > wHi) { wHi = f; wAt = wAt || kw; }
+        if (lets[kw].size < 2) continue;
+        for (const l of lets[kw]) { const g = (cl[kw + ':' + l] || 0) / ((cw[kw] || 0) / lets[kw].size); if (g < lLo || g > lHi) lAt = kw + ':' + l; lLo = Math.min(lLo, g); lHi = Math.max(lHi, g); }
+      }
+    }
+    console.log(`# ${size}: blocks ${Object.keys(nb).map((k) => `${k} ${(100 * (cb[k] || 0) / N).toFixed(1)} % (its ledges ${(100 * nb[k] / L.length).toFixed(1)} %)`).join(', ')}; a word ${wLo.toFixed(2)}-${wHi.toFixed(2)} of even, a letter ${lLo.toFixed(2)}-${lHi.toFixed(2)}`);
+    assert.ok(bOff <= 0.015, `${size}: a block drawn ${(100 * bOff).toFixed(1)} points off its share of the ledges`);
+    assert.ok(wLo >= 0.75 && wHi <= 1.25, `${size}: a word drawn ${wLo.toFixed(2)}-${wHi.toFixed(2)} of its even share (${wAt})`);
+    assert.ok(lLo >= 0.6 && lHi <= 1.4, `${size}: a letter drawn ${lLo.toFixed(2)}-${lHi.toFixed(2)} of its even share (${lAt})`);
+  }
+});
+
+/* "Birds on the sentence and credit are smaller (their line's gap sets it: the bird's top at most a little into the line
+   above). The words are drawn over them, always; measure that every word a bird stands behind stays readable (4.5:1 for
+   the small text) on your worst sky, and lower the size or the bird's reach before anything else. No box, veil or mask":
+   every drawn frame of a bird perched on the small text (the drop and perch scenes, three seeds, the four windows): on the
+   line and the credit its top under the line above's baseline (the page's own wrap, SIZES' lines; the credit's the line's
+   last), at most 0.5 px into it; its drawn box (every vertex and its body's discs: more than its outline) clear of every
+   glyph's box on the page, so no word's ground under its glyphs is the bird's (by day a word's contrast is the world's
+   alone, docs/verify.md's); and its night halo's mean light over any word's glyph boxes (HALO_A of its grey, e-folding as
+   drawn, out to 4 e, from its box) at most HALO_WORD of its block: the light that keeps the word 4.5:1 over the brightest
+   night ground under its role (tools/visit/word-contrast.mjs with night and dusk hours, 01:30, 17:10, 17:40 and 23:30 UTC,
+   openings 0-5, both views: its brightest ground pixel's Y the line's 0.143 (5.29:1, k1 phone at night), the credit's
+   0.139 (4.84:1, the same), the links' 0.124 (5.87:1, k0 laptop at dusk); the text #fdfcf7 Y 0.972, the credit's
+   #ebeffa 0.863). Measured on this branch: the line's 0.0064, the credit's 0.0033, the links' 0.0102 */
+const HALO_A = 0.14 * 0.936, HALO_WORD = { line: 0.034, credit: 0.014, links: 0.053 };
+function drawnBox(sim, b) {
+  const B = sim.B, C = sim.C, s = b.s; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < NV; i++) {
+    x0 = Math.min(x0, s.D46[2 * i]); x1 = Math.max(x1, s.D46[2 * i]);
+    const X = s.X46[3 * i], Y = s.X46[3 * i + 1], Z = s.X46[3 * i + 2], zc = X * C.f[0] + Y * C.f[1] + Z * C.f[2], sy = sim.H / 2 - (X * C.u[0] + Y * C.u[1] + Z * C.u[2]) / zc / B.VW.tanY * (sim.H / 2); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+  }
+  if (s.bodyOk && s.bodyG > 0) { const Q = s.BT; for (let i = 0; i < 12; i++) { const r = Q[4 * i + 2]; if (!(r >= 0)) continue; x0 = Math.min(x0, Q[4 * i] - r); x1 = Math.max(x1, Q[4 * i] + r); y0 = Math.min(y0, sim.H - Q[4 * i + 1] - r); y1 = Math.max(y1, sim.H - Q[4 * i + 1] + r); } }
+  return [x0, y0, x1, y1];
+}
+test('a bird on the small text: under the line above, clear of every glyph, its night halo keeping every word 4.5:1', () => {
+  const st = {}; let n = 0;
+  for (const size of CI_SIZES) for (let seed = 1; seed <= 3; seed++) for (const cs of ['drop', 'perch']) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt), tags = sc.setup(sim) || [];
+    const LR = SIZES[size].lines, nl = LR.length / 4;
+    for (let k = 0; k < 26 * 60; k++) {
+      if (sc.each) sc.each(sim, tags);
+      sim.step(); const B = sim.B; if (!B || !B.PW.glyphs) continue; const GB = B.PW.glyphs, BI = B.PERCH_INK.bio, base = (i) => LR[4 * i + 1] + BI.a * (LR[4 * i + 3] - LR[4 * i + 1]) / (BI.a + BI.d);
+      for (const b of B.PERCHED) {
+        const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || !P.up || s.seenF !== B.DF()) continue;
+        const q = drawnBox(sim, b), blk = P.kind === 'link' ? 'links' : P.kind, o = st[blk] || (st[blk] = { n: 0, into: -1e9, intoAt: '', hit: 0, hitAt: '', halo: 0, haloAt: '' }), at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind}`; o.n++; n++;
+        if (blk !== 'links') {
+          let ln = 0; while (ln < nl - 1 && !(P.fy <= LR[4 * ln + 3])) ln++;
+          const above = blk === 'credit' ? base(nl - 1) : ln ? base(ln - 1) : base(0) - (LR[5] - LR[1]), into = above - q[1];
+          if (into > o.into) { o.into = into; o.intoAt = at; }
+        }
+        const e = Math.max(s.haloE || 0, 0.5), hm = {}, ha = {};
+        for (const g of GB) {
+          if (g[0] < q[2] && g[2] > q[0] && g[1] < q[3] && g[3] > q[1]) { o.hit++; o.hitAt = o.hitAt || `${at} word ${g[4]}`; }
+          for (let y = g[1] + 0.25; y < g[3]; y += 0.5) for (let x = g[0] + 0.25; x < g[2]; x += 0.5) {
+            const d = Math.hypot(Math.max(q[0] - x, x - q[2], 0), Math.max(q[1] - y, y - q[3], 0)); ha[g[4]] = (ha[g[4]] || 0) + 1; if (d < 4 * e) hm[g[4]] = (hm[g[4]] || 0) + HALO_A * Math.exp(-d / e);
+          }
+        }
+        for (const w in hm) if (hm[w] / ha[w] > o.halo) { o.halo = hm[w] / ha[w]; o.haloAt = `${at} word ${w}`; }
+      }
+    }
+  }
+  for (const [k, o] of Object.entries(st)) console.log(`# ${k}: ${o.n} drawn perched frames; its top into the line above at most ${o.into.toFixed(2)} px (${o.intoAt}); its box on a glyph's ${o.hit} (${o.hitAt || 'none'}); the night halo's mean over a word at most ${o.halo.toFixed(4)} (${o.haloAt}; the bound ${HALO_WORD[k]})`);
+  assert.ok(st.line && st.line.n > 2000 && st.credit && st.credit.n > 100 && st.links && st.links.n > 200, `too few frames on the small text (${n})`);
+  for (const [k, o] of Object.entries(st)) {
+    if (k !== 'links') assert.ok(o.into <= 0.5, `a bird on the ${k} ${o.into.toFixed(2)} px into the line above (${o.intoAt})`);
+    assert.equal(o.hit, 0, `a bird on the ${k} drawn over a glyph's box on ${o.hit} frames (${o.hitAt})`);
+    assert.ok(o.halo <= HALO_WORD[k], `a bird's night halo on the ${k} lit a word's glyphs ${o.halo.toFixed(4)} (${o.haloAt}), over ${HALO_WORD[k]}`);
+  }
+});
+
+/* "When a flock passes in reach, a real share comes down together: 3 to 8 of it (up to half), spread over different words,
+   their touches 0.2 to 1.5 s apart, some side by side on one word as on a wire. They leave in ones and twos, or together
+   when startled. Raise PMAX for it: 14 on a laptop and 10 on a phone by day, 8 at dusk and night"; "Calm still wins: no
+   flurry, no metronome". The page by day (its own sky, clear) at a laptop and a phone, three visits of 240 s each, every
+   landing sent together (260 notice: one PW.grp): none over 8 (GROUP), and groups of 3 or more among them; their touches
+   never under 0.2 s apart and most (60 %) within 0.2-1.5 s (a straggler of a long approach the rest: reported); at most
+   half of a group's pairs on one word; each group of one depth class (its birds' k within K_BAND: no near bird with a far
+   one); no three of a group leaving within 1.5 s but on a startle; never more perched at once than PMAX; and by moonlight
+   (the sim's own sky) never more than 8 */
+function groupRun(size, sky, seeds, secs) {
+  const G = new Map(), o = { maxP: 0, leaves: [] };
+  for (let seed = 1; seed <= seeds; seed++) {
+    const sim = makeSim({ size, seed, sky }); sim.step(); const B = sim.B, seen = new WeakSet(), gone = new WeakSet();
+    sim.run(secs, () => {
+      let n = 0;
+      for (const b of B.PERCHED) {
+        const P = b.P; if (!P) continue; if (P.li >= 0) n++;
+        if (b.st === 'perch' && !seen.has(P)) { seen.add(P); if (P.grp) { const k = seed + ':' + P.grp, g = G.get(k) || { touch: [], wds: [], k: [], left: [] }; g.touch.push(sim.t); g.wds.push(P.wd); g.k.push(P.k); G.set(k, g); P.gk = k; } }
+        if (P.leaving && seen.has(P) && !gone.has(P)) { gone.add(P); o.leaves.push(P.leaving.why); if (P.gk) G.get(P.gk).left.push([sim.t, P.leaving.why]); }
+      }
+      o.maxP = Math.max(o.maxP, n);
+    });
+  }
+  o.G = [...G.values()]; return o;
+}
+test('a flock in reach sends 3 to 8 down together over different words, their touches 0.2-1.5 s apart; they leave in ones and twos; never more than PMAX perched', () => {
+  for (const [size, cap] of [['960x600', 14], ['390x844', 10]]) {
+    const o = groupRun(size, 'clear', 8, 300), sizes = {}, gaps = []; let same = 0, pairs = 0, kOut = 0, three = 0;
+    for (const g of o.G) {
+      sizes[g.touch.length] = (sizes[g.touch.length] || 0) + 1; g.touch.sort((a, b) => a - b);
+      for (let i = 1; i < g.touch.length; i++) gaps.push(g.touch[i] - g.touch[i - 1]);
+      for (let i = 0; i < g.wds.length; i++) for (let j = i + 1; j < g.wds.length; j++) { pairs++; if (g.wds[i] === g.wds[j]) same++; }
+      if (Math.max(...g.k) / Math.min(...g.k) > 1 / (1 - 0.4) + 1e-9) kOut++;
+      const L = g.left.filter(([, w]) => w !== 'startle').map(([t]) => t).sort((a, b) => a - b);
+      for (let i = 2; i < L.length; i++) if (L[i] - L[i - 2] < 1.5) three++;
+    }
+    gaps.sort((a, b) => a - b); const inb = gaps.filter((x) => x >= 0.2 && x <= 1.5).length, big = Object.keys(sizes).map(Number).filter((k) => k >= 3).reduce((a, k) => a + sizes[k], 0);
+    const why = {}; for (const w of o.leaves) why[w] = (why[w] || 0) + 1;
+    console.log(`# ${size}: ${o.G.length} groups by size ${JSON.stringify(sizes)}; touch gaps ${gaps.length}, ${inb} within 0.2-1.5 s, least ${gaps.length ? gaps[0].toFixed(2) : '-'} s, most ${gaps.length ? gaps[gaps.length - 1].toFixed(2) : '-'} s; pairs on one word ${same} of ${pairs}; groups past one depth class ${kOut}; three leaving within 1.5 s ${three}; leaves ${JSON.stringify(why)}; most perched at once ${o.maxP} (PMAX ${cap})`);
+    assert.ok(big >= 1, `${size}: no group of 3 or more`);
+    assert.ok(Math.max(...Object.keys(sizes).map(Number)) <= 8, `${size}: a group over 8`);
+    assert.ok(gaps.length >= 10 && gaps[0] >= 0.2, `${size}: touches ${gaps[0].toFixed(2)} s apart`);
+    assert.ok(inb >= 0.6 * gaps.length, `${size}: only ${inb} of ${gaps.length} touch gaps within 0.2-1.5 s`);
+    assert.ok(same <= 0.5 * pairs, `${size}: ${same} of ${pairs} group pairs on one word`);
+    assert.equal(kOut, 0, `${size}: ${kOut} groups past one depth class`);
+    assert.equal(three, 0, `${size}: three of a group left within 1.5 s ${three} times, unstartled`);
+    assert.ok(o.maxP <= cap, `${size}: ${o.maxP} perched at once, over ${cap}`);
+  }
+  const n = groupRun('960x600', undefined, 3, 300);
+  console.log(`# 960x600 by moonlight: most perched at once ${n.maxP} (8)`);
+  assert.ok(n.maxP <= 8, `by moonlight ${n.maxP} perched at once, over 8`);
 });
