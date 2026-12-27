@@ -348,6 +348,7 @@
       if (dd < 150 * 150 || dd > (dk ? 1 : u ? 9 : 4) * LIVE_R * LIVE_R) continue;
       if (!KINDS[F.kind].perch && !u) { if (po) continue; dd *= 16; }   // (one that perches first: it may come down on the words)
       if (!dk && dx * LVC.vx + dz * LVC.vz < 0) continue;   // (one behind a moving eye never catches it up)
+      if (KINDS[F.kind].perch) { var nr = Math.min(F.m.length, 8); dd /= nr * nr; }   // (the hub's review of #736, 2026-12-27 05:19Z: a bigger flock sent first, so more of one comes down on the words; up to 8 of it, as a group lands)
       if (dd < bd) { bd = dd; best = F; }
     }
     if (!best) return;

@@ -65,14 +65,17 @@
      gull's not (the hub, 2026-12-26 21:33Z: "the wrists stand out as small corners at the shoulders. Lay them flush as the
      gull's"; drawn without the pen, the finch's outline the gull's) */
   var PEN_IN = 0, PEN_MIN = 0.6;
-  /* (the hub, 2026-12-26 21:33Z: "A bird down for a while draws its neck in, fluffs up and sits still, its beak tucked.
-     The shape I tried, which reads right beside the photo's hunched bird (gull, pitch 78)") its body roosting: the crown
-     lower (xc .10), the head drawn down into the shoulders and as wide as them, the breast fluffed out to .42 across, the
-     tail the awake one's, the beak inside the head; the wings' sections rounder (kap .97). A bird's body is one number
-     between the two (s.roY, 264 roNow: 0 awake, 1 roosting), each of its numbers between theirs (bodyNow) */
-  var ROOST = { xc: 0.1, kap: 0.97, head: [0.118, 0.012, 0.118],
-    st: [[0.15, 0.01, 0.172], [0.2, 0.006, 0.194], [0.27, 0.002, 0.208], [0.35, 0, 0.212], [0.44, 0, 0.21], [0.53, -0.004, 0.2], [0.61, -0.012, 0.172], [0.69, -0.02, 0.13]],
-    beak: [0.03, 0.004, 0.02, 0.085, 0.02, 0.006] };
+  /* (the hub, 2026-12-26 21:33Z: "A bird down for a while draws its neck in, fluffs up and sits still, its beak tucked";
+     and its review of #736, 2026-12-27 05:19Z: "with the head gone, the page shows a pale bullet, not a bird. Use this,
+     which I drew for the gull and the crow and shot on the page; it reads as a hunched bird with a small tucked head and
+     beak") its body roosting: the crown lower (xc .10), a small head (.16 across, the awake one's .148) sunk to the
+     shoulders, a short neck swelling into a breast fluffed out to .43 across, the tail the awake one's, the beak out of
+     the head but drawn down into the breast (its tip 20 deg under its way, the awake one's 11); the wings' sections
+     rounder (kap .97). A bird's body is one number between the two (s.roY, 264 roNow: 0 awake, 1 roosting), each of its
+     numbers between theirs (bodyNow) */
+  var ROOST = { xc: 0.1, kap: 0.97, head: [0.078, 0.036, 0.08],
+    st: [[0.135, 0.026, 0.083], [0.18, 0.018, 0.118], [0.24, 0.008, 0.17], [0.32, 0, 0.206], [0.43, 0, 0.214], [0.53, -0.004, 0.203], [0.61, -0.012, 0.173], [0.69, -0.02, 0.13]],
+    beak: [0.03, 0.012, 0.028, 0.122, 0.045, 0.007] };
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
      (x, z, half width), the beak's (its root and tip along its way and down, their half widths), its length; and each
      wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */

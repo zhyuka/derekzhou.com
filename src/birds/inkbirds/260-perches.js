@@ -25,16 +25,20 @@
      CSS px), 8 at dusk and night (the hub, 2026-12-26 21:33Z: "Raise PMAX for it: 14 on a laptop and 10 on a phone by day,
      8 at dusk and night, if the frame time allows"; 8 by day and 6 dark before) */
   var PMAX = [14, 10, 8], PMAX_PHONE = 600;
-  /* a flock passing in reach: GROUP of it drawn to come down together, at most half of it (rounded up: a line of three
-     sends two, a loose five or six three, seven four) and the room left; each on a word none of the others took, but one
-     in SIDE_P on a word one of them took, beside it as on a wire; their touches GAP s apart (the hub, 2026-12-26 21:33Z:
-     "a real share comes down together: 3 to 8 of it (up to half), spread over different words, their touches 0.2 to 1.5 s
-     apart, some side by side on one word as on a wire"). They set off PEEL s one after another, and come in by gates on
-     the side of their perches the first of them chose (262 gateFor), so over the words together; each, at its gate,
-     closes slower if it must (262 slot), to touch a gap after the one before. A group lands at one depth: its birds' sizes
-     within K_BAND of its first's (the name's and the links', or the line's and the credit's). A bird's size on the window
-     is its depth (260 perchDepth), so one on the line is about four times as deep as one on the name, and from a flock
-     coming in together the deep ones were down seconds apart from the near (touches up to 11 s apart) */
+  /* a flock passing in reach: GROUP of it drawn to come down together, at most all of a flock under five and three in
+     four of a larger one (rounded up: a five sends four, a six five, seven or eight six; the hub's review of #736,
+     2026-12-27 05:19Z: "more of a flock comes down": at the brief's "up to half", 12 visits of 2 min had no group over
+     4 touching within 5 s; at afterglow and blue hour half, as before: the roost's crows come down 1-3 at a time,
+     delight-life 1, and with the larger share 8 groups of 4 or more in 12 dusks) and the room left; each on a word none
+     of the others took, but one in SIDE_P on a word one of them took, beside it as on a wire; their touches GAP s apart
+     (the hub, 2026-12-26 21:33Z: "a real share comes down together: 3 to 8 of it (up to half), spread over different
+     words, their touches 0.2 to 1.5 s apart, some side by side on one word as on a wire"). They set off PEEL s one
+     after another, and come in by gates on the side of their perches the first of them chose (262 gateFor), so over the
+     words together; each, at its gate, closes slower if it must (262 slot), to touch a gap after the one before. A
+     group lands at one depth: its birds' sizes within K_BAND of its first's (the name's and the links', or the line's
+     and the credit's). A bird's size on the window is its depth (260 perchDepth), so one on the line is about four
+     times as deep as one on the name, and from a flock coming in together the deep ones were down seconds apart from
+     the near (touches up to 11 s apart) */
   var GROUP = [3, 8], SIDE_P = 1 / 3, GAP = [0.2, 1.5], PEEL = [0.1, 0.5], K_BAND = 0.4;
   var PDIP = 0.61, PDIP_Y = 0.032;   // the approach's low point: this share of the way in, this share of the way below
   var PTAU = 0.75;             // the closing's tau-dot
@@ -367,7 +371,7 @@
     nextTurn(dusk);
     /* from a flock: a share of it comes down together (GROUP), the rest fly on */
     var F0 = best.F, nf = 0; for (j = 0; j < F0.m.length; j++) if (F0.m[j].st === 'fly') nf++;
-    var nd = Math.min(pick(POP.r, [GROUP[0], GROUP[1] + 1]) | 0, Math.ceil(nf / 2), cap - perchCount()), list = [best];
+    var nd = Math.min(pick(POP.r, [GROUP[0], GROUP[1] + 1]) | 0, dusk ? Math.ceil(nf / 2) : nf < 5 ? nf : Math.ceil(0.75 * nf), cap - perchCount()), list = [best];
     for (j = 0; j < F0.m.length && list.length < nd; j++) if (F0.m[j] !== best && F0.m[j].st === 'fly') list.push(F0.m[j]);
     var G = ++PW.grp, wds = [], at = 0, k0 = 0;
     for (j = 0; j < list.length; j++) {

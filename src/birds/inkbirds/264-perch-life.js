@@ -132,7 +132,7 @@
     if (roost || P.wake) return;   // (a roosting crow, or one waiting its turn in the morning's departure)
     if (P.goT !== undefined && t >= P.goT && !P.roOn && !(t - P.yawT < P.yawD)) { leave(b, 'pair'); return; }   // (with a neighbour that went: pairGo)
     if (t >= P.stay) { leave(b, 'wish'); return; }
-    if (P.li >= 0 && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD) && !P.roOn) { var J = passingFlock(b, C); if (J && t - PW.jn[0] >= JOIN_W) { PW.jn[0] = PW.jn[1]; PW.jn[1] = t; leave(b, 'join', J); return; } }   // (two at most in any JOIN_W s: the hub, 2026-12-26 21:33Z, "They leave in ones and twos, or together when startled"; a flock passing took three at once)   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
+    if (P.li >= 0 && t - P.tt > PDWELL && STEPS % 20 === b.id % 20 && !(t - P.yawT < P.yawD) && !P.roOn) { var J = passingFlock(b, C); if (J && t - PW.jn[0] >= JOIN_W) { leave(b, 'join', J); return; } }   // (two leaves at most in any JOIN_W s before it, any but a startle (leave keeps their times: with groups of up to 8, a pair's follower and two joins went within 1.05 s, 390x844 seed 4): the hub, 2026-12-26 21:33Z, "They leave in ones and twos, or together when startled"; a flock passing took three at once)   // (never in the middle of a turn: a join waits for its end, as a startle cannot; a hop-turn stopped in a frame to leave jumped 1.1x the 240 Hz bound, PR C)
   }
   var JOIN_W = 1.5;
   function nearLedge(x, y, not) { var L = ledges(), best = -1, bd = 12; for (var i = 0; i < L.length; i++) { if (i === not) continue; var d = Math.abs(surfY(L[i].pts, x) - y); if (d < bd) { bd = d; best = i; } } return best; }   // (surfY NaN off a ledge: never under bd)
@@ -151,6 +151,7 @@
   function leave(b, why, J) {
     var P = b.P; if (!P || P.leaving) return;
     if (b.st !== 'perch') { toAir(b, J); return; }
+    if (why !== 'startle') { PW.jn[0] = PW.jn[1]; PW.jn[1] = t; }   // (the last two calm leaves' times: a join waits for JOIN_W after the first of them)
     var h0 = P.hop || 0; if (P.walk && t >= P.walk.t0) { walkAt(P, t, WKA); P.x = WKA[0]; h0 = WKA[1]; }   // (a walk ends where it is: the take-off from there)
     P.walk = null; P.hop = 0;
     if (P.yawTo !== undefined && t - P.yawT < P.yawD && t >= P.yawT) {   /* a turn it left in: held where it is, its hop's lift handed to the leave (the turn's pose ignores the crouch: at its end the crouch and lift came in at once, 2.6 px in a 144 Hz frame) */

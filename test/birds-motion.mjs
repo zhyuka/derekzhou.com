@@ -1001,8 +1001,12 @@ test('each perched bird its own pitch: about two in three 68-85 deg, one in four
    it has drawn in): its blend in RO_IN s, its wake in RO_OUT s (startled, by its leap), awake at every turn's and walk's
    start and at its leap, no look and no shift of weight while it roosts but its standing up, its drawn share moving at
    most RO_STEP a 1/60 s frame but startled (startled, at its leap RO_LEAP_ST of its share left at most: the last frame of
-   an ease over its crouch); its beak inside its head roosting */
-const RO_SHARE = 0.03, RO_STEP = 0.09, RO_LEAP_ST = 0.05;
+   an ease over its crouch). Its roosting body (the hub's review of #736, 2026-12-27 05:19Z: "with the head gone, the page
+   shows a pale bullet, not a bird ... a hunched bird with a small tucked head and beak"): its head at most RO_HEAD of its
+   length across (the outline test's HEAD_W: measured .16, the awake .148; the first drawn, .236), its beak showing past
+   its head (by BEAK_SHOWS of its radius: .71) and drawn down into its breast RO_TUCK deg more than awake (7.6: 19.7 deg
+   under its way against 12.1) */
+const RO_SHARE = 0.03, RO_STEP = 0.09, RO_LEAP_ST = 0.05, RO_HEAD = 0.19, RO_SHOWS = 0.1, RO_TUCK = 6;
 test('a bird down a while roosts: one in four by day after 15-40 s, most at dusk and night, drawn in over 1.5 s and still, no look round, awake in 0.3 s before any turn, walk or leave, at once when startled', () => {
   const sh = {};
   for (const sky of ['noon', 'afterglow', 'moonlit']) {
@@ -1010,8 +1014,9 @@ test('a bird down a while roosts: one in four by day after 15-40 s, most at dusk
     for (let k = 0; k < 4096; k++) { const b = { kind: 'gull', P: { li: 0, kind: 'link', ptK: k, stay: 0 } }; B0.roPlan(b); if (b.P.roAt) { n++; lo = Math.min(lo, b.P.roAt - sim0.t); hi = Math.max(hi, b.P.roAt - sim0.t); } }
     sh[sky] = [n / 4096, lo, hi];
   }
-  const ZD = makeSim({}).B; let tuck = 1e9;
-  { const sim1 = makeSim({}); sim1.step(); for (const kind of ['gull', 'crow', 'swallow', 'finch']) { const d = sim1.B.bodyDef(kind, 1), tip = Math.hypot(d.K[3], d.K[4]); tuck = Math.min(tuck, d.S[2] - tip - d.K[5]); } }
+  let tuck = 1e9, shows = 1e9, rhead = 0;
+  { const sim1 = makeSim({}); sim1.step(); const down = (d) => Math.atan2(d.K[4] - d.K[1], d.K[3] - d.K[0]) * 180 / Math.PI;
+    for (const kind of ['gull', 'crow', 'swallow', 'finch']) { const d = sim1.B.bodyDef(kind, 1), a = sim1.B.bodyDef(kind); tuck = Math.min(tuck, down(d) - down(a)); shows = Math.min(shows, (Math.hypot(d.K[3], d.K[4]) + d.K[5] - d.S[2]) / d.S[2]); rhead = Math.max(rhead, 2 * d.S[2] / d.L); } }
   const M = { perches: 0, roosts: 0, inLo: 9, inHi: 0, outHi: 0, oAt: '', stHi: 0, startles: 0, turnRo: 0, walkRo: 0, leapRo: 0, rAt: '', looks: 0, shifts: 0, step: 0, sAt: '' };
   for (const sky of ['noon', 'moonlit']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 12; seed++) {
     const sc = SCENES.perch(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null }; sc.opt.sky = sky; const sim = makeSim(sc.opt); sc.setup(sim); const B = sim.B, last = new Map();
@@ -1039,12 +1044,14 @@ test('a bird down a while roosts: one in four by day after 15-40 s, most at dusk
       }
     }
   }
-  console.log(`# roosting chosen, over every key: day ${sh.noon[0].toFixed(3)}, afterglow ${sh.afterglow[0].toFixed(3)}, moon ${sh.moonlit[0].toFixed(3)}, ${sh.noon[1].toFixed(1)}-${sh.noon[2].toFixed(1)} s down; its beak inside its head by ${tuck.toFixed(4)} of a span at least`);
+  console.log(`# roosting chosen, over every key: day ${sh.noon[0].toFixed(3)}, afterglow ${sh.afterglow[0].toFixed(3)}, moon ${sh.moonlit[0].toFixed(3)}, ${sh.noon[1].toFixed(1)}-${sh.noon[2].toFixed(1)} s down; its head ${rhead.toFixed(3)} of its length across at most, its beak past its head by ${shows.toFixed(2)} of its radius and drawn down ${tuck.toFixed(1)} deg more than awake at least`);
   console.log(`# perches ${M.perches}, roosted ${M.roosts}: drawn in over ${M.inLo.toFixed(2)}-${M.inHi.toFixed(2)} s, awake again in ${M.outHi.toFixed(2)} s at most (${M.oAt}); startled ${M.startles}, awake in ${M.stHi.toFixed(3)} s; roosting at a turn ${M.turnRo}, a walk ${M.walkRo}, a leap ${M.leapRo} (${M.rAt}); looks round roosting ${M.looks}, shifts of weight ${M.shifts}; its share at most ${M.step.toFixed(3)} a frame (${M.sAt})`);
   assert.ok(Math.abs(sh.noon[0] - 0.25) <= RO_SHARE, `by day ${sh.noon[0].toFixed(3)} roost`);
   assert.ok(sh.afterglow[0] >= 0.75 && sh.moonlit[0] >= 0.75, `at dusk and night ${sh.afterglow[0].toFixed(3)}, ${sh.moonlit[0].toFixed(3)} roost`);
   assert.ok(sh.noon[1] >= 15 - 1e-9 && sh.noon[2] <= 40 + 1e-9, `roosting ${sh.noon[1].toFixed(1)}-${sh.noon[2].toFixed(1)} s down`);
-  assert.ok(tuck > 0, `a roosting beak out of its head (${tuck.toFixed(4)})`);
+  assert.ok(rhead <= RO_HEAD, `a roosting head ${rhead.toFixed(3)} of its length across`);
+  assert.ok(shows >= RO_SHOWS, `a roosting beak inside its head (${shows.toFixed(2)} of its radius past it)`);
+  assert.ok(tuck >= RO_TUCK, `a roosting beak drawn down only ${tuck.toFixed(1)} deg more than awake`);
   assert.ok(M.roosts >= 20 && M.startles >= 5, `too few roosts or startles (${M.roosts}, ${M.startles})`);
   assert.ok(M.inLo >= 1.4 && M.inHi <= 1.6, `drawn in over ${M.inLo.toFixed(2)}-${M.inHi.toFixed(2)} s`);
   assert.ok(M.outHi <= 0.3 + 1 / 60 + 1e-9, `awake in ${M.outHi.toFixed(2)} s (${M.oAt})`);
@@ -1419,8 +1426,10 @@ test('the body is the wings\' fold: it grows as they close in the flare and goes
    moved, and the bytes with them (c577d81's 1b8b150e83e4ff76 until this branch). The drawing in the air did not: each
    flying row keyed by its frame and its bird's state (p, v, psi), the base (b8b9ccb) against this branch, 86,506 of
    this branch's 88,592 rows have a state the base also drew, and all 86,506 are the same bytes (the rest, birds whose
-   way moved, the first arrival's among them from frame 0). Pinned again at this branch's measure */
-const FLIGHT_BYTES = '4b4baf84d4823b65';
+   way moved, the first arrival's among them from frame 0). Pinned again at this branch's measure (4b4baf84d4823b65); and
+   again for the hub's review (2026-12-27 05:19Z: a bigger flock sent first, more of it down), which moved which flocks
+   pass in these 20 s; none of its changes (the roosting body, recruit, notice, the joins' gate, landGap) is read in the air: 88,593 rows */
+const FLIGHT_BYTES = '46bd6b4922aa6060';
 test('in the air nothing changes: every flying bird\'s instance and row the same bytes as before the body', () => {
   const h = createHash('sha256'); let rows = 0;
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 2; seed++) {
@@ -2258,7 +2267,8 @@ test('a bird on the small text: under the line above, clear of every glyph, its 
    never under 0.2 s apart and most (60 %) within 0.2-1.5 s (a straggler of a long approach the rest: reported); at most
    half of a group's pairs on one word; each group of one depth class (its birds' k within K_BAND: no near bird with a far
    one); no three of a group leaving within 1.5 s but on a startle; never more perched at once than PMAX; and by moonlight
-   (the sim's own sky) never more than 8 */
+   (the sim's own sky) never more than 8. (The hub's review of #736, 2026-12-27 05:19Z: "more of a flock comes down") a
+   group of 5 or more on each window: measured 3 at 960x600 and 2 at 390x844 (5 and 6 each), none at the brief's half */
 function groupRun(size, sky, seeds, secs) {
   const G = new Map(), o = { maxP: 0, leaves: [] };
   for (let seed = 1; seed <= seeds; seed++) {
@@ -2290,6 +2300,7 @@ test('a flock in reach sends 3 to 8 down together over different words, their to
     const why = {}; for (const w of o.leaves) why[w] = (why[w] || 0) + 1;
     console.log(`# ${size}: ${o.G.length} groups by size ${JSON.stringify(sizes)}; touch gaps ${gaps.length}, ${inb} within 0.2-1.5 s, least ${gaps.length ? gaps[0].toFixed(2) : '-'} s, most ${gaps.length ? gaps[gaps.length - 1].toFixed(2) : '-'} s; pairs on one word ${same} of ${pairs}; groups past one depth class ${kOut}; three leaving within 1.5 s ${three}; leaves ${JSON.stringify(why)}; most perched at once ${o.maxP} (PMAX ${cap})`);
     assert.ok(big >= 1, `${size}: no group of 3 or more`);
+    assert.ok(Object.keys(sizes).map(Number).some((k) => k >= 5), `${size}: no group of 5 or more`);
     assert.ok(Math.max(...Object.keys(sizes).map(Number)) <= 8, `${size}: a group over 8`);
     assert.ok(gaps.length >= 10 && gaps[0] >= 0.2, `${size}: touches ${gaps[0].toFixed(2)} s apart`);
     assert.ok(inb >= 0.6 * gaps.length, `${size}: only ${inb} of ${gaps.length} touch gaps within 0.2-1.5 s`);

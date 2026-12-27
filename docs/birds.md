@@ -639,8 +639,12 @@ number from 0 (awake) to 1 (roosting) blends the two bodies (bodyNow) over 1.5 s
 awake before any turn, walk or leave, and on a startle at once (the crouch waits for it). By day one perched bird in four
 (RO_DAY) roosts after 15-40 s down (RO_AFTER), its stay made long enough to hold it (20-50 s roosting); at afterglow, blue
 hour and moon 0.8 of them (RO_DARK), any perching kind, 60-150 s. No looks round, no turns and no comfort moves while
-roosting; the roosting body's head is wider than the awake bar (0.236 of its length against HEAD_W), which bars the awake
-bird only.
+roosting. The roosting body is the hub's own (its review of #736, 2026-12-27 05:19Z: the first, its head drawn into the
+shoulders and its beak inside it, "shows a pale bullet, not a bird"): a small head, 0.16 of its length across (the awake
+one's 0.148; the first's 0.236), sunk to the shoulders over a breast fluffed to 0.43, its beak showing (past its head by
+0.71 of its radius) and drawn down into the breast, its tip 20 deg under its way against the awake one's 11 (the roosting
+test: RO_HEAD, the outline test's HEAD_W of 0.19; RO_SHOWS; RO_TUCK 6 deg more than awake). Drawn, the outline's first
+three twentieths reach 0.32 of its length (its shoulders within them), so the outline test's head bar is the awake bird's.
 Ledges on every word (260 ledges). The sentence's lines, the credit and the links, from the page's own laid-out boxes
 (the sentence's span's getClientRects, which wrap by window: WLINES) and the font's glyph tops (PERCH_INK), as the links'
 always were; never on an underline. Each ledge carries its block (name, line, credit, links), its word (numbered across
@@ -683,17 +687,23 @@ wind's side (the next of them if its pick declines one). The base sent to the sa
 and 168 of the 233 into-the-wind landings fly a ledge it also offers that bird, and measure as its runs do but for each
 bird's own pitch (the last 2 s upright line, -24.7 to +21 px a run); the rest fly ledges it never offered that bird,
 measured alone. The tables are this branch's measure on them, each run named with its reason where it passes an older bar.
-Together (260 notice, 262 landGap). When a flock passes in reach a real share comes down together: up to half of it, 3 to
-8 (GROUP), over different words, a third of them (SIDE_P) beside one already taken, as on a wire; they set off 0.1-0.5 s
+Together (260 notice, 262 landGap). When a flock passes in reach a real share comes down together, 3 to 8 (GROUP): by day
+all of a flock under five, three in four of a larger one (the hub's review of #736, 2026-12-27 05:19Z: "more of a flock
+comes down"; the brief's "up to half" before), at afterglow and blue hour half as before (the roost's crows 1-3 at a time,
+delight-life 1: with the larger share 8 groups of 4 or more in 12 dusks); and recruit sends a bigger flock of a perching
+kind first (its distance squared over its size squared, up to 8). Over different words, a third of them (SIDE_P) beside one already taken, as on a wire; they set off 0.1-0.5 s
 apart (PEEL) and touch 0.2-1.5 s apart (GAP), each paced to its own slot, on perches of one depth class (K_BAND, 0.4 of the
 first's size: a word's bird and a name's are 4 times apart in depth, and one group can't close on both together). They
-leave in ones and twos (a neighbour following 0.3-1.2 s after, PAIR_P 0.4), together when startled; at most two join a
-passing flock in 1.5 s (JOIN_W). A visit with no flock in reach stays as quiet as before: a lone bird now and then
+leave in ones and twos (a neighbour following 0.3-1.2 s after, PAIR_P 0.4), together when startled; a join waits 1.5 s
+(JOIN_W) after the first of the last two calm leaves, any kind (with the larger groups a pair's follower and two joins
+went within 1.05 s, 390x844 seed 4). Each touches its gap after any of its group already on its landing curve or down,
+planned before it or not (one planned later began its curve 0.05 s sooner and the two touched 0.05 s apart, 960x600 seed
+3). A visit with no flock in reach stays as quiet as before: a lone bird now and then
 (recruit). Birds on the words at once, at most (PMAX): 14 on a laptop and 10 on a phone (the narrower side under 600 CSS
 px) by day, 8 at dusk and night; the name's letters still 8. Measured (test/birds-motion.mjs, 8 visits of 300 s by day): at
-960x600 113 groups ({1: 90, 2: 14, 3: 7, 4: 2}: the flocks in reach are mostly pairs and threes, half of them rounded up),
-27 of 34 touch gaps in 0.2-1.5 s (the least 0.30 s), 11 of 47 side by side on one word, at most 14 perched; at 390x844 116
-groups, at most 10; by moonlight at most 3.
+960x600 108 groups ({1: 85, 2: 7, 3: 9, 4: 4, 5: 2, 6: 1}; before the hub's review 113, {1: 90, 2: 14, 3: 7, 4: 2}), 38
+of 50 touch gaps in 0.2-1.5 s (the least 0.35 s), 12 of 93 side by side on one word, at most 14 perched; at 390x844 118
+({1: 90, 2: 9, 3: 9, 4: 8, 5: 1, 6: 1}), 42 of 60 gaps (the least 0.30 s), at most 10; by moonlight at most 3.
 The cost at the cap (the hub asked: "if the frame time allows"). The birds' step and their instances built, in the sim
 (tools/birds/sim.mjs, the real module) with the words filled to the cap by day and held there, 3 seeds of 3,000 frames at
 1/60 s, on a 4-core cloud machine, idle, b8b9ccb at its 8 against this at its own, each run twice: on 390x844 at 10 the

@@ -115,13 +115,14 @@
   }
   function groupSide(b, P) { for (var i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o !== b && o.P && o.P.grp === P.grp && o.P.ga !== undefined) return o.P.ga; } return undefined; }
   /* (and on its landing's curve) the curve's length, its time to touch, made longer if it would touch less than its gap
-     after one of its group planned before it (on its curve or down: its touch exact), to at most LAND_X times the
-     length its pace asks: up to 1.5 the curve (a cubic from its place at its pace to rest) still never passes its
+     after one of its group on its curve or down before it (its touch exact; planned before it or not: of the larger
+     groups (the hub's review of #736, 2026-12-27 05:19Z) one planned later began its curve 0.05 s sooner, and the two
+     touched 0.05 s apart, 960x600 seed 3), to at most LAND_X times the length its pace asks: up to 1.5 the curve (a cubic from its place at its pace to rest) still never passes its
      perch and comes back (at 1.5, (1 - s)^3 of the way) */
   var LAND_X = 1.5;
   function landGap(b, P, d, wc) {
     var T = P.tl + P.T, n = 2 * d / Math.max(wc, 2);
-    for (var i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o !== b && o.P && o.P.grp === P.grp && o.P.eta && o.P.ord < P.ord && (o.st === 'land' || o.st === 'perch')) T = Math.max(T, touchAt(o) + P.gap); }
+    for (var i = 0; i < PERCHED.length; i++) { var o = PERCHED[i]; if (o !== b && o.P && o.P.grp === P.grp && o.P.eta && (o.st === 'land' || o.st === 'perch')) T = Math.max(T, touchAt(o) + P.gap); }
     P.T = Math.max(P.T, Math.min(T - P.tl, LAND_X * n));
   }
   /* (before its gate) one of a group ahead of the rest eases its run to its gate, to as little as PACE_MIN of it: there
