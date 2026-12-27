@@ -663,6 +663,13 @@ any length allowed, and the rule now changes only seed 2 there: 3.95 s down agai
 46.8 (all 42 skies' runs under the bar either way). Its number, tested: of the 623 first arrivals on every window, sky
 and seed, the eye flying and held, 14 come from over 46 m (seed 1's pair on every sky, 46.7 and 48.1 m a step in), the
 next longest 39.2 m; with any length allowed, 21.
+Past the test's seeds (found re-aiming the plants, 2026-12-27; not changed here, for the hub to rule): the eye held, the
+fair sky, seeds 7-40 on four windows (136 runs), the first gull is late on 3 here and 2 on b8b9ccb. Here 360x640 and
+390x844 seed 31 and 960x600 seed 24 are never down by 6 s; on the base 390x844 seed 31 at 4.15 s and 820x1180 seed 24
+never. The same case each time: a wind toward the eye (seed 31: 5.7 m/s) over the gull's slowest pace (5 m/s), its way in
+from farther out (FA_OX) beyond its perch, so landing into the wind it hangs still and drifts back (seed 31 on 390x844:
+down at 9.9 s). With the fallback's best draw instead it is down in time, but its wings lie on the ray. The test keeps
+its seeds 1-6, and 360x640 held seed 35 (the fallback's case now).
 The last leg near the eye (262 NEARER). Gated beyond its perch, a gull too fast across its line to turn in swung round
 the perch in front of it, out of the window's side and back into view 8.4 m from the eye (a 137 px stroke; perch
 960x600 seed 5, wind +6.5, the h): the last leg kept no distance from the eye because it was meant never to come
