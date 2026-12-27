@@ -107,4 +107,8 @@ export const SCENES = {
      perch (390x844 seed 6 at 110.7 s, coming to a link 11.8 m over the land; seed 14 at 102.2 s, off one at 8.1 m, and
      to another; before the standing perch moved their draws, 2026-12-25: 98 and 73 s), run just past it in CI */
   naturalTo: (seed, size, secs) => { const sc = SCENES.natural(seed, size); sc.secs = secs; return sc; },
+  /* (the life on the words, 2026-12-27) the eye flown low: 5 m up where it flies 40 (the land 9-29 m under the start's 0), so
+     the page's perches, riding with it, come within 12 m of the land as the live sim's late scenes once did (natural 390x844
+     seeds 6 and 14), and a bird coming to one is held over its floor */
+  low: (seed, size, cs) => { const sc = SCENES[cs || 'drop'](seed, size); sc.opt.pos = [0, 5, 0]; return sc; },
 };

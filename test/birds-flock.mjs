@@ -118,10 +118,13 @@ test('a skein glides in turn after its leader, each bird as it reaches where its
 /* (the sweep: 18 scenes, each bird made to leave 2-4 s after it lands, so the burst ends at many phases of the
    schedule's bouts: one step to the schedule's phase left up to 0.028 cycle where its rate in the bout is not f;
    on today's scene it leaves 0.007 there, and 0.030 on seed 26 left 3.37 s down, a 2.2 s burst of 5, so that one is flown too) */
+/* (the life on the words, 2026-12-27) with each bird's own pitch and ledges on every word the sweep's take-offs moved: the
+   three steps leave 0.0001 cycle at the worst (seed 16, left 4.03 s down, a 1.32 s burst of 3), one step 0.0067 there (the
+   plant), under the old 0.02: the bar 0.002 */
 const HANDOVERS = [];
 for (let seed = 1; seed <= 18; seed++) for (const delay of [2, 2.29, 2.58, 4.03]) HANDOVERS.push([seed, delay]);
 HANDOVERS.push([26, 3.37]);
-test('a take-off\'s burst hands over to the schedule at its own phase (gap at most 0.02 cycle)', () => {
+test('a take-off\'s burst hands over to the schedule at its own phase (gap at most 0.002 cycle)', () => {
   const gaps = []; let at = '', worst = 0;
   for (const [seed, delay] of HANDOVERS) {
     const sc = SCENES.perch(seed, '960x600'); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
@@ -140,7 +143,7 @@ test('a take-off\'s burst hands over to the schedule at its own phase (gap at mo
   }
   console.log(`# handovers ${gaps.length}; the worst phase gap ${worst.toFixed(4)} cycle (${at})`);
   assert.ok(gaps.length >= 40, `only ${gaps.length} take-offs handed over`);
-  assert.ok(worst <= 0.02, `a burst handed over ${worst.toFixed(3)} cycle off its phase (${at})`);
+  assert.ok(worst <= 0.002, `a burst handed over ${worst.toFixed(4)} cycle off its phase (${at})`);
 });
 
 /* (physics: birds/day) the sky decides the commute's way and who is up (no day in this world: afterglow, blue hour, night,

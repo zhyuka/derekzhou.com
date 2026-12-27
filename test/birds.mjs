@@ -313,21 +313,26 @@ test('a link on the half of the window a gull is leaving by is not offered; ever
    offered to it. Declined for its way out alone, perch 390x844 seed 8's gull (beyond the right edge) lost 10 of its 45
    links, and the natural scenes' links within a fifth of the edges half their landings (11 of 103 against main's 22 of
    102), none of them in view from under 25 m on main */
-test('a gull already beyond the edge of the window is offered every link (perch 390x844 seed 8)', () => {
+/* (the life on the words, 2026-12-27) seed 8's gull is 74 m off at its send now, and every link on its side lies deeper
+   than it (the decline is for a bird beyond its perch alone): it was offered every link with the distance gone too. Seed 3's
+   gull, beyond the left edge and 68 m off, is offered all 30; with the distance gone, 20 */
+test('a gull already beyond the edge of the window is offered every link (perch 390x844 seeds 3 and 8)', () => {
   const size = '390x844', off = [];
-  const L0 = (() => { const sc = SCENES.perch(8, size), sim = makeSim(sc.opt); sim.run(0.5); return sim.B.ledges(); })();
   let n = 0;
-  for (let li = 0; li < L0.length; li++) {
-    if (L0[li].kind !== 'link' && L0[li].kind !== 'credit') continue;
-    n++; const sc = SCENES.perch(8, size), sim = makeSim(sc.opt);
-    sim.land = (b, delay) => {
-      let P = null;
-      for (let k = 1; k < 3000 && !(P && P.li === li); k++) { let a = (k * 2654435761) >>> 0; P = sim.B.pickLedge(b, () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296)); }
-      if (!P || P.li !== li) return false; sim.B.startApproach(b, P, delay || 0); return true;
-    };
-    const b = sc.setup(sim)[0]; if (!b || !b.P || b.P.li !== li) off.push(`ledge ${li} (x ${L0[li].x.toFixed(0)})`);
+  for (const seed of [3, 8]) {
+    const L0 = (() => { const sc = SCENES.perch(seed, size), sim = makeSim(sc.opt); sim.run(0.5); return sim.B.ledges(); })();
+    for (let li = 0; li < L0.length; li++) {
+      if (L0[li].kind !== 'link' && L0[li].kind !== 'credit') continue;
+      n++; const sc = SCENES.perch(seed, size), sim = makeSim(sc.opt);
+      sim.land = (b, delay) => {
+        let P = null;
+        for (let k = 1; k < 3000 && !(P && P.li === li); k++) { let a = (k * 2654435761) >>> 0; P = sim.B.pickLedge(b, () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296)); }
+        if (!P || P.li !== li) return false; sim.B.startApproach(b, P, delay || 0); return true;
+      };
+      const b = sc.setup(sim)[0]; if (!b || !b.P || b.P.li !== li) off.push(`seed ${seed} ledge ${li} (x ${L0[li].x.toFixed(0)})`);
+    }
   }
-  console.log(`# perch 390x844 seed 8's links: ${n - off.length} of ${n} offered` + (off.length ? ' (not: ' + off.join('; ') + ')' : ''));
+  console.log(`# perch 390x844 seeds 3 and 8's links: ${n - off.length} of ${n} offered` + (off.length ? ' (not: ' + off.join('; ') + ')' : ''));
   assert.ok(n >= 30, `too few links (${n})`);
   assert.equal(off.length, 0, 'declined: ' + off.join('; '));
 });
@@ -419,7 +424,32 @@ test('a flock sent down into the sea of cloud is hidden in it, then taken out', 
 test('a bird sent into the cloud keeps over it: never under the land, never out again in sight', () => {
   for (const seed of [7, 12]) { const p = play('sinkLong', '960x600', seed), w = invariants(p); assert.equal(w.join('; '), '', `sink seed ${seed}`); }
 });
-test('a clicked bird lands on a letter (a slack perch: down or given up)', () => landTest('click: down by 23 s from its send (as the page would send it, from 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }));
+/* (the life on the words, 2026-12-27) and a clicked gull nearer the eye than its perch is offered every link, the side it
+   is sweeping out by too: declined there it goes round, out of view whatever it picks (click 960x600 seed 4 on the base,
+   down 46 s after the click against 26). With ledges on every word a declined link is only another ledge near by, so the
+   time no longer shows it: the links offered at its send are counted, as the edge test counts them. Click 960x600 seed 15
+   (its gull beyond the left edge, 23 m deep) and 360x640 seed 9 (beyond the left, 27 m): every link offered, all 60; with
+   the depth's check gone, 53 */
+function clickOffered() {
+  let n = 0; const off = [];
+  for (const [size, seed] of [['960x600', 15], ['360x640', 9]]) {
+    const sc = SCENES.click(seed, size), sim = makeSim(sc.opt);
+    sim.land = (b) => {
+      const B = sim.B, L = B.ledges();
+      for (let li = 0; li < L.length; li++) {
+        if (L[li].kind !== 'link' && L[li].kind !== 'credit') continue; n++;
+        let P = null; for (let k = 1; k < 3000 && !(P && P.li === li); k++) { let a = (k * 2654435761) >>> 0; P = B.pickLedge(b, () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296)); }
+        if (!P || P.li !== li) off.push(`${size} seed ${seed} ledge ${li} (x ${L[li].x.toFixed(0)})`);
+      }
+      throw new Error('sent');
+    };
+    try { sc.setup(sim); } catch (e) { if (e.message !== 'sent') throw e; }
+  }
+  console.log(`# clicked gulls nearer than their perch, off the edge: ${n - off.length} of ${n} links offered` + (off.length ? ' (not: ' + off.join('; ') + ')' : ''));
+  assert.ok(n >= 60, `too few links (${n})`);
+  assert.equal(off.length, 0, 'declined: ' + off.join('; '));
+}
+test('a clicked bird lands on a letter (a slack perch: down or given up)', () => { landTest('click: down by 23 s from its send (as the page would send it, from 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }); clickOffered(); });
 /* (the hub, 2026-12-09) never sent round for want of progress while it nears its perch: a clicked bird flying off behind the
    eye turned and chased a perch running from it through the wind, 3-4 m/s nearer it, but never nearer than where it began,
    and the gate's time-out (a new nearest distance, or none in 4 s) sent it round at 14 s (click 960x600 15, 390x844 4/15) */
@@ -476,10 +506,16 @@ test('B17: a bird banks away from a dragged camera\'s way', () => {
 });
 /* (the birds at most 256: the cost bound, by construction since #595; 120 was set before the crossings, and at full length the
    world holds 139-161, the hub's ruling of 2026-12-03 10:12Z) */
-const NATURAL_TO = [['390x844', 6, 116], ['390x844', 14, 107]];   // (size, seed, s: the live sim's two near a page perch, run just past it: seed 6 at 110.7 s coming to a link 11.8 m over the land, seed 14 off a perch at 102.2 s 8.1 m over it and to another; before the standing perch (2026-12-25) moved their draws, 98 and 73 s)
+const NATURAL_TO = [['390x844', 6, 116], ['390x844', 14, 107]];
+/* (the life on the words, 2026-12-27) with ledges on every word no bird comes to a page perch near the land in those two now
+   (nor in seeds 1-20 to 135 s), so the eye is flown low (birds-scenes low): drop seeds 2 and 3 and perch seed 6 on the phone,
+   held over the floor (2.3 m over the land at the lowest); with floorUp gone 116 and 97 bird-steps under it, to 14.4 m under
+   the land; diving when low, 353, 354 and 396 */
+const LOW_EYE = [['drop', 2], ['drop', 3], ['perch', 6]];   // (size, seed, s: the live sim's two near a page perch, run just past it: seed 6 at 110.7 s coming to a link 11.8 m over the land, seed 14 off a perch at 102.2 s 8.1 m over it and to another; before the standing perch (2026-12-25) moved their draws, 98 and 73 s)
 test('the world left to itself: turns by bank, adds and takes out unseen, stays bounded', () => {
   const check = (p) => { const w = invariants(p); if (p.maxFlocks > 20 || p.maxCross > 24 || p.maxPop > 256) w.push(`${p.maxFlocks} flocks, ${p.maxCross} crossings on their way, ${p.maxPop} birds`); return { ok: !w.length, why: w.join('; ') }; };
-  const rows = cases('natural', check).concat(NATURAL_TO.map(([size, seed, secs]) => { const p = play('naturalTo', size, seed, secs); return { p, ...check(p) }; }));
+  const rows = cases('natural', check).concat(NATURAL_TO.map(([size, seed, secs]) => { const p = play('naturalTo', size, seed, secs); return { p, ...check(p) }; }))
+    .concat(LOW_EYE.map(([cs, seed]) => { const p = play('low', '390x844', seed, cs); return { p, ...check(p) }; }));
   const lp = Math.min(...rows.map((r) => r.p.bad.lowPerch));
   console.log(`#   under the land and 12 m only near its perch: ${rows.filter((r) => r.p.bad.lowPerch < Infinity).length} scenes, the lowest ${lp < Infinity ? lp.toFixed(1) : "-"} m over its perch (the floor allows ${-PERCH_M})`);
   assert.ok(report('natural: invariants', rows, 1) >= 1);
@@ -678,7 +714,9 @@ test('a roost on the name: dusk in, night held, first light out as one', () => {
    visits of 6 minutes each at 960x600, after the first 30 s: measured empty 23% and 30% (main: 45%, 48%), 2.80 and 2.68
    arrivals a minute (1.02, 1.18), at most 8 on it, 49 and 52 arrivals within 3 s of another (7, 11). (The hub, 2026-12-26
    21:33Z: ledges on every word, PMAX 14 on a laptop by day) the count was every perched bird, the name's and the links';
-   now the name's letters are held to 8 still, and the page to PMAX */
+   now the name's letters are held to 8 still, and the page to PMAX. With a flock's share down together the counts rose:
+   empty 4% and 6%, 4.65 and 4.23 arrivals a minute, 97 and 98 within 3 s of another, 14 on the page at most; the turns one at
+   a time by day (the plant) 2.29 and 2.35, 28 and 44, under the old bars' 2 and 20 no longer: the bars 3.3 and 70 */
 test('by day the name holds birds most of the time, arrivals at random, now and then two or three together', () => {
   const PMAX_LAPTOP = (() => { const q = makeSim({ size: '960x600' }); q.step(); return q.B.PMAX[0]; })();   // (by day on a laptop)
   for (const sky of ['day', 'firstlight']) {
@@ -697,8 +735,8 @@ test('by day the name holds birds most of the time, arrivals at random, now and 
     }
     console.log(`# by day (${sky}): the name empty ${(100 * empty / all).toFixed(0)}% of the time, ${(arrivals / mins).toFixed(2)} arrivals a minute, ${together} within 3 s of another, at most ${mostName} on the name's letters, ${most} on the page`);
     assert.ok(empty <= 0.36 * all, `${sky}: the name empty ${(100 * empty / all).toFixed(0)}% of the time (36% at most)`);
-    assert.ok(arrivals >= 2 * mins, `${sky}: ${(arrivals / mins).toFixed(2)} arrivals a minute (2 wanted)`);
-    assert.ok(together >= 20, `${sky}: only ${together} arrivals within 3 s of another`);
+    assert.ok(arrivals >= 3.3 * mins, `${sky}: ${(arrivals / mins).toFixed(2)} arrivals a minute (3.3 wanted)`);
+    assert.ok(together >= 70, `${sky}: only ${together} arrivals within 3 s of another (70 wanted)`);
     assert.ok(mostName <= 8, `${sky}: ${mostName} birds on the name's letters at once (8 at most)`);
     assert.ok(most <= PMAX_LAPTOP, `${sky}: ${most} birds on the page at once (PMAX ${PMAX_LAPTOP})`);
   }
@@ -728,11 +766,16 @@ const FA_BY_NAMED = { '2560x1440 held 1': 4.75 };
 const FA_FAR = 14, FA_LEN_M = 46;
 test('the visit\'s first arrival: a gull moving in view by 2 s and down on a letter by 4 s, every sky, phone and laptop, the eye flying or held', () => {
   const SKY = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'], SEEDS = 6, o = {}, far = [];
+  /* (the life on the words, 2026-12-27) and the narrow phone held, seed 35: no draw's way in keeps its wings off the ray, from
+     the edge or from farther out, so its first gull flies the best of them (the fallback): down by 4 s on every sky; let go,
+     never down (seed 4, the base's case, now finds a way) */
+  const FA_EXTRA = { '360x640 held': [35] };
   /* each window twice: the eye flying as the world's, and held still (before the world's show, the birds over the opening's
      still: the camera fixed, the eye's speed 0) */
   for (const size of FA_SIZES) for (const held of [false, true]) {
     let moving = 0, down = 0, runs = 0, mid = 0, at = '', lo = Infinity, hi = 0; const tl = [];
-    for (const sky of SKY) for (let seed = 1; seed <= SEEDS; seed++) {
+    const seeds = [...Array(SEEDS).keys()].map((i) => i + 1).concat(FA_EXTRA[`${size}${held ? ' held' : ''}`] || []);
+    for (const sky of SKY) for (const seed of seeds) {
       const sc = SCENES.natural(seed, size); sc.opt.sky = sky; sc.opt.draw = null; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
       const sim = makeSim(sc.opt); sc.setup(sim); runs++;
       let tMove = Infinity, tDown = Infinity; const first = new Set(), way = new Set();

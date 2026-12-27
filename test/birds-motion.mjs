@@ -190,7 +190,28 @@ function galeJumps(hz) {   // (each a test of its own below: tools/checks/35-bir
   assert.ok(worstB.b <= 1, `body jump ${worstB.b.toFixed(2)}x its bound at ${worstB.at}`);
 }
 test('60 Hz: no landing in a gale flips its attitude (drawn form and body within their bounds)', () => galeJumps(60));
-test('144 Hz: no landing in a gale flips its attitude (drawn form and body within their bounds)', () => galeJumps(144));
+/* (the life on the words, 2026-12-27) the wind's switch itself: these seeds' landings no longer give a perch to a bird low in
+   the gale (the drawn form at 0.40 of its bound, 0.49 with the switch made at once), so the velocity is read too. A bird with
+   a perch, in the gale scenes, steps its velocity at most 1.5 m/s in a 1/60 s step: measured 0.75 (galeCursor 820x1180
+   seed 5, a landing); the wind switched at once 2.68 (galeCursor 960x600 seed 1 at 1.03 s, 53 m up: its wind 2.66 m/s
+   off the step's one) */
+function galeVelocity() {
+  let w = { v: 0 };
+  for (const cs of ['gale', 'galeCursor']) for (const size of CI_SIZES) for (const seed of seedsOf(cs)) {
+    const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = null; const sim = makeSim(sc.opt), tags = sc.setup(sim) || [], prev = new Map();
+    for (let k = 0; k < 24 * 60; k++) {
+      sim.step();
+      for (const b of tags) {
+        const q = prev.get(b);
+        if (q && b.P && q.P && (b.st === 'appr' || b.st === 'land' || b.st === 'fly')) { const v = Math.hypot(b.v[0] - q.v[0], b.v[1] - q.v[1], b.v[2] - q.v[2]); if (v > w.v) w = { v, at: `${cs} ${size} ${seed} at ${sim.t.toFixed(2)} s, ${b.st}` }; }
+        prev.set(b, { v: b.v.slice(), P: !!b.P });
+      }
+    }
+  }
+  console.log(`# gale: a bird with a perch steps its velocity at most ${w.v.toFixed(2)} m/s in a 1/60 s step (${w.at})`);
+  assert.ok(w.v <= 1.5, `a bird with a perch stepped its velocity ${w.v.toFixed(2)} m/s in a 1/60 s step (${w.at}; 1.5 at most)`);
+}
+test('144 Hz: no landing in a gale flips its attitude (drawn form and body within their bounds)', () => { galeJumps(144); galeVelocity(); });
 /* (the hub, 2026-12-09: the gale-flips plant went uncaught) a landing slowed below a tail wind drifts back through the air
    (up to 11 m/s in these scenes); drawn along that air velocity it faces back down its way. Since the wind eases in at a
    landing (210) the swing is smooth, inside the jump bounds above, so it is measured as what is seen: before the flare
@@ -303,7 +324,9 @@ test('144 Hz: a hop-turn on a narrow glyph does not kink (every perched bird tur
    step: a reversal of 1-4 px on the window) */
 test('no bird in the air loses a step (a state switch flies the step it switches in)', () => {
   let lost = 0, at = '';
-  const LOST = { perch: [9, 15, 16], drop: [7, 14], click: [9] };   // (and the seeds the live sim found losing one beyond SEEDS: a bird taking off to join a flock off view, or one split off it to land, threw away the time the flock had not yet flown, the hub's live-sim run of 2026-12-03)
+  /* (the life on the words, 2026-12-27) with ledges on every word none of those seeds joins a flock off view now: perch and
+     click seed 20 do (a bird taking off to join one throws away its unflown time: 2 lost steps each with the plant) */
+  const LOST = { perch: [9, 15, 16, 20], drop: [7, 14], click: [9, 20] };   // (and the seeds the live sim found losing one beyond SEEDS: a bird taking off to join a flock off view, or one split off it to land, threw away the time the flock had not yet flown, the hub's live-sim run of 2026-12-03)
   for (const cs of ['perch', 'drop', 'click']) for (const seed of [...Array(SEEDS).keys()].map((i) => i + 1).concat(LOST[cs].filter((x) => x > SEEDS))) {
     const sc = SCENES[cs](seed, '960x600'); sc.opt.dt = 1 / 60; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 24 * 60; k++) {
@@ -1466,6 +1489,23 @@ test('perched birds keep their distance: same-row pairs 0.7 of a span apart at t
   console.log(`# same-row pairs ${d.length}: the closest ${d[0].toFixed(2)} span, the 5th percentile ${p5.toFixed(2)}`);
   assert.ok(d.length > 200, `too few same-row pairs (${d.length})`);
   assert.ok(p5 >= 0.7, `same-row perched birds ${p5.toFixed(2)} of a span apart at the 5th percentile (0.7 at least)`);
+  /* (the life on the words, 2026-12-27) and by day, where a passing flock's share comes down together, some of it beside a
+     bird already on a word (260 SIDE_P): with ledges on every word the first-light scenes above hardly ever set two birds on
+     one row near enough for the distance to bind at the 5th percentile (measured 1.20 there, the closest 0.90; the 0.28 plant
+     1.22, the closest 0.51). The page by day, its sky clear, 4 seeds of 300 s: measured 1.05 at the 5th percentile, the
+     closest 0.85; the plant 0.63, the closest 0.42 */
+  const e = [];
+  for (let seed = 1; seed <= 4; seed++) {
+    const sim = makeSim({ size: '960x600', seed, sky: 'clear', dt: 1 / 60 }); sim.step(); const B = sim.B; let k = 0;
+    sim.run(300, () => {
+      if (k++ % 30) return; const A = B.PERCHED.filter((b) => b.st === 'perch' && b.P && b.P.li >= 0);
+      for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const p = A[i].P, q = A[j].P, sp = B.perchSpan(A[i], p.k); if (Math.abs(p.fy - q.fy) < 0.3 * sp) e.push(Math.abs(p.x - q.x) / sp); }
+    });
+  }
+  e.sort((a, b) => a - b); const e5 = e[Math.floor(0.05 * (e.length - 1))];
+  console.log(`# by day: same-row pairs ${e.length}: the closest ${e[0].toFixed(2)} span, the 5th percentile ${e5.toFixed(2)}`);
+  assert.ok(e.length > 200, `by day too few same-row pairs (${e.length})`);
+  assert.ok(e5 >= 0.7, `by day same-row perched birds ${e5.toFixed(2)} of a span apart at the 5th percentile (0.7 at least)`);
 });
 
 /* (the hub's audit, 2026-11-30, 2) a take-off turns out of its perched facing smoothly: over its first 1.5 s the drawn
