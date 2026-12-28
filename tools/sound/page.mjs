@@ -91,7 +91,7 @@ const cal = FIRST && WORLD ? await page.evaluate(async () => {
 const factor = cal ? cal / CAL_REF : 1, BAR = Math.round(FIRST * factor);
 await page.click('#sound');
 const pressed = Date.now();
-await page.waitForFunction(() => window.__T['heard-40'], null, { timeout: NET.length ? 60000 : 4000 }).catch(() => {});
+await page.waitForFunction(() => window.__T['heard-40'], null, { timeout: NET.length ? Math.max(60000, BAR + 5000) : 4000 }).catch(() => {});
 const when = await page.evaluate(() => { const T = window.__T, o = {}; for (const k of ['note', 'heard-60', 'heard-40', 'dec']) o[k] = T[k] ? Math.round(T[k] - T.press) : null; return o; });
 await page.waitForTimeout(Math.max(0, 4000 - (Date.now() - pressed)));
 const on = await state();
@@ -105,7 +105,7 @@ else if (!audio[0].startsWith(origin + '/assets/sound/')) bad.push(`the sheet ca
 if (on.pressed !== 'true' || on.state !== 'running') bad.push(`after the press the icon is ${on.pressed} and the context ${on.state} (want true, running)`);
 if (!(on.notes >= 3 && on.looping >= 3)) bad.push(`the score started ${on.notes} notes, ${on.looping} sustained and playing (want 3 or more: the first voices and the deep end)`);
 if (!(later.notes > on.notes)) bad.push(`no new notes between 4 s and 16 s after the press (${on.notes}, then ${later.notes}): the score stopped planning`);
-if (FIRST && !(when.note <= BAR)) bad.push(`the first note began ${when.note ?? 'never'}${when.note ? ' ms' : ''} after the press (want ${BAR} ms or sooner: ${FIRST} x ${factor.toFixed(2)}, this runner's pace${NET.length === 2 ? ` at ${NET[0]} Mbps, ${NET[1]} ms` : ''})`);
+if (FIRST && !(when.note !== null && when.note <= BAR)) bad.push(`the first note began ${when.note ?? 'never'}${when.note ? ' ms' : ''} after the press (want ${BAR} ms or sooner: ${FIRST} x ${factor.toFixed(2)}, this runner's pace${NET.length === 2 ? ` at ${NET[0]} Mbps, ${NET[1]} ms` : ''})`);
 if (FIRST && NET.length === 2 && !(when.dec !== null && when.last !== null && when.dec < when.last)) bad.push(`the sheet's first decode began at ${when.dec ?? 'never'}${when.dec !== null ? ' ms' : ''}, its last byte at ${when.last ?? '-'} ms after the press (want the decode first: the sheet read as it arrives)`);
 if (errs.length) bad.push('the page threw: ' + errs.join(' | '));
 
