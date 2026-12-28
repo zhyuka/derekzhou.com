@@ -1,0 +1,35 @@
+# BENCH (never to land; the Android lane, 2026-12-28): the clip and the world's boot in Safari, Chrome, Edge and Firefox
+# on an Apple-silicon macOS runner (its GPU), by tools/bench/desk.mjs. Runs on a push of the bench branch.
+name: Desk bench
+on:
+  push:
+    branches: [claude/android-clip-bench]
+    paths: [tools/bench/desk.mjs, .github/workflows/desk-bench.yml]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: The bench page, with live's day-3 stills and clips (tools/preview-sets.mjs)
+        run: CF_PAGES=1 node tools/build.mjs --plain build/site 2>&1 | grep -E 'preview-sets|stills|clips' || true
+      - name: The machine
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; system_profiler SPDisplaysDataType | grep -E 'Chipset|Metal|Resolution' || true
+          echo "safaridriver $(which safaridriver); chrome $CHROMEWEBDRIVER; edge $EDGEWEBDRIVER; gecko $GECKOWEBDRIVER"
+          sudo safaridriver --enable
+      - name: The visits
+        run: node tools/bench/desk.mjs build/site out
+      - if: always()
+        run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desk-bench-${{ github.run_id }}
+          path: out
+          if-no-files-found: ignore

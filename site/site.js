@@ -104,9 +104,12 @@
       if (now - lastT > cbg.max) { cbg.max = now - lastT; cbg.at = lastT; }
     }
     lastT = now; lastP = pt; lastF = pf; lastM = md.mediaTime; n++;
-    v.requestVideoFrameCallback(cb);
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(cb);
   }
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(cb);
+  else (function look() { var ct = v.currentTime; if (ct !== lastM || first < 0 && ct > 0) cb(performance.now(), { mediaTime: ct, presentedFrames: n + 1 }); requestAnimationFrame(look); })();   // (no rVFC: the clip's time read each frame, main-thread bound)
+  var raf = { last: 0, max: 0, at: 0, n100: 0 };
+  (function tick(t) { if (raf.last && shown < 0) { var d = t - raf.last; if (d > raf.max) { raf.max = d; raf.at = raf.last; } if (d > 100) raf.n100++; } raf.last = t; if (shown < 0) requestAnimationFrame(tick); })(0);
   try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (shown >= 0 && e.startTime > shown) return; lt.n++; lt.sum += e.duration; if (e.duration > lt.max) { lt.max = e.duration; lt.at = e.startTime; } }); }).observe({ type: 'longtask', buffered: true }); } catch (e) { lt.n = -1; }
   if (c) new MutationObserver(function () { if (shown < 0 && c.classList.contains('on')) { shown = performance.now(); draw(); } }).observe(c, { attributes: true, attributeFilter: ['class'] });
   var R = Math.round;
@@ -120,6 +123,7 @@
     t += 'gaps (ms@at, frames): ' + top.slice(0, 6).map(function (g) { return g[0] + '@' + g[1] + (g[2] > 1 ? '/' + g[2] : ''); }).join(' ') + '\n';
     t += 'callbacks\' longest gap ' + R(cbg.max) + ' at ' + R(cbg.at) + '\n';
     t += 'stands by the clip\'s clock: ' + R(B.lag) + ' ms, longest ' + R(B.lagMax) + ' at ' + R(B.lagAt) + '\n';
+    t += 'frames (rAF) before the show: longest gap ' + R(raf.max) + ' at ' + R(raf.at) + ', ' + raf.n100 + ' over 100 ms\n';
     t += 'long tasks before the show: ' + (lt.n < 0 ? 'not observed' : lt.n + ', ' + R(lt.sum) + ' ms, longest ' + R(lt.max) + (lt.at ? ' at ' + R(lt.at) : '')) + '\n';
     t += (shown < 0 ? 'world not shown' : 'WORLD SHOWN ' + R(shown) + ' ms') + '\n';
     for (i = 0; i < m.length; i++) if (!/^ext:/.test(m[i][0])) t += 'M ' + R(m[i][1]) + ' ' + m[i][0] + '\n';

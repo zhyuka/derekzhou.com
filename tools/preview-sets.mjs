@@ -17,6 +17,10 @@ export async function previewSets() {
     for (const s of ['day']) for (const t of ['hi', 'lo']) jobs.push(['still', `${s}-${k}-${t}-${b}.avif`], ['still', `${s}-${k}-${t}-${b}.side.json`]);
     for (const s of ['day']) jobs.push(['clip', `${s}-${k}-${b}.mp4`]);
   }
+  for (const b of ['1080x1080', '1350x1080', '1728x1080', '1920x1080', '2268x1080']) {   // (BENCH: the desk bench's windows)
+    jobs.push(['still', `day-3-hi-${b}.avif`], ['still', `day-3-hi-${b}.side.json`]);
+    if (b === '1080x1080' || b === '1350x1080') jobs.push(['clip', `day-3-${b}.mp4`]);
+  }
   let n = 0;
   for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(async ([t, name]) => {
     const x = await get(`${LIVE}/assets/${t}/${t === 'still' ? sf : cf}/${name}`); if (!x) return;
