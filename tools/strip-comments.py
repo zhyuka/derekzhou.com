@@ -40,11 +40,11 @@ and named.
   --headers  only move each check's header lines (tools/checks/NN-slug.sh: check, kind, parts, alone, apart, inputs,
            plants-also, enforces, and the absences' numbers) into the JSON beside it, NN-slug.json; a full run does
            this first
-  --merge MAIN  (a branch cut before main's comments went: MAIN, origin/main by default) merge MAIN into this branch:
-           this branch's tree and the merge base's are each taken through what main went through (their plants
-           moved by MAIN's tools/plants.mjs, the checks' headers moved, every comment out) in worktrees of their own,
-           then each file merged three ways against MAIN's, so only the code's own changes meet; committed when
-           nothing conflicts, else the conflicts named and left to resolve
+  --merge MAIN  merge MAIN (origin/main by default) into this branch, either side cut before or after the comments
+           went: this branch's tree, MAIN's and the merge base's are each taken through what the strip does (their
+           plants moved by MAIN's tools/plants.mjs, the checks' headers moved, every comment out) in worktrees of
+           their own, then each file merged three ways, so only the code's own changes meet; committed when nothing
+           conflicts, else the conflicts named and left to resolve
 The tokenizers are installed once, at pinned versions, into $STRIP_COMMENTS_CACHE (default ~/.cache/strip-comments).'''
 
 LANE = ('test/', 'tools/', '.github/', '.claude/')
@@ -451,13 +451,12 @@ def merge(root, ref):
     tmp = tempfile.mkdtemp(prefix='strip-comments-', dir=os.path.realpath(gitdir))
     trees, bad = {}, []
     try:
-        for name, rev in (('ours', 'HEAD'), ('base', mb)):
+        for name, rev in (('ours', 'HEAD'), ('base', mb), ('theirs', ref)):
             trees[name] = os.path.join(tmp, name)
             git(root, ['worktree', 'add', '-q', '--detach', trees[name], rev], True)
             bad += normalize(trees[name], ref)[1]
         listed = lambda d: git(d, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], True).stdout.decode().split('\0')
         paths = {f for d in trees.values() for f in listed(d) if f and in_lane(f)}
-        paths |= {f for f in git(root, ['ls-tree', '-r', '-z', '--name-only', ref], True).stdout.decode().split('\0') if f and in_lane(f)}
         git(root, ['merge', '--no-commit', '--no-ff', ref])
         if git(root, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']).returncode != 0:
             print('strip-comments: the merge of ' + ref + ' did not start', file=sys.stderr)
@@ -465,9 +464,7 @@ def merge(root, ref):
         read = lambda d, f: open(os.path.join(d, f), 'rb').read() if os.path.isfile(os.path.join(d, f)) else None
         left = []
         for f in sorted(paths):
-            o, ba = read(trees['ours'], f), read(trees['base'], f)
-            r = git(root, ['cat-file', 'blob', ref + ':' + f])
-            t = r.stdout if r.returncode == 0 else None
+            o, ba, t = read(trees['ours'], f), read(trees['base'], f), read(trees['theirs'], f)
             if o == t or ba == t:
                 res, ok = o, True
             elif ba == o:
@@ -493,7 +490,7 @@ def merge(root, ref):
             if read(root, f) != res:
                 os.makedirs(os.path.dirname(p) or '.', exist_ok=True)
                 open(p, 'wb').write(res)
-            src = os.path.join(trees['ours'], f)
+            src = os.path.join(trees['ours' if o is not None else 'theirs'], f)
             if os.path.isfile(src) and os.access(src, os.X_OK):
                 os.chmod(p, os.stat(p).st_mode | 0o111)
             if ok:
@@ -509,7 +506,8 @@ def merge(root, ref):
     unmerged = sorted(set(left) | {l.split('\t')[1] for l in git(root, ['ls-files', '-u']).stdout.decode().split('\n') if '\t' in l})
     said = f'strip-comments: {ref} merged, this branch and the merge base each with its comments out first'
     if unmerged:
-        print(said + f'; it stopped on {len(unmerged)} conflict(s) of the code\'s own: ' + ', '.join(unmerged) + '. Resolve them and commit')
+        print(said + f'; it stopped on {len(unmerged)} conflict(s) of the code\'s own: ' + ', '.join(unmerged) + '. Resolve them and commit'
+              + ' (or start over: git merge --abort && git checkout HEAD -- .)')
         return 1
     git(root, ['commit', '-q', '--no-edit'], True)
     print(said + ', committed')
