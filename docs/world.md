@@ -755,6 +755,12 @@ time as a clip, play over the still while the world starts, and the world cuts i
   out until real Chrome on Android is measured with a clip: on the Galaxy A15's WebView the clip waited for the whole
   compile, with its first frame at 12.6 s cold. site.js takes back hour.js's ask (--clip) on Android. The rule lives
   there, outside the clips' key (hour.js and world.js are in it), so opening Android later keeps the set.
+- **The clip first.** (The hub, 2026-12-28; the owner, on cutting the wait before the opening moves: "Yes".) Where a
+  clip is on its way, the world's boot waits for the clip's first frame on screen, two frames on (456 clipFirst, asked
+  by 520 bootSoon after the page's paint). On a real iPhone (SE 3, cold) stage B's filter probe held the page from 382
+  to 680 ms, and the clip's bytes waited behind it: its first frame came at 926 ms. The world cuts in later by as much
+  as it waited, under a clip of 16 s. A clip refused or failed holds nothing; one that is late, no more than CLIP_WAIT
+  (600 ms). The hold (Chromium desktops) does not wait. test/sims/boot.mjs pins all four.
 - **The cut.** Once stage H passes, the world catches up with the clip's time. Each pass does a frame's own work
   without a draw (streaming, probes, the ground's grid, the flight), one sim step at a time under an 8 ms slice a
   frame. A CPU-only jump ends metres off: the flight follows the ground streamed each frame. That frame is then
