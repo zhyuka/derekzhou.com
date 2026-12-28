@@ -13,11 +13,9 @@
   }
   var BIRDF = null;
   function registerBirds(factory) {
-    if (REC) REC.regs.push(['inkbirds', +clockNow().toFixed(1)]);   // (E0: the ink birds' file, the last deferred script, ends here)
     HW.boxes = WORDS; HW.lines = WLINES;
     if (BIRDS || BIRDF || typeof factory !== 'function') return;
     BIRDF = factory;
-    if (gl && STILLMODE) makeBirds();   // (fast500 4a: otherwise made in the next frame, birdsLate: never GL calls in a script's task)
     bootSoon();   // (E0: the last deferred script has run: the boot, a frame on)
     if (booted && !FRUN && forced()) { DOMQ.fc = true; domNext(); }   // (round 2: forced colours, the boot already past their start: the ink birds' own loop asked for in the next frame, now there is a module to make: domFlush, fstart)
   }
@@ -25,12 +23,12 @@
   function makeBirds() {
     if (BIRDS || BIRDL || !BIRDF || !gl || LATEB.dead) return;
     HOST.gl = gl;
-    var late = BOOT.st === 'C' && !STILLMODE, M = null;   // (fast500 4a: from stage C on the boot's programs are in hand: the module's are made beside them)
+    var late = BOOT.st === 'C', M = null;   // (fast500 4a: from stage C on the boot's programs are in hand: the module's are made beside them)
     LATEB.on = late; LATEB.P.length = 0; LATEB.W.length = 0;
     try { M = BIRDF(HOST) || null; if (M && late && M.boot) M.boot(); } catch (e) { M = null; fail('birds: ' + (e && e.message)); }
     LATEB.on = false;
     if (!M) { LATEB.dead = true; INKWAIT = false; return; }
-    if (late) { BIRDL = M; LATEB.gen = MEMN.restored; recMark('ink birds: made late (' + (shown ? 'after the show' : 'in the boot') + ')'); }
+    if (late) { BIRDL = M; LATEB.gen = MEMN.restored; }
     else BIRDS = M;
   }
   /* (fast500 4a) the ink birds' file loads last, at low priority, and the boot no longer waits for it. Made before the
@@ -59,7 +57,7 @@
   function birdsLate() {
     if (!BIRDL) { makeBirds(); if (!BIRDL) return; }
     if (LOST || gl.isContextLost()) return;
-    if (LATEB.gen !== MEMN.restored) { var M = BIRDL; BIRDL = null; BIRDS = M; BIRDPL.length = 0; if (M.lost) M.lost(); recMark('ink birds: the boot\'s after a restore'); return; }   // (its objects died with the old context: made again with the boot's own, stages B and C)
+    if (LATEB.gen !== MEMN.restored) { var M = BIRDL; BIRDL = null; BIRDS = M; BIRDPL.length = 0; if (M.lost) M.lost(); return; }   // (its objects died with the old context: made again with the boot's own, stages B and C)
     var i, P, n = LATEB.P.length, done = 0;
     for (i = 0; i < n; i++) {
       P = LATEB.P[i];
@@ -71,7 +69,7 @@
         var tf = clockNow(), r = finish(P);
         if (r === LOSTP) return;
         P.fms = +(clockNow() - tf).toFixed(2); P.doneAt = +clockNow().toFixed(1); P.doneF = FRAMEN; LATEB.fin = FRAMEN;
-        if (!r) { LATEB.dead = true; BIRDL = null; INKWAIT = false; recMark('ink birds: ' + P.name + ' will not link here'); return; }
+        if (!r) { LATEB.dead = true; BIRDL = null; INKWAIT = false; return; }
         continue;
       }
       if (P.st === 3) done++;
@@ -79,7 +77,7 @@
     if (done < n) return;
     if (LATEB.wf < 0) { if (FRAMEN > LATEB.fin) { lateWarm(); LATEB.wf = FRAMEN; } return; }
     if (FRAMEN <= LATEB.wf || reduced()) return;
-    BIRDS = BIRDL; BIRDL = null; recMark('ink birds: linked late, warmed, flying');
+    BIRDS = BIRDL; BIRDL = null;
   }
   function lateWarm() {
     var T = WARM.tg && WARM.tg.rgba8, i, e, t0;

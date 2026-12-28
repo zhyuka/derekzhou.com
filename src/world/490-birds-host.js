@@ -21,11 +21,11 @@
        shows that is an error (compile() fails it; development throws). linked() never asks the context: true once the
        boot has finished it (false while not yet, or broken: P.ok false), 'lost' with the context. Under forced colours
        and in the harness's stills there is no staged boot: their programs are made at once */
-    program: function (vs, fs, name) { var P = LATEB.on ? lateProg(vs, fs, 'birds:' + name) : compile(vs, fs, 'birds:' + name); BIRDPL.push(P); if (!LATEB.on && (STILLMODE || FRUN)) { if (STILLMODE) progStep(true, 0); else fprog(P); } return P; },   // (fast500 4a: a module made late: its own list, birdsLate)
+    program: function (vs, fs, name) { var P = LATEB.on ? lateProg(vs, fs, 'birds:' + name) : compile(vs, fs, 'birds:' + name); BIRDPL.push(P); if (!LATEB.on && FRUN) fprog(P); return P; },   // (fast500 4a: a module made late: its own list, birdsLate)
     linked: function (P) {
       if (gl.isContextLost()) return 'lost';
-      if (P.st !== 3 && (STILLMODE || FRUN)) { if (STILLMODE) progStep(true, 0); else fprog(P); }   // (round 2: forced colours, the one program at once)
-      return P.st === 3 ? P.ok && (FRUN && !STILLMODE || lateReady(P)) : false;   // (fast500 step 9: a late one's not yet; never 'broken' while P.ok; forced colours draw with it once linked)
+      if (P.st !== 3 && FRUN) fprog(P);   // (round 2: forced colours, the one program at once)
+      return P.st === 3 ? P.ok && (FRUN || lateReady(P)) : false;   // (fast500 step 9: a late one's not yet; never 'broken' while P.ok; forced colours draw with it once linked)
     },
     /* (E1) an entry for the warm table (design-v5 8.2): the module's own draw, its real VAO and state */
     warm: function (e) { if (LATEB.on) LATEB.W.push(e); else WARMX.push(e); },   // (fast500 4a: a module made late warms its own, birdsLate)
@@ -108,7 +108,7 @@
     target: function () { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, FULL.w || OUT.w, FULL.h || OUT.h); },
     /* (round 3) the time left for the birds' planning this frame, ms (the module reads no clock): BIRDB.ms a frame,
        less what its steps have taken so far; unbounded in the harness (data-still: the same whatever the machine) */
-    budget: function () { if (STILLMODE) return Infinity; return BIRDB.ms - BIRDB.spent - (BIRDB.at ? clockNow() - BIRDB.at : 0); },
+    budget: function () { return BIRDB.ms - BIRDB.spent - (BIRDB.at ? clockNow() - BIRDB.at : 0); },
     /* (round 3) the canvas drawn straight (the world's px the canvas's own: no copy pass), what lies under the ink is
        copied into TG.win for its boxes only (CSS px, y down: x0, y0, x1, y1 each); a no-op when the frame is in TG.win */
     under: function (B, n) {
