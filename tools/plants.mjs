@@ -3,13 +3,12 @@
 // test the plants prove, its plants one a line (tools/check.mjs --prove reads them). Until 2026-12-28 they were comment
 // lines in the tests themselves (`# plant: {json}`, `// plant: {json}`); this carries such lines over.
 //   node tools/plants.mjs carry [MAIN]   on a branch cut before the move (MAIN: default origin/main; the tree clean):
-//                                        the branch's own plant lines out of its tests (a commit), MAIN merged in (no
-//                                        conflict on a plant line: both sides took the same lines out), then what the
-//                                        branch changed in its plants since the merge base (added, re-aimed, dropped)
-//                                        applied to MAIN's JSON (a commit). On a branch already past the move: any plant
-//                                        comment line still in a test moved into its JSON, left for you to commit.
-//   node tools/plants.mjs carry --continue   after a merge that stopped on a conflict of its own: resolve it, commit the
-//                                        merge, then this applies the plants it saved (.git/plants-carry.json).
+//                                        MAIN merged in, each test merged against a base with its plant lines out too
+//                                        (no conflict on a plant line), and what the branch changed in its plants since
+//                                        the merge base (added, re-aimed, dropped) applied to MAIN's JSON, in the merge
+//                                        commit; a conflict of the code's own is left to resolve and commit, the plants
+//                                        carried already. On a branch past the move: any plant comment line still in a
+//                                        test moved into its JSON, left for you to commit.
 //   node tools/plants.mjs move           every plant comment line in the work tree moved into its JSON (carry, past the move)
 //   node tools/plants.mjs list [REV]      every plant, one a line: the test it proves, then the plant (REV: from git, in
 //                                        either form; the proof that the move kept every plant and its test)
@@ -105,41 +104,46 @@ if (cmd === 'list') {
 } else if (cmd === 'move') {
   const n = moveComments();
   console.log(n ? `plants: ${n} plant comment line(s) moved into the JSON beside their tests: commit them` : 'plants: no plant comment line left: nothing to move');
-} else if (cmd === 'carry' && args[0] === '--continue') {
-  const saved = path.join(ROOT, must(['rev-parse', '--git-path', 'plants-carry.json']).trim());
-  if (!fs.existsSync(saved)) { console.error('plants: nothing saved to carry (' + saved + ')'); process.exit(1); }
-  if (git(['rev-parse', '-q', '--verify', 'MERGE_HEAD']).status === 0) { console.error('plants: the merge is not committed yet: resolve it and commit, then run this again'); process.exit(1); }
-  const n = apply(JSON.parse(fs.readFileSync(saved, 'utf8'))), m = moveComments(); fs.rmSync(saved);
-  must(['add', '-A', '--', 'tools/checks', 'test/unit']);
-  if (git(['diff', '--cached', '--quiet']).status !== 0) must(['commit', '-q', '-m', "plants: the branch's own carried into the JSON beside each test (tools/plants.mjs carry)"]);
-  console.log(`plants: ${n} of the branch's plants carried into main's JSON${m ? `, ${m} comment line(s) moved` : ''}`);
 } else if (cmd === 'carry') {
   const main = args[0] || 'origin/main';
-  if (git(['status', '--porcelain', '--untracked-files=no']).stdout.trim()) { console.error('plants: commit or stash your changes first (carry commits)'); process.exit(1); }
-  const head = plantsAt('HEAD'), hasJson = must(['ls-tree', '-r', '--name-only', 'HEAD']).split('\n').some(isJson);
-  if (hasJson) {   // (past the move: only comment lines left behind, by habit or a merge)
+  if (git(['status', '--porcelain', '--untracked-files=no']).stdout.trim()) { console.error('plants: commit or stash your changes first (carry merges)'); process.exit(1); }
+  if (must(['ls-tree', '-r', '--name-only', 'HEAD']).split('\n').some(isJson)) {   // (past the move: only comment lines left behind, by habit or a merge)
     const n = moveComments();
     console.log(n ? `plants: ${n} plant comment line(s) moved into the JSON beside their tests: commit them` : 'plants: no plant comment line left: nothing to carry');
     process.exit(0);
   }
   if (git(['rev-parse', '-q', '--verify', main + '^{commit}']).status !== 0) { console.error('plants: no ' + main + ' (git fetch origin main first)'); process.exit(1); }
   if (!must(['ls-tree', '-r', '--name-only', main]).split('\n').some(isJson)) { console.error('plants: ' + main + ' has no plants as data yet: nothing to carry'); process.exit(1); }
-  const mb = must(['merge-base', 'HEAD', main]).trim(), d = delta(plantsAt(mb), head);
-  let n = 0;
-  for (const f of must(['ls-files']).split('\n').filter(isTest)) {
-    const file = path.join(ROOT, f), text = fs.readFileSync(file, 'utf8');
-    if (commentLines(f, text).length) { fs.writeFileSync(file, strip(f, text)); n++; }
+  const mb = must(['merge-base', 'HEAD', main]).trim(), d = delta(plantsAt(mb), plantsAt('HEAD'));
+  const tree = (rev) => new Set(must(['ls-tree', '-r', '--name-only', rev]).split('\n').filter(isTest));
+  const inMb = tree(mb), inHead = tree('HEAD'), inMain = tree(main);
+  git(['merge', '--no-commit', '--no-ff', main], { stdio: ['ignore', 'ignore', 'inherit'] });
+  if (git(['rev-parse', '-q', '--verify', 'MERGE_HEAD']).status !== 0) { console.error('plants: the merge of ' + main + ' did not start'); process.exit(1); }
+  // each test both sides kept, merged again against its merge base with the plant lines out of it too: main took them
+  // out, the branch's are carried by the delta, so only the code's own changes meet (git's merge saw main's removal
+  // beside main's new code as one change, and the branch's removal as another)
+  const tmp = fs.mkdtempSync(path.join(fs.realpathSync(path.join(ROOT, must(['rev-parse', '--git-dir']).trim())), 'plants-'));
+  const left = [];
+  for (const f of [...inHead].filter((x) => inMb.has(x) && inMain.has(x)).sort()) {
+    const w = (n, t) => { const q = path.join(tmp, n); fs.writeFileSync(q, t); return q; };
+    const o = w('ours', strip(f, must(['show', `HEAD:${f}`]))), b = w('base', strip(f, must(['show', `${mb}:${f}`]))), t = w('theirs', must(['show', `${main}:${f}`]));
+    const r = git(['merge-file', '-p', '-L', 'HEAD', '-L', 'merge base', '-L', main, o, b, t]);
+    if (r.status < 0 || r.status > 127) { console.error(`plants: git merge-file failed on ${f}`); process.exit(1); }
+    fs.writeFileSync(path.join(ROOT, f), r.stdout);
+    if (r.status === 0) must(['add', '--', f]); else left.push(f);
   }
-  if (n) { must(['add', '-u', '--', 'tools/checks', 'test/unit']); must(['commit', '-q', '-m', 'plants: the comment lines out of the tests, as main took them out (tools/plants.mjs carry)']); }
-  const saved = path.join(ROOT, must(['rev-parse', '--git-path', 'plants-carry.json']).trim());
-  fs.writeFileSync(saved, JSON.stringify(d));
-  const r = git(['merge', '--no-edit', main], { stdio: 'inherit' });
-  if (r.status !== 0) { console.error(`plants: the merge of ${main} stopped on a conflict of its own (the plant lines merge clean). Resolve it, commit the merge, then: node tools/plants.mjs carry --continue (its plants are saved in ${path.relative(ROOT, saved)})`); process.exit(1); }
-  const k = apply(d), m = moveComments(); fs.rmSync(saved);
-  must(['add', '-A', '--', 'tools/checks', 'test/unit']);
-  if (git(['diff', '--cached', '--quiet']).status !== 0) must(['commit', '-q', '-m', "plants: the branch's own carried into the JSON beside each test (tools/plants.mjs carry)"]);
-  console.log(`plants: ${n} test(s) stripped of their plant lines, ${main} merged, ${k} of the branch's plants carried in (${d.length} test(s) whose plants it changed)${m ? `, ${m} comment line(s) moved` : ''}`);
+  for (const f of [...inHead].filter((x) => !inMb.has(x) || !inMain.has(x))) {   // (a test only the branch has, or one main dropped: its lines out)
+    const file = path.join(ROOT, f); if (fs.existsSync(file)) { const x = fs.readFileSync(file, 'utf8'); if (commentLines(f, x).length) { fs.writeFileSync(file, strip(f, x)); if (!git(['ls-files', '-u', '--', f]).stdout.trim()) must(['add', '--', f]); } }
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+  const k = apply(d);
+  for (const j of new Set(d.map((x) => jsonOf(x.test)))) if (fs.existsSync(path.join(ROOT, j)) || git(['ls-files', '--error-unmatch', '--', j]).status === 0) must(['add', '-A', '--', j]);
+  const unmerged = [...new Set(must(['ls-files', '-u']).split('\n').filter(Boolean).map((l) => l.split('\t')[1]))];
+  const said = `plants: ${main} merged; ${k} of the branch's plants carried into its JSON (${d.length} test(s) whose plants the branch changed since ${mb.slice(0, 10)})`;
+  if (unmerged.length) { console.log(said + `; the merge stopped on ${unmerged.length} conflict(s) of the code's own: ${unmerged.join(', ')}. Resolve them and commit: the plants are carried already`); process.exit(1); }
+  must(['commit', '-q', '--no-edit']);
+  console.log(said + ', committed');
 } else {
-  console.error('usage: node tools/plants.mjs carry [MAIN] | carry --continue | move | list [REV]');
+  console.error('usage: node tools/plants.mjs carry [MAIN] | move | list [REV]');
   process.exit(2);
 }
