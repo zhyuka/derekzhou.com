@@ -242,8 +242,7 @@
       return -1;
     }
     function flAtStep(b, i) { return boutAt(b, i, false) >= 0 ? 1 : 0; }
-    function envAt(b, i, which) { return envOf(b, boutAt(b, i, true), psiAtI(b, i), which); }   // a (0) or e (1) at step i as the loop stores them
-    function envOf(b, k, psi, which) {   // ... with the bout k holding it and psi there
+    function envOf(b, k, psi, which) {
       if (k < 0) return 0;
       var x = psi - b.BO[k + 2], nb = b.BO[k + 3];
       return which ? ss(x / RAMP.E_IN) * (1 - ss((x - nb - 0.1) / RAMP.E_OUT)) : ss(x / RAMP.A_IN) * (1 - ss((x - nb) / RAMP.A_OUT));
