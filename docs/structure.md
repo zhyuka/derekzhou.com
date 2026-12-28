@@ -205,6 +205,8 @@ tools/perf/frames.js         One visit after the cut-in, stepped as gstep.js ste
 tools/perf/readable.sh       The plain build and a readable copy of it with the world's prof() stages given to the page
 tools/perf/report.js         A frames.js run: percentiles, the longest frames, their stages and functions, allocation sites
 tools/perf/causes.js         frames.js runs' long frames grouped by cause (the call the frame's time descends into)
+tools/perf/latency.js        A drag's latency frame by frame (frames.js --drag --probe): the drawn yaw against the
+                             finger at the frame's own time
 tools/footer.mjs             The home page's footer laid out in Chromium on six windows: the sound icon shown or hidden moves
                              nothing, 44 px targets clear, the stack's edges (tools/checks/51-footer.sh)
 tools/still-words.mjs        The words' boxes in each bake window and its band's smallest, measured in Chromium against a

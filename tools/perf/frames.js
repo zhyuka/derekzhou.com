@@ -16,8 +16,13 @@
 // SwiftShader's pixels stop setting the pace (3 minutes of frames in about 4 minutes instead of 3 hours).
 // --cpuprof US: a sampling CPU profile (OUT.cpuprofile) aligned to the frames (two anchors); --heapprof: allocation sites;
 // --lean: none of the counting wrappers (the rows' counts left out), so a heap profile holds the page's garbage alone.
+// --drag K0:N:DX:DY[,..]: a press at frame K0, N moves (DX, DY of the window), the lift; each event's timeStamp on the
+// page's clock, --drag-age MS before its frame (the browser's own is the real clock's); --drag-exact: the moves' places
+// unrounded. --probe: each row takes the world's state after its frame (w: a readable build's window.__W: the drag,
+// the drawn yaw, the resampler's latency), for the drag's latency.
 //   node tools/perf/frames.js --site DIR|--url URL --vp 1440x900@1 [--mobile] [--iphone] --hour ISO --seed N
-//        --frames N [--throttle 4] [--cheap] [--yield mc] [--drag K0:N:DX:DY[,..]] [--hash E] [--digest]
+//        --frames N [--throttle 4] [--cheap] [--yield mc] [--drag K0:N:DX:DY[,..] [--drag-age MS] [--drag-exact]]
+//        [--probe] [--hash E] [--digest]
 //        [--cpuprof 500] [--heapprof] [--lean] [--out FILE]
 // tools/perf/report.js and tools/perf/causes.js read what it writes. The browser: playwright-core (PW_CORE names its
 // folder, else node's resolution of playwright; CHROME_PATH a Chrome).
@@ -32,11 +37,12 @@ const DRAGEV = {};
 if (A.drag && A.drag !== true) for (const s of String(A.drag).split(',')) {
   const d = s.split(':').map(Number), x0 = Math.round(0.5 * W), y0 = Math.round(0.55 * H), k0 = d[0], n = d[1];
   (DRAGEV[k0] = DRAGEV[k0] || []).push(['pointerdown', x0, y0]);
-  for (let i = 1; i <= n; i++) (DRAGEV[k0 + i] = DRAGEV[k0 + i] || []).push(['pointermove', Math.round(x0 + d[2] * W * i / n), Math.round(y0 + d[3] * H * i / n)]);
-  (DRAGEV[k0 + n + 1] = DRAGEV[k0 + n + 1] || []).push(['pointerup', Math.round(x0 + d[2] * W), Math.round(y0 + d[3] * H)]);
+  const rd = A['drag-exact'] ? (v) => v : Math.round;   // (--drag-exact: the moves' places unrounded, a steady drag's own)
+  for (let i = 1; i <= n; i++) (DRAGEV[k0 + i] = DRAGEV[k0 + i] || []).push(['pointermove', rd(x0 + d[2] * W * i / n), rd(y0 + d[3] * H * i / n)]);
+  (DRAGEV[k0 + n + 1] = DRAGEV[k0 + n + 1] || []).push(['pointerup', rd(x0 + d[2] * W), rd(y0 + d[3] * H)]);
 }
 const INIT = `(() => {
-  const EPOCH = ${EPOCH}, SEED = ${SEED}, DRAGEV = ${JSON.stringify(DRAGEV)}, PTYPE = ${JSON.stringify(MOBILE ? 'touch' : 'mouse')};
+  const EPOCH = ${EPOCH}, SEED = ${SEED}, DRAGEV = ${JSON.stringify(DRAGEV)}, PTYPE = ${JSON.stringify(MOBILE ? 'touch' : 'mouse')}, DRAGAGE = ${+(A['drag-age'] || 0)}, PROBE = ${A.probe ? 'true' : 'false'};
   const RNOW = performance.now.bind(performance), MEM = () => performance.memory ? performance.memory.usedJSHeapSize : 0;
   let NOW = 0, FR = 0, CALLS = 0; const Q = []; let QID = 0;
   crypto.getRandomValues = function (a) { const s = SEED; CALLS++; for (let i = 0; i < a.length; i++) a[i] = (s + i * 0x9e3779b9) >>> 0; return a; };
@@ -98,7 +104,7 @@ const INIT = `(() => {
   if (!LEAN) { const f = G.bufferData; G.bufferData = function (t, d, u, o, l) { C.bufN++; C.bufB += bytesOf(d, o, l); return f.apply(this, arguments); }; }
   if (!LEAN) { const f = G.bufferSubData; G.bufferSubData = function (t, d, s, o, l) { C.bufN++; C.bufB += bytesOf(s, o, l); return f.apply(this, arguments); }; }
   const BPP = { 0x1401: 1, 0x140B: 2, 0x1406: 4, 0x8D61: 2, 0x1405: 4, 0x1403: 2, 0x8C3B: 4, 0x8368: 4 }, CH = { 0x1908: 4, 0x1907: 3, 0x8227: 2, 0x1903: 1, 0x8D99: 4, 0x8228: 2, 0x8D94: 1, 0x1909: 1, 0x190A: 2 };
-  const texB = (w, h, d, fmt, type, src) => { if (src && ArrayBuffer.isView(src)) return src.byteLength; if (src && typeof src === 'number') return w * h * d * (CH[fmt] || 4) * (BPP[type] || 1); if (src && src.width) return w * h * 4; return 0; };
+  const texB = (w, h, d, fmt, type, src) => { if (src && (ArrayBuffer.isView(src) || typeof src === 'number')) return w * h * d * (CH[fmt] || 4) * (BPP[type] || 1); if (src && src.width) return w * h * 4; return 0; };   // (the region's bytes: a view with an offset is read from there, not whole)
   if (!LEAN) { const f = G.texSubImage2D; G.texSubImage2D = function () { const a = arguments; C.texN++; if (a.length >= 9) C.texB += texB(a[4], a[5], 1, a[6], a[7], a[8]); else C.texB += texB(a[4] && a[4].width || 0, a[4] && a[4].height || 0, 1, 0, 0, a[6] || a[5]); return f.apply(this, a); }; }
   if (!LEAN) { const f = G.texSubImage3D; G.texSubImage3D = function () { const a = arguments; C.texN++; C.texB += texB(a[5], a[6], a[7], a[8], a[9], a[10]); return f.apply(this, a); }; }
   if (!LEAN) { const f = G.texImage2D; G.texImage2D = function () { const a = arguments; C.texN++; if (a.length >= 9) C.texB += texB(a[3], a[4], 1, a[6], a[7], a[8]); return f.apply(this, a); }; }
@@ -112,6 +118,7 @@ const INIT = `(() => {
     for (const [type, x, y] of ev) {
       const up = type === 'pointerup';
       const e = new PointerEvent(type, { pointerId: 7, pointerType: PTYPE, isPrimary: true, button: 0, buttons: up ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true, composed: true });
+      Object.defineProperty(e, 'timeStamp', { value: NOW - DRAGAGE });   // (the move's time on the page's clock, DRAGAGE ms before its frame: the browser's own is the real clock's)
       (document.elementFromPoint(x, y) || document.documentElement).dispatchEvent(e);
     }
   }
@@ -146,6 +153,7 @@ const INIT = `(() => {
           const st = {}; let any = false; for (const key in ST) { st[key] = +ST[key].toFixed(3); any = true; } if (any) row.st = st;
           if (hashE && kk % hashE === 0) row.hash = canvasHash();
           if (DIGON) { row.dig = (DIG >>> 0).toString(16); }
+          if (PROBE && window.__W) row.w = window.__W();   // (--probe: the world's state after the frame, a readable build's)
           ROWS.push(row);
         }
         await (YMC ? new Promise((r) => { MCR = r; MC.port2.postMessage(0); }) : new Promise((r) => realRAF(() => r())));
