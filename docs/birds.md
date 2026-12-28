@@ -146,7 +146,8 @@ and a phone, 390x844, with the page's own frustum, frustumFor; the eye at
 12 m/s; a bird in view at 4 CSS px or more): the numbers are in the PRs.
 A plant's run of 35-birds.sh runs the population's openings at 60 visits
 a sky (CHECK_PLANT_AT), its long stays as ever. A plant may name the test
-that catches it ("test": its exact name, in one of the five files): its
+that catches it ("test": its exact name, in one of the five files; its
+plants are tools/checks/35-birds.plants.json, beside the check): its
 run runs that test alone first (check.mjs hands the check the plant,
 CHECK_PLANT) and is caught there in seconds, not the whole suite's
 minutes. If that test passes with the plant in, the plant is MISSED: its

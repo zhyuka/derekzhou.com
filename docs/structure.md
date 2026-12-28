@@ -122,6 +122,8 @@ tools/check.mjs              Every static check from one command (npm run check;
                              --shard i/n: the build and one shard's checks (CI runs 5 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
+tools/plants.mjs             The plants as data: move (a plant comment line left in a test into its JSON), carry (a branch
+                             cut before the move: its plant lines out, main merged, its own plants into main's JSON), list
 tools/checks/prove-seconds.json  Each 35-birds test's seconds as a plant's run (alone, at 60 visits): check.mjs --prove deals the plants to its shards by them
 tools/check-quick.mjs        The checks that take seconds (npm run check:quick; the Stop hook)
 tools/dup-names.mjs          No name declared twice in one scope of a served script
@@ -213,7 +215,9 @@ package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; n
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
-tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel):
+tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel), its
+                             planted failures beside it in tools/checks/NN-slug.plants.json (one object keyed by the
+                             check's script, one plant a line; a unit file's in test/unit/<area>.plants.json, keyed so):
                              tools/checks/00-assemble.sh, tools/checks/01-build.sh (the build every check reads),
                              tools/checks/10-dup-names.sh, tools/checks/11-required-files.sh, tools/checks/12-secrets.sh,
                              tools/checks/13-rules-data.sh (RULES.json), tools/checks/14-deploy-inputs.sh,
