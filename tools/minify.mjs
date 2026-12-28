@@ -70,8 +70,6 @@ let SWLINE = null; const SWDEFS = {};   // (fast500's deep sweep, 2026-11-05: th
 function cutRecord(s) {
   let L = s.split('\n');
   const log = [];
-  if (!L.some((l) => l.startsWith('  function recMark() {}'))) die('the world is not the shipped build (no recMark stub): node tools/parts.mjs assemble --ship src DIR, then minify DIR');
-  if (L.some((l) => l.startsWith('  var REC = null'))) die('the world has the record in it (REC declared): minify the shipped build (node tools/parts.mjs assemble --ship)');
   { const k = L.map((l, n) => (l.startsWith('  var SW = {') ? n : -1)).filter((n) => n >= 0);   // (fast500's deep sweep, 2026-11-05) the switches' line (src/world/503-switches.js, in both builds): cut, its defaults the constants of every SW.<key> (SWDEFS)
     if (k.length !== 1) die('cut SW: the line "  var SW = {" found ' + k.length + ' times (want 1)');
     SWLINE = L[k[0]]; L.splice(k[0], 1); }
@@ -99,7 +97,7 @@ function cutRecord(s) {
   return { code, log };
 }
 const DECLS = [   // the declaration lines, each the start of exactly one line (REC's, "var REC = null, RECW = null;", is in the record, a dev part)
-  { name: 'REC' },
+  { name: 'REC', line: '  var REC = null;' },
   { name: 'STILLMODE', line: '  var STILLMODE = false;' },
   { name: 'DEVMODE', line: '  var DEVMODE = false;' },
   { name: 'DEVKEEP', line: '  var DEVKEEP = false;' }];

@@ -61,7 +61,7 @@
      along it: t* = s / (v - wh); behind, or outrunning the way, its place now (t* = s / v) */
   function slipMeet(s, v, wh) { var cl = v - wh; return s > 0 && cl > 0.5 ? s / cl : s / v; }
   function slipGather(V, S, wide) {
-    var v = V.speed, cl = V.clear, m = V.margin || V.def.margin || 14, hx = Math.sin(S.psi), hz = Math.cos(S.psi), rx = -hz, rz = hx, i;
+    var v = V.speed, m = V.margin || V.def.margin || 14, hx = Math.sin(S.psi), hz = Math.cos(S.psi), rx = -hz, rz = hx, i;
     var x0 = S.x, z0 = S.z, climbs = S.climbs || (S.climbs = []); climbs.length = 0; SPN = 0;
     // (delight-visit 5.3, the destination's risk) a wide solid on the way (SLIP_WIDE m or more in radius at the eye: 500 m across; out to
     // SLIP_FAR) stretches the look to its far side, and with it the reach across (Lmax): passing 800 m to one side wants
