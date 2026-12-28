@@ -3,10 +3,6 @@
 // band in air cells, carried by the low layer's wind for 20 minutes; at every second the lowest billow of every body is
 // at or over the band's top where it then stands, and the lift never moves faster than 0.5 m/s.
 // The suite runs 100 bodies; BAND_FULL=1 node test/unit/band.mjs runs the spec's 10,000.
-// (flight lane) And the lift's scan, nearest first and left once no sample further out can raise it, against the whole
-// window's scan it replaced (LIFT_PLAIN, its lines as they were): the same lift on every call, as a cell is resolved and
-// then drawn and flown past frame by frame (the sim's time and the draw's, a jump on, a jump back), at far fewer of
-// bandTopAt's calls.
 // The land term: bandTopAt takes the land a body was seated over (the layout's probe of its cell, as 231 records it);
 // the page has no land model on the CPU, so the sim gives each body a seat land drawn as the layout's probes fall.
 // plant: {"file": "src/world/212-cloud-drift.js", "find": "    for (k = kc; k <= k1; k++) { d = LIFT_V * Math.abs(t - k * LIFT_DT); if (U - d <= y) break; e = liftNeed(C, N, k, w) - d; if (e > y) y = e; }", "with": "    for (k = kc; k <= k1; k++) { d = LIFT_V * Math.abs(t - k * LIFT_DT); if (U - d <= y) break; e = liftNeed(C, N, k, w) - d; if (k * LIFT_DT <= t && e > y) y = e; }", "why": "the lift looks only behind: a body meets a higher sea before it has risen and its billows dip into the band"}
@@ -79,7 +75,6 @@ if (!process.env.BAND_SKIP) test('band: bodies carried over the band for 20 minu
   }
 });
 
-// the lift's scan as it was: every sample of the window, made and visited (212, until the flight lane's bounded scan)
 const LIFT_PLAIN = [
   "  function cellLift(C, t) {",
   "    var L = C.lift; if (!L || !L.length) return 0;",
@@ -100,7 +95,7 @@ const LIFT_PLAIN = [
   "  }"
 ].join('\n');
 function liftPage(plain) {
-  const a = DRIFT.indexOf('  /* (flight lane) the samples visited'), b = DRIFT.indexOf('    C.liftT = t; C.liftY = y; return y;\n  }\n', a);
+  const a = DRIFT.indexOf('  function liftNeed(C, N, k, w) {'), b = DRIFT.indexOf('    C.liftT = t; C.liftY = y; return y;\n  }\n', a);
   assert.ok(a >= 0 && b > a, 'the bounded scan is not where the test cuts it');
   const drift = plain ? DRIFT.slice(0, a) + LIFT_PLAIN + '\n' + DRIFT.slice(b + '    C.liftT = t; C.liftY = y; return y;\n  }\n'.length) : DRIFT;
   const band = BANDSRC.replace('function bandTopAt(x, z, land) {', 'function bandTopAt(x, z, land) { G.bt++;');
@@ -117,10 +112,10 @@ test('band: the lift\'s bounded scan is the whole window\'s, call for call, at f
   for (let c = 0; c < 10; c++) {
     const a = r() * 2 * Math.PI, V = { wind: [Math.sin(a), Math.cos(a)], u10: 3 + 4.5 * r() }, tL = r() * 3600;
     const cx = (r() - 0.5) * 60000, cz = (r() - 0.5) * 60000, mk = () => ({ air: true, V, dL: P.airD(V, tL), lift: [] });
-    const CP = mk(), CN = mk(), seat = c % 3 === 0;   // (a third seated at the band's top as the resolve lifts a body: low its bandTopAt)
+    const CP = mk(), CN = mk(), seat = c % 3 === 0;
     for (let i = 0, nb = 1 + Math.floor(r() * 3); i < nb; i++) {
       let x = cx + (r() - 0.5) * 5200, z = cz + (r() - 0.5) * 5200, land = r() < 0.25 ? undefined : -110 + 260 * r();
-      if (seat) {   // (where the band's top is its most, as the page's cells measured were: the dunes' land over the sea's most)
+      if (seat) {
         land = -90 + 200 * r();
         for (let tries = 0; tries < 400 && P.bandTopAt(x, z, land) !== P.bandTopMost(land); tries++) { x = (r() - 0.5) * 80000; z = (r() - 0.5) * 80000; }
         assert.equal(P.bandTopAt(x, z, land), P.bandTopMost(land), 'no place found where the band\'s top is its most');
@@ -132,13 +127,13 @@ test('band: the lift\'s bounded scan is the whole window\'s, call for call, at f
     P.bt = 0; N.bt = 0;
     let t = tL;
     const at = (tt) => { const yp = P.cellLift(CP, tt), yn = N.cellLift(CN, tt); calls++; assert.ok(Object.is(yp, yn), `cell ${c} at t ${tt}: the bounded scan's lift ${yn}, the window's ${yp}`); };
-    at(t);   // (the resolve's)
+    at(t);
     if (seat) { seats++; seatBt += N.bt; }
     for (let f = 1; f <= 900; f++) {
       t += 1 / 60;
-      if (f === 300) t += 1100;   // (a jump on: the window's samples behind dropped)
-      if (f === 600) t -= 30;     // (a jump back: the window made anew)
-      at(t); at(t - 0.4 / 60);    // (the sim's time and the draw's, cloudT's, as a frame asks)
+      if (f === 300) t += 1100;
+      if (f === 600) t -= 30;
+      at(t); at(t - 0.4 / 60);
     }
     assert.ok(N.bt <= P.bt, `cell ${c}: the bounded scan made ${N.bt} of bandTopAt's calls, the window's ${P.bt}`);
     tally.push([N.bt, P.bt]);

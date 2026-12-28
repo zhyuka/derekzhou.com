@@ -72,11 +72,6 @@
   /* the most bandTopAt can be over a land, anywhere (the sea at its highest with its heaps, or the land with the tallest
      formation's allowance): a body over it never meets the band */
   function bandTopMost(land) { return Math.max(SEA_LO + RISE + HEAP_MAX, (land === undefined || land !== land ? -1e9 : land) + FORM_ALLOW) + FLY_TOP + BAND_M; }
-  /* (flight lane) the samples visited nearest t first, each side outward, and a side left once no sample further out
-     can raise the lift: a sample's need is never over its body's at bandTopMost (the sea and its heaps at their most,
-     the land's whole allowance: U, over the cell's bodies), so one whose U - LIFT_V |t - tau| is not over the lift
-     found so far changes nothing, nor does any beyond it. The same y as the whole window's scan; a cell seated where the
-     band's top is its most (the dunes, U met at once) makes one or two samples, not 281 (a resolve's slice of up to 70 ms) */
   function liftNeed(C, N, k, w) {
     var q = k - C.liftK, n = N[q];
     if (n === undefined) {   // the most any body needs at the k-th sample, once
@@ -92,7 +87,7 @@
     var w = airW(C.V), k0 = Math.floor((t - LIFT_T) / LIFT_DT), k1 = Math.ceil((t + LIFT_T) / LIFT_DT), y = 0, N = C.liftN, k, d, e;
     if (!N || k0 < C.liftK) { N = C.liftN = []; C.liftK = k0; }
     else if (k0 - C.liftK > 512) { N = C.liftN = N.slice(k0 - C.liftK); C.liftK = k0; }   // (the samples behind the window dropped)
-    if (C.liftUL !== L || C.liftUn !== L.length) {   // (U: the most any sample can need; a micrometre over, for its rounding)
+    if (C.liftUL !== L || C.liftUn !== L.length) {
       var u = 0; for (k = 0; k < L.length; k++) u = Math.max(u, bandTopMost(L[k].land) + LIFT_M - L[k].low);
       C.liftU = u + 1e-6; C.liftUL = L; C.liftUn = L.length;
     }

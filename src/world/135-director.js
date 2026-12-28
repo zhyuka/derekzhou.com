@@ -52,8 +52,8 @@
       var i0 = Math.floor(lo / g), i1 = Math.ceil(hi / g);
       for (var i = i0; i <= i1; i++) {
         var xi = (i + 0.5 * (j & 1)) * g;
-        if (pw > 0 && xi > plo && xi < phi_) {   // (flight lane) the old disc's inside: across it at once, not a column at a time
-          var ie = Math.floor(phi_ / g - 0.5 * (j & 1)) - 1;   // (a column just inside its far side; every column between is inside too)
+        if (pw > 0 && xi > plo && xi < phi_) {
+          var ie = Math.floor(phi_ / g - 0.5 * (j & 1)) - 1;
           if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;
           continue;
         }
