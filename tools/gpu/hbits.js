@@ -58,9 +58,6 @@ void main() {
   vT = vec4(hd, HdGap(w, hd.x));
   gl_Position = vec4((ij + 0.5) / uTG.w * 2.0 - 1.0, 0.0, 1.0); gl_PointSize = 1.0;
 }`;
-const FS_PT = `#version 300 es
-precision highp float; in vec4 vT; out vec4 o; void main() { o = vT; }`;
-
 async function bits(oldDir, newDir, outFile) {
   const rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
   // the land VS without its main: cut at its last main, or, where its mains sit in a preprocessor block (#ifdef HPSPLIT
