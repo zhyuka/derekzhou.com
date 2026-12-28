@@ -203,6 +203,14 @@ tools/sound/page.mjs         The sound icon pressed in headless Chromium against
 tools/sound/world.mjs        The world running in headless Chromium for the sound's tools (SwiftShader under a GPU's name)
 tools/sound/cpu.mjs          The score's CPU with the world running: the audio thread's and the score's ticks, the main
                              thread slowed (tools/checks/49-sound-cpu.sh)
+tools/perf/frames.js         One visit after the cut-in, stepped as gstep.js steps it, every frame's CPU (CDP's throttle),
+                             GL calls, bytes uploaded and heap growth; --cheap skips the draws no CPU reads (the visit's
+                             CPU path the same, --digest proves it), --cpuprof names each frame's functions
+tools/perf/readable.sh       The plain build and a readable copy of it with the world's prof() stages given to the page
+tools/perf/report.js         A frames.js run: percentiles, the longest frames, their stages and functions, allocation sites
+tools/perf/causes.js         frames.js runs' long frames grouped by cause (the call the frame's time descends into)
+tools/perf/latency.js        A drag's latency frame by frame (frames.js --drag --probe): the drawn yaw against the
+                             finger at the frame's own time
 tools/footer.mjs             The home page's footer laid out in Chromium on six windows: the sound icon shown or hidden moves
                              nothing, 44 px targets clear, the stack's edges (tools/checks/51-footer.sh)
 tools/still-words.mjs        The words' boxes in each bake window and its band's smallest, measured in Chromium against a

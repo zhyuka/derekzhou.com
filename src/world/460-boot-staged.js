@@ -72,6 +72,7 @@
   function frameBody(ts) {
     var dt = CLK[1] === -2 ? HOLD_P : CLK[1] < 0 ? 0 : ts - CLK[1]; CLK[1] = ts; FRAMEN++;   // (first-paint preview: -2, the first animation frame after the hold, one hold frame on)
     var dtRaw = dt;   // (the interval itself, for the bake's learning)
+    if (dt > 1000) dt = 0;   // (SOAK, 2026-12-28, the hub: a gap over 1 s (a hidden tab's, the back/forward cache's: the governor's own, 450) moves nothing: the world goes on from the frame the visitor left, not DTMAX (0.1 s) on)
     if (TSCALE !== 1) dt *= TSCALE;
     if (SUPPRESS && FRAMEN > SUPPRESS_F + 3) SUPPRESS = false;   // (a drag's click comes at once, or never)
     if (gl.isContextLost()) return;

@@ -58,6 +58,7 @@
     // same (each channel clamped to 0 .. 1 as the bytes would be); filtered in float the field is smooth. Twice the
     // bytes and the bandwidth, so only where it is needed
     gl.texImage3D(gl.TEXTURE_3D, 0, VOL16 ? gl.RGBA16F : gl.RGBA8, d[0], d[1], d[2], 0, gl.RGBA, VOL16 ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); tex3params();
+    vb.out.bytes = d[0] * d[1] * d[2] * (VOL16 ? 8 : 4);   // (the record's count, as made: on WebKit a body laid out beside C is made before the filter probe's answer, 360)
     gl.activeTexture(gl.TEXTURE0);
     vb.out.t = T3;
   }
