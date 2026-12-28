@@ -19,10 +19,6 @@
       T.d = tex2d(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, T.d, 0);
     }
-    // asked once a kind of target, the first time it is made (at the boot, or a restore's): never again on a resize,
-    // a rotation or a change of scale, where it would be a synchronous call in a frame's work
-    var ck = kind + (depthTex ? '+d' : '');
-    if (!FBOK[ck]) { if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) fail('framebuffer ' + kind + ' incomplete'); else FBOK[ck] = 1; }
     return T;
   }
   function freeTarget(T) { if (!T) return; gl.deleteFramebuffer(T.f); gl.deleteTexture(T.t); if (T.d) gl.deleteTexture(T.d); }

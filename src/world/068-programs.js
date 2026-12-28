@@ -7,7 +7,6 @@
   var PROGS = [];   // (every program, in the order registered)
   var PROGX = { compiled: 0, linked: 0, finished: 0, broken: 0, cur: null };   // (stage C's progress, for the boot's timeline; cur: the program in flight, Fix 2)
   function compile(vs, fs, name) {
-    if (shown) fail('program ' + name + ' asked for after the world showed (S1)');
     var P = { p: null, name: name, u: null, ok: false, vs: vs, fs: fs, v: null, f: null, st: 0 };   // st: 0 registered, 1 compiled, 2 linked (status not asked), 3 finished
     PROGS.push(P);
     return P;

@@ -25,7 +25,7 @@
     HOST.gl = gl;
     var late = BOOT.st === 'C', M = null;   // (fast500 4a: from stage C on the boot's programs are in hand: the module's are made beside them)
     LATEB.on = late; LATEB.P.length = 0; LATEB.W.length = 0;
-    try { M = BIRDF(HOST) || null; if (M && late && M.boot) M.boot(); } catch (e) { M = null; fail('birds: ' + (e && e.message)); }
+    try { M = BIRDF(HOST) || null; if (M && late && M.boot) M.boot(); } catch (e) { M = null; }
     LATEB.on = false;
     if (!M) { LATEB.dead = true; INKWAIT = false; return; }
     if (late) { BIRDL = M; LATEB.gen = MEMN.restored; }

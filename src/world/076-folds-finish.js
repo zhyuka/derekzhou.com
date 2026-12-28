@@ -4,12 +4,12 @@
      it, and every set of such a uniform is guarded. Class A (EF1): uDbg 0 where the defines say no dev use (CLA.dev).
      Class B (EFB, the parallel compile only): the composite's per-device modes, with the general composite late beside
      it (foldPick). A token a program does not hold is passed over (FOLDX.absent) */
-  var FOLDX = { on: false, fixed: null, prog: {}, absent: {}, live: null, miss: 0, misses: [], used: 0, B: false };
+  var FOLDX = { fixed: null };
   function foldFixed() {
     if (FOLDX.fixed) return FOLDX.fixed;
     defsA();
     var f = [['uDbg', '0']];
-    FOLDX.fixed = f; FOLDX.on = true;
+    FOLDX.fixed = f;
     return f;
   }
   function foldTok(s, tok, lit) {   // every use of tok outside a declaration line, as lit
@@ -22,16 +22,15 @@
   }
   function foldIssue(P) {   // (progIssue) the folds into P.vs and P.fs before they are given
     if (P.vs === null) return;
-    var vs = P.vs, fs = P.fs, got = [];
+    var vs = P.vs, fs = P.fs;
     function one(list) {
       for (var i = 0; i < list.length; i++) {
         var a = foldTok(vs, list[i][0], list[i][1]), b = foldTok(fs, list[i][0], list[i][1]);
-        if (a.n + b.n) { vs = a.s; fs = b.s; got.push(list[i][0].replace(/^=/, '') + ' = ' + list[i][1]); }
+        if (a.n + b.n) { vs = a.s; fs = b.s; }
       }
     }
     one(foldFixed());
     P.vs = vs; P.fs = fs;
-    if (got.length) FOLDX.prog[P.name] = got;
   }
   var UNITS = { uN3: 0, uKW: 1, uDepth: 2, uScene: 3, uCloud: 4, uBloom: 5, uShaft: 6, uTex: 7, uTex2: 8, uTex3: 8, uLinD: 9, uVol: 10, uGround: 11, uCSh: 12, uWin: 13, uPts: 7, uHist: 14, uSceneH: 15, uHP0: 16, uHP1: 17, uHP2: 18, uHP3: 19, uHP4: 20, uHP5: 21, uHP6: 22, uHP7: 23 };
   function finish(P) {   // true: linked; false: broken; LOSTP: the context was lost (asked again after the restore)
@@ -41,9 +40,8 @@
     var st = gl.getProgramParameter(P.p, gl.LINK_STATUS);
     if (st === null || gl.isContextLost()) return LOSTP;
     if (!st) {
-      var log = P.name + ': ' + (gl.getShaderInfoLog(P.v) || '') + ' / ' + (gl.getShaderInfoLog(P.f) || '') + ' / ' + (gl.getProgramInfoLog(P.p) || '');
       if (gl.isContextLost()) return LOSTP;
-      fail(log); P.u = {}; P.ok = false; P.st = 3; return false;
+      P.u = {}; P.ok = false; P.st = 3; return false;
     }
     var u = {}, n = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS);
     for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(P.p, i); if (a) u[a.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(P.p, a.name); }

@@ -11,5 +11,4 @@
   function dirAzEl(az, el) { var a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]; }
   function angDiff(a, b) { var d = a - b; d -= Math.floor((d + Math.PI) / (2 * Math.PI)) * 2 * Math.PI; return d; }   // a - b in (-pi, pi]
   var PI = Math.PI, DEG = Math.PI / 180;
-  var BUILD = 'b0300e91';   // (E1 Fix 3: make.sh writes in world.js's md5 prefix, as built with this placeholder; the record files it)
 

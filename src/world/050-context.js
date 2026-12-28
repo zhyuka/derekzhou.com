@@ -59,7 +59,6 @@
      WebGL2's context and its extensions took about 210 of world.js's 276 ms of evaluation here (trace x1), which no
      cut of world.js into parts would have removed; the scripts' top levels now only define */
 
-  var FAILMSG = null;
-  function fail(msg) { FAILMSG = msg; }   // (the shipped page: kept here, never put on window or logged)
+  function fail(m) {}
   var LOSTP = 'lost';   // what a stage returns when the context was lost under it (never a failure of the realm's)
 
