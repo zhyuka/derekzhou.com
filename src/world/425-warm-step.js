@@ -49,11 +49,11 @@
   var WK_QFAST = 2;
   function wkRate() {
     var t0 = Infinity, t1 = 0, kb = 0, all = 0;
-    for (var i = 0; i < PROGS.length; i++) { var P = PROGS[i], k = P.kb || 1; all += k; if (P.issAt < t0) t0 = P.issAt; if (P.doneAt > 0) { kb += k; if (P.doneAt > t1) t1 = P.doneAt; } }
+    for (var i = 0; i < PROGS.length; i++) { var P = PROGS[i], k = Math.max(1, P.kb || 1); all += k; if (P.issAt < t0) t0 = P.issAt; if (P.doneAt > 0) { kb += k; t1 = Math.max(t1, P.doneAt); } }
     return kb * 2 < all ? 0 : (t1 - t0) / kb;
   }
   function wkFast() { var r; return BOOT.wkFast || (BOOT.wkFast = (r = wkRate()) > 0 && r <= 5); }
-  function wkPrior() { if (!WARM.lastAt) { var r = wkRate(); WARM.k = Math.max(2, 0.9 * r); WARM.k0 = r > 5 ? WARM.k : 0; } }
+  function wkPrior() { if (!WARM.lastAt) { var r = wkRate(); WARM.k = Math.max(2, 0.9 * r); WARM.k0 = r > 5 && WARM.k; } }
   function wkHold(now) { return !!EXT.parWK && !WARM.measured && WARM.lastAt > 0 && now - WARM.lastAt < WARM.k * WARM.lastKb; }
   function wkMeasure() {
     if (!EXT.parWK || WARM.measured || !WARM.lastP || gl.isContextLost()) return;

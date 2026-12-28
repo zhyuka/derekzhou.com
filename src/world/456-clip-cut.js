@@ -15,20 +15,8 @@
      passes on (240: no fence signals inside the one task), the air's cells streamed as far as shown (236 streamR).
      Without them the cut stepped (SPEED, 2026-12-24, the hub's sweep of 64 openings: 10 stepped, land 15 by +7.4
      levels, its camera 2.2 m over the clip's and 25 air cells short; with them +0.8, the clip's own coding) */
-  var CLIP = { v: null, on: false, seen: false, drag: false, t0: -1, k: 0, passes: 0, catchMs: 0, at: -1, go: null }, CLIP_MS = 8, CLIP_LEAD = 1 / 60, CLIP_WAIT = 600;
-  /* (the owner, 2026-12-28, on cutting the wait before the opening moves: "Yes") the clip first, then the world: the boot (f) waits for
-     the clip's first frame on screen (two frames on: a boot in the task that shows it would hold that very paint). On a
-     real iPhone (SE 3, cold, 2026-12-28) stage B's filter probe held the page from 382 to 680 ms, its link and first
-     draw on the GPU process, and the clip's bytes, in since then, waited behind it to 770: its first frame at 926.
-     The world cuts in later by as much as it waited, under a clip of 16 s. No clip, one refused or failed, or none
-     within CLIP_WAIT ms: the boot goes on */
-  function clipFirst(f) {
-    CLIP.go = f; clipInit();
-    if (CLIP.on) setTimeout(clipGo, CLIP_WAIT); else clipGo();
-  }
-  function clipGo() { var f = CLIP.go; CLIP.go = null; if (f) f(); }
+  var CLIP = { v: null, on: false, seen: false, drag: false, t0: -1, k: 0, passes: 0, catchMs: 0, at: -1 }, CLIP_MS = 8, CLIP_LEAD = 1 / 60;
   function clipInit() {
-    if (CLIP.v) return;   // (asked for already, by clipFirst)
     var v = /** @type {HTMLVideoElement | null} */ (document.querySelector('video.clip')), m = /"(\/assets\/clip\/[a-z]+-\d+-\d+x\d+)"/.exec(getComputedStyle(root).getPropertyValue('--clip') || '');
     if (!v || !m || reduced()) return;
     CLIP.v = v; CLIP.on = true; v.muted = true;
@@ -44,12 +32,11 @@
     if (p && p.catch) p.catch(function () { if (!CLIP.seen) clipEnd(); });   // (no autoplay: the still, as before)
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(clipSeen);
   }
-  function clipSeen() { if (!CLIP.on || CLIP.seen) return; CLIP.seen = true; CLIP.v.classList.add('on'); bootMark('clip: first frame'); if (CLIP.go) requestAnimationFrame(function () { requestAnimationFrame(clipGo); }); }
+  function clipSeen() { if (!CLIP.on || CLIP.seen) return; CLIP.seen = true; CLIP.v.classList.add('on'); bootMark('clip: first frame'); }
   function clipEnd() {   // (the clip gone: cut, or never shown)
     var v = CLIP.v; CLIP.on = false; if (!v) return;
     v.classList.remove('on');
     try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
-    clipGo();
   }
   /* a press before the cut (the hub, 2026-12-23: a drag must not feel dead for seconds): it is the world's from the
      cut on (onDown keeps it; the catch-up runs no input, so the flight it reaches is the clip's), and it ends the clip's
