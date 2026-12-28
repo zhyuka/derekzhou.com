@@ -249,3 +249,36 @@ test('sound: the room and the air filled a slice at a time, as the switch has it
   b.fills.forEach((ch, i) => ch.forEach((x, c) => assert.ok(Buffer.from(x.buffer).equals(Buffer.from(a.fills[i][c].buffer)), `buffer ${i}, channel ${c}: other samples`)));
   assert.deepEqual(b.airStarts, a.airStarts, 'the air starts elsewhere');
 });
+
+// ------------------------------------------------------------------ the switch's press (src/sound.js; 2026-12-28, the page lane)
+// The icon shows the press before the score is set up: the context, its resume and the sheet's fetch inside the press (iOS
+// starts audio only there), the score's setup (its nodes, buffers and the room's first slice: 47-77 ms of a phone's press
+// at the CPU slowed 4x) a frame later, once the pressed drawing has painted. docs/sound.md
+// plant: {"file": "src/sound.js", "find": "painted(function () { if (!sc && window.SCORE) sc = window.SCORE.play(ctx, level, null, true); });", "with": "sc = window.SCORE.play(ctx, level, null, true);", "why": "the score set up inside the press: the icon's paint waits for it"}
+test('sound: the press shows on the icon before the score is set up; the context, its resume and the fetch inside the press', () => {
+  const SW = fs.readFileSync(path.join(ROOT, 'src', 'sound.js'), 'utf8');
+  const log = [], frames = [], tasks = [];
+  let phase = 'load';
+  const attrs = {}, button = { hidden: true, addEventListener: (e, f) => { assert.equal(e, 'click'); button.click = f; }, setAttribute: (k, v) => { attrs[k] = v; log.push([phase, 'icon ' + v]); } };
+  function AudioContext(o) { log.push([phase, 'context']); this.currentTime = 0; this.sampleRate = o.sampleRate || 48000; this.destination = {}; }
+  AudioContext.prototype.createGain = function () { return { gain: { value: 1 }, connect() {} }; };
+  AudioContext.prototype.resume = function () { log.push([phase, 'resume']); return new Promise(() => {}); };
+  const win = {
+    document: { getElementById: (id) => (id === 'sound' ? button : null) }, navigator: {}, AudioContext, Promise,
+    fetch: (u) => { log.push([phase, 'fetch ' + u]); return new Promise(() => {}); },
+    SCORE: { cuts: [1, 2], play: (c, out, buf, sliced) => { log.push([phase, 'score']); assert.deepEqual([c instanceof AudioContext, buf, sliced], [true, null, true]); return { ready: new Promise(() => {}), more() {}, tick() {} }; } },
+    requestAnimationFrame: (f) => frames.push(f), setTimeout: (f, ms) => { tasks.push([phase, f, ms]); return tasks.length; }, clearTimeout() {}, setInterval() {},
+  };
+  win.window = win;
+  vm.runInNewContext(SW, win);
+  assert.equal(button.hidden, false, 'the icon shown');
+  phase = 'press'; button.click();
+  phase = 'frame'; frames.splice(0).forEach((f) => f(16));
+  phase = 'after'; tasks.filter(([p, , ms]) => p === 'frame' && !ms).forEach(([, f]) => f());   // (the frame's next task; not the press's 3 s guard)
+  const at = (what) => log.filter(([, w]) => w === what).map(([p]) => p);
+  assert.deepEqual(at('context'), ['press'], 'one context, made in the press');
+  assert.deepEqual(at('resume'), ['press'], 'resumed in the press');
+  assert.deepEqual(at('fetch /assets/sound/notes-4.mp3'), ['press'], 'the one sheet asked for in the press');
+  assert.deepEqual(at('icon true'), ['press'], 'the icon pressed in the press');
+  assert.deepEqual(at('score'), ['after'], 'the score set up after the frame that shows the press, once');
+});

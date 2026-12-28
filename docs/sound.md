@@ -63,8 +63,10 @@ first paint. It has one handler, the button's click:
      switch to say why);
    - the one AudioContext (`latencyHint: 'playback'`, at 24 kHz where the browser takes it: nothing in the score is
      above about 4 kHz, so half the work and memory) and a level gain at 0;
-   - `SCORE.play(ctx, level, null, true)` (score.js) at once: sliced, the score fills its room and its air a step
-     at a time while the sheet comes, and resolves `ready`;
+   - `SCORE.play(ctx, level, null, true)` (score.js) a frame later, once the icon's pressed drawing has painted
+     (2026-12-28: in the press its setup, 47-77 ms of a phone's press at the CPU slowed 4x, held that paint back; the
+     press's response 136 ms, now 32, median of seven; if no frame comes, the sheet's first part makes the score, as
+     before): sliced, the score fills its room and its air a step at a time while the sheet comes, and resolves `ready`;
    - the one fetch, `SHEET` (a literal `/assets/sound/notes-N.mp3` from this site), read as it arrives (2026-11-25):
      the sheet opens with the notes the score needs first (the tuba's and the violas', then the other strings' and the
      contrabass's: `SCORE.cuts`, the sheet's seconds to each, at 12,000 bytes a second, its 96 kbps), so at each cut
