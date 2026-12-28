@@ -1,6 +1,6 @@
 // test/fakepage.cjs: the one fake browser the static checks share (moved out of glsl_guard.js, 2026-11-07): the devices the
 // world is visited on, the page's scripts as index.html loads them, and run(V, page, O), one visit in a small fake browser
-// (WebGL2 recorded, not drawn; the visit's own clock, seed and window; O.reduced: prefers-reduced-motion; O.still: the page has the opening's still, its file in at that frame; O.fenceLag: fences signal that many frames on; O.lateScript: [name, frame], that script run at that frame; O.compileLag and O.buildMs: WebKit's GPU process, below). Used by
+// (WebGL2 recorded, not drawn; the visit's own clock, seed and window; O.reduced: prefers-reduced-motion; O.still: the page has the opening's still, its file in at that frame; O.clip: the page has an opening clip, its first frame presented at that frame ('refused': its play() is); O.fenceLag: fences signal that many frames on; O.lateScript: [name, frame], that script run at that frame; O.compileLag and O.buildMs: WebKit's GPU process, below). Used by
 // tools/checks/lib/glsl_guard.js (the shaders' guard and --reduced) and the sims on it. Plain node 22.8+, no dependency.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -49,7 +49,7 @@ function loadScripts(site, scripts) {
 // ------------------------------------------------------------------ one visit in a small fake browser
 function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
   return new Promise((resolve) => {
-    const R = { waits: [], drawsInC: [], linkWaits: 0, vox: 0, draws: 0, lateF: -1, lateStatusF: -1, lateFlushF: -1, statusF: -1, ctxF: -1, flushF: -1, firstShaderF: -1, stillF: -1, shaders: [], programs: [], reg: [], errors: [], shown: false, frames: 0, shownF: -1, lastRafF: -1, lastDrawF: -1 };
+    const R = { waits: [], drawsInC: [], linkWaits: 0, vox: 0, draws: 0, lateF: -1, lateStatusF: -1, lateFlushF: -1, statusF: -1, ctxF: -1, flushF: -1, firstShaderF: -1, stillF: -1, clipF: -1, shaders: [], programs: [], reg: [], errors: [], shown: false, frames: 0, shownF: -1, lastRafF: -1, lastDrawF: -1 };
     let clock = V.t0;
     const now = () => (clock += 0.02);   // (each read moves the clock on a little, so a loop that works to a deadline ends)
     function guard(f, where) { try { f(); } catch (e) { R.errors.push(where + ': ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).map((x) => x.trim()).join(' | ') : String(e))); } }
@@ -138,7 +138,7 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
       useProgram(p) { curP = p || null; },
       isProgram() { return true; }, isShader() { return true; }, isTexture() { return true; }, isBuffer() { return true; }, isFramebuffer() { return true; }
     };
-    const gl = new Proxy(T, { get(t, p) {
+    const glBase = new Proxy(T, { get(t, p) {
       if (p in t) return t[p];
       if (typeof p !== 'string') return undefined;
       if (/^[A-Z0-9_]+$/.test(p)) return C(p);
@@ -156,6 +156,58 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
       if (p === 'flush') return () => { if (R.flushF < 0) R.flushF = R.frames; if (R.lateF >= 0 && R.lateFlushF < 0 && R.frames > R.lateF) R.lateFlushF = R.frames; };   // (the programs' batch ends in the boot's first flush: the still waits for nothing else)
       return () => undefined;
     } });
+    /* (O.soak, the soak sims: test/sims/soak.mjs) a ledger over the context: every object made and deleted, by kind, and
+       the bytes of each texture's, buffer's and renderbuffer's storage (by what is bound when it is specified); the calls a
+       frame; a lost context (O.soak's api.lose, api.restore): while lost every call answers as WebGL's do (null, no
+       object, WAIT_FAILED) and is counted, the objects of the old context are gone, and any later call handed one of them,
+       or an object already deleted, is counted by name (a real context answers INVALID_OPERATION). Off unless O.soak */
+    const LG = { gen: 0, live: {}, made: {}, del: {}, bytes: {}, calls: 0, draws: 0, lostCalls: 0, stale: {}, deadUse: {}, lost: false };
+    const gl = O.soak ? (() => {
+      const RV = new Map(), name = (v) => { if (!RV.has(v)) { for (const [n, x] of K) RV.set(x, n); for (const n in FIX) if (!RV.has(FIX[n])) RV.set(FIX[n], n); } return RV.get(v) || String(v); };
+      const BPP = { R8: 1, R8UI: 1, R16F: 2, R16UI: 2, R32F: 4, R32UI: 4, RG8: 2, RG16F: 4, RG32F: 8, RGB8: 3, RGBA8: 4, SRGB8_ALPHA8: 4, RGBA8UI: 4, RGBA16F: 8, RGBA32F: 16, R11F_G11F_B10F: 4, RGB10_A2: 4, RGB16F: 6, RGB32F: 12,
+        DEPTH_COMPONENT16: 2, DEPTH_COMPONENT24: 4, DEPTH_COMPONENT32F: 4, DEPTH24_STENCIL8: 4, RGBA: 4, RGB: 3, LUMINANCE: 1, ALPHA: 1, RED: 1 };
+      const bpp = (f) => BPP[name(f)] || 4;
+      let unit = 0, vao = null; const bound = {}, eab0 = { __eab: null };
+      const kindOf = (o) => o.__kind;
+      function born(o) { if (!o) return o; o.__gen = LG.gen; o.__bytes = 0; const k = kindOf(o); LG.live[k] = (LG.live[k] || 0) + 1; LG.made[k] = (LG.made[k] || 0) + 1; return o; }
+      function died(o) { if (!o || o.__dead || o.__gen !== LG.gen) return; o.__dead = true; const k = kindOf(o); LG.live[k]--; LG.del[k] = (LG.del[k] || 0) + 1; LG.bytes[k] = (LG.bytes[k] || 0) - o.__bytes; }
+      function sized(o, key, b) { if (!o || o.__dead || o.__gen !== LG.gen) return; o.__lv = o.__lv || {}; const was = o.__lv[key] || 0; o.__lv[key] = b; o.__bytes += b - was; LG.bytes[kindOf(o)] = (LG.bytes[kindOf(o)] || 0) + b - was; }
+      function storage(o, b) { if (!o || o.__dead || o.__gen !== LG.gen) return; o.__lv = { all: b }; LG.bytes[kindOf(o)] = (LG.bytes[kindOf(o)] || 0) + b - o.__bytes; o.__bytes = b; }
+      const texKey = (t) => { const n = name(t); return unit + ':' + (/^TEXTURE_CUBE_MAP_/.test(n) ? 'TEXTURE_CUBE_MAP' : n); };
+      const bufOf = (t) => name(t) === 'ELEMENT_ARRAY_BUFFER' ? (vao || eab0).__eab : bound['b' + t];
+      const LOSTANS = { isContextLost: () => true, getError: () => C('CONTEXT_LOST_WEBGL'), checkFramebufferStatus: () => C('FRAMEBUFFER_UNSUPPORTED'), clientWaitSync: () => C('WAIT_FAILED'), getAttribLocation: () => -1 };
+      const KEEP = new Set(['canvas', 'drawingBufferWidth', 'drawingBufferHeight', 'isContextLost']);
+      const HOOK = {
+        activeTexture(u) { unit = u - C('TEXTURE0'); },
+        bindTexture(t, o) { bound[texKey(t)] = o; },
+        bindBuffer(t, o) { if (name(t) === 'ELEMENT_ARRAY_BUFFER') (vao || eab0).__eab = o; else bound['b' + t] = o; },
+        bindBufferBase(t, i, o) { bound['b' + t] = o; }, bindBufferRange(t, i, o) { bound['b' + t] = o; },
+        bindVertexArray(o) { vao = o; },
+        bindRenderbuffer(t, o) { bound.rb = o; },
+        bufferData(t, d, u, off, len) { const b = typeof d === 'number' ? d : len ? len * (d.BYTES_PER_ELEMENT || 1) : d ? d.byteLength - (off || 0) * (d.BYTES_PER_ELEMENT || 1) : 0; storage(bufOf(t), b); },
+        texImage2D(t, lv, f, w, h) { if (typeof w !== 'number') { const s = arguments[5] || {}; w = s.width || s.videoWidth || 0; h = s.height || s.videoHeight || 0; } sized(bound[texKey(t)], name(t) + lv, w * h * bpp(f)); },
+        copyTexImage2D(t, lv, f, x, y, w, h) { sized(bound[texKey(t)], name(t) + lv, w * h * bpp(f)); },
+        texStorage2D(t, n, f, w, h) { let b = 0; for (let l = 0; l < n; l++) b += Math.max(1, w >> l) * Math.max(1, h >> l) * bpp(f); storage(bound[texKey(t)], b * (name(t) === 'TEXTURE_CUBE_MAP' ? 6 : 1)); },
+        texImage3D(t, lv, f, w, h, d) { sized(bound[texKey(t)], 'l' + lv, w * h * d * bpp(f)); },
+        texStorage3D(t, n, f, w, h, d) { let b = 0; for (let l = 0; l < n; l++) b += Math.max(1, w >> l) * Math.max(1, h >> l) * (name(t) === 'TEXTURE_3D' ? Math.max(1, d >> l) : d) * bpp(f); storage(bound[texKey(t)], b); },
+        renderbufferStorage(t, f, w, h) { storage(bound.rb, w * h * bpp(f)); },
+        renderbufferStorageMultisample(t, s, f, w, h) { storage(bound.rb, w * h * bpp(f) * Math.max(1, s)); }
+      };
+      function check(p, args) {
+        for (let i = 0; i < args.length; i++) { const a = args[i]; if (!a || typeof a !== 'object' || !a.__kind) continue; if (a.__gen !== LG.gen) LG.stale[p] = (LG.stale[p] || 0) + 1; else if (a.__dead) LG.deadUse[p] = (LG.deadUse[p] || 0) + 1; }
+      }
+      return new Proxy(T, { get(t, p) {
+        if (typeof p !== 'string' || /^[A-Z0-9_]+$/.test(p) || KEEP.has(p) && !LG.lost) return glBase[p];
+        if (p === 'isContextLost') return () => LG.lost;
+        const f = glBase[p]; if (typeof f !== 'function') return f;
+        LG.calls++; if (p.charCodeAt(0) === 100 && /^draw[A-Z]/.test(p)) LG.draws++;
+        if (LG.lost) return (...a) => { LG.lostCalls++; return p in LOSTANS ? LOSTANS[p](...a) : /^is[A-Z]/.test(p) ? false : null; };
+        if (/^create[A-Z]/.test(p) || p === 'fenceSync') return (...a) => born(f(...a));
+        if (/^delete[A-Z]/.test(p)) return (o) => { if (o && o.__gen !== LG.gen) LG.stale[p] = (LG.stale[p] || 0) + 1; else if (o && o.__dead) LG.deadUse[p] = (LG.deadUse[p] || 0) + 1; died(o); return f(o); };
+        const h = HOOK[p];
+        return (...a) => { check(p, a); if (h) h(...a); return f(...a); };
+      } });
+    })() : glBase;
     // --- the document: today's index.html in outline
     // (the hour's script is not run here: its one draw of entropy, the opening's seed, given as data-seed, the value the
     // crypto below would have drawn first, so every visit keeps its own seed)
@@ -170,6 +222,14 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
     const still = el('link', { rel: 'preload', as: 'image', class: 'still' }); let stillIn = false; const resObs = [];
     const SEL = { 'canvas.sky': canvas, canvas, 'meta[name="theme-color"]': meta, main, footer, '.stack': stack, h1: name, '.name': name, 'h1.name': name, body, html: root };
     if (O.still) SEL['link.still'] = still;
+    // (O.clip: the page's opening clip: plays from play(), its first frame presented at frame O.clip, its time from then on; 'refused': play() rejected)
+    let clipCb = null, clipAt = -1, clipOn = false;
+    if (O.clip) {
+      const v = Object.assign(el('video', { class: 'clip' }), { muted: true, duration: 16, load() { clipOn = false; clipCb = null; }, pause() { clipOn = false; },
+        play() { if (O.clip === 'refused') return Promise.reject(new Error('NotAllowedError')); clipOn = true; return Promise.resolve(); }, requestVideoFrameCallback(f) { clipCb = f; return 1; } });
+      Object.defineProperties(v, { currentTime: { get: () => clipAt < 0 ? 0 : (clock - clipAt) / 1000 }, paused: { get: () => !clipOn }, ended: { get: () => clipAt >= 0 && clock - clipAt >= 16000 } });
+      SEL['video.clip'] = v;
+    }
     const document = {
       __id: 'doc', documentElement: root, body, head: el('head'), readyState: 'loading', hidden: false, visibilityState: 'visible', referrer: '',
       fonts: { ready: Promise.resolve(), status: 'loaded', addEventListener() {}, check() { return true; } },
@@ -191,25 +251,38 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
       else if (/prefers-reduced-motion:\s*reduce/.test(q)) m = !!O.reduced;
       else if (/orientation:\s*portrait/.test(q)) m = V.h > V.w;
       else if (/orientation:\s*landscape/.test(q)) m = V.w >= V.h;
-      return { matches: m, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+      if (!O.soak) return { matches: m, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+      const l = { media: q, onchange: null, fns: [], get matches() { return mqNow(q); }, addEventListener(t, f) { if (t === 'change') this.fns.push(f); }, removeEventListener(t, f) { const i = this.fns.indexOf(f); if (i >= 0) this.fns.splice(i, 1); },
+        addListener(f) { this.fns.push(f); }, removeListener(f) { this.removeEventListener('change', f); } };
+      MQL.push(l); return l;   // (O.soak: a live list, told of a change: api.reduced)
     };
-    class Obs { constructor(f) { this.f = f; } observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
+    const MQL = [], mqNow = (q) => { const o = O.reduced; O.reduced = SOAK.reduced; try { return mqRaw(q); } finally { O.reduced = o; } };
+    const mqRaw = (q) => { let m = false;
+      if (/min-aspect-ratio:\s*6\s*\/\s*5/.test(q)) m = V.w * 5 >= V.h * 6;
+      else if (/pointer:\s*coarse|hover:\s*none/.test(q)) m = V.dev.touch > 0;
+      else if (/pointer:\s*fine|hover:\s*hover/.test(q)) m = V.dev.touch === 0;
+      else if (/prefers-reduced-motion:\s*reduce/.test(q)) m = !!O.reduced;
+      else if (/orientation:\s*portrait/.test(q)) m = V.h > V.w;
+      else if (/orientation:\s*landscape/.test(q)) m = V.w >= V.h;
+      return m; };
+    const SOAK = { reduced: !!O.reduced, hidden: false, frozen: false, ros: [], vv: [] };
+    class Obs { constructor(f) { this.f = f; } observe(t) { if (O.soak && this.constructor.name === 'RObs' && !SOAK.ros.includes(this)) { this.ts = this.ts || []; this.ts.push(t); SOAK.ros.push(this); } } unobserve() {} disconnect() { const i = SOAK.ros.indexOf(this); if (i >= 0) SOAK.ros.splice(i, 1); } takeRecords() { return []; } }
     const win = {
       __id: 'win', document,
       navigator: { userAgent: V.dev.ua, maxTouchPoints: V.dev.touch, hardwareConcurrency: 8, deviceMemory: 8, language: 'en-US', languages: ['en-US'],
         platform: /iPhone/.test(V.dev.ua) ? 'iPhone' : /Android/.test(V.dev.ua) ? 'Linux armv8l' : 'Win32', vendor: /iPhone/.test(V.dev.ua) ? 'Apple Computer, Inc.' : 'Google Inc.', onLine: true },
       innerWidth: V.w, innerHeight: V.h, outerWidth: V.w, outerHeight: V.h, devicePixelRatio: V.dpr, scrollX: 0, scrollY: 0, pageXOffset: 0, pageYOffset: 0,
       screen: { width: V.w, height: V.h, availWidth: V.w, availHeight: V.h, colorDepth: 24, orientation: { type: V.h > V.w ? 'portrait-primary' : 'landscape-primary', angle: 0, addEventListener() {} } },
-      visualViewport: { width: V.w, height: V.h, scale: 1, offsetLeft: 0, offsetTop: 0, addEventListener() {}, removeEventListener() {} },
+      visualViewport: { width: V.w, height: V.h, scale: 1, offsetLeft: 0, offsetTop: 0, addEventListener(t, f) { if (O.soak && t === 'resize') SOAK.vv.push(f); }, removeEventListener() {} },
       matchMedia: mq,
-      getComputedStyle() { return { getPropertyValue() { return ''; }, color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', opacity: '1', display: 'block', visibility: 'visible' }; },
+      getComputedStyle() { return { getPropertyValue(n) { return n === '--clip' && O.clip ? '"/assets/clip/day-0-393x861"' : ''; }, color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', opacity: '1', display: 'block', visibility: 'visible' }; },
       requestAnimationFrame(f) { raf.push([++rafN, f]); return rafN; }, cancelAnimationFrame(i) { raf = raf.filter((x) => x[0] !== i); },
       setTimeout(f, ms) { timers.push([++timerN, clock + (+ms || 0), f, 0]); return timerN; }, clearTimeout(i) { timers = timers.filter((x) => x[0] !== i); },
       setInterval(f, ms) { const p = Math.max(4, +ms || 0); timers.push([++timerN, clock + p, f, p]); return timerN; }, clearInterval(i) { timers = timers.filter((x) => x[0] !== i); },
       performance: { now, mark() {}, measure() {}, getEntriesByName(n) { return stillIn && n && n === still.href ? [{ name: n, entryType: 'resource' }] : []; }, getEntriesByType(t) { return t === 'paint' && painted ? [PAINT] : []; }, timeOrigin: 1.7e12 + V.t0 },
       crypto: { getRandomValues(a) { let s = V.seed; for (let i = 0; i < a.length; i++) { s = (s + 0x9e3779b9) >>> 0; let t = s ^ (s >>> 16); t = Math.imul(t, 0x21f0aaad); t ^= t >>> 15; t = Math.imul(t, 0x735a2d97); a[i] = (t ^ (t >>> 15)) >>> 0; } return a; } },
       addEventListener(t, f) { on(win, t, f); }, removeEventListener(t, f) { off(win, t, f); }, dispatchEvent() { return true; },
-      ResizeObserver: Obs, IntersectionObserver: Obs, MutationObserver: Obs, PerformanceObserver: class extends Obs {
+      ResizeObserver: class RObs extends Obs {}, IntersectionObserver: Obs, MutationObserver: Obs, PerformanceObserver: class extends Obs {
         static get supportedEntryTypes() { return ['paint', 'resource']; }
         observe(o) { const t = (o && (o.type ? [o.type] : o.entryTypes)) || []; if (t.includes('paint') && !paintObs.includes(this)) paintObs.push(this); if (t.includes('resource') && !resObs.includes(this)) resObs.push(this); }
         disconnect() { for (const a of [paintObs, resObs]) { const i = a.indexOf(this); if (i >= 0) a.splice(i, 1); } }
@@ -241,26 +314,52 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
     document.readyState = 'complete'; fire(win, 'load');
     // --- the frames: until the world has shown and 120 frames have passed with nothing new compiled, or the cap
     const dt = 1000 / V.hz, CAP = 6000;
+    /* (O.soak) the sim's hand on the visit, O.hook(api, R) at the start of every frame: the page hidden and shown, frozen in
+       the back/forward cache and back, its context lost and restored, the window resized (rotation, the bars), reduced
+       motion switched; and the ledger read */
+    R.gl = LG;
+    const api = {
+      V, ctx, canvas, document, get clock() { return clock; },
+      hide() { if (SOAK.hidden) return; SOAK.hidden = true; document.hidden = true; document.visibilityState = 'hidden'; fire(document, 'visibilitychange'); },
+      show() { if (!SOAK.hidden) return; SOAK.hidden = false; document.hidden = false; document.visibilityState = 'visible'; fire(document, 'visibilitychange'); },
+      freeze() { fire(win, 'pagehide', { persisted: true }); api.hide(); SOAK.frozen = true; },
+      thaw() { SOAK.frozen = false; api.show(); fire(win, 'pageshow', { persisted: true }); },
+      lose() { LG.lost = true; LG.gen++; LG.live = {}; LG.bytes = {}; fire(canvas, 'webglcontextlost', { statusMessage: '' }); },
+      restore() { LG.lost = false; fire(canvas, 'webglcontextrestored', {}); },
+      resize(w, h, dpr) {
+        V.w = w; V.h = h; if (dpr) V.dpr = dpr;
+        for (const o of [ctx, win]) { o.innerWidth = o.outerWidth = w; o.innerHeight = o.outerHeight = h; o.devicePixelRatio = V.dpr; }
+        Object.assign(ctx.screen, { width: w, height: h, availWidth: w, availHeight: h }); ctx.screen.orientation.type = h > w ? 'portrait-primary' : 'landscape-primary';
+        Object.assign(ctx.visualViewport, { width: w, height: h });
+        fire(win, 'resize'); for (const f of SOAK.vv.slice()) guard(() => f({ type: 'resize' }), 'viewport resize');
+        for (const o of SOAK.ros.slice()) guard(() => o.f((o.ts || []).map((t) => ({ target: t, contentRect: t.getBoundingClientRect() })), o), 'resize observer');
+      },
+      reduced(b) { if (SOAK.reduced === !!b) return; SOAK.reduced = !!b; for (const l of MQL) if (/prefers-reduced-motion/.test(l.media)) for (const f of l.fns.slice()) guard(() => f.call(l, { type: 'change', matches: l.matches, media: l.media }), 'reduced motion change'); },
+      timers: () => timers.length, rafs: () => raf.length, listeners: () => { let n = 0; for (const a of listeners.values()) n += a.length; return n; }
+    };
     let quiet = 0, lastN = -1;
     (function step() {
       for (let k = 0; k < 1; k++) {   // (one frame a turn: the page's promises settle after every frame, as in a browser)
         R.frames++;
         clock = Math.max(clock, V.t0 + R.frames * dt);
-        for (const t of timers.filter((x) => x[1] <= clock).sort((a, b) => a[1] - b[1])) { if (t[3]) t[1] += t[3]; else timers = timers.filter((x) => x !== t); guard(t[2], 'timer'); }
+        if (O.hook) guard(() => O.hook(api, R), 'hook');   // (O.soak: the sim's own moment in this frame, before its tasks and its animation frames)
+        if (!SOAK.frozen) for (const t of timers.filter((x) => x[1] <= clock).sort((a, b) => a[1] - b[1])) { if (t[3]) t[1] += t[3]; else timers = timers.filter((x) => x !== t); guard(t[2], 'timer'); }
         if (lateS && R.frames === O.lateScript[1]) R.lateF = R.frames;
         if (lateS && R.frames === O.lateScript[1]) guard(() => vm.runInContext(lateS.c, ctx, { filename: lateS.s }), lateS.s);
-        const q = raf, ts = clock; raf = [];
+        const q = SOAK.hidden ? [] : raf, ts = clock; if (!SOAK.hidden) raf = [];   // (O.soak: a hidden or frozen page runs no animation frame; its requests wait)
         if (q.length) R.lastRafF = R.frames;
+        R.rafN = q.length;
         for (const [, f] of q) guard(() => f(ts), 'frame ' + R.frames);
         if (!painted) { painted = true; PAINT.startTime = clock; for (const o of paintObs.slice()) timers.push([++timerN, clock, () => o.f({ getEntries: () => [PAINT] }, o), 0]); }
         if (O.still && !stillIn && R.frames >= O.still && still.href) { stillIn = true; R.stillF = R.frames; const E = { name: still.href, entryType: 'resource' }; for (const o of resObs.slice()) timers.push([++timerN, clock, () => o.f({ getEntries: () => [E] }, o), 0]); }
+        if (O.clip && clipOn && clipAt < 0 && R.frames >= O.clip) { clipAt = clock; R.clipF = R.frames; const f = clipCb; clipCb = null; if (f) timers.push([++timerN, clock, () => f(clock, {}), 0]); }
         if (canvas.classList.contains('on') && !R.shown) { R.shown = true; R.shownF = R.frames; }
         if (O.reduced && R.shown && R.frames === R.shownF + 60) {   // (--reduced: a press, a drag across and a release on the page: under reduced motion, inert)
           const P = { pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: V.w / 2, clientY: V.h / 2, timeStamp: clock };
           fire(win, 'pointerdown', P); fire(win, 'pointermove', Object.assign({}, P, { clientX: V.w / 2 + 200 })); fire(win, 'pointerup', Object.assign({}, P, { clientX: V.w / 2 + 200, buttons: 0 })); fire(win, 'click', P);
         }
         if (R.shaders.length !== lastN) { lastN = R.shaders.length; quiet = 0; } else quiet++;
-        if ((R.shown && quiet > 120 && (!O.reduced || R.frames >= R.shownF + 120)) || R.frames >= CAP || R.errors.length > 20) return resolve(R);   // (--reduced: 120 frames past the show, the drag at 60 among them)
+        if (O.frames ? (R.shownF >= 0 ? R.frames >= R.shownF + O.frames : R.frames >= CAP) || R.errors.length > 20 : (R.shown && quiet > 120 && (!O.reduced || R.frames >= R.shownF + 120)) || R.frames >= CAP || R.errors.length > 20) return resolve(R);   // (O.frames: that many frames past the show)   // (--reduced: 120 frames past the show, the drag at 60 among them)
       }
       setImmediate(step);   // (the page's promises run between)
     })();
