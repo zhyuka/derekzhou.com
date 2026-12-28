@@ -39,7 +39,7 @@ function loadScripts(site, scripts) {
 
 function run(V, page, O = {}) {
   return new Promise((resolve) => {
-    const R = { vox: 0, draws: 0, lateF: -1, lateStatusF: -1, lateFlushF: -1, statusF: -1, ctxF: -1, flushF: -1, firstShaderF: -1, stillF: -1, clipF: -1, shaders: [], programs: [], reg: [], errors: [], shown: false, frames: 0, shownF: -1, lastRafF: -1, lastDrawF: -1 };
+    const R = { vox: 0, draws: 0, lateF: -1, lateStatusF: -1, lateFlushF: -1, statusF: -1, ctxF: -1, flushF: -1, firstShaderF: -1, stillF: -1, shaders: [], programs: [], reg: [], errors: [], shown: false, frames: 0, shownF: -1, lastRafF: -1, lastDrawF: -1 };
     let clock = V.t0;
     const now = () => (clock += 0.02);
     function guard(f, where) { try { f(); } catch (e) { R.errors.push(where + ': ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).map((x) => x.trim()).join(' | ') : String(e))); } }
@@ -179,13 +179,6 @@ function run(V, page, O = {}) {
     const still = el('link', { rel: 'preload', as: 'image', class: 'still' }); let stillIn = false; const resObs = [];
     const SEL = { 'canvas.sky': canvas, canvas, 'meta[name="theme-color"]': meta, main, footer, '.stack': stack, h1: name, '.name': name, 'h1.name': name, body, html: root };
     if (O.still) SEL['link.still'] = still;
-    let clipCb = null, clipAt = -1, clipOn = false;
-    if (O.clip) {
-      const v = Object.assign(el('video', { class: 'clip' }), { muted: true, duration: 16, load() { clipOn = false; clipCb = null; }, pause() { clipOn = false; },
-        play() { if (O.clip === 'refused') return Promise.reject(new Error('NotAllowedError')); clipOn = true; return Promise.resolve(); }, requestVideoFrameCallback(f) { clipCb = f; return 1; } });
-      Object.defineProperties(v, { currentTime: { get: () => clipAt < 0 ? 0 : (clock - clipAt) / 1000 }, paused: { get: () => !clipOn }, ended: { get: () => clipAt >= 0 && clock - clipAt >= 16000 } });
-      SEL['video.clip'] = v;
-    }
     const document = {
       __id: 'doc', documentElement: root, body, head: el('head'), readyState: 'loading', hidden: false, visibilityState: 'visible', referrer: '',
       fonts: { ready: Promise.resolve(), status: 'loaded', addEventListener() {}, check() { return true; } },
@@ -228,7 +221,7 @@ function run(V, page, O = {}) {
       screen: { width: V.w, height: V.h, availWidth: V.w, availHeight: V.h, colorDepth: 24, orientation: { type: V.h > V.w ? 'portrait-primary' : 'landscape-primary', angle: 0, addEventListener() {} } },
       visualViewport: { width: V.w, height: V.h, scale: 1, offsetLeft: 0, offsetTop: 0, addEventListener(t, f) { if (O.soak && t === 'resize') SOAK.vv.push(f); }, removeEventListener() {} },
       matchMedia: mq,
-      getComputedStyle() { return { getPropertyValue(n) { return n === '--clip' && O.clip ? '"/assets/clip/day-0-393x861"' : ''; }, color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', opacity: '1', display: 'block', visibility: 'visible' }; },
+      getComputedStyle() { return { getPropertyValue() { return ''; }, color: 'rgb(0, 0, 0)', backgroundColor: 'rgb(255, 255, 255)', opacity: '1', display: 'block', visibility: 'visible' }; },
       requestAnimationFrame(f) { raf.push([++rafN, f]); return rafN; }, cancelAnimationFrame(i) { raf = raf.filter((x) => x[0] !== i); },
       setTimeout(f, ms) { timers.push([++timerN, clock + (+ms || 0), f, 0]); return timerN; }, clearTimeout(i) { timers = timers.filter((x) => x[0] !== i); },
       setInterval(f, ms) { const p = Math.max(4, +ms || 0); timers.push([++timerN, clock + p, f, p]); return timerN; }, clearInterval(i) { timers = timers.filter((x) => x[0] !== i); },
@@ -297,7 +290,6 @@ function run(V, page, O = {}) {
         for (const [, f] of q) guard(() => f(ts), 'frame ' + R.frames);
         if (!painted) { painted = true; PAINT.startTime = clock; for (const o of paintObs.slice()) timers.push([++timerN, clock, () => o.f({ getEntries: () => [PAINT] }, o), 0]); }
         if (O.still && !stillIn && R.frames >= O.still && still.href) { stillIn = true; R.stillF = R.frames; const E = { name: still.href, entryType: 'resource' }; for (const o of resObs.slice()) timers.push([++timerN, clock, () => o.f({ getEntries: () => [E] }, o), 0]); }
-        if (O.clip && clipOn && clipAt < 0 && R.frames >= O.clip) { clipAt = clock; R.clipF = R.frames; const f = clipCb; clipCb = null; if (f) timers.push([++timerN, clock, () => f(clock, {}), 0]); }
         if (canvas.classList.contains('on') && !R.shown) { R.shown = true; R.shownF = R.frames; }
         if (O.reduced && R.shown && R.frames === R.shownF + 60) {
           const P = { pointerId: 7, pointerType: 'mouse', button: 0, buttons: 1, clientX: V.w / 2, clientY: V.h / 2, timeStamp: clock };
