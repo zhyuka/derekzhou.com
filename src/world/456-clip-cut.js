@@ -1,5 +1,11 @@
-  var CLIP = { v: null, on: false, seen: false, drag: false, t0: -1, k: 0, passes: 0, catchMs: 0, at: -1 }, CLIP_MS = 8, CLIP_LEAD = 1 / 60;
+  var CLIP = { v: null, on: false, seen: false, drag: false, t0: -1, k: 0, passes: 0, catchMs: 0, at: -1, go: null }, CLIP_MS = 8, CLIP_LEAD = 1 / 60, CLIP_WAIT = 600;
+  function clipFirst(f) {
+    CLIP.go = f; clipInit();
+    if (CLIP.on) setTimeout(clipGo, CLIP_WAIT); else clipGo();
+  }
+  function clipGo() { var f = CLIP.go; CLIP.go = null; if (f) f(); }
   function clipInit() {
+    if (CLIP.v) return;
     var v = (document.querySelector('video.clip')), m = /"(\/assets\/clip\/[a-z]+-\d+-\d+x\d+)"/.exec(getComputedStyle(root).getPropertyValue('--clip') || '');
     if (!v || !m || reduced()) return;
     CLIP.v = v; CLIP.on = true; v.muted = true;
@@ -12,11 +18,12 @@
     if (p && p.catch) p.catch(function () { if (!CLIP.seen) clipEnd(); });
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(clipSeen);
   }
-  function clipSeen() { if (!CLIP.on || CLIP.seen) return; CLIP.seen = true; CLIP.v.classList.add('on'); bootMark('clip: first frame'); }
+  function clipSeen() { if (!CLIP.on || CLIP.seen) return; CLIP.seen = true; CLIP.v.classList.add('on'); bootMark('clip: first frame'); if (CLIP.go) requestAnimationFrame(function () { requestAnimationFrame(clipGo); }); }
   function clipEnd() {
     var v = CLIP.v; CLIP.on = false; if (!v) return;
     v.classList.remove('on');
     try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+    clipGo();
   }
   function clipDrag() { CLIP.drag = true; if (CLIP.t0 >= 0) clipHold(); }
   function clipHold() { try { CLIP.v.pause(); } catch (e) {} }

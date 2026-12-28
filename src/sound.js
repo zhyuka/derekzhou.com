@@ -22,7 +22,7 @@
       level = ctx.createGain(); level.gain.value = 0; level.connect(ctx.destination);
     }
     if (!loading) {
-      if (!sc && window.SCORE) sc = window.SCORE.play(ctx, level, null, true);
+      if (!sc && window.SCORE) painted(function () { if (!sc && window.SCORE) sc = window.SCORE.play(ctx, level, null, true); });
       var got = (null); first = new Promise(function (ok) { got = ok; });
       loading = load(function (b, up) { if (!sc) { if (!window.SCORE) throw new Error('no score'); sc = window.SCORE.play(ctx, level, null, true); } sc.more(b, up); got(); });
       loading.catch(function () { loading = null; });
@@ -62,6 +62,7 @@
       return next();
     });
   }
+  function painted(f) { requestAnimationFrame(function () { setTimeout(f, 0); }); }
   function decode(a) { return new Promise(function (ok, no) { ctx.decodeAudioData(a, ok, no); }); }
   function stop() {
     on = false; mark();

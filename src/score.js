@@ -118,6 +118,7 @@
     chain([fund, biquad('highpass', 150, 0.7071), biquad('highpass', 150, 0.7071), biquad('lowpass', 500, 0.7071), biquad('lowpass', 500, 0.7071), body]);
     var deepOut = ctx.createGain(); deepOut.gain.value = db(-2.5); deepIn.connect(chain([biquad('lowshelf', 62, 0, 6), biquad('highpass', 27, 0.5412), biquad('highpass', 27, 1.3066), deepOut])); var dlev = ctx.createGain(); deepOut.connect(dlev); body.connect(dlev); dlev.connect(dswell);
     var jobs = [], starts = [], begun = false;
+    function light(f) { f.light = true; return f; }
     (function () {
       var n = Math.floor(3.4 * ctx.sampleRate), b = ctx.createBuffer(2, n, ctx.sampleRate), L = b.getChannelData(0), Rr = b.getChannelData(1), j = 0, sr = ctx.sampleRate;
       var a3 = Math.exp(-2 * Math.PI * 300 / sr), q0 = 0, q1 = 0, q2 = 0, fl = [0, 0, 0, 0], fr = [0, 0, 0, 0];
@@ -149,7 +150,7 @@
             return j >= n;
           });
         });
-        jobs.push(function () {
+        jobs.push(light(function () {
           var s = ctx.createBufferSource(), g = ctx.createGain(), pn = ctx.createStereoPanner(); s.buffer = b; s.loop = true; g.gain.value = 0;
           chain([s, biquad('highpass', p[0], 0.7), biquad('lowpass', p[1], 0.7), biquad('lowpass', 1200, 0.7), g, pn, airIn]);
           var off = R.r(0, p[2] - 1); starts.push(function (t) { s.start(t, off); }); air.push(g); airPan.push(pn);
@@ -159,14 +160,14 @@
             starts.push(function (t) { h.start(t, ho); }); sand = hg; sandPan = hp;
           }
           return true;
-        });
+        }));
       });
     })();
     function begin() { var t = ctx.currentTime; starts.forEach(function (f) { f(t); }); begun = true; }
     if (!sliced) { while (jobs.length) if (jobs[0]()) jobs.shift(); begin(); }
     var ready = sliced ? new Promise(function (ok, no) {
       (function run() {
-        try { if (jobs[0]()) jobs.shift(); } catch (e) { no(e); return; }
+        try { if (jobs[0]()) { jobs.shift(); while (jobs.length && jobs[0].light && jobs[0]()) jobs.shift(); } } catch (e) { no(e); return; }
         if (jobs.length) setTimeout(run, 0); else { begin(); ok(); }
       })();
     }) : Promise.resolve();
