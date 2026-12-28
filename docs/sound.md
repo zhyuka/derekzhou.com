@@ -436,6 +436,12 @@ and each waiting behind a frame of the world (ready at 1.02 s, the first note 0.
 (the room 40,960 samples a step, the air's channels a step each: the same draws in the same order, so the same
 samples), they are ready by 0.3 s and the first note begins 744-820 ms after the press (six runs). 38-sound presses
 with the world running.
+(2026-12-28, the page lane) The switch now sets the score up a frame after the press, once the icon shows it, and the
+air's two light steps (its sources wired, one draw each) run in the task of the fill before them, so the fill takes seven
+tasks: the frame given back and one more. In this container (the world's frames 270-380 ms on SwiftShader, `--world --net
+10,70`, four runs each, alternated): the press's setup 56-79 ms after the press before, 314-376 after; the fill ready at
+2,537-3,828 ms before, 1,966-2,537 after; the first note at 2,840-4,131 ms before, 2,270-2,841 after, earlier in every pair.
+At 390x844, 3x, the CPU slowed 4x (no world): the press's response 112-136 ms before, 32 after (median of seven).
 
 The sheet has no line in 36-load-budget on purpose: a cold visit never loads it, so if one ever did, it would fail
 that check as an unbudgeted file. Decoded at 24 kHz it holds about 71 MB of memory (57 MB before round twenty-two's
