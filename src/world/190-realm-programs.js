@@ -61,7 +61,7 @@
      (the same doubles: a texel is a pure function of its place). While the rest is due the page bakes none of it in
      flight (planRestDue): the main thread stays free. No second answer (an error, PW_WAIT twice over): the page's own
      in-flight rest, as before */
-  var PW = { w: null, st: 0, seed: 0, t0: 0, msg: null, ms: -1, rest: 0, restMs: -1, restN: 0 }, PW_WAIT = 8000;   // (st: 0 none, 1 working, 2 first answer in, 3 done with it; rest: 0 none, 1 due, 2 taken)
+  var PW = { w: null, st: 0, seed: 0, t0: 0, msg: null, rest: 0 }, PW_WAIT = 8000;   // (st: 0 none, 1 working, 2 first answer in, 3 done with it; rest: 0 none, 1 due, 2 taken)
   function planWorker() {
     if (PW.st || typeof Worker !== 'function') return;
     try {
@@ -72,7 +72,7 @@
         if (!m || m.v !== PW_V || m.seed !== PW.seed) { planWorkerOff(); return; }
         if (m.part === 2) { if (PW.rest === 1) planRestAdopt(m); PW.w = null; return; }   // (the worker closes itself)
         if (PW.st !== 1) return;   // (a first answer the page no longer waits for: the rest still comes)
-        PW.msg = m; PW.st = 2; PW.ms = clockNow() - PW.t0; PW.rest = 1;
+        PW.msg = m; PW.st = 2; PW.rest = 1;
       });
       PW.w.addEventListener('error', function () { planWorkerOff(); });
       PW.w.postMessage({ v: PW_V, seed: PW.seed, yaw: firstYaw(), half: Math.atan(Math.tan(FOV_LONG * DEG / 2)) + KW_MARGIN });   // (the widest view any window has: setFrustum's tanX is never over tl)
@@ -90,8 +90,7 @@
     KG.v = m.kg.v; KG.ix = m.kg.ix;
     KF.data = m.kf.data; KF.ix = m.kf.ix; KF.dx = m.kf.dx; KF.baked = m.kf.baked; KF.derived = m.kf.derived; KF.dirty = m.kf.dirty;
     kwAdoptFirst(m.first, m.kwr); if (!KW.part) PW.rest = 0;   // (the grid as the worker's kwFirst left it: its queues, the rest's order, KW.part)
-    BOOT.planW = +PW.ms.toFixed(1);
     return true;
   }
-  function planRestAdopt(m) { PW.rest = 2; PW.restMs = clockNow() - PW.t0; PW.restN = kwAdoptRest(m); }
+  function planRestAdopt(m) { PW.rest = 2; kwAdoptRest(m); }
   KWDUE = function () { return PW.rest === 1 && !!PW.w && clockNow() - PW.t0 < 2 * PW_WAIT; };   // (the page's: kwFollow bakes no rest in flight while the worker's is due)

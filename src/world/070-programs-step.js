@@ -22,8 +22,7 @@
       for (i = 0; i < PORDER.length; i++) {
         P = PORDER[i]; if (P.st === 3) continue;
         if (P.st !== 2) { if (!(P.st === 0 && P.late)) all = false; continue; }   // (world-perf lane: a held one, late, does not hold the show)
-        var tq2 = clockNow(), dn = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR);
-        P.polls++; P.qms = +(P.qms + clockNow() - tq2).toFixed(2);
+        var dn = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR);
         if (gl.isContextLost()) return LOSTP;
         if (!dn) { if (!P.late) all = false; continue; }   // (fast500 step 9: a late one does not hold the show)
         if (progDone(P) === LOSTP) return LOSTP;
@@ -41,8 +40,7 @@
     P = PROGX.cur;
     if (P) {   // the one in flight: its completion, once a frame
       if (EXT.par) {
-        var tq = clockNow(), done = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR);
-        P.polls++; P.qms = +(P.qms + clockNow() - tq).toFixed(2);
+        var done = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR);
         if (gl.isContextLost()) return LOSTP;
         if (!done) return false;
       }
@@ -73,7 +71,7 @@
     for (i = 0; i < PORDER.length; i++) {
       P = PORDER[i]; if (P.st !== 2) continue;
       var tq = clockNow(), dn = gl.getProgramParameter(P.p, EXT.parWK.COMPLETION_STATUS_KHR), qm = clockNow() - tq;
-      P.polls++; P.qms = +(P.qms + qm).toFixed(2); if (PROGX.q0 < 0) { PROGX.q0 = qm; PROGX.q0F = FRAMEN; }
+      if (PROGX.q0 < 0) { PROGX.q0 = qm; PROGX.q0F = FRAMEN; }
       if (gl.isContextLost()) return LOSTP;
       if (!dn || (read > 0 && clockNow() > deadline)) { fly++; continue; }
       if (progDone(P) === LOSTP) return LOSTP;

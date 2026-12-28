@@ -65,7 +65,7 @@
     flight: function (o) {
       if (PRE.on) return preFlight(o);
       var V = SIM.V; o.ok = !!V; if (!V) return o;
-      o.x = CS.x; o.y = CS.y; o.z = CS.z; o.psi = CS.psi; o.view = CS.yawV; o.speed = V.speed; o.camk = CAMK; o.vy = CS.vy;
+      o.x = CS.x; o.y = CS.y; o.z = CS.z; o.psi = CS.psi; o.view = CS.yawV; o.speed = V.speed; o.vy = CS.vy;
       o.ground = groundAt(V, CS.x, CS.z, false); o.clear = V.clear; o.u = SIM.u; o.D = V.D; o.k = V.k; o.realm = V.id; o.alpha = SIM.alpha;
       return o;
     },

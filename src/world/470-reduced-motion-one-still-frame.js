@@ -77,12 +77,12 @@
      made late keeps its own list, as birdsLate works it, never counted in the boot's */
   function fprog(P) {
     if (gl.isContextLost()) return;
-    var own = LATEB.P.indexOf(P) >= 0, c0 = PROGX.compiled, l0 = PROGX.linked, tf, r;
+    var own = LATEB.P.indexOf(P) >= 0, c0 = PROGX.compiled, l0 = PROGX.linked, r;
     if (P.st === 0) { progIssue(P); if (own) { PROGX.compiled = c0; PROGX.linked = l0; } gl.flush(); }
     if (P.st !== 2) return;
-    tf = clockNow(); r = own ? finish(P) : progDone(P);
+    r = own ? finish(P) : progDone(P);
     if (r === LOSTP) return;
-    if (own) { P.fms = +(clockNow() - tf).toFixed(2); P.doneAt = +clockNow().toFixed(1); P.doneF = FRAMEN; LATEB.fin = FRAMEN; }
+    if (own) { P.doneAt = +clockNow().toFixed(1); LATEB.fin = FRAMEN; }
     if (!r) { LATEB.dead = true; if (own) { BIRDL = null; INKWAIT = false; } recMark('ink birds: ' + P.name + ' will not link here (forced colours)'); }
   }
   function fframe(ts) {

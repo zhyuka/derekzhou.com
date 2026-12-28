@@ -2,7 +2,6 @@
     var D = this;
     D.world = world; D.K = K; D.seed = seed >>> 0;
     var F = K.family, NV = K.pvec.length, PB = K.pbound;
-    D.NV = NV;
     D.fam = {};
     /* (SOAK, 2026-12-28) the families the field reads: B and S (addFam, D.fieldP). The spec's third, N (K.family.N: a
        100 m lattice, 4.5 km out), had no reader: its values fed only its own running mean, while its table took about
@@ -25,7 +24,6 @@
       Nz.fbm(x, z, f.wL, 2, 0.5, f.sw2, o3); var b = o3[0];
       out[0] = x + f.wA * a; out[1] = z + f.wA * b; return out;
     }
-    D.warpOf = warpOf;
     // ---- the field the maps read: the sum of the anchors' bumps, softly bounded per channel (tanh: C-infinity)
     var acc = new Float64Array(8), acs = new Float64Array(8), acr = new Float64Array(8);
     // the channels that shape the land (roughness, rock mix, moisture, dunes, lava and talus) move the relief and the

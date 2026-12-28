@@ -5,7 +5,7 @@
      compile() then fails loudly (dev: throws), and the programs' uniforms are the ones read once at the link.
      A context lost under a query is reported as such (LOSTP), never as a broken program. */
   var PROGS = [];   // (every program, in the order registered)
-  var PROGX = { compiled: 0, linked: 0, finished: 0, broken: 0, cur: null };   // (stage C's progress, for the boot's timeline; cur: the program in flight, Fix 2)
+  var PROGX = { compiled: 0, linked: 0, broken: 0, cur: null };   // (stage C's progress, for the boot's timeline; cur: the program in flight, Fix 2)
   function compile(vs, fs, name) {
     var P = { p: null, name: name, u: null, ok: false, vs: vs, fs: fs, v: null, f: null, st: 0 };   // st: 0 registered, 1 compiled, 2 linked (status not asked), 3 finished
     PROGS.push(P);
@@ -52,7 +52,6 @@
      main thread at CPU 4x over the boot's 40 programs (the probe's phone, both paths), all of it in the one frame that
      issues them; so while that frame waits for the opening's still (STILLHOLD) the boot does it a shader a frame
      (progPrepSlice), and progIssue does whatever is left, as before. The text given is the same, byte for byte */
-  var PREPX = { n: 0, ms: 0, max: 0 };
   function progPrep(P, which) {
     if (P.vs === null) return;
     var dx = DEFS + defsA();
@@ -60,14 +59,13 @@
     else if (which === 'f' && !P.pf) { if (!P.pv) progPrep(P, 'v'); P.fs = glslPrune(P.fs, dx); P.pf = true; }
   }
   function progPrepSlice(deadline) {   // (STILLHOLD) one shader at least, then more while the frame's slice lasts
-    var i, P, k, t, d, did = false;
+    var i, P, k, did = false;
     for (i = 0; i < PROGS.length; i++) {
       P = PROGS[i]; if (P.st !== 0 || P.vs === null) continue;
       for (k = 0; k < 2; k++) {
         if (k === 0 ? P.pv : P.pf) continue;
         if (did && clockNow() > deadline) return;
-        t = clockNow(); progPrep(P, k === 0 ? 'v' : 'f'); d = clockNow() - t;
-        PREPX.n++; PREPX.ms += d; if (d > PREPX.max) PREPX.max = d; did = true;
+        progPrep(P, k === 0 ? 'v' : 'f'); did = true;
       }
     }
   }
@@ -79,9 +77,8 @@
     P.v = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(P.v, P.vs.replace('#version 300 es\n', '#version 300 es\n' + DEFS + defsA())); gl.compileShader(P.v);
     P.f = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(P.f, P.fs.replace('#version 300 es\n', '#version 300 es\n' + DEFS + defsA())); gl.compileShader(P.f);
     P.vs = P.fs = null; P.st = 1; PROGX.compiled++;
-    P.cms = +(clockNow() - tc).toFixed(2);   // (the main thread's share of its compile)
-    var tl = clockNow(); gl.attachShader(P.p, P.v); gl.attachShader(P.p, P.f); gl.linkProgram(P.p); P.st = 2; PROGX.linked++; P.lms = +(clockNow() - tl).toFixed(2);
-    P.issAt = +tc.toFixed(1); P.issF = FRAMEN; P.polls = 0; P.qms = 0;
+    gl.attachShader(P.p, P.v); gl.attachShader(P.p, P.f); gl.linkProgram(P.p); P.st = 2; PROGX.linked++;
+    P.issAt = +tc.toFixed(1); P.issF = FRAMEN;
   }
   /* (fast500 lane E, class A: e8.py E8z) the page's constant modes as defines, computed once from its own data at the
      first issue and given after DEFS to every program the boot issues (never set by hand; negative, so a program
@@ -102,10 +99,10 @@
     return CLA.defs;
   }
   function progDone(P) {   // its status read (and its uniforms): true linked, false broken, LOSTP
-    var tf = clockNow(), r = finish(P);
+    var r = finish(P);
     if (r === LOSTP) return LOSTP;
-    P.fms = +(clockNow() - tf).toFixed(2); P.doneAt = +clockNow().toFixed(1); P.doneF = FRAMEN;
-    PROGX.finished++; if (!r) PROGX.broken++;
+    P.doneAt = +clockNow().toFixed(1);
+    if (!r) PROGX.broken++;
     return r;
   }
   /* (load-perf, the audit's boot-fence-gated-poll, 2026-11-14) a fence behind the batch, and no status asked of any
