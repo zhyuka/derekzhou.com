@@ -173,8 +173,8 @@
     if (lag) { for (i = nb0; i < nb; i++) SEEDMB.push(BIRDS[i]); for (i = nf0; i < nf; i++) SEEDMF.push(FLOCKS[i]); }
   }
   function seedPut(L, M, i0) {
-    var n = L.length - i0, j = 0, i, k; if (n <= 0) return;
-    for (i = 0; i < M.length; i++) { k = L.indexOf(M[i]); if (k >= j) j = k + 1; }
+    var n = L.length - i0, j = i0, i; if (n <= 0) return;
+    while (j > 0 && M.indexOf(L[j - 1]) < 0) j--;
     var nw = L.splice(i0, n); for (i = 0; i < n; i++) { L.splice(j + i, 0, nw[i]); M.push(nw[i]); }
   }
   function seededAt(i0) { for (var i = i0; i < BIRDS.length; i++) { var q = BIRDS[i]; for (var k = 0; k < 3; k++) { q.pp[k] = q.p[k]; q.v0[k] = q.v[k]; } q.phi0 = q.phi; } }
@@ -202,13 +202,13 @@
     var cut = SAVS.vs !== SEEDS.vs;
     t = SAVS.t; visitSeed = SAVS.vs; POP.cr = cut ? SAVS.cr : SEEDCR; PASSR = cut ? SAVS.pr : SEEDPR; RO.r = cut ? SAVS.ro : SEEDRO; SEEDS.on = false; if (HOST.hold) HOST.hold(0);
   }
-  var SEED_W = 4, SEED_WU = { f: 0.4, p: 4, c: 0.6 }, SEED_WB = 0.2;
+  var SEED_W = 4, SEED_WU = { f: 0.4, p: 4, c: 0.6 }, SEED_WB = 0.2, SEED_WF = 0.6;
   function seedMore() {
     var w = 0;
     do {
       var u = SEEDQ[SEEDI], b0 = BIRDS.length, f0 = FLOCKS.length;
       seedIn();
-      if (u[0] === 'f') { var k0 = POP.k; POP.k = u[1] - 1; newFlock(u[2], u[3], u[4], u[5], SEEDS.cls, null); POP.k = k0; SEEDI++; w += SEED_WU.f + SEED_WB * (BIRDS.length - b0); }
+      if (u[0] === 'f') { var k0 = POP.k; POP.k = u[1] - 1; newFlock(u[2], u[3], u[4], u[5], SEEDS.cls, null); POP.k = k0; SEEDI++; w += SEED_WU.f + SEED_WF * (BIRDS.length - b0); }
       else if (u[0] === 'p') { passage(SEEDC, SEEDS.cls, passR, true); SEEDI++; w += SEED_WU.p; }
       else { SEEDX.left = SEED_W - w; if (crossStep(SEEDS.cls, true) !== 1) SEEDI++; w = SEED_W - SEEDX.left; }
       seedOut();

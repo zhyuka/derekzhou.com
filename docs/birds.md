@@ -268,12 +268,13 @@ and queues the rest (SEEDQ),
 which the next steps make (seedMore) from the seed's own snapshot (its camera, sky, fog, flight, the eye's place
 and wind, its time and streams, and the world's wind and gust held where and when the seed was: HOST.hold), the
 flock by flock, the crossings last, each step's units weighed at about 4 ms at 1x
-(SEED_W: a unit's own cost and 0.2 ms a bird it adds, whose wing's first second is worked out in that step), a flock
+(SEED_W: a unit's own cost and 0.2 ms a bird it adds, 0.6 a far flock's, whose wings' first second is worked out
+in its first step: measured, 0.3 ms a bird on the phone and 0.6 on the laptop), a flock
 whole in its step, put in the lists where the seed would have put it (after the seed's own birds, before the first
 arrival and anything made since: seedPut). Every bird is made as the seed made it all at once, bit for bit, and the
 birds and flocks are in the seed's order (113,192 birds over 1,800 scenes), each starting from its own step, all in
-by the ninth step after the seed's (150 ms; test/unit/bird-first.mjs); a bird's way from there is the seed's within
-5 cm at 1 s in 95 % of birds, 11 cm at 3 s, as the world's wind and the far birds' step phase are those of its later
+by the tenth step after the seed's (170 ms; test/unit/bird-first.mjs); a bird's way from there is the seed's within
+6 cm at 1 s in 95 % of birds, 13 cm at 3 s, as the world's wind and the far birds' step phase are those of its later
 start (the most, 46 m at 1 s, a far crossing skein beyond sight). The birds tests that count a bird made in sight
 count none of the seed's (sim.B.seeding()). Reduced motion and the forced draws seed
 all at once as before. Its raised glide mixes toward a pose of its own
