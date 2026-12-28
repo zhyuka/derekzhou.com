@@ -251,7 +251,10 @@ every one). Where no draw's way keeps its wings off the ray even so (360x640 see
 seed 4 held: every way within 16 deg of it, and the visit had no first arrival), the first gull
 flies the best of them (a pair's second is let go); on a window wider than 1920 it is down by
 4.7 s, its letter deeper (58 m from the eye against 44) and its way in 0.5 s longer, in view and
-flying from 0.10-0.20 s (the hub, 2026-12-11 14:17Z). Its raised glide mixes toward a pose of its own
+flying from 0.10-0.20 s (the hub, 2026-12-11 14:17Z). Its way in is solved in the frame after the cut
+(faSolve): each edge's depths are scanned once for each of its two ways and every angle tried over that
+scan, not the scan made again for each of the seven angles (the same way in, bird for bird; 8-24 ms of that
+frame at 1x down to about a seventh: test/unit/bird-first.mjs). Its raised glide mixes toward a pose of its own
 (PERCH.poses.raise, the flare before #650): toward today's flare, its arms
 20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
 now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),

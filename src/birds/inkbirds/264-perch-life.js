@@ -339,7 +339,7 @@
   function perchPxM(D) { return (W / 2) / (VW.tanX * D); }   // (window px a metre at depth D)
   /* the spiral's way in to perch P from its edge (sd, then the other), its depth and height: the score (faWing's, 0 inside
      FA_WR) and, into FS2B, the depth, height, edge x, the raise and the perch's point */
-  var FS2B = new Float64Array(7), FB2 = new Float64Array(7), FBA = new Float64Array(7), FAA = [0, 0, 0], FAQ2 = [0, 0, 0], FT2 = [0, 0];
+  var FS2B = new Float64Array(7), FB2 = new Float64Array(7), FBA = new Float64Array(7), FAA = [0, 0, 0], FAQ2 = [0, 0, 0], FT2 = [0, 0], FZD = [], FZY = [], FZB = [];
   function faSolve(b, P, C, i, sd, vx, vz, ox) {
     var A = FAA, Q = FAQ2, ft = FT2; perchFoot(P, ft);
     var D0 = perchDepth(b, P.k), D = D0, ex0 = sd < 0 ? -(ox || FA_OUT) * W : (1 + (ox || FA_OUT)) * W, ey0 = ft[1] - FA_UP * H - 0.04 * H * i;
@@ -347,13 +347,17 @@
     /* the spiral: in from deeper at FA_ANG to the ray or up to 30 deg more, then out from nearer (its edge point at the
        perch's height over the letter), the first that keeps its wings' line inside FA_WR, else the nearest to it */
     var bw = -Infinity, up = 0, yA = A[1] + FA_UP * H / perchPxM(D0), ey = ey0, exB = ex0, ex1 = ex0;   // (its true best returned, even where every way lies near the ray: firstArrival's fallback)
-    for (var si = 0; si < 2 && bw < 0; si++) for (var o = 0; o < 2 && bw < 0; o++) for (var g = 0; g <= 30 && bw < 0; g += 5) {   // (from its downwind edge; from the other only where no way from it keeps its wings off the ray)
+    for (var si = 0; si < 2 && bw < 0; si++) for (var o = 0; o < 2 && bw < 0; o++) {   // (from its downwind edge; from the other only where no way from it keeps its wings off the ray)
       ex0 = si ? W - ex1 : ex1;
-      var eg = 9, dg = 0, yg = ey0;
-      for (var dz = o ? -0.45 * D0 : 0; dz <= (o ? 0 : 60); dz += 0.25) { var yy = o ? edgeY(C, ex0, D0 + dz, yA) - 0.04 * H * i : ey0; rayAt(C, ex0, yy, D0 + dz, Q); if (len3(Q[0] - A[0], Q[1] - A[1], Q[2] - A[2]) < PLAND_D + FA_BL) continue; /* (begun far enough out to fly its way in before its landing: on a phone the edge lies within PLAND_D of a letter at its own depth) */ var B = spiralB(Q, A, C), e = Math.abs((o ? Math.PI - B : B) - FA_ANG - g * DEG); if (e < eg) { eg = e; dg = dz; yg = yy; } }
-      if (eg > 5 * DEG) continue;
-      var wg = faWing(b, P, C, ex0, yg, D0 + dg, A, vx, vz) - (o ? FA_OUTP : 0);   // (out from nearer only to keep its wings off the ray: in from deeper is the shorter way, and lands sooner)
-      if (wg > bw + 1e-9) { bw = wg; D = D0 + dg; ey = yg; exB = ex0; up = FAHI > FA_WR[1] + FA_UPA ? FA_UPW : 0; }
+      var nz = 0;
+      for (var dz = o ? -0.45 * D0 : 0; dz <= (o ? 0 : 60); dz += 0.25) { var yy = o ? edgeY(C, ex0, D0 + dz, yA) - 0.04 * H * i : ey0; rayAt(C, ex0, yy, D0 + dz, Q); if (len3(Q[0] - A[0], Q[1] - A[1], Q[2] - A[2]) < PLAND_D + FA_BL) continue; /* (begun far enough out to fly its way in before its landing: on a phone the edge lies within PLAND_D of a letter at its own depth) */ var B = spiralB(Q, A, C); FZD[nz] = dz; FZY[nz] = yy; FZB[nz] = o ? Math.PI - B : B; nz++; }
+      for (var g = 0; g <= 30 && bw < 0; g += 5) {
+        var eg = 9, dg = 0, yg = ey0;
+        for (var q = 0; q < nz; q++) { var e = Math.abs(FZB[q] - FA_ANG - g * DEG); if (e < eg) { eg = e; dg = FZD[q]; yg = FZY[q]; } }
+        if (eg > 5 * DEG) continue;
+        var wg = faWing(b, P, C, ex0, yg, D0 + dg, A, vx, vz) - (o ? FA_OUTP : 0);   // (out from nearer only to keep its wings off the ray: in from deeper is the shorter way, and lands sooner)
+        if (wg > bw + 1e-9) { bw = wg; D = D0 + dg; ey = yg; exB = ex0; up = FAHI > FA_WR[1] + FA_UPA ? FA_UPW : 0; }
+      }
     }
     FS2B[0] = D; FS2B[1] = ey; FS2B[2] = exB; FS2B[3] = up; FS2B[4] = A[0]; FS2B[5] = A[1]; FS2B[6] = A[2];
     return bw;
