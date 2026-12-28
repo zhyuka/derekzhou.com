@@ -71,7 +71,7 @@ export function inputChanges(base, head, git) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [base, head, flag, served] = process.argv.slice(2);
   if (flag !== '--served' || !served) { console.error('usage: areas.mjs BASE_SHA HEAD_SHA --served DIR'); process.exit(2); }
-  const git = (...a) => execFileSync('git', a, { encoding: 'utf8' });
+  const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
   const files = git('diff', '--name-only', base, head).split('\n').filter(Boolean);
   const { areas, unknown } = areasOf(files);
   // the served files that differ (in one build only, or other bytes), by path relative to the build
