@@ -40,19 +40,9 @@
     return out;
   }
   function anvElOf(O) { var e = O && O.skyEl; return typeof e === "number" ? e : AIR_SUN_NIGHT; }   // (a sky's own sun, or a night's)
-  var HALO_K = 0.011;   // (physics: weather/moon-halo) the halo's strength: about +0.03-0.06 in L at its brightest over the moonlit sky (test/unit/sky.mjs)
   var SKYN = { moon: new Float32Array(4), moonC: new Float32Array(3), moonG: new Float32Array(3), night: new Float32Array(4) };
   // MOON-ROUTE-BEGIN
-  /* (the sun and moon: the owner's "Drift all night" and "Slower moon") the moon never fades, stops or
-     turns back. A moonlit stay (its change in, its hold, its change out: t0 to t3, sky time) is one route, one way: out
-     of sight it rises behind the sea (a leg, 16 deg under the horizon at t0), comes in through a side edge of the window
-     above the words late in the change in, drifts across at one pace on a nearly level band (a row on the window, bowed
-     a little toward the zenith where the room under the top edge allows), leaves through the other side early in the
-     change out and sets behind the sea (16 deg under at t3). Pure functions of numbers and arrays (Math only: no DOM, no
-     globals, no clock), so tools/moonkeep.js runs this same text in node. Angles in deg; directions world unit vectors
-     (x, y up, z); the window's camera as camPose builds it (heading psi, pitch p, roll 0). Canonical frame: the band
-     culminates at heading 0, its +s side toward the window's right (-x); moonAt turns it to the stay's own */
-  var MRK = { R: 1.8, FOOT: 4.5, SLACK: 0.05, UP: 0.75, SPAN: 8, RES: 6, ROOM: 2, BOWL: 0.35, GLARE: 6, SPILL: 0.15, M: 1.5, SETV: 3, V10: 3.6, VPK: 4, TURN: 4, TURNUP: 3.3, WMAX: 1, DEEP: 16, MONO: 2, RHO: 30, STEP: 8, LANDX: 1 / 3, LANDROOM: 0.5 };
+  var MRK = { R: 1.8, FOOT: 4.5, SLACK: 0.05, UP: 0.75, SPAN: 8, RES: 6, ROOM: 2, BOWL: 0.35, GLARE: 3, M: 1.5, SETV: 3, V10: 3.6, VPK: 4, TURN: 4, TURNUP: 3.3, DEEP: 16, MONO: 2, RHO: 30, STEP: 8, LANDX: 1 / 3, LANDROOM: 0.5 };
   var MRD = Math.PI / 180, MRC = [0, 0, 0];
   function mrDot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
   function mrNorm(a) { var n = Math.sqrt(mrDot(a, a)) || 1; a[0] /= n; a[1] /= n; a[2] /= n; return a; }
@@ -136,15 +126,31 @@
   function mrS(o, u) { u = Math.min(u, o.T); return o.wv * u + (o.A > 0 ? o.A * o.T / (MRK.M + 1) * Math.pow(u / o.T, MRK.M + 1) : 0); }   // the leg's arc u s past its join
   function mrV(o, u) { return o.wv + (o.A > 0 ? o.A * Math.pow(Math.min(u, o.T) / o.T, MRK.M) : 0); }   // and its speed (deg/s)
   function mrU(o, s) { var a = 0, b = o.T, it; for (it = 0; it < 32; it++) { var m = (a + b) / 2; if (mrS(o, m) < s) a = m; else b = m; } return b; }
-  function mrPace(P, wv) {   // the legs for a crossing speed wv: v(u) = wv + A (u / T)^M, from wv at the join (zero acceleration there) to sD at t0 and t3
-    var tauV = P.thetaV / wv, T = (P.t3 - P.t0) / 2 - tauV;
-    if (!(T > 0)) return null;
-    return { wv: wv, tauV: tauV, T: T, A: Math.max(0, (MRK.M + 1) * (P.sD - wv * T) / T) };
+  function mrPace(P, wv, T) {
+    T = Math.max(T, 1e-3);
+    return { wv: wv, T: T, A: Math.max(0, (MRK.M + 1) * (P.sD - wv * T) / T) };
   }
   function mrFeas(P, o) {   // every bound of the legs: the set, the speed at -10, the peak, the turn on the sky (speed x cot rhoL) at the horizon and at the peak
     if (!o) return false;
     var ct = 1 / Math.tan(P.rhoL * MRD); o.vH = mrV(o, mrU(o, P.sH)); o.v10 = mrV(o, mrU(o, P.s10)); o.peak = o.wv + o.A; o.turnH = o.vH * ct; o.turn = o.peak * ct;
     return o.vH <= MRK.SETV && o.v10 <= MRK.V10 && o.peak <= MRK.VPK && o.turnH <= MRK.TURNUP && o.turn <= MRK.TURN;
+  }
+  function mrTmin(P, wv) {
+    var a = 0, b = 4000, it;
+    if (!mrFeas(P, mrPace(P, wv, b))) return b;
+    for (it = 0; it < 40; it++) { var m = (a + b) / 2; if (mrFeas(P, mrPace(P, wv, m))) b = m; else a = m; }
+    return b;
+  }
+  function mrLegs(P, B, thetaV) {
+    var J = mrBand(B, thetaV, [0, 0, 0]);
+    P.rise = J[1];
+    var ph = thetaV * MRD / B.sB, TJ = [-Math.cos(ph), -Math.sin(ph) * B.e1[1], -Math.sin(ph) * B.e1[2]];
+    var mN = mrNorm([J[1] * TJ[2] - J[2] * TJ[1], J[2] * TJ[0] - J[0] * TJ[2], J[0] * TJ[1] - J[1] * TJ[0]]);
+    if (mN[1] > 0) { mN[0] = -mN[0]; mN[1] = -mN[1]; mN[2] = -mN[2]; }
+    var rhoL = Math.max(MRK.RHO * MRD, Math.atan((J[1] + Math.sin((MRK.DEEP + MRK.MONO) * MRD)) / -mN[1]));
+    P.leg = { J: J, T: TJ, m: mN, cL: Math.cos(rhoL), sL: Math.sin(rhoL) }; P.rhoL = rhoL / MRD;
+    P.sH = mrLegTo(P.leg, 0); P.s10 = mrLegTo(P.leg, -10); P.sD = mrLegTo(P.leg, -MRK.DEEP);
+    if (P.sD < 0 || P.sH < 0 || P.s10 < 0) { P.fail = 'the leg does not reach -' + MRK.DEEP; P.sD = Math.max(P.sD, 60); P.sH = Math.max(P.sH, 1); P.s10 = Math.max(P.s10, 2); }
   }
   function moonPlan(I, K) {   // I: moonInputs; K: a re-plan's kept heading, culmination, case and way
     var P = { psi: I.psi, pN: I.pN, pL: I.pL, coarse: !!I.coarse, noRoom: !!I.noRoom, side: I.side, sigma: I.sigma, keyAz: I.keyAz, lift: I.lift || 0, t0: I.t0, t1: I.t1, t2: I.t2, t3: I.t3, fail: '' }, B = {}, it;
@@ -202,41 +208,26 @@
       beta = a;
     }
     P.band = mrBandSet(B, P.ec, beta); P.beta = beta; P.rhoB = B.rhoB;
-    // STEP 3: the case: today's moon place (the key's azimuth and 25 deg to the visit's side, at ec) in the plan window: A, it culminates ahead; else B, behind
-    var Cp = mrCam(I.psi, I.pN), ma = (I.keyAz + 25 * I.side) * MRD, me = P.ec * MRD, mq = mrProj(Cp, I, [Math.sin(ma) * Math.cos(me), Math.sin(me), Math.cos(ma) * Math.cos(me)]);
-    P.caseA = mq[2] > 0 && Math.abs(mq[0]) <= 1; P.Hc = P.caseA ? I.psi : I.psi + 180;
-    if (P.land !== null) { P.caseA = true; P.Hc = I.psi; }   // (the opening's moon: ahead, culminating at the view's own heading, wherever the key stands)
+    P.open = P.land !== null && (P.room || P.landRoom);
+    P.caseA = P.open; P.Hc = P.open ? I.psi : I.psi + 180;
     if (K) { P.psi = K.psi; P.Hc = K.Hc; P.caseA = K.caseA; P.sigma = K.sigma; }
-    // STEP 5: the reach: the centre past the side edge's plane at either pitch, and the disc's radius; the glare's 6 deg more at one pace
-    P.thetaE = Math.max(mrEdge(B, I, I.pN), mrEdge(B, I, I.pL)) + MRK.R; P.thetaV = P.thetaE + MRK.GLARE;
-    var J = mrBand(B, P.thetaV, [0, 0, 0]);
-    P.rise = J[1];   // (the record: how high the band stands at its join)
-    var ph = P.thetaV * MRD / B.sB, TJ = [-Math.cos(ph), -Math.sin(ph) * B.e1[1], -Math.sin(ph) * B.e1[2]];
-    // STEP 6: the legs: tangent at J, curving down on a circle sized so the azimuth's turning point lies MONO under the path's end
-    var mN = mrNorm([J[1] * TJ[2] - J[2] * TJ[1], J[2] * TJ[0] - J[0] * TJ[2], J[0] * TJ[1] - J[1] * TJ[0]]);
-    if (mN[1] > 0) { mN[0] = -mN[0]; mN[1] = -mN[1]; mN[2] = -mN[2]; }
-    var rhoL = Math.max(MRK.RHO * MRD, Math.atan((J[1] + Math.sin((MRK.DEEP + MRK.MONO) * MRD)) / -mN[1]));
-    P.leg = { J: J, T: TJ, m: mN, cL: Math.cos(rhoL), sL: Math.sin(rhoL) }; P.rhoL = rhoL / MRD;
-    P.sH = mrLegTo(P.leg, 0); P.s10 = mrLegTo(P.leg, -10); P.sD = mrLegTo(P.leg, -MRK.DEEP);
-    if (P.sD < 0 || P.sH < 0 || P.s10 < 0) { P.fail = 'the leg does not reach -' + MRK.DEEP; P.sD = Math.max(P.sD, 60); P.sH = Math.max(P.sH, 1); P.s10 = Math.max(P.s10, 2); }
-    // STEP 7: the pace: the crossing at one speed through the plan window's span over the hold and SPILL of the changes, quickened only as the legs' bounds need
-    P.tm = (I.t0 + I.t3) / 2; P.Dvis = (I.t2 - I.t1) + MRK.SPILL * ((I.t1 - I.t0) + (I.t3 - I.t2)); P.w0 = 2 * P.thetaE / P.Dvis;
-    var w0 = P.w0, o = mrPace(P, w0);
-    if (!o) { w0 = P.thetaV / (0.4 * (I.t3 - I.t0)); o = mrPace(P, w0); }
-    if (!mrFeas(P, o)) {
-      var lo2 = w0, hi2 = MRK.WMAX, oh = mrPace(P, hi2);
-      if (!mrFeas(P, oh)) { P.fail = P.fail || 'no crossing speed up to WMAX meets the legs\' bounds'; o = oh || o; }
-      else { for (it = 0; it < 20; it++) { var mm = (lo2 + hi2) / 2; if (mrFeas(P, mrPace(P, mm))) hi2 = mm; else lo2 = mm; } o = mrPace(P, hi2); mrFeas(P, o); }
+    var wv = I.rate, h2 = (I.t2 - I.t1) / 2, sT, Tm;
+    P.wv = wv;
+    if (P.open) {
+      P.thetaE = Math.max(mrEdge(B, I, I.pN), mrEdge(B, I, I.pL)) + MRK.R; P.thetaV = P.thetaE + MRK.GLARE;
+      mrLegs(P, B, P.thetaV); Tm = mrTmin(P, wv); P.tauV = P.thetaV / wv;
+      sT = Math.min(mrSAt(B, I, I.pN, P.landX, P.thetaE), mrSAt(B, I, I.pL, P.landX, P.thetaE));
+      P.sNeed = P.thetaV - wv * (I.t3 - P.land - Tm);
+      P.landS = Math.max(sT, P.sNeed);
+      if (P.landS > P.thetaE - 2 * MRK.R) P.fail = P.fail || 'the stay ends before the moon can leave the window';
+      P.tm = P.land - P.landS / wv;
+    } else {
+      P.thetaE = 0; P.tauV = Math.max(h2, 0); P.thetaV = wv * P.tauV; P.tm = (I.t1 + I.t2) / 2;
+      mrLegs(P, B, P.thetaV);
     }
-    P.wv = o.wv; P.tauV = o.tauV; P.T = o.T; P.A = o.A; P.vH = o.vH; P.v10 = o.v10; P.peak = o.peak; P.turnH = o.turnH; P.turn = o.turn;
-    /* (the opening's moon) the crossing timed so that at the cut (I.land, sky time) the moon stands LANDX of the way out
-       on its leaving side (a third of the window in from the edge it is heading for), or later on its way if the stay's own
-       timing has it farther: never earlier than the plan's culmination, so the setting leg keeps at least its own time and
-       sets behind the sea before the stay ends; the rising leg, before the cut, is never drawn */
-    if (P.land !== null && P.room !== undefined && (P.room || P.landRoom)) {
-      var sT = Math.min(mrSAt(B, I, I.pN, P.landX, P.thetaE), mrSAt(B, I, I.pL, P.landX, P.thetaE)), sM = P.wv * (P.land - P.tm), sC = Math.min(Math.max(sT, sM), P.tauV * P.wv);
-      P.tm0 = P.tm; P.tm = P.land - sC / P.wv; P.landS = sC;
-    }
+    P.dn = mrPace(P, wv, I.t3 - P.tm - P.tauV); P.up = mrPace(P, wv, P.tm - P.tauV - I.t0);
+    if ((P.open || P.land === null) && !mrFeas(P, P.dn)) P.fail = P.fail || 'the setting leg breaks its bounds';
+    if (P.land === null && !mrFeas(P, P.up)) P.fail = P.fail || 'the rising leg breaks its bounds';
     return P;
   }
   function moonAt(P, t, out) {   // the moon's direction (out.d, world) and its broad light's share (out.w) at sky time t; out.s its arc from the culmination, out.leg -1 rising, 1 setting, 0 on the band
@@ -245,9 +236,9 @@
     var tau = t - P.tm;
     if (Math.abs(tau) <= P.tauV) { s = P.wv * tau; mrBand(P.band, s, c); out.v = P.wv; }
     else {
-      var u = Math.abs(tau) - P.tauV, sl = Math.min(mrS(P, u), P.sD);
+      var L = tau < 0 ? P.up : P.dn, u = Math.abs(tau) - P.tauV, sl = Math.min(mrS(L, u), P.sD);
       mrLeg(P.leg, sl, c); leg = tau < 0 ? -1 : 1; if (tau < 0) c[0] = -c[0];
-      s = leg * (P.thetaV + sl); out.v = sl < P.sD ? mrV(P, u) : 0;
+      s = leg * (P.thetaV + sl); out.v = sl < P.sD ? mrV(L, u) : 0;
     }
     var H = P.Hc * MRD, rx = -(P.sigma < 0 ? -1 : 1) * c[0];
     d[0] = -rx * Math.cos(H) + c[2] * Math.sin(H); d[1] = c[1]; d[2] = rx * Math.sin(H) + c[2] * Math.cos(H);

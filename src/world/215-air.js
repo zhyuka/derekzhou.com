@@ -7,9 +7,7 @@
      the landing's heading and the flight's cruise band. realm-dunes.js reads it as WORLD.air (AIRAPI, 510).
 
      THE CLOCK (declared): physical motion (the wind, the clouds, the birds, the particles, the aurora's own motion)
-     runs at 1x real time, SIM.t; the sky's light (sun, moon, stars, galaxy) at one rate, SKY_RATE, together. Today the
-     sun sinks about 115x real through a change into a night, the moon crosses at 70-120x and the stars and galaxy stand
-     still (skyFrame turns forward at SKY_RATE): the sky's lane brings them to SKY_RATE (test/unit/air.mjs lists each one's rate).
+     runs at 1x real time, SIM.t; the sky's light (sun, moon, stars, galaxy) at one rate, SKY_RATE, together.
 
      THE WIND (physics: air/wind-profile): one direction a visit at the surface (AIR_DIR, drawn by airDraw from the
      dunes' field stream), blowing toward azimuth V.windAz at V.u10 m/s 10 m up: the visit's own wind speed, drawn once from its own stream
@@ -34,7 +32,7 @@
      3000 m 6 / 10 / 15; 5000 m 17.3 / 20 / 23.3; 7000 m (the cirrus) 28.7 / 30 / 31.7; 9000 m up 40.
      Heights are over the ground under the reader. Readers whose direction is still their own (AIR_APART: the maps' own wind field, the wing gusts' timers, the score's gusts) are listed there with the change that joins
      them, and test/unit/air.mjs holds every other reader to AIR_DIR within 1e-6 */
-  var SKY_RATE = 100;   // the sky's light runs this many times real time (declared: sun, moon, stars and galaxy together)
+  var SKY_RATE = 6;   // the sky's light runs this many times real time (declared: sun, moon, stars and galaxy together)
   var AIR_DIR = [0, 1];   // the visit's wind, unit (x, z), blowing toward (airDraw sets it; the water's ripples read it through LDEF)
   var AIR_HEARD_Y = 2;   // (the air heard: never asked lower than this over the ground, m: the camera's own floor is higher)
   var AIR_H = { veils: 5, birds: 40, sea: 100, clouds: 800, deck: 7000 };   // each reader's declared height, m over the ground (the birds' default: HOST.wind takes a bird's own; sea: the cloud sea's top, carried at the wind 100 m over its own surface, physics: clouds/sea; clouds: the low layer's free clouds, physics: clouds/drift; deck: the cirrus, 7 km up: physics: sky/cirrus)

@@ -1,16 +1,15 @@
 // test/unit/glory.mjs: the glory and the fogbow on the moonlit cloud sea (delight-weather 4)
 // The shader's own ring function (above-glsl's A_glory), run in Node a colour channel at a time (every vec3 in it is a
 // constructor of scalars, a scalar times one or a sum: each channel is the same code on its own numbers), swept over
-// the angle from the point opposite the moon: the glory's first red ring at 3.9 +- 0.3 deg (the corona's 2.6 deg ring
-// is droplets of about 6 um), the fogbow broad and white at 37 +- 3 deg; and nothing of it reaches the sky.
-// plant: {"file": "src/glsl/above-glsl.glsl", "find": "const float GLORY_R = 3.9,", "with": "const float GLORY_R = 2.4,", "why": "the glory's ring for 10 um droplets: it no longer matches the corona's 6 um"}
+// the angle from the point opposite the moon: the glory's first red ring at 3.9 +- 0.3 deg (a cloud's droplets of
+// about 6 um), the fogbow broad and white at 37 +- 3 deg; and nothing of it reaches the sky.
+// plant: {"file": "src/glsl/above-glsl.glsl", "find": "const float GLORY_R = 3.9,", "with": "const float GLORY_R = 2.4,", "why": "the glory's ring for 10 um droplets: it no longer matches the cloud sea's 6 um"}
 // plant: {"file": "src/glsl/above-glsl.glsl", "find": "float a = degrees(acos(clamp(-dot(rd, uGlory.xyz), -1.0, 1.0)));", "with": "float a = degrees(acos(clamp(dot(rd, uGlory.xyz), -1.0, 1.0)));", "why": "the rings about the moon, not the point opposite it"}
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  if (uMoon.w > 0.0) {   // the moon:", "with": "  if (uGlory.w > 0.0) c += c * A_glory(rd);\n  if (uMoon.w > 0.0) {   // the moon:", "why": "the glory drawn on the sky"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "if (tD === GLORYT && MOON.plans === GLORYP) return GLORYU;", "with": "if (tD === GLORYT) return GLORYU;", "why": "a resize in the still re-plans the moon, the glory left opposite the old one"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const ABOVE = fs.readFileSync(path.join(ROOT, 'src/glsl/above-glsl.glsl'), 'utf8');
-const SKYB = fs.readFileSync(path.join(ROOT, 'src/world/glsl/sky-body.glsl'), 'utf8');
 const consts = Object.fromEntries([...cut(ABOVE, 'const float GLORY_R', '\n', true).matchAll(/(\w+) = ([\d.]+)/g)].map((m) => [m[1], +m[2]]));
 
 function args(s, i) {   // the comma-separated arguments of the call whose '(' is at s[i]; returns [list, index after ')']
@@ -42,17 +41,14 @@ function gloryJs(ch) {
 const G = [0, 1, 2].map(gloryJs), at = (a) => G.map((f) => f(a));
 const sweep = (a0, a1, f) => { let best = -1, arg = a0; for (let a = a0; a <= a1; a += 0.01) { const v = f(a); if (v > best) { best = v; arg = a; } } return [arg, best]; };
 
-test('glory: the first red ring at 3.9 +- 0.3 deg (6 um, the corona\'s droplets), a bright centre, fainter rings outside', () => {
-  const corona = /exp\(-pow\(\(ma - ([\d.]+)\) \/ 0\.3, 2\.0\)\)/.exec(SKYB);
-  assert.ok(corona, 'the corona\'s first ring is not where sky-body draws it');
-  // (both go as 1/r: the corona's first red ring 2.6 deg at about 6 um, a glory's 2.4 deg at 10 um)
-  const rum = 2.6 * 6 / +corona[1], ring = 2.4 * 10 / rum;
+test('glory: the first red ring at 3.9 +- 0.3 deg (6 um, the cloud sea\'s droplets), a bright centre, fainter rings outside', () => {
+  const rum = 6, ring = 2.4 * 10 / rum;
   assert.ok(rum > 4 && rum < 25, `the corona's droplets (${rum.toFixed(1)} um) are not a glory's (4-25 um)`);
   // the red excess (red over blue) peaks on the first ring
   const [rA] = sweep(2.5, 5.5, (a) => { const c = at(a); return c[0] - c[2]; });
-  console.log(`glory: the first red ring at ${rA.toFixed(2)} deg (the corona's droplets: ${ring.toFixed(2)} deg)`);
+  console.log(`glory: the first red ring at ${rA.toFixed(2)} deg (the cloud sea's droplets: ${ring.toFixed(2)} deg)`);
   assert.ok(Math.abs(rA - 3.9) <= 0.3, `the first red ring at ${rA.toFixed(2)} deg`);
-  assert.ok(Math.abs(rA - ring) <= 0.4, `the first ring ${rA.toFixed(2)} deg is not the corona's droplets' (${ring.toFixed(2)} deg)`);
+  assert.ok(Math.abs(rA - ring) <= 0.4, `the first ring ${rA.toFixed(2)} deg is not the cloud sea's droplets' (${ring.toFixed(2)} deg)`);
   const centre = at(0), r1 = at(rA), r2 = at(sweep(5.5, 8.5, (a) => at(a)[0] - at(a)[2])[0]);
   assert.ok(centre[1] > r1[1], 'the centre is not the brightest');
   assert.ok(r2[0] - r2[2] < r1[0] - r1[2], 'the second ring is not fainter than the first');

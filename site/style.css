@@ -99,10 +99,12 @@
 /* (fast500 no-fades, the sun and moon) the small viewport's height, read by the world for the moon's plan (the words
    at their highest place on a phone, its bar shown); registered as a length, so it reads back in px */
 @property --svh { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --lvh { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 :root {
   color-scheme: light;
   --svh: 100svh;
+  --lvh: 100lvh;
 
   /* Two families (docs/type.md): Geist for the words, the links
      and a heading set in type (the 404's); Geist Mono for the facts. The

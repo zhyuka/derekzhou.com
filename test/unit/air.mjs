@@ -170,7 +170,7 @@ test('air: the landing\'s heading is drawn once, by the air; one cruise band', (
   const G = page(); G.J.seed = 11; const a = G.airHeading0(); assert.equal(a, G.airHeading0()); assert.ok(a >= 0 && a < 2 * Math.PI);
 });
 
-test('air: the clock (the sky\'s light at one rate, SKY_RATE)', { todo: 'the SKY lane: the sun about 70-90x, the moon 70-120x, the stars and the galaxy 0x today' }, () => {
+test('air: the clock (the sky\'s light at one rate, SKY_RATE)', { todo: 'the SKY lane: the moon, the stars and the galaxy at SKY_RATE; the sun\'s depth through a change about 70-90x real, the change\'s own' }, () => {
   const G = page(), rates = {}, move = 57.5;   // (a change's move: 55-60 s; the real sun 15 deg an hour)
   for (const [sky, el] of Object.entries(G.AIR_SUN_EL)) rates['sun:' + sky] = (el - -24) / move / (15 / 3600);
   G.SIM.V = { seed: 3, light: { sunAz: 10 } }; rates.stars = (G.skySphere(1).lst - G.skySphere(0).lst) / (2 * Math.PI / G.AIR_SIDEREAL);   // (the frame: SKY_RATE x sidereal, always)
@@ -584,6 +584,7 @@ test('air: the score\'s feed at the camera: the wind\'s bearing from the eye\'s 
   }
 });
 const ROUTE = vm.runInThisContext('(function () {\n' + cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END') + '\n  return { moonPlan: moonPlan, moonAt: moonAt };\n})')();
+const SKY_DEG_S = +/var SKY_RATE = ([\d.]+);/.exec(WORLD)[1] * 360 / +/AIR_SIDEREAL = ([\d.]+)/.exec(WORLD)[1];
 function stays(n) {   // moonlit stays on the real route (225's moonPlan): a sky before and after, the heading, the key, the moon's side and way, the pitch
   const R = RNG0(0x5eed), pick = (a) => a[Math.floor(R() * a.length)], out = [], tan = Math.tan(36 * Math.PI / 180);
   const fixed = [{ before: 'milkyway', psi: 30, keyAz: -40, keyEl: 9, side: -1, sigma: -1, p: -5 }, { before: 'afterglow', psi: 0, keyAz: 40, keyEl: 9, side: 1, sigma: 1, p: -4 }, { before: 'milkyway', after: 'aurora', psi: 69.5, keyAz: 26.9, keyEl: 5.4, side: -1, sigma: 1, p: -4.98 }];   // (the hub's round-3 cases, and round 4's fastest stay)
@@ -593,7 +594,7 @@ function stays(n) {   // moonlit stays on the real route (225's moonPlan): a sky
     const hold0 = 40 + 60 * R(), move0 = 55 + 5 * R(), hold = 150 + 60 * R(), move = 55 + 5 * R();
     c.seq = [{ id: c.before, at: -20, hold: hold0, move: move0 }, { id: 'moonlit', at: -20 + hold0 + move0, hold, move }, { id: c.after, at: -20 + hold0 + move0 + hold + move, hold: 300, move: 60 }];
     const t0 = -20 + hold0, t1 = t0 + move0, t2 = t1 + hold, t3 = t2 + move;
-    c.P = ROUTE.moonPlan({ psi: c.psi, pN: c.p, pL: c.p, tanX: tan, tanY: tan * 9 / 16, W: 1600, H: 900, boxes: [[600, 380, 1000, 440], [650, 450, 950, 480], [700, 490, 900, 510], [650, 800, 950, 830], [1500, 20, 1580, 60]], keepPx: 12, coarse: false, noRoom: false, keyAz: c.keyAz, side: c.side, sigma: c.sigma, lift: 0, t0, t1, t2, t3 });
+    c.P = ROUTE.moonPlan({ psi: c.psi, pN: c.p, pL: c.p, tanX: tan, tanY: tan * 9 / 16, W: 1600, H: 900, boxes: [[600, 380, 1000, 440], [650, 450, 950, 480], [700, 490, 900, 510], [650, 800, 950, 830], [1500, 20, 1580, 60]], keepPx: 12, coarse: false, noRoom: false, keyAz: c.keyAz, side: c.side, sigma: c.sigma, lift: 0, t0, t1, t2, t3, rate: SKY_DEG_S });
     c.t = [t0, t3]; out.push(c);
   }
   return out;
@@ -642,7 +643,7 @@ test('air: one light at night (on the moonlit sky the live key stands on the moo
     worstB = Math.max(worstB, B); if (turn > worstTurn) { worstTurn = turn; at = { before: c.before, psi: c.psi.toFixed(1), keyAz: c.keyAz.toFixed(1), bound: B.toFixed(2) }; }
   }
   if (process.env.NL) console.log(JSON.stringify({ worstEl: Math.asin(worstY) * D, worstTurn, worstOver, worstB, at, ahead, behind, overBound: overBound.length }));
-  assert.ok(ahead > 50 && behind > 50, `the band culminating ahead (${ahead}) and behind (${behind})`);
+  assert.ok(ahead === 0 && behind === S.length, `a later stay's moon culminates behind the view, out of the window (${ahead} ahead, ${behind} behind)`);
   assert.ok(worstY >= sin5 - 1e-6, `the live key never under 5 deg up on the real route (lowest ${(Math.asin(worstY) * D).toFixed(3)} deg)`);
   assert.ok(worstOver <= 0.01, `mid-change the light never stands higher than both ends (by ${worstOver.toFixed(4)} at most)`);
   assert.equal(overBound.length, 0, `every stay turns within its own bound (the change's ease over its arc, plus the disc's rate): ${JSON.stringify(overBound.slice(0, 3))}`);

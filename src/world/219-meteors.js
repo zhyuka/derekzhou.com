@@ -1,7 +1,7 @@
   /* ---------------------------------------------------------------- the meteors (delight-night §2)
      Two kinds, on the night skies only (the Milky Way and the aurora; the moonlit sky the bright ones only; none in a
      twilight), each a stay's own stream (subseed(seed, 1100 + its place in the order): the opening's seed for the opening stay, the visit's
-     own read, SEEDR, for every stay after the cut, as the halo's veils), at 1x real time:
+     own read, SEEDR, for every stay after the cut), at 1x real time:
      - the long grazers (the spec's strict form): from a radiant just under the horizon (1-4 deg down) a meteor runs low and
        slow (3-5 deg/s) along the great circle through it, from under 2 deg up to under 2 deg again (it rises off the
        horizon and sinks back to it, so no drag ever shows it ending in the open sky),

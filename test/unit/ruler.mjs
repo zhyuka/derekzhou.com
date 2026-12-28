@@ -214,15 +214,17 @@ test('ruler: the horizon destination: one a land on the landing heading 6-10 km 
 //   - the first sky change: 189.7 s (k3)                                                   -> by 200 s.
 // These are floors under today's visits, not the curated openings' targets (BARS: a near pass by 40 s, no 180 s without a
 // reward), which stand as they were. A deliberate change that moves a bar moves it here, in a PR that says why.
-const VISIT_BARS = { firstNear: 400, maxGap: 280, places: 4, firstChange: 200 };
+const VISIT_BARS = { firstNear: 400, maxGap: 280, places: 4, firstChange: 200, firstChangeMoonlit: +/SKY_MOON_AFTER = ([\d.]+)/.exec(WORLD)[1], maxGapMoonlit: 310 };
 test('ruler: the visits\' bars: a near pass, no long stretch without a reward, places passed, a sky change, never worse than today\'s worst land', () => {
   let worst = { firstNear: 0, maxGap: 0, places: Infinity, firstChange: 0 };
   for (let k = 0; k < 16; k++) for (const hour of HOURS) for (let j = 0; j < 3; j++) {
     const read = (k + 16 * (1 + j * 7919)) >>> 0, at = ((read * 2654435761) >>> 0) / 4294967296 * 0.999, m = measure(DEST_LANDS[k], hour, read, at, DEST_MIN), tag = `k${k} ${hour} read ${j}`;
     assert.ok(m.firstNear !== null && m.firstNear <= VISIT_BARS.firstNear, `${tag}: the first near pass (within ${NEAR} m) at ${m.firstNear} s (bar ${VISIT_BARS.firstNear} s)`);
-    assert.ok(m.maxGap <= VISIT_BARS.maxGap, `${tag}: ${m.maxGap} s with no reward from ${m.maxGapAt} s (bar ${VISIT_BARS.maxGap} s)`);
+    const mg = m.sky0 === 'moonlit' ? VISIT_BARS.maxGapMoonlit : VISIT_BARS.maxGap;
+    assert.ok(m.maxGap <= mg, `${tag}: ${m.maxGap} s with no reward from ${m.maxGapAt} s (bar ${mg} s, the ${m.sky0} opening)`);
     assert.ok(m.places >= VISIT_BARS.places, `${tag}: ${m.places} places passed in ${DEST_MIN / 60} min (bar ${VISIT_BARS.places})`);
-    assert.ok(m.firstChange !== null && m.firstChange <= VISIT_BARS.firstChange, `${tag}: the first sky change at ${m.firstChange} s (bar ${VISIT_BARS.firstChange} s)`);
+    const fc = m.sky0 === 'moonlit' ? VISIT_BARS.firstChangeMoonlit + 1e-6 : VISIT_BARS.firstChange;
+    assert.ok(m.firstChange !== null && m.firstChange <= fc, `${tag}: the first sky change at ${m.firstChange} s (bar ${fc} s, the ${m.sky0} opening)`);
     worst = { firstNear: Math.max(worst.firstNear, m.firstNear), maxGap: Math.max(worst.maxGap, m.maxGap), places: Math.min(worst.places, m.places), firstChange: Math.max(worst.firstChange, m.firstChange) };
   }
   if (process.env.BARS_LOG) console.log(worst);

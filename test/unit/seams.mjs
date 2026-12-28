@@ -10,7 +10,6 @@
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float galAlong(float ld) { return 0.25 + 0.28 * (1.0 + cos(radians(ld)))", "with": "float galAlong(float ld) { return 0.25 + 0.28 * (1.0 + cos(radians(ld * 0.9 + 10.0)))", "why": "the band's brightness along it not periodic in longitude: a step at the anticentre"}
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  ib = mod(ib, n);\n", "with": "", "why": "the stars' ring not wrapped: the cell past the seam a different star from its neighbour's"}
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float phi = atan(rd.x, rd.z) - uAur.y, cp = cos(phi), sp = sin(phi);", "with": "float phi = atan(rd.x, rd.z) - uAur.y, cp = cos(phi), sp = phi * 0.9;", "why": "the aurora's arc read by its raw azimuth: a jump where it wraps"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  da = atan(sin(da), cos(da));\n", "with": "", "why": "the moon dogs' azimuth difference not wrapped: a dog lost or doubled across the seam"}
 // plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "void main() {", "with": "void main() { float azq = atan(gl_FragCoord.x, gl_FragCoord.y) / 6.2831853 * 3.0; vec4 azn = n3v(vec3(azq * 1.5, 0.3, 0.1));", "why": "a cloud body's noise read by an angle at 4.5 periods round it: a seam down the body"}
 // plant: {"file": "src/glsl/above-glsl.glsl", "find": "vec3 A_shadeSea(vec3 p, vec3 n, vec3 rd, float t, float fp) {", "with": "vec3 A_shadeSea(vec3 p, vec3 n, vec3 rd, float t, float fp) { float sa = atan(p.x, p.z); float sn = textureLod(uN3, vec3(sa / SKYTAU * 5.0, 0.2, 0.4) * 0.5, 0.0).a;", "why": "the cloud sea read by its bearing at 2.5 periods round: a seam across the sea"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
@@ -65,8 +64,6 @@ function lin(expr, T) {
 const AUDIT = [
   { file: 'src/world/glsl/sky-body.glsl', has: 'phi = atan(rd.x, rd.z) - uAnv.x', how: 'wrap', why: 'the far storm: wrapped, then cut to |phi| under 0.7 before any read (x = D tan(phi))' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'phi = atan(sin(phi), cos(phi))', how: 'wrapper' },
-  { file: 'src/world/glsl/sky-body.glsl', has: 'da = atan(rd.x, rd.z) - atan(uMoon.x, uMoon.z)', how: 'wrap', why: 'the moon dogs: the azimuth from the moon wrapped, read only as abs(da)' },
-  { file: 'src/world/glsl/sky-body.glsl', has: 'da = atan(sin(da), cos(da))', how: 'wrapper' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'l = atan(dot(rd, cross(P, C)), dot(rd, C))', how: 'reads', why: 'the galaxy: its noise by u = l / SKYTAU at whole periods; its shapes by ld, equal either side of the anticentre (below)' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'phi = atan(rd.x, rd.z) - uAur.y', how: 'trig', why: 'the aurora: its azimuth read only as cos and sin' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'q = vec2(atan(rd.x, rd.z) / SKYTAU * 16.0', how: 'reads', why: 'the noctilucent wisps (twice: the night\'s and the change\'s)' },

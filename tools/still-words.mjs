@@ -18,6 +18,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../.github/ci/serve.mjs';
 import { loadPlaywright } from '../.github/ci/harness.mjs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
+import vm from 'node:vm';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), SITE = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(ROOT, 'build', 'site'));
@@ -49,10 +52,35 @@ async function boxes(b, url, w, h, dpr, mobile) {
   return out;
 }
 
-function union(key, A, S, min) {   // box by box, the bake window's and the smallest window's mapped into the still's frame as cover crops it
-  const [tier, sh] = key.split('-'), [w, h] = sh.split('x').map(Number), s = tier === 'lo' ? 393 / Math.min(w, h) : 1, bw = Math.round(w * s), bh = Math.round(h * s), [sw, sh2] = min;
-  const c = Math.max(sw / bw, sh2 / bh), ox = (sw - bw * c) / 2, oy = (sh2 - bh * c) / 2;
-  return A.map((B, i) => { const q = S[i], M = [(q[0] - ox) / c, (q[1] - oy) / c, (q[2] - ox) / c, (q[3] - oy) / c]; return [Math.min(B[0], M[0]), Math.min(B[1], M[1]), Math.max(B[2], M[2]), Math.max(B[3], M[3])].map(r1); });
+const ASM = fs.mkdtempSync(path.join(os.tmpdir(), 'still-words-'));
+execFileSync(process.execPath, [path.join(ROOT, 'tools', 'parts.mjs'), 'assemble', path.join(ROOT, 'src'), ASM], { stdio: 'ignore' });
+const WORLD = fs.readFileSync(path.join(ASM, 'world.js'), 'utf8');
+fs.rmSync(ASM, { recursive: true, force: true });
+const piece = (a, b) => { const i = WORLD.indexOf(a), j = WORLD.indexOf(b, i + a.length); if (i < 0 || j < 0) { console.error('still-words: no ' + JSON.stringify(a) + ' in the world'); process.exit(1); } return WORLD.slice(i, j); };
+const CAM = vm.runInThisContext('(function () { var DEG = Math.PI / 180, CAMUP = ' + /var CAMUP = ([\d.]+);/.exec(WORLD)[1] + ', FOV_LONG = ' + /var FOV_LONG = ([\d.]+);/.exec(WORLD)[1] +
+  '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +
+  piece('  function frustumFor(', '  function setFrustum(') + piece('  function stillView(', '\n  }\n') + '\n  }\n' + piece('  var MRD = Math.PI', '  function mrSamples(') + ' return { stillView, mrCam, mrPix, mrProj }; })')();
+const FRAME = JSON.parse(/frame: (\[[\d., ]+\])/.exec(WORLD)[1]);
+const BARS = [[360, 724, 780], [375, 553, 647], [375, 629, 762], [390, 664, 797], [393, 659, 793], [393, 795, 851], [402, 650, 812], [402, 650, 874], [412, 859, 915], [414, 715, 828], [428, 746, 879], [430, 739, 873], [440, 760, 894], [440, 760, 956]];
+const PICK = [['1000/2080', '393x861'], ['1000/1960', '393x817'], ['1000/1893', '393x770'], ['1000/1840', '393x724'], ['1000/1720', '393x676'], ['1000/1600', '393x629'], ['1000/1333', '393x524']];
+const pickOf = (a) => { for (const [q, sh] of PICK) { const [x, y] = q.split('/').map(Number); if (a <= x / y) return sh; } return null; };
+function barsOf(key) {
+  const sh = key.split('-')[1], [sw, sh2] = MIN[key];
+  return BARS.filter(([W, , Hl]) => pickOf(W / Hl) === sh && W >= sw - 0.5 && Hl >= sh2 - 0.5);
+}
+function frameOf(key) { const [tier, sh] = key.split('-'), [w, h] = sh.split('x').map(Number), s = tier === 'lo' ? 393 / Math.min(w, h) : 1; return [Math.round(w * s), Math.round(h * s)]; }
+function coverIn(key, W, H) { const [bw, bh] = frameOf(key), c = Math.max(W / bw, H / bh), ox = (W - bw * c) / 2, oy = (H - bh * c) / 2; return (q) => [(q[0] - ox) / c, (q[1] - oy) / c, (q[2] - ox) / c, (q[3] - oy) / c]; }
+function ownIn(key, W, H) {
+  const [bw, bh] = frameOf(key), vS = CAM.stillView(bw, bh, FRAME, {}), vL = CAM.stillView(W, H, FRAME, {});
+  const CS = CAM.mrCam(0, vS.pN), CL = CAM.mrCam(0, vL.pN), IS = { W: bw, H: bh, tanX: vS.tanX, tanY: vS.tanY }, IL = { W, H, tanX: vL.tanX, tanY: vL.tanY };
+  return (q) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of [[q[0], q[1]], [q[2], q[1]], [q[0], q[3]], [q[2], q[3]]]) { const p = CAM.mrProj(CS, IS, CAM.mrPix(CL, IL, x, y)); const px = (p[0] + 1) / 2 * bw, py = (1 - p[1]) / 2 * bh; x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py); }
+    return [x0, y0, x1, y1]; };
+}
+function union(key, A, S, min, bars) {
+  const [sw, sh2] = min, L = [[S, coverIn(key, sw, sh2)]];
+  for (const [W, Hs, Hl, shown, hidden] of bars || []) { const cv = coverIn(key, W, Hl), ow = ownIn(key, W, Hl); L.push([shown, cv], [hidden, cv], [shown, ow], [hidden, ow]); }
+  return A.map((B, i) => { const u = B.slice(); for (const [X, f] of L) { const M = f(X[i]); u[0] = Math.min(u[0], M[0]); u[1] = Math.min(u[1], M[1]); u[2] = Math.max(u[2], M[2]); u[3] = Math.max(u[3], M[3]); } return u.map(r1); });
 }
 const SHAPES = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524', '1080x1080', '1350x1080', '1728x1080', '1920x1080', '2268x1080'];
 const srv = await serve(SITE), b = await loadPlaywright().chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), T = {}, G = {};
@@ -61,9 +89,11 @@ try {
   for (const tier of ['hi', 'lo']) for (const sh of SHAPES) jobs.push(async () => {
     const key = tier + '-' + sh, [w, h] = sh.split('x').map(Number), s = tier === 'lo' ? 393 / Math.min(w, h) : 1, mob = tier === 'lo' || h > w, dpr = mob ? 3 : 1;
     const bw = Math.round(w * s), bh = Math.round(h * s), [sw, sh2] = MIN[key];
-    const A = await boxes(b, srv.url, bw, bh, dpr, mob), S = await boxes(b, srv.url, sw, sh2, dpr, mob);
+    const A = await boxes(b, srv.url, bw, bh, dpr, mob), S = await boxes(b, srv.url, sw, sh2, dpr, mob), BB = [];
+    for (const [W, Hs, Hl] of h > w ? barsOf(key) : []) BB.push([W, Hs, Hl, (await boxes(b, srv.url, W, Hs, 3, true)).map((B) => B.map(r1)), (await boxes(b, srv.url, W, Hl, 3, true)).map((B) => B.map(r1))]);
     G[key] = { min: [sw, sh2], bake: A.map((B) => B.map(r1)), small: S.map((B) => B.map(r1)) };
-    T[key] = union(key, G[key].bake, G[key].small, G[key].min);
+    if (BB.length) G[key].bars = BB;
+    T[key] = union(key, G[key].bake, G[key].small, G[key].min, G[key].bars);
   });
   for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map((f) => f()));
 } finally { await b.close(); await srv.close(); }
@@ -83,7 +113,9 @@ if (args.includes('--write')) {
   for (const k of Object.keys(TT)) {
     const g = gold[k] || {};
     cmp(k + ' (bake window)', g.bake, GG[k].bake, TOL); cmp(k + ' (smallest window ' + GG[k].min.join('x') + ')', g.small, GG[k].small, TOL);
-    if (g.bake && g.small && g.min) cmp(k + ' (226: the union of the golden file)', have[k], union(k, g.bake, g.small, g.min), 0.051);
+    for (let j = 0; j < (GG[k].bars || []).length; j++) { const z = GG[k].bars[j], y = (g.bars || [])[j] || []; if (y.slice(0, 3).join() !== z.slice(0, 3).join()) bad.push(`${k}: the phone windows with a bar ${(g.bars || []).length} kept, ${GG[k].bars.length} measured`); cmp(k + ' (' + z.slice(0, 3).join('x') + ', the bar shown)', y[3], z[3], TOL); cmp(k + ' (' + z.slice(0, 3).join('x') + ', the bar hidden)', y[4], z[4], TOL); }
+    if ((g.bars || []).length !== (GG[k].bars || []).length) bad.push(`${k}: ${(g.bars || []).length} phone windows with a bar kept, ${(GG[k].bars || []).length} measured`);
+    if (g.bake && g.small && g.min) cmp(k + ' (226: the union of the golden file)', have[k], union(k, g.bake, g.small, g.min, g.bars), 0.051);
   }
   if (bad.length) { console.error('still-words: ' + bad.length + ' values off, the stylesheet has moved the words (node tools/still-words.mjs --write):\n  ' + bad.slice(0, 12).join('\n  ')); process.exit(1); }
   console.log('still-words: ' + Object.keys(TT).length + ' bake windows and their smallest, every box within ' + TOL + ' px of the golden file, 226\'s table its union');

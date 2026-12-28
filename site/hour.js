@@ -33,8 +33,9 @@
   document.documentElement.setAttribute('data-seed', String(e[0] >>> 0));
   var SHAPES = [['1000/2080', '393x861'], ['1000/1960', '393x817'], ['1000/1893', '393x770'], ['1000/1840', '393x724'], ['1000/1720', '393x676'], ['1000/1600', '393x629'], ['1000/1333', '393x524'],
     ['1249/1000', '1080x1080'], ['1599/1000', '1350x1080'], ['1777/1000', '1728x1080'], ['2099/1000', '1920x1080']], shape = '2268x1080', j;
-  var sw = screen.width || 1, sh = screen.height || 1, sized = innerWidth > 0 && innerHeight > 0, ab;   // (a tab not yet sized: the screen's shape)
-  for (j = 0; j < SHAPES.length; j++) { ab = SHAPES[j][0].split('/'); if (sized ? mm('(max-aspect-ratio: ' + SHAPES[j][0] + ')') : sw * ab[1] <= sh * ab[0]) { shape = SHAPES[j][1]; break; } }
+  var sw = screen.width || 1, sh = screen.height || 1, sized = innerWidth > 0 && innerHeight > 0, ab, lv = 0, lq;   // (a tab not yet sized: the screen's shape)
+  try { lq = /^\s*([0-9.]+)px\s*$/.exec(getComputedStyle(document.documentElement).getPropertyValue('--lvh')); lv = lq ? +lq[1] : 0; } catch (x) { lv = 0; }
+  for (j = 0; j < SHAPES.length; j++) { ab = SHAPES[j][0].split('/'); if (sized ? (lv > 0 ? innerWidth * ab[1] <= lv * ab[0] : mm('(max-aspect-ratio: ' + SHAPES[j][0] + ')')) : sw * ab[1] <= sh * ab[0]) { shape = SHAPES[j][1]; break; } }
   var crs = mm('(pointer: coarse)'), touch = crs || nav2.maxTouchPoints > 1;
   var tier = touch && !/iPhone|iPad|Macintosh/.test(nav2.userAgent || '') && (nav2.deviceMemory || 0) < 8 ? 'lo' : 'hi';
   var q = shape.split('x'), dk = +q[0] >= +q[1];
