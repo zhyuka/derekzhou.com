@@ -29,6 +29,7 @@
        statuses read one a frame from the next frame on (each read waits only for what is left of its own link).
        ANGLE-Vulkan, phone viewport, CPU 4x, 11 runs: the world shown 1294 -> 1186 ms */
     EXT.issueAll = !EXT.par && !wkIs;
+    bootMark('ext: KHR_parallel ' + (EXT.par ? 'yes' : 'no') + ', ' + (EXT.par && !wkIs ? 'parAll' : EXT.issueAll ? 'issueAll' : 'WebKit') + ', ' + EXT.renderer);   // (BENCH)
     /* (WebKit boot) on WebKit the extension puts the compiles and links on a pool of threads, one a core, but a link is
        touched (useProgram, a uniform's location, its status) only once its completion says done, and every first draw
        builds its Metal pipeline at once on the GPU process's one thread: so there every program is issued at once and

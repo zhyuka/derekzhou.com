@@ -13,9 +13,9 @@ export async function previewSets() {
   const sf = /\/assets\/still\/([0-9a-f]{8})\//.exec(hour)[1], cf = /\/assets\/clip\/([0-9a-f]{8})\//.exec(hour)[1];
   const sd = path.join(ROOT, 'stills'), cd = path.join(ROOT, 'clips'); fs.mkdirSync(sd, { recursive: true }); fs.mkdirSync(cd, { recursive: true });
   const jobs = [], bake = {}, man = {};
-  for (const b of BANDS) for (let k = 0; k < 16; k++) {
-    for (const s of ['dawn', 'day', 'rain', 'sunset', 'dusk', 'night']) jobs.push(['still', `${s}-${k}-hi-${b}.avif`], ['still', `${s}-${k}-hi-${b}.side.json`]);
-    for (const s of ['day', 'sunset', 'dusk', 'night']) jobs.push(['clip', `${s}-${k}-${b}.mp4`]);
+  for (const b of BANDS) for (const k of [3]) {   // (BENCH: hour.js's one opening, day 3, both tiers)
+    for (const s of ['day']) for (const t of ['hi', 'lo']) jobs.push(['still', `${s}-${k}-${t}-${b}.avif`], ['still', `${s}-${k}-${t}-${b}.side.json`]);
+    for (const s of ['day']) jobs.push(['clip', `${s}-${k}-${b}.mp4`]);
   }
   let n = 0;
   for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(async ([t, name]) => {

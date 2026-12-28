@@ -11,7 +11,7 @@
    the top of that still sky (theme-color). Without it the page is the
    still day sky. */
 (function () {
-  var d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+  var d = new Date(), h = 10.5;   // (BENCH, never to land: the same opening on every visit, day)
   var DAY = [['dawn', 5, 8, '#173a63'], ['day', 8, 13, '#173a63'], ['rain', 13, 16, '#5f3d62'], ['sunset', 16, 19, '#5f3d62'], ['dusk', 19, 21, '#38396a'], ['night', 21, 29, '#17234f']];
   var i, a, b, at, meta = document.querySelector('meta[name="theme-color"]');
   if (h < 5) h += 24;
@@ -29,7 +29,7 @@
      The still (tools/gpu/bake-stills.js): by the window's shape (the frustum's bands) and memory tier (lo: Android
      under 8 GB; coarse in landscape), the body's ::before, fetched at once by the head's preload. */
   var N = 16, e = new Uint32Array(1), k = 0, nav2 = navigator, mm = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
-  try { crypto.getRandomValues(e); k = e[0] % N; } catch (x) { k = 0; }
+  e[0] = 3; k = 3;   // (BENCH: opening 3, the same seed every visit)
   document.documentElement.setAttribute('data-seed', String(e[0] >>> 0));
   var SHAPES = [['1000/2080', '393x861'], ['1000/1960', '393x817'], ['1000/1893', '393x770'], ['1000/1840', '393x724'], ['1000/1720', '393x676'], ['1000/1600', '393x629'], ['1000/1333', '393x524'],
     ['1249/1000', '1080x1080'], ['1599/1000', '1350x1080'], ['1777/1000', '1728x1080'], ['2099/1000', '1920x1080']], shape = '2268x1080', j;
@@ -49,7 +49,7 @@
      their clips are too. Its address goes to world.js as --clip (the video is not parsed yet here); a clip not in the
      set is a 404, and the still stays */
   var cl = document.querySelector('link.still[data-clips]'), cn = /** @type {any} */ (nav2).connection;
-  if (cl && !still && !(cn && cn.saveData) && tier == 'hi') {
+  if (cl && !still && !(cn && cn.saveData)) {   // (BENCH: every tier, so the A15 (deviceMemory 4) asks for it too)
     if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';
     document.documentElement.style.setProperty('--clip', '"/assets/clip/' + ({ dawn: 'day', rain: 'sunset' }[DAY[i][0]] || DAY[i][0]) + '-' + k + '-' + shape + '"');
   }

@@ -15,7 +15,7 @@
    here, not in hour.js or world.js, because those two are in the clips' key (tools/clips.mjs): opening Android later is
    this line alone, and keeps the set. docs/world.md, THE CLIP */
 (function () {
-  if (typeof navigator == 'object' && /Android/.test(navigator.userAgent || '')) document.documentElement.style.removeProperty('--clip');
+  if (/#none/.test(location.hash)) document.documentElement.style.removeProperty('--clip');   // (BENCH, never to land: Android keeps the clip; #none takes it back, as main does on Android)
 })();
 
 /* (SPEED, 2026-12-26; the owner: "make truly instant") the clip started here, as soon as the page's body is parsed: its
@@ -35,14 +35,15 @@
   if (!v) return;
   var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(document.documentElement.style.getPropertyValue('--clip') || '');
   if (!m || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  var url = m[1] + '.mp4', MS = /** @type {any} */ (window).ManagedMediaSource, ua = navigator.userAgent || '', shown = false, failed = false;
+  var url = m[1] + '.mp4', MS = /** @type {any} */ (window).ManagedMediaSource || /** @type {any} */ (window).MediaSource, ua = navigator.userAgent || '', shown = false, failed = false;
+  var MODE = /#mse/.test(location.hash) ? 'mse' : 'src'; window.__cp = MODE;   // (BENCH: #mse the media source on any browser, #src the plain address)
   v.muted = true;
   function play() { var p = null; try { p = v.play(); } catch (e) { return; } if (p && p.catch) p.catch(function () {}); }   // (no autoplay: the still stays; world.js finds the video not playing)
   var ou = '';
-  function plain() { if (failed) return; failed = true; if (!shown && (!ou || v.getAttribute('src') == ou)) { v.setAttribute('src', url); play(); } }   // (never once world.js has dropped the clip: it took the source away)
+  function plain() { if (failed) return; window.__cp = MODE + ': fell back to the address'; failed = true; if (!shown && (!ou || v.getAttribute('src') == ou)) { v.setAttribute('src', url); play(); } }   // (never once world.js has dropped the clip: it took the source away)
   /* (the iOS Simulator's clip check, 2026-12-26) the codec asked before the source is attached: a fall back to the plain
      address after world.js has asked the video to play aborts that ask, and world.js then drops the clip as never shown */
-  if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
+  if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && MODE == 'mse') {   // (BENCH: no browser test)
     try {
       /* the fetch starts at once, beside the source's opening, and the clip is taken whole: one task on the main thread,
          not one a chunk (read chunk by chunk while the world booted, its 300 KB came in over 10 s on the Simulator and the
@@ -60,7 +61,7 @@
           while (at + 8 <= buf.byteLength && n < 16) { var z = d.getUint32(at); if (z < 8) break; if (d.getUint32(at + 4) == 0x6d646174) n += 2; at += z; }   // (8 moof + mdat pairs: 32 samples)
           rest = at < buf.byteLength ? buf.slice(at) : null;
           sb = ms.addSourceBuffer(t);
-          sb.addEventListener('updateend', function () { try { if (rest) { var r = rest; rest = null; sb.appendBuffer(r); } else if (ms.readyState == 'open') ms.endOfStream(); } catch (e) { plain(); } });
+          sb.addEventListener('updateend', function () { try { if (rest) { var r = rest; rest = null; sb.appendBuffer(r); window.__cp = 'mse: head in'; } else if (ms.readyState == 'open') { ms.endOfStream(); window.__cp = 'mse: whole (' + (window.ManagedMediaSource ? 'Managed' : '') + 'MediaSource)'; } } catch (e) { plain(); } });
           sb.addEventListener('error', plain);
           sb.appendBuffer(buf.slice(0, at));
         } catch (e) { plain(); }
@@ -76,6 +77,55 @@
     play();
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(function () { shown = true; if (v.getAttribute('src')) v.classList.add('on'); });
   });
+})();
+
+/* BENCH (never to land; the Android lane, 2026-12-28): a readout, the last pre in the body (the lab's WebView reads it)
+   and on screen (Chrome's accessibility, or the screenshots): the browser, the context's extensions (the world's mark),
+   the clip's first presented frame, and before the world shows: its longest gaps between presented frames (what the
+   visitor sees stand), its stands by its own clock (each gap less its mediaTime advance), the page's long tasks */
+(function () {
+  var v = document.querySelector('video.clip'), c = document.querySelector('canvas.sky');
+  if (!v || !document.body) return;
+  var pre = document.createElement('pre'); pre.setAttribute('aria-hidden', 'false');
+  pre.style.cssText = 'position:fixed;left:0;top:0;z-index:99;margin:0;padding:2px 4px;font:9px/1.2 monospace;color:#fff;background:#000;white-space:pre-wrap;word-break:break-all;max-width:100vw;box-sizing:border-box;pointer-events:none';
+  document.body.appendChild(pre);
+  var ua = navigator.userAgent || '', br = (ua.match(/(?:Chrome|SamsungBrowser|Firefox|Version|Edg)\/[\d.]+/g) || []).join(' ') + (/; wv\)/.test(ua) ? ' (WebView)' : '');
+  /* each callback: the frames presented since the last (presentedFrames) over the time between their presentations
+     (presentationTime, the compositor's, not this callback's: a long task on the page delays the callback, not the
+     video), so a gap is a frame that stood on screen; a stand is a gap less the clip's own advance over it */
+  var first = -1, lastT = -1, lastP = 0, lastF = 0, lastM = 0, n = 0, shown = -1, gaps = [], cbg = { max: 0, at: 0 }, B = { lag: 0, lagMax: 0, lagAt: 0 }, lt = { max: 0, sum: 0, n: 0 };
+  function cb(now, md) {
+    var pt = md.presentationTime || now, pf = md.presentedFrames || 0;
+    if (first < 0) first = pt;
+    else if (shown < 0) {
+      var dn = Math.max(1, pf - lastF), gap = (pt - lastP) / dn, st = (pt - lastP) - (md.mediaTime - lastM) * 1000;
+      if (gap > 100) gaps.push([Math.round(gap), Math.round(lastP), dn]);
+      if (st > 50) { B.lag += st; if (st > B.lagMax) { B.lagMax = st; B.lagAt = lastP; } }
+      if (now - lastT > cbg.max) { cbg.max = now - lastT; cbg.at = lastT; }
+    }
+    lastT = now; lastP = pt; lastF = pf; lastM = md.mediaTime; n++;
+    v.requestVideoFrameCallback(cb);
+  }
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(cb);
+  try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (shown >= 0 && e.startTime > shown) return; lt.n++; lt.sum += e.duration; if (e.duration > lt.max) { lt.max = e.duration; lt.at = e.startTime; } }); }).observe({ type: 'longtask', buffered: true }); } catch (e) { lt.n = -1; }
+  if (c) new MutationObserver(function () { if (shown < 0 && c.classList.contains('on')) { shown = performance.now(); draw(); } }).observe(c, { attributes: true, attributeFilter: ['class'] });
+  var R = Math.round;
+  function draw() {
+    var m = window.__bm || [], q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null, i, top = gaps.slice().sort(function (a, b) { return b[0] - a[0]; });
+    var sum = 0; for (i = 0; i < gaps.length; i++) sum += gaps[i][0];
+    var t = 'PREVIEW android-clip bench, clip ' + (window.__cp || '-') + '\n' + br + ', memory ' + (navigator.deviceMemory || '?') + ' GB, ' + (navigator.hardwareConcurrency || '?') + ' cores, ' + innerWidth + 'x' + innerHeight + '\n';
+    for (i = 0; i < m.length; i++) if (/^ext:/.test(m[i][0])) t += m[i][0] + '\n';
+    t += 'clip first frame ' + (first < 0 ? '-' : R(first)) + ' ms, frames ' + n + (q ? ' (decoded ' + q.totalVideoFrames + ', dropped ' + q.droppedVideoFrames + ')' : '') + '\n';
+    t += 'before the show: longest gap ' + (top[0] ? top[0][0] + ' ms at ' + top[0][1] : '-') + '; gaps over 100 ms: ' + gaps.length + ', ' + R(sum) + ' ms\n';
+    t += 'gaps (ms@at, frames): ' + top.slice(0, 6).map(function (g) { return g[0] + '@' + g[1] + (g[2] > 1 ? '/' + g[2] : ''); }).join(' ') + '\n';
+    t += 'callbacks\' longest gap ' + R(cbg.max) + ' at ' + R(cbg.at) + '\n';
+    t += 'stands by the clip\'s clock: ' + R(B.lag) + ' ms, longest ' + R(B.lagMax) + ' at ' + R(B.lagAt) + '\n';
+    t += 'long tasks before the show: ' + (lt.n < 0 ? 'not observed' : lt.n + ', ' + R(lt.sum) + ' ms, longest ' + R(lt.max) + (lt.at ? ' at ' + R(lt.at) : '')) + '\n';
+    t += (shown < 0 ? 'world not shown' : 'WORLD SHOWN ' + R(shown) + ' ms') + '\n';
+    for (i = 0; i < m.length; i++) if (!/^ext:/.test(m[i][0])) t += 'M ' + R(m[i][1]) + ' ' + m[i][0] + '\n';
+    pre.textContent = t;
+  }
+  setInterval(draw, 500); draw();
 })();
 
 /* /work's ink follows the scroll with some weight (the owner, 2026-12-23: "should keep going a bit when the page stops
