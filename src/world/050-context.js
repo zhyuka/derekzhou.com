@@ -4,7 +4,7 @@
   var DEVMODE = false;                                      // (and no dev hooks)
   function getGL() {
     gl = canvas.getContext('webgl2', { antialias: false, alpha: PRE.want,   // (PRE, 497: transparent until the show where the birds may fly over the still; the composite writes alpha 1 everywhere after it)
-      depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: DEVMODE, powerPreference: 'default' });
+      depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' });
     if (!gl) return false;
     initExtensions();
     return true;
@@ -47,11 +47,8 @@
        Asked once at the context's start (and after a restore): getInternalformatParameter is a boot-time query */
     AAS = 0; AASUP = [];
     try {
-      var want = SW.aa | 0;
-      if (want > 1) {
-        var sc = gl.getInternalformatParameter(gl.RENDERBUFFER, FLOAT_RT ? gl.RGBA16F : gl.RGBA8, gl.SAMPLES), sd = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, gl.SAMPLES);
-        for (var i = 0; sc && i < sc.length; i++) if (sc[i] <= want && sd && Array.prototype.indexOf.call(sd, sc[i]) >= 0) AASUP.push(sc[i]);
-      }
+      var sc = gl.getInternalformatParameter(gl.RENDERBUFFER, FLOAT_RT ? gl.RGBA16F : gl.RGBA8, gl.SAMPLES), sd = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, gl.SAMPLES);
+      for (var i = 0; sc && i < sc.length; i++) if (sc[i] <= 4 && sd && Array.prototype.indexOf.call(sd, sc[i]) >= 0) AASUP.push(sc[i]);
     } catch (e) { AASUP = []; }
     AAS = memPlanAA();   // (E1.1, item 5: the samples the memory allows, w10_engine.js)
   }
@@ -59,7 +56,6 @@
      WebGL2's context and its extensions took about 210 of world.js's 276 ms of evaluation here (trace x1), which no
      cut of world.js into parts would have removed; the scripts' top levels now only define */
 
-  var FAILMSG = null;
-  function fail(msg) { FAILMSG = msg; }   // (the shipped page: kept here, never put on window or logged)
+  function fail(m) {}
   var LOSTP = 'lost';   // what a stage returns when the context was lost under it (never a failure of the realm's)
 

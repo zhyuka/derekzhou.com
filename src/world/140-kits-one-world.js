@@ -12,9 +12,8 @@
      again (every anchor that reaches it is committed long before). Nothing in the drawing switches on a place. */
   var KITS = {}, REALMS = {}, ORDER = [];
   function registerRealm(def) {
-    if (REC) REC.regs.push(['kit ' + (def && def.id), +clockNow().toFixed(1)]);   // (each kit file's evaluation ends with its registration)
     if (!def || !def.id || KITS[def.id]) return; KITS[def.id] = def;
     if (KITS.dunes && KITS.above && !REALMS.world) { REALMS.world = worldDef(KITS.dunes, KITS.above); ORDER.push('world'); }
-    if (REALMS.world && !STILLMODE) bootSoon();   // (the boot starts a frame after the realms have registered; the ink birds load last, at low priority, and may come before the boot, during it, after the world shows or never: birdsLate. The harness's stills wait for every script)
+    if (REALMS.world) bootSoon();   // (the boot starts a frame after the realms have registered; the ink birds load last, at low priority, and may come before the boot, during it, after the world shows or never: birdsLate. The harness's stills wait for every script)
   }
 

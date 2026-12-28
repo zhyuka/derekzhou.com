@@ -7,11 +7,11 @@
      written */
   var PROBE_W = 256, PROBE_H = 64, PROBE_CAP = PROBE_W * PROBE_H, PROBE_FRAME = 2048, PROBE_BOOT = 8192;
   var PROBE_T = null, PROBE_PTS = [], PROBE_PI = 0, PSCR = new Float32Array(PROBE_CAP * 2);
-  var PJOBS = [], PPARTS = [], PSTAT = { batches: 0, points: 0, maxPts: 0, waits: 0 };
+  var PJOBS = [], PSTAT = { batches: 0, points: 0, maxPts: 0, waits: 0 };
   function probeJob(V, pts, n, mode, sync) {
     var job = { V: V, pts: pts, n: n, mode: mode, h: null, done: false, cancel: false, sent: 0, landed: 0 };
     if (sync) {
-      if (n > PROBE_CAP) { fail('probe: ' + n + ' points, over the ' + PROBE_CAP + ' a batch holds'); job.n = n = PROBE_CAP; }   // (loudly: never a silent clamp)
+      if (n > PROBE_CAP) job.n = n = PROBE_CAP;
       probeRun([job], true);
     } else { job.h = new Float32Array(n); PJOBS.push(job); }
     return job;
@@ -54,7 +54,7 @@
   function hpRun(V, src, w, h, LA, gx, gz, gcell) {   // (src 0 the clipmap, 1 the probe's points in uTex, 2 a grid)
     hpTargets();
     var S = src === 0 ? HPT.clip : HPT.pr, hp = V.def.P.hp, k, P, ord = src === 0 ? [0, 1, 2, 3] : HP_PORD;   // (the probe: its .x-only sites and ridges)
-    if (w > S.w || h > S.h) { fail('split height: ' + w + ' x ' + h + ' over its targets'); return; }
+    if (w > S.w || h > S.h) return;
     for (k = 0; k < 8; k++) { gl.activeTexture(gl.TEXTURE16 + k); gl.bindTexture(gl.TEXTURE_2D, S.t[k]); }
     gl.activeTexture(gl.TEXTURE0);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.bindVertexArray(FULLVAO);
@@ -127,7 +127,6 @@
     rbRead(S, 0, 0, PROBE_W, rows, { k: 'probe', parts: parts });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     PSTAT.batches++; PSTAT.points += n; if (n > PSTAT.maxPts) PSTAT.maxPts = n;
-    if (REC) REC.fr.probes += n;
   }
   function probeLand(e) {
     var P = e.parts, px = RB.buf, base = e.off / 4;

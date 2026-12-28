@@ -48,7 +48,7 @@
     // FULL_PX in all), for the birds' ink
     var r = canvas.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;   // (hidden: nothing is sized while it is)
-    var dmax = SW.dpr1 ? 1 : 1.25, fmax = SW.dpr1 ? 1 : FULL_DPR;   // (the switch: the canvas at 1.0 device px a CSS px)
+    var fmax = SW.dpr1 ? 1 : FULL_DPR;   // (the switch: the canvas at 1.0 device px a CSS px)
     var area = Math.max(r.width * r.height, 1), dpr = worldDpr(r.width, r.height);   // (the tier's density; dmax is the base's, as in baseDpr)
     var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
     var fdpr = Math.max(dpr, Math.min(window.devicePixelRatio || 1, fmax, Math.sqrt(FULL_PX / area)));   // (2 and 2.5 Mpx: 3 and 8.3 Mpx cost a phone 1.4 GB/s of copies for 0.6 % of its pixels in ink)
