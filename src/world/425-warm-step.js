@@ -46,26 +46,20 @@
      the first sync call after the hold, timed). Only when that call came back at once (WK_QFAST: the pipeline was in
      Metal's cache, a return visit) may a draw that is not its program's first use or a heavy one's follow in the same
      frame, up to WARM_N */
-  var WK_QFAST = 2, WK_RATIO = 0.9, WK_FAST = 5;
+  var WK_QFAST = 2;
   function wkRate() {
     var t0 = Infinity, t1 = 0, kb = 0, all = 0;
-    for (var i = 0; i < PROGS.length; i++) { var P = PROGS[i], k = Math.max(1, P.kb || 1); all += k; if (P.issAt > 0 && P.issAt < t0) t0 = P.issAt; if (P.doneAt > 0) { kb += k; if (P.doneAt > t1) t1 = P.doneAt; } }
-    return kb * 2 >= all && t1 > t0 ? (t1 - t0) / kb : 0;
+    for (var i = 0; i < PROGS.length; i++) { var P = PROGS[i], k = P.kb || 1; all += k; if (P.issAt < t0) t0 = P.issAt; if (P.doneAt > 0) { kb += k; if (P.doneAt > t1) t1 = P.doneAt; } }
+    return kb * 2 < all ? 0 : (t1 - t0) / kb;
   }
-  function wkFast() {
-    if (!BOOT.wkFast) { var r = wkRate(); BOOT.wkFast = r > 0 && r <= WK_FAST; }
-    return BOOT.wkFast;
-  }
-  function wkPrior() {
-    if (WARM.k0) return;
-    WARM.cRate = +wkRate().toFixed(2); WARM.k = WARM.k0 = Math.max(2, WK_RATIO * WARM.cRate);
-  }
+  function wkFast() { var r; return BOOT.wkFast || (BOOT.wkFast = (r = wkRate()) > 0 && r <= 5); }
+  function wkPrior() { if (!WARM.lastAt) { var r = wkRate(); WARM.k = Math.max(2, 0.9 * r); WARM.k0 = r > 5 ? WARM.k : 0; } }
   function wkHold(now) { return !!EXT.parWK && !WARM.measured && WARM.lastAt > 0 && now - WARM.lastAt < WARM.k * WARM.lastKb; }
   function wkMeasure() {
     if (!EXT.parWK || WARM.measured || !WARM.lastP || gl.isContextLost()) return;
     var t = clockNow(); gl.getProgramParameter(WARM.lastP.p, EXT.parWK.COMPLETION_STATUS_KHR); var e = clockNow(), w = e - t, b = e - WARM.lastAt;
     WARM.measured = true; WARM.qw = w; WARM.qwF = FRAMEN; if (WARM.q.length < 200) WARM.q.push(+w.toFixed(2));
-    if (w > 1) WARM.k = 0.5 * WARM.k + 0.5 * b / WARM.lastKb; else WARM.k = Math.max(WARM.cRate > WK_FAST ? WARM.k0 : 0, WARM.k * 0.8);   // (waited: the build took about b; at once: the hold was long enough, try shorter)
+    if (w > 1) WARM.k = 0.5 * WARM.k + 0.5 * b / WARM.lastKb; else WARM.k = Math.max(WARM.k0 || 0, WARM.k * 0.8);   // (waited: the build took about b; at once: the hold was long enough, try shorter)
   }
   function warmStepWK(L, T) {
     var q0 = WARM.qwF === FRAMEN ? WARM.qw : PROGX.q0F === FRAMEN ? PROGX.q0 : -1, n = 0, max = 1, left = 0, kb = 0;
