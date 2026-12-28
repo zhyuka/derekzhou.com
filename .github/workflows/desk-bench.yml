@@ -37,6 +37,10 @@ jobs:
           sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; system_profiler SPDisplaysDataType | grep -E 'Chipset|Metal|Resolution' || true
           echo "safaridriver $(which safaridriver); chrome $CHROMEWEBDRIVER; edge $EDGEWEBDRIVER; gecko $GECKOWEBDRIVER"
           sudo safaridriver --enable
+          # (the image reduces motion, and the page then asks for no clip: 52276245290's 16 visits had none)
+          echo "reduce motion: $(defaults read com.apple.universalaccess reduceMotion 2>&1)"
+          defaults write com.apple.universalaccess reduceMotion -bool false || true
+          echo "reduce motion now: $(defaults read com.apple.universalaccess reduceMotion 2>&1)"
       - name: The visits
         run: node tools/bench/desk.mjs build/site out
       - if: always()

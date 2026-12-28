@@ -16,19 +16,21 @@ const srv = spawn(process.execPath, [path.resolve('tools/gpu/cfserve.js'), SITE,
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const WIN = process.platform === 'win32', EXE = WIN ? '.exe' : '';   // (a Windows runner too: its drivers are .exe)
 const which = (env, name) => { name += EXE; const d = process.env[env]; if (d && fs.existsSync(path.join(d, name))) return path.join(d, name); try { return execFileSync(WIN ? 'where' : 'which', [name]).toString().split(/\r?\n/)[0].trim(); } catch (e) { return null; } };
-const CARGS = ['--no-first-run', '--no-default-browser-check'].concat((process.env.CHROME_ARGS || '').split(' ').filter(Boolean));   // (CHROME_ARGS, for Chrome and Edge: a local proof headless; Windows's runner ANGLE's D3D11 on WARP)
+const CARGS = ['--no-first-run', '--no-default-browser-check', '--force-prefers-no-reduced-motion'].concat((process.env.CHROME_ARGS || '').split(' ').filter(Boolean));   // (CHROME_ARGS, for Chrome and Edge: a local proof headless; Windows's runner ANGLE's D3D11 on WARP)
 const BROWSERS = [
   { id: 'safari', bin: WIN ? null : '/usr/bin/safaridriver', args: (p) => ['-p', String(p)], caps: { browserName: 'safari' } },
   { id: 'chrome', bin: which('CHROMEWEBDRIVER', 'chromedriver'), args: (p) => ['--port=' + p], caps: { browserName: 'chrome', 'goog:chromeOptions': { args: CARGS } } },
   { id: 'edge', bin: which('EDGEWEBDRIVER', 'msedgedriver'), args: (p) => ['--port=' + p], caps: { browserName: 'MicrosoftEdge', 'ms:edgeOptions': { args: CARGS } } },
-  { id: 'firefox', bin: which('GECKOWEBDRIVER', 'geckodriver'), args: (p) => ['--port', String(p)], caps: { browserName: 'firefox' } },
+  { id: 'firefox', bin: which('GECKOWEBDRIVER', 'geckodriver'), args: (p) => ['--port', String(p)], caps: { browserName: 'firefox', 'moz:firefoxOptions': { prefs: { 'ui.prefersReducedMotion': 0 } } } },
+  // (the runners' images reduce motion, and the page then asks for no clip: Chrome and Edge are told otherwise by a switch,
+  // Firefox by a pref, Safari by the Mac's own setting, turned off in the workflow; the readout says when it still holds)
 ];
 const only = (process.env.BROWSERS || '').split(',').filter(Boolean);
 async function wd(base, method, p, body) {
   const r = await fetch(base + p, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(method + ' ' + p + ': ' + r.status + ' ' + JSON.stringify(j).slice(0, 300)); return j.value;
 }
-const READ = "var l = document.querySelectorAll('body>pre'); return l.length ? l[l.length - 1].textContent : '(no readout)';";
+const READ = "var l = document.querySelectorAll('body>pre'), r = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'REDUCED MOTION (no clip)\\n' : ''; return r + (l.length ? l[l.length - 1].textContent : '(no readout)');";
 const results = [];
 let port = 4444;
 for (const B of BROWSERS) {
