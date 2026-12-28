@@ -188,6 +188,11 @@
        press (2026-11-25); the longest step about 110 ms six times slower, under the room's own buffer set. The air's
        sources start with the music, when the last step is done */
     var jobs = [], starts = [], begun = false;
+    /* (2026-12-28, the page lane) a light step (the air's sources wired, one draw each: no samples filled) runs in the task
+       of the step before it, in the same order, so the same draws and the same samples: the fill takes seven tasks, not
+       nine, and so, with the world running, two of its frames fewer. The switch now sets the score up a frame after the
+       press, once the icon shows it; this gives that frame back and one more (docs/sound.md) */
+    function light(f) { f.light = true; return f; }
     /* the room: 3.4 s of noise dying away (60 dB in 4.2 s), through four one-pole low-passes whose corner falls from
        12 kHz an octave every 0.55 s, so its highs die first and smoothly (about 4 s at 125 Hz, 2.9 at 500, 1.8 at 2 kHz,
        1.5 at 8 kHz: no step in the tail, no band of noise left ringing); its lows one noise in both ears and its highs a
@@ -227,7 +232,7 @@
             return j >= n;
           });
         });
-        jobs.push(function () {
+        jobs.push(light(function () {
           var s = ctx.createBufferSource(), g = ctx.createGain(), pn = ctx.createStereoPanner(); s.buffer = b; s.loop = true; g.gain.value = 0;
           chain([s, biquad('highpass', p[0], 0.7), biquad('lowpass', p[1], 0.7), biquad('lowpass', 1200, 0.7), g, pn, airIn]);
           var off = R.r(0, p[2] - 1); starts.push(function (t) { s.start(t, off); }); air.push(g); airPan.push(pn);
@@ -237,14 +242,14 @@
             starts.push(function (t) { h.start(t, ho); }); sand = hg; sandPan = hp;
           }
           return true;
-        });
+        }));
       });
     })();
     function begin() { var t = ctx.currentTime; starts.forEach(function (f) { f(t); }); begun = true; }
     if (!sliced) { while (jobs.length) if (jobs[0]()) jobs.shift(); begin(); }
     var ready = sliced ? new Promise(function (ok, no) {
       (function run() {
-        try { if (jobs[0]()) jobs.shift(); } catch (e) { no(e); return; }
+        try { if (jobs[0]()) { jobs.shift(); while (jobs.length && jobs[0].light && jobs[0]()) jobs.shift(); } } catch (e) { no(e); return; }
         if (jobs.length) setTimeout(run, 0); else { begin(); ok(); }
       })();
     }) : Promise.resolve();
@@ -389,7 +394,7 @@
        its borrowed chord), and a change planned with the world's: near, the old tonic, a chord toward the new key, then
        the new key's major chord, the one the music swells on; far, the old tonic darkened, the mist (four notes both
        keys share; strings alone, no deep end), and out of it on a major chord */
-    function commit(now) {
+    function commit() {
       var a = lastEnd(), sk = SKIES[S.sky], X, Y, M, P, c0, p, d, rem, notes, bm = false, to, sx, sy, both, r1, r2, r3, mc;
       if (a === null) a = S.a0;
       if (S.next && a >= S.next.at - 6) {
@@ -683,7 +688,7 @@
       if (!S.sky) start(now);
       sync(now);
       var guard = 0;
-      while ((lastEnd() === null || lastEnd() < now + H + 16) && guard++ < 8) commit(now);
+      while ((lastEnd() === null || lastEnd() < now + H + 16) && guard++ < 8) commit();
       plan(now); under(now);
       S.N = S.N.filter(function (e) { return e.t1 > now - 5; }); S.B = S.B.filter(function (b) { return b[1] > now - 5; });
       wind(now);

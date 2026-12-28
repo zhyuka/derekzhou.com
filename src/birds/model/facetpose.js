@@ -48,7 +48,7 @@
     }
     function bones(K, p) {
       for (var side = 0; side < 2; side++) {
-        var o = side * NP, sg = side ? -1 : 1, base = 1 + 6 * side, i, j;
+        var o = side * NP, sg = side ? -1 : 1, base = 1 + 6 * side, i;
         var ext = p[o + 3];
         joint(p[o], p[o + 1], p[o + 2], RA);
         joint(p[o + 4], p[o + 5], p[o + 6], RJ); mul(RA, RJ, RH);                 // the hand
@@ -76,7 +76,7 @@
     }
     /* the bones of a pose that differs from the last one made only in its tips' curl (p[7], p[18]): the arm, the hand
        and the fold kept, the tips made again (the same sums as making them all) */
-    function bonesTips(kind, p, out) {
+    function bonesTips(p, out) {
       for (var side = 0; side < 2; side++) {
         for (var i = 0; i < 9; i++) RHQ[i] = RHS[9 * side + i];
         tips(p, side * NP, 1 + 6 * side, side ? -1 : 1, RHQ, TS[3 * side], TS[3 * side + 1], TS[3 * side + 2]);

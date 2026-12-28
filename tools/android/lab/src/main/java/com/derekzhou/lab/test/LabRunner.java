@@ -44,7 +44,9 @@ import java.util.List;
  */
 public class LabRunner extends Instrumentation {
   static final String TAG = "DZLAB", CLS = "com.derekzhou.lab.test.Arms", CHROME = "com.android.chrome",
-      APP = "com.derekzhou.lab";
+      APP = "com.derekzhou.lab", SAMSUNG = "com.sec.android.app.sbrowser";
+  // (Samsung Internet's first-run screens: tapped only on its own visits, where these words are its)
+  static final String[] SAMSUNG_FIRST = { "Continue", "Agree", "Start", "Skip", "Later" };
   static final long[] SHOTS = { 500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 16000 };
   static final String[] DISMISS = { "Accept & continue", "Use without an account", "No thanks", "No, thanks",
       "Got it", "Not now" };
@@ -177,60 +179,84 @@ public class LabRunner extends Instrumentation {
    * Several visits in one run (Arms#plan). The argument plan is visits split by '|', each
    * BROWSER~URL~KIND~SECS[~FLAGS[~OPTIONS]] (FLAGS may be empty; OPTIONS, ',' between them: rec=START-SECS[-WxH] a
    * screen recording, see record(); png=FROM-TO lossless screenshots between those seconds):
-   * BROWSER chrome (com.android.chrome) or chromium (org.chromium.chrome, installed with --additional-apks); KIND
-   * cold (the browser's data cleared, first-run screens passed, then the visit) or return (the browser's process
+   * BROWSER chrome (com.android.chrome), chromium (org.chromium.chrome, installed with --additional-apks), samsung
+   * (Samsung Internet, com.sec.android.app.sbrowser, where the phone has it) or webview (the lab app's WebView,
+   * LabActivity: its readings in wv-TAG.txt; 2026-12-28, the Android lane); KIND cold (the browser's data cleared,
+   * first-run screens passed, then the visit; the WebView's data and caches deleted) or return (the browser's process
    * ended, its disk caches kept); FLAGS extra browser command-line switches, '+' between them (for example
-   * --force-device-scale-factor=1). Screenshots every 250 ms for the first 20 s (the live site has no readout: its
-   * first paint and world show are read from them), then at 30, 45, 60 s and the end; the readout, where the page
-   * has one, at 20 s and the end.
+   * --force-device-scale-factor=1; not for samsung or webview). Screenshots every 250 ms for the first 20 s (the live
+   * site has no readout: its first paint and world show are read from them), then at 30, 45, 60 s and the end; the
+   * readout, where the page has one, at 20 s and the end. A browser the phone does not have is logged and skipped.
    */
   void plan() throws Exception {
     open("plan.txt");
     device();
-    String[] visits = arg("plan", "").split("\\|");
+    /* (2026-12-28) the visits as p1, p2, ... (each one visit, base64url: Test Lab refused a plan with '#' in its URLs as an
+       environment variable's value), else plan, '|' between them */
+    List<String> visits = new ArrayList<>();
+    for (int k = 1; k <= 40; k++) {
+      String e = args.getString("p" + k);
+      if (e == null || e.isEmpty()) break;
+      visits.add(new String(android.util.Base64.decode(e, android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING), StandardCharsets.UTF_8));
+    }
+    if (visits.isEmpty()) for (String v : arg("plan", "").split("\\|")) visits.add(v);
     int i = 0;
     for (String v : visits) {
       String[] f = v.split("~");
       if (f.length < 4) { log("bad visit '" + v + "'"); continue; }
-      String pkg = f[0].equals("chromium") ? "org.chromium.chrome" : CHROME, url = f[1], kind = f[2];
+      boolean wv = f[0].equals("webview"), sam = f[0].equals("samsung");
+      String pkg = wv ? APP : f[0].equals("chromium") ? "org.chromium.chrome" : sam ? SAMSUNG : CHROME, url = f[1], kind = f[2];
       long secs = Long.parseLong(f[3]);
       String flags = f.length > 4 ? f[4].replace('+', ' ') : "";
       String tag = String.format("v%d-%s-%s-%s", ++i, f[0], kind, android.net.Uri.parse(url).getHost().split("\\.")[0]);
       log("==== " + tag + ": " + url + (flags.isEmpty() ? "" : " flags " + flags));
-      log(f[0] + " " + grep(sh("dumpsys package " + pkg), "versionName"));
+      if (sh("pm path " + pkg).trim().isEmpty()) { log(f[0] + " (" + pkg + ") is not on this phone: skipped"); continue; }
+      if (wv) {
+        android.content.pm.PackageInfo wp = android.webkit.WebView.getCurrentWebViewPackage();
+        log("webview " + (wp == null ? "?" : wp.packageName + " " + wp.versionName));
+      } else log(f[0] + " " + grep(sh("dumpsys package " + pkg), "versionName"));
       mode(false);
-      if (kind.equals("cold")) {
+      if (wv) { /* the lab app's WebView: a cold visit deletes its data and caches itself (LabActivity's clear) */ }
+      else if (kind.equals("cold")) {
         sh("pm clear " + pkg);
-        cmdline(pkg, flags);
+        if (!sam) cmdline(pkg, flags);
         sh("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p " + pkg);
-        for (int k = 0; k < 15; k++) { SystemClock.sleep(1000); dismiss(); }
+        for (int k = 0; k < 15; k++) { SystemClock.sleep(1000); dismiss(); if (sam) dismiss(SAMSUNG_FIRST); }
         mode(false);
-      } else cmdline(pkg, flags);
-      sh("am force-stop " + pkg);
+      } else if (!sam) cmdline(pkg, flags);
+      if (!wv) sh("am force-stop " + pkg);
       SystemClock.sleep(2000);
       resolve(url);
       long s = SystemClock.uptimeMillis();
       String[] am = new String[1];
-      Thread t = new Thread(() -> am[0] = sh("am start -W -a android.intent.action.VIEW -d " + url + " -p " + pkg));
+      Context c = getTargetContext();
+      Thread t = new Thread(() -> {
+        if (wv) c.startActivity(new Intent().setClassName(APP, APP + ".LabActivity").putExtra("url", url).putExtra("tag", tag)
+            .putExtra("secs", secs).putExtra("clear", kind.equals("cold")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        else am[0] = sh("am start -W -a android.intent.action.VIEW -d " + url + " -p " + pkg);
+      });
       t.start();
       // (options, ',' between them: rec=START-SECS[-WxH] a screen recording; png=FROM-TO the screenshots taken from FROM
       // to TO seconds kept as PNG, lossless, for measuring small differences; each takes longer, so fewer are taken)
       Thread rec = null;
       double pngFrom = -1, pngTo = -1;
+      boolean few = false;
       for (String o : f.length > 5 ? f[5].split(",") : new String[0]) {
         if (o.startsWith("rec=")) rec = record(tag, s, o.substring(4));
         else if (o.startsWith("png=")) { String[] q = o.substring(4).split("-"); pngFrom = Double.parseDouble(q[0]); pngTo = Double.parseDouble(q[1]); }
+        else if (o.equals("few")) few = true;   // (no screenshot every 250 ms and no readout at 20 s: a page that reads itself, its GPU not shared with the screenshots while it boots)
       }
       // (named by the time the screenshot was taken, from just before am start)
       for (long at = 0; at <= 20000; at += 250) {
         until(s + at);
+        if (few) continue;
         long el = SystemClock.uptimeMillis() - s;
         shot(tag + "-" + String.format("%05d", el), el >= pngFrom * 1000 && el <= pngTo * 1000);
       }
       t.join(30000);
       if (rec != null) rec.join(60000);
       log(tag + " am start: " + grep(am[0] == null ? "" : am[0], "Time"));
-      readout(tag);
+      if (!few) readout(tag);
       for (long at : new long[] { 30, 45, 60, 120, 300 }) {
         if (at >= secs) break;
         until(s + at * 1000);
@@ -239,9 +265,17 @@ public class LabRunner extends Instrumentation {
       until(s + secs * 1000);
       shot(tag + "-end");
       readout(tag);
-      sh("am force-stop " + pkg);
+      if (wv) endWeb(); else sh("am force-stop " + pkg);
     }
     sh("am clear-debug-app");
+  }
+
+  /** Ends the lab app's WebView process (LabActivity's :web), as the webview arm does between its visits. */
+  void endWeb() {
+    ActivityManager am = (ActivityManager) getTargetContext().getSystemService(Context.ACTIVITY_SERVICE);
+    for (ActivityManager.RunningAppProcessInfo p : am.getRunningAppProcesses())
+      if (p.processName.equals(APP + ":web")) { log("ending the WebView process " + p.pid); Process.killProcess(p.pid); }
+    SystemClock.sleep(3000);
   }
 
   void cmdline(String pkg, String flags) throws IOException {
@@ -347,10 +381,12 @@ public class LabRunner extends Instrumentation {
     }
   }
 
-  void dismiss() {
+  void dismiss() { dismiss(DISMISS); }
+
+  void dismiss(String[] labels) {
     mode(true);
     AccessibilityNodeInfo r = ua().getRootInActiveWindow();
-    if (r != null) for (String l : DISMISS) for (AccessibilityNodeInfo n : r.findAccessibilityNodeInfosByText(l)) {
+    if (r != null) for (String l : labels) for (AccessibilityNodeInfo n : r.findAccessibilityNodeInfosByText(l)) {
       AccessibilityNodeInfo c = n;
       while (c != null && !c.isClickable()) c = c.getParent();
       if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) log("first-run screen: tapped '" + l + "'");

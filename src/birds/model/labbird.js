@@ -143,7 +143,7 @@
       return d / S.d0;
     }
     /* ---- the beat, one cycle (the model's: the solved rig, or the plain mapping for the small birds) ---- */
-    var AN = new Float64Array(W.NA), OPT = { k: 1, D: 0 };
+    var AN = new Float64Array(W.NA);
     function cycle(kind, ph, o, pose, body) {
       W.flap(kind, ph, o, pose, body);
       /* the elbow drives the arm's length (the skeleton): ext from the elbow channel through the bones (the solved
@@ -183,7 +183,7 @@
       var wq = [TAU * r(), TAU * r(), TAU * r(), 8 + 4 * r(), 15 + 6 * r(), 26 + 8 * r()];
       function wander(t) { return VAR.WANDER * Math.SQRT2 * (0.6 * Math.sin(TAU * t * f0 / wq[3] + wq[0]) + 0.6 * Math.sin(TAU * t * f0 / wq[4] + wq[1]) + 0.53 * Math.sin(TAU * t * f0 / wq[5] + wq[2])) / 1.0; }
       /* bouts: alternating flapping (n beats) and gliding (s); the first state drawn so the film starts mid-day */
-      var flap = !!sc.cont || r() < 0.6, left = 0, boutF = f0, Psi = 0, inBout = false, s0 = 0, nb = 0, glideLeft = 0, hold = 0, beatPaused = -1;
+      var flap = !!sc.cont || r() < 0.6, boutF = f0, Psi = 0, inBout = false, s0 = 0, nb = 0, glideLeft = 0, hold = 0, beatPaused = -1;
       function newBout() {
         nb = sc.cont ? 1e9 : sc.calm ? sc.calm[0][0] + Math.floor((sc.calm[0][1] - sc.calm[0][0] + 1) * r()) : Math.max(2, Math.round(logn(r, sc.flap)));
         boutF = f0 * (sc.cont ? 1 : 1 + clip(VAR.BOUT_SD * stdNormal(r), 0.12)); s0 = Math.round(Psi); Psi = s0; inBout = true;
@@ -200,7 +200,6 @@
       if (b.lead && b.lock) { while (lt < to) { var dur = Math.exp(Math.log(lon ? LOCK.HOLD[0] : LOCK.FREE[0]) + (lon ? LOCK.HOLD[1] : LOCK.FREE[1]) * stdNormal(r) * 0.7); if (lon) lockOn.push(lt, lt + dur); lt += dur; lon = !lon; } }
       b.lockOn = lockOn;
       var delta = b.lead && b.lock ? f0 * b.lock.d / b.lock.U + LOCK.PHASE : 0; b.delta = delta;
-      var lockW = 0, abs0 = 0;   // abs0: the absolute clock (beats since the bird's first), Psi within it
       for (var i = 0; i < n; i++) {
         var t = from + i * dt;
         /* where in the beat: Psi runs in every state (a clock), the beat's period its own, its downstroke fixed */
@@ -309,7 +308,7 @@
       var ch2 = chords(e), cin = ch2[0], cout = ch2[1];   // (the tapered cantilever's two chords, the tip's deflection kept)
       for (i = 0; i < 22; i++) { PIn[i] = pose22[i]; POut[i] = pose22[i]; }
       for (sd = 0; sd < 2; sd++) { var o7 = sd * P.NP + 7, ld = pose22[o7] - TG; PIn[o7] = TG + cin * ld; POut[o7] = TG + cout * ld; }
-      P.bones(kind, PIn, BI); P.bonesTips(kind, POut, BO);   // (POut is PIn but for the tips' curl)
+      P.bones(kind, PIn, BI); P.bonesTips(POut, BO);   // (POut is PIn but for the tips' curl)
       var vb = K.b, nb = vb.length;   // (the vertices on BI: P.verts's own sums, its bones made once)
       for (i = 0; i < nb; i++) { QB[0] = v[3 * i]; QB[1] = v[3 * i + 1]; QB[2] = v[3 * i + 2]; apply(BI, vb[i], QB, out, 3 * i); }
       var kx = K.dims.kx, yK = K.yK;

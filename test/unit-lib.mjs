@@ -30,7 +30,7 @@ function cut(s, a, b, withEnd = false) {   // from anchor a (included) to anchor
   return s.slice(i, withEnd ? j + b.length : j);
 }
 const STREAMS = cut(WORLD, '  /* ---------------------------------------------------------------- streams */', '  /* ---------------------------------------------------------------- colour */');
-const VEC = cut(WORLD, '  /* ---------------------------------------------------------------- small vector maths (build time) */', '  var BUILD = ');
+const VEC = cut(WORLD, '  /* ---------------------------------------------------------------- small vector maths (build time) */', '  var gl = null, EXT = ');
 
 // ------------------------------------------------------------------ the golden values, one file an area (test/golden/unit/<area>.json)
 const GOLDS = {};

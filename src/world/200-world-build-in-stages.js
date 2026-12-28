@@ -4,7 +4,6 @@
      streamer (cells.js). There is nothing after it: the world goes on as the camera flies (no visit follows). */
   function firstYaw() {   // the first frame's view yaw as arrive sets it (CS.yawV = CS.psi), read without drawing from any stream
     if (SIM.inited) return CS.yawV;
-    if (DEVMODE && POSE) return POSE[2] * DEG;
     return airHeading0();
   }
   function planVisit(V) {

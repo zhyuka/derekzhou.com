@@ -41,7 +41,6 @@
   'use strict';
   /* the one clock: time budgets and the record, never content (CI: performance.now exactly once, here) */
   function clockNow() { return performance.now(); }
-  var EVAL0 = clockNow();   // (the record: when this script's evaluation began)
   var root = document.documentElement;
   /* the browser's bar takes the world's still top for the hour's group as this
      script's first act (the page's body shows the world's still from its first paint; hour.v2.js's colour is the live

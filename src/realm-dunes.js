@@ -42,7 +42,7 @@
   /* the areas' pieces. The great ones (seen kilometres off) belong to the site's own 1.5 km cell; the details (a ruin
      wall's segments, standing stones, pillars, small shards, a rampart) to whichever 375 m cell holds them */
   function dGreat(C, s) {
-    var R, it, k, a, i;
+    var R, it, k, a;
     if (s.kind === 1) {   // the giant shard in its basin
       R = sRng(s, 11); var gh = R.r(34, 46), gw = R.r(7, 10);
       it = C.add({ kind: 'giantShard', x: s.x, z: s.z, foot: 9, dy: -1.5, yaw: R.r(0, 360), h: gh, w: gw, seed: K.hk(s.h, 12), solid: [gw + 0.42 * gh + 4, gh] });
