@@ -16,6 +16,11 @@ a study-only (rights-reserved) source states are cited, never its files
 or digitised curves: the barnacle goose's are kept as facts alone
 (data/kinematics/goose_barnacle_facts.json). The fonts: OFL (docs/type.md).
 
+tools/strip-comments.py, which takes the comments out of a branch's tools
+and tests, fetches its tokenizers at pinned versions into a cache outside
+the repository, never kept or served: tree-sitter and its JavaScript,
+TypeScript, bash, YAML, Java, Swift, XML and Groovy grammars, all MIT.
+
 ## Recordings (the sound icon's sheet of notes, 2026-11-12)
 
 site/assets/sound/notes-N.mp3 (docs/sound.md) is cut from two sample libraries, both CC0 (public domain dedication),
