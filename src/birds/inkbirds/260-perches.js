@@ -19,7 +19,7 @@
     return { poses: P, folds: K, scale: 4.2, el: 4, pitch: 71 };
   })();
   function foldOf(kind) { return PERCH.folds[kind] || PERCH.poses.fold; }   // (a kind's own fold, where its feathers need one: PERCH)
-  var FOOT_K = 0.6;   // its feet, this share of the way from its shoulder (the wings' root) to its tail's end (the two tips): two fifths of its height below them at every yaw
+  var FOOT_K = 0.6;   // its feet, this share of the way down its stroke from its wings' root to its point (235 strokeFoot): two fifths of its height below them at every yaw
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
   /* birds on the words at once, at most: by day 14 on a laptop, 10 on a phone (its window's narrower side under PMAX_PHONE
      CSS px), 8 at dusk and night (the hub, 2026-12-26 21:33Z: "Raise PMAX for it: 14 on a laptop and 10 on a phone by day,
@@ -136,9 +136,7 @@
      readable (4.5:1 for the small text) on your worst sky, and lower the size or the bird's reach before anything else. No
      box, veil or mask") every ledge has its block (blk: the name, the line, the credit, the links), its word (wd) and its
      letter (lt), numbered across the page. On the small text (the line, the credit, the links) a bird stands on its
-     letter's top with almost nothing of it below its feet (FOOT_TOP of the way from its shoulder to its wings' tips, by
-     kind: its drawn tail's end, which since #735's long square tail reaches past the tips; measured at pitch 68-85 every
-     15 deg of yaw, at most 3 % of its height below its feet: the gull's 17.5 % at 1.0), so none
+     letter's top with nothing of it below its feet (FOOT_TOP of the way down its stroke: its point, every kind), so none
      of it is behind the letters' ink: a light bird behind small white text reads near 1:1 where it covers a stroke, and a
      word's ink-weighted ground keeps 4.5:1 on the light ceiling (L 0.53, Y 0.149, the text 5.13:1 there) only while a white
      bird covers under 3 % of its ink, the credit's dimmed grey (4.59:1) under 0.4 %. Its reach (HK_TOP of its span tall,
@@ -152,7 +150,7 @@
      box (1.5 px less the round letters' overshoot, about 1 px): a gull put its tail's end 1.07 px under its stand line
      and 0.04 px into the glyph's box under it (drop 960x600 seed 3, 2.84 % of its 42 px). So a link's stand line is
      UP_BELOW of the upright bird's reach (HK_TOP of its span) over the glyph's box, when that is more */
-  var FOOT_TOP = { gull: 1.23, crow: 1.37, finch: 1.24, swallow: 1.12 }, HK_TOP = 0.66, HW_TOP = 0.4, INK_GAP = 1, LINE_TOL = 2, UP_BELOW = 0.032;
+  var FOOT_TOP = 1, HK_TOP = 0.66, HW_TOP = 0.4, INK_GAP = 1, LINE_TOL = 2, UP_BELOW = 0.032;
   function gullSpan(k) { return SPAN * view * SORTS.gull.size * PERCH.scale * k; }
   function ledges() {
     if (PW.ledges) return PW.ledges;   // (made again when the words move: relayout)
@@ -313,7 +311,7 @@
       if (Math.abs(Lg.slope) > 0.7) continue;   // (too steep to stand on)
       if (!PTR.gone && Math.abs(PTR.x - Lg.x) < 1.5 * w && Math.abs(PTR.y - Lg.y) < 2 * w) continue;   // (not under the pointer)
       if (perchTaken(Lg.x, Lg.y, 1.4 * w)) continue;   // (0.7 of a perched span from any other, the settled M's own width: a bird keeps an individual distance, about 0.75 of a body length: https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf)
-      var P = perchRec(Lg.kind, i, Lg.x, Lg.y, Lg.k); P.fk = Lg.up ? FOOT_TOP[b.kind] : Lg.fk; P.up = Lg.up; P.pmin = Lg.pmin; P.rw = Lg.rw; P.wd = Lg.wd; return P;
+      var P = perchRec(Lg.kind, i, Lg.x, Lg.y, Lg.k); P.fk = Lg.up ? FOOT_TOP : Lg.fk; P.up = Lg.up; P.pmin = Lg.pmin; P.rw = Lg.rw; P.wd = Lg.wd; return P;
     }
     return null;
   }

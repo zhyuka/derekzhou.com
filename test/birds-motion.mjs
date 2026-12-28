@@ -360,7 +360,7 @@ test('every landing starts its flare from none (a second landing keeps nothing o
   assert.equal(stale, 0, `${stale} landings began with the last landing's flare (${at})`);
 });
 
-/* its feet as drawn on the window (CSS px): its perch's share of the way (P.fk: FOOT_K on the name, 260 FOOT_TOP on the small text) from its shoulder to its tail's end in its perched pose (230
+/* its feet as drawn on the window (CSS px): its perch's share of the way (P.fk: FOOT_K on the name, 260 FOOT_TOP on the small text) down its stroke, from its wings' root to its point (235 strokeFoot) in its perched pose (230
    footOf, the same point whatever its wings do), placed with its body and its basis and flattened as 230 placeAt draws it */
 function footAt(sim, b) {
   const B = sim.B, C = sim.C, W = sim.W, H = sim.H, s = b.s, F = B.footOf(s.kind, b.P ? b.P.fk : undefined), M = s.B, q = s.flat || 0, sp = b.sz;
@@ -823,11 +823,12 @@ test('144 Hz: a bird leaving in the middle of a hop-turn holds its turn (no snap
    down in a stretch). (Before, seated, it stood on top of its ink: none of it more than 2 px under its feet.) (The hub,
    2026-12-26 21:33Z: "Birds on the sentence and credit are smaller ... The words are drawn over them, always; measure
    that every word a bird stands behind stays readable (4.5:1 for the small text)") on the small text (the line, the
-   credit and the links: 260 FOOT_TOP) it stands on its letter's top, at most TOP_BELOW of it under its feet (its tail's
-   tip), so none of it is behind the letters' ink; on the name and the pointer, as the owner asked */
+   credit and the links: 260 FOOT_TOP) it stands on its letter's top, at most TOP_BELOW of it under its feet (its stroke's
+   point), so none of it is behind the letters' ink, and its point no more than that over them (roosting too: a roost
+   sinks its top, 235 strokeX, never lifts its point off the letter); on the name and the pointer, as the owner asked */
 const TOP_BELOW = 0.05;
 test('a perched bird stands with part of it below its ledge on the name (30-50 % of its drawn height under its feet), on the small text on its letter\'s top (at most 5 %), on every perched frame', () => {
-  let n = 0, out = 0, nt = 0, outT = 0; const lo = [1, ''], hi = [0, ''], hiT = [0, ''];
+  let n = 0, out = 0, nt = 0, outT = 0; const lo = [1, ''], hi = [0, ''], hiT = [0, ''], loT = [1, ''];
   for (const cs of ['drop', 'perch', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = { data: null };
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [];
@@ -838,14 +839,14 @@ test('a perched bird stands with part of it below its ledge on the name (30-50 %
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || !(s.spanPx > 4)) continue;
         const [y0, y1] = drawnY(sim, b), f = footAt(sim, b), sh = (y1 - f[1]) / Math.max(y1 - y0, 1e-6); n++;
         const at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind} yaw ${P.yaw.toFixed(0)}${P.act ? ' (' + P.act.k + ')' : ''}${P.leaving ? ' (leaving)' : ''}${P.kind === 'pointer' ? ' (pointer)' : ''}`;
-        if (P.up) { nt++; n--; if (sh > TOP_BELOW) outT++; if (sh > hiT[0]) { hiT[0] = sh; hiT[1] = at; } continue; }
+        if (P.up) { nt++; n--; if (sh > TOP_BELOW || sh < -TOP_BELOW) outT++; if (sh > hiT[0]) { hiT[0] = sh; hiT[1] = at; } if (sh < loT[0]) { loT[0] = sh; loT[1] = at; } continue; }
         if (sh < 0.3 || sh > 0.5) out++; if (sh < lo[0]) { lo[0] = sh; lo[1] = at; } if (sh > hi[0]) { hi[0] = sh; hi[1] = at; }
       }
     }
   }
-  console.log(`# perched frames on the name and the pointer: ${n}; the share of its height under its feet ${(100 * lo[0]).toFixed(1)} % (${lo[1]}) to ${(100 * hi[0]).toFixed(1)} % (${hi[1]}); outside 30-50 % on ${out}\n# on the small text: ${nt}; under its feet at most ${(100 * hiT[0]).toFixed(1)} % (${hiT[1]}); over ${100 * TOP_BELOW} % on ${outT}`);
+  console.log(`# perched frames on the name and the pointer: ${n}; the share of its height under its feet ${(100 * lo[0]).toFixed(1)} % (${lo[1]}) to ${(100 * hi[0]).toFixed(1)} % (${hi[1]}); outside 30-50 % on ${out}\n# on the small text: ${nt}; under its feet ${(100 * loT[0]).toFixed(1)} % (${loT[1]}) to ${(100 * hiT[0]).toFixed(1)} % (${hiT[1]}); over ${100 * TOP_BELOW} % either way on ${outT}`);
   assert.ok(n > 5000 && nt > 5000, `too few perched frames (${n}, ${nt})`);
-  assert.equal(outT, 0, `${outT} perched frames on the small text with over ${100 * TOP_BELOW} % of the bird below its feet (${(100 * hiT[0]).toFixed(1)} %, ${hiT[1]})`);
+  assert.equal(outT, 0, `${outT} perched frames on the small text with over ${100 * TOP_BELOW} % of the bird below its feet or its point that far above them (${(100 * hiT[0]).toFixed(1)} %, ${hiT[1]}; ${(100 * loT[0]).toFixed(1)} %, ${loT[1]})`);
   assert.equal(out, 0, `${out} perched frames with under 30 % or over 50 % of the bird below its feet (${(100 * lo[0]).toFixed(1)} %, ${lo[1]}; ${(100 * hi[0]).toFixed(1)} %, ${hi[1]})`);
 });
 
@@ -879,15 +880,26 @@ test('a perched bird\'s wings are the M itself: every posed vertex the wing mode
    stands up as the air's up, never along its ledge) and is solid, never a scrawl of strokes: at least 45 % of it 2 CSS px
    across or more (the mask opened by a 2 px disk; the gull, crow and finch at least 60 %; the swallow's forked tail and
    pointed wings, end on, its thinnest). Seated (2026-12-10 to 12-25) it lay along its ledge, its long axis within 25 deg
-   of it: the owner's "horizontally flat". silBars: thin, the longest thin part within 45 deg of vertical (the seat's bar);
-   axis, the long axis (deg, the window's y up); hl, height over length; solid, the share the opening keeps */
-function silBars(P, T, sub = 3) {
+   of it: the owner's "horizontally flat". As drawn: its triangles and its pen (pen: its points, its chain and the pen's
+   half width, CSS px), as silDrawn draws it. (Its stroke, 2026-12-28, is slender: on the small text, 9-12 px tall, its
+   triangles alone are about 2 px across, and kept 8 %; its pen, 2 px there, is a third of it as drawn.) silBars: thin,
+   the longest thin part within 45 deg of vertical (the seat's bar); axis, the long axis (deg, the window's y up); hl,
+   height over length; solid, the share the opening keeps */
+function silBars(P, T, sub = 3, pen = null) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of P) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
   const pad = 3, W = Math.ceil((x1 - x0 + 2 * pad) * sub), H = Math.ceil((y1 - y0 + 2 * pad) * sub), m = new Uint8Array(W * H), X = (q) => (q[0] - x0 + pad) * sub, Y = (q) => (q[1] - y0 + pad) * sub;
   for (let t = 0; t < T.length; t += 3) {
     const a = P[T[t]], b = P[T[t + 1]], c = P[T[t + 2]], ax = X(a), ay = Y(a), bx = X(b), by = Y(b), cx = X(c), cy = Y(c), d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(d) < 1e-9) continue;
     for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(H - 1, Math.ceil(Math.max(ay, by, cy))); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
       const px = x + 0.5, py = y + 0.5, w0 = ((bx - px) * (cy - py) - (cx - px) * (by - py)) / d, w1 = ((cx - px) * (ay - py) - (ax - px) * (cy - py)) / d; if (w0 >= 0 && w1 >= 0 && w0 + w1 <= 1) m[y * W + x] = 1; }
+  }
+  if (pen) {
+    const [D, ch, hw] = pen, Q = ch.map((i) => [X([D[2 * i], D[2 * i + 1]]), Y([D[2 * i], D[2 * i + 1]])]), r = hw * sub;
+    for (let k = 0; k + 1 < Q.length; k++) {
+      const [ax, ay] = Q[k], bx = Q[k + 1][0] - ax, by = Q[k + 1][1] - ay, ll = Math.max(bx * bx + by * by, 1e-12);
+      for (let y = Math.max(0, Math.floor(Math.min(ay, ay + by) - r)); y <= Math.min(H - 1, Math.ceil(Math.max(ay, ay + by) + r)); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, ax + bx) - r)); x <= Math.min(W - 1, Math.ceil(Math.max(ax, ax + bx) + r)); x++) {
+        const px = x + 0.5 - ax, py = y + 0.5 - ay, h = Math.min(1, Math.max(0, (px * bx + py * by) / ll)); if (Math.hypot(px - bx * h, py - by * h) <= r) m[y * W + x] = 1; }
+    }
   }
   let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, mx0 = 1e9, mx1 = -1e9, my0 = 1e9, my1 = -1e9;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; mx0 = Math.min(mx0, x); mx1 = Math.max(mx1, x); my0 = Math.min(my0, y); my1 = Math.max(my1, y); }
@@ -926,7 +938,7 @@ test('a perched bird stands at its own pitch on its letter: its long axis at lea
       for (const b of B.PERCHED) {
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || s.seenF !== B.DF() || !(s.spanPx > 4)) continue;
         const pts = []; for (let i = 0; i < NV; i++) pts.push([s.D46[2 * i], s.D46[2 * i + 1]]);
-        const r = silBars(pts, B.LB.flexKind(b.kind).tri, 3); if (!r) continue; n++;
+        const K = B.LB.flexKind(b.kind), r = silBars(pts, K.tri, 3, [s.D46, K.chain, 0.5 * s.floorPx]); if (!r) continue; n++;
         const up = upOf(r), at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)} ${b.kind} yaw ${P.yaw.toFixed(0)}, ${(sim.t - P.tt).toFixed(2)} s down${P.act ? ' (' + P.act.k + ')' : ''}${P.leaving ? ' (leaving)' : ''}`;
         if (up < UP_MIN || up < s.ptY - UP_OWN) flat++; if (r.solid < solidOf(b.kind)) thin++;
         if (up < W.up[0]) W.up = [up, at + `, its pitch ${s.ptY.toFixed(0)}`]; if (up - s.ptY < W.own[0]) W.own = [up - s.ptY, at + `, its pitch ${s.ptY.toFixed(0)}`]; if (r.solid - solidOf(b.kind) < W.solid[0]) W.solid = [r.solid - solidOf(b.kind), at + ` ${(100 * r.solid).toFixed(0)} %`];
@@ -1060,7 +1072,7 @@ test('the stretch stands up as the bird does: asked to stretch at every 10 deg o
       Q.nextAct = 1e9; sim.step(); const B = sim.B, s = b.s; if (Q.act && Q.act.k === 'wings') did = true;
       if (!s || b.st !== 'perch' || s.seenF !== B.DF() || !(s.spanPx > 4)) continue;
       const pts = []; for (let i = 0; i < NV; i++) pts.push([s.D46[2 * i], s.D46[2 * i + 1]]);
-      const r = silBars(pts, B.LB.flexKind(b.kind).tri, 3); if (!r) continue; n++;
+      const K = B.LB.flexKind(b.kind), r = silBars(pts, K.tri, 3, [s.D46, K.chain, 0.5 * s.floorPx]); if (!r) continue; n++;
       const up = upOf(r), at = `${size} ${where} yaw ${yaw}${Q.act ? ' (' + Q.act.k + ' ' + ((sim.t - Q.act.t0) / Q.act.T).toFixed(2) + ')' : ''}`;
       if (up < 55 || r.solid < solidOf(b.kind)) bad++;
       if (up < W.up[0]) W.up = [up, at]; if (r.solid < W.solid[0]) W.solid = [r.solid, at];
