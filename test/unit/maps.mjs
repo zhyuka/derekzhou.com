@@ -179,3 +179,47 @@ test('maps: the far field\'s follow is the plain scan\'s, byte for byte, every f
     assert.ok(P.C.kmod > 3 * cells, 'the plain scan, counted, is the slower one');
   }
 });
+
+// ------------------------------------------------------------------ the near grid's new texels, KW_NEW a slice, none read before it is made
+// (flight lane, 2026-12-28) a step onto the next 64 m texel brings 252 new raw texels (kitAt each) and as many derived,
+// which came in one slice (15-28 ms at 4x, every 64 m). They now come KW_NEW a slice. Flown beside a grid that bakes
+// them whole (KW_NEW unbounded): every frame, every texel a read can reach (the sampled window KSH and the spline's 2:
+// bsGrid's clamp, the GPU's within KN1) is baked, derived and the same bytes; once settled, the whole window is.
+function kwPage(whole) {
+  const code = whole ? PLANCODE.replace(/KW_NEW = [0-9.e]+/, 'KW_NEW = 1e9') : PLANCODE;
+  assert.ok(/KW_NEW = [0-9.e]+/.test(PLANCODE), 'KW_NEW not found in the plan\'s spans');
+  const f = vm.runInThisContext('(function (G, CS) {\n  \'use strict\';\n' + PRE + code + EXPOSE +
+    '  G.K = { KSH: KSH, KDH: KDH, KH: KH, KN: KN, KW_NEW: KW_NEW, kkey: kkey, kmod: kmod };\n})');
+  const G = {}, CS = { x: 0, z: 0 }; f(G, CS); G.CS = CS; return G;
+}
+test('maps: the near grid\'s new texels come KW_NEW a slice, and every texel a read can reach is made, the same', () => {
+  const P = kwPage(true), N = kwPage(false), K = N.K, reach = K.KSH + 2;
+  for (const G of [P, N]) { G.mapsInit(11); G.kwFollow(0, 0, true); }
+  const texel = (G, i, j) => K.kmod(j, K.KN) * K.KN + K.kmod(i, K.KN);
+  const made = (k, i, j) => {   // (i, j) baked and derived in N, its bytes P's
+    const q = texel(N, i, j), key = K.kkey(i, j);
+    if (N.KW.ix[q] !== key || N.KW.dx[q] !== key) assert.fail(`frame ${k}: the texel ${i - N.KW.i0}, ${j - N.KW.j0} from the camera's is read before it is made`);
+    for (let c = 0; c < 4; c++) if (!Object.is(N.KW.data[q * 4 + c], P.KW.data[q * 4 + c])) assert.fail(`frame ${k}: the texel ${i - N.KW.i0}, ${j - N.KW.j0}: channel ${c} ${N.KW.data[q * 4 + c]} against ${P.KW.data[q * 4 + c]}`);
+  };
+  const dt = 1 / 60; let t = 0, psi = 0.7, x = 0, z = 0, most = 0, capped = 0;
+  for (let k = 1; k <= 1800; k++) {   // (30 m/s, then 120 (ten times the realms' 12), then 12, turning)
+    t += dt; const v = k < 900 ? 30 : k < 1500 ? 120 : 12; psi += k % 600 < 100 ? 0.01 : 0.0004 * Math.sin(t / 40);
+    x += v * dt * Math.sin(psi); z += v * dt * Math.cos(psi);
+    for (const G of [P, N]) { G.CS.x = x; G.CS.z = z; G.directorStep(t); }
+    const b0 = N.KW.baked; P.kwFollow(x, z, false); N.kwFollow(x, z, false);
+    const nb = N.KW.baked - b0; most = Math.max(most, nb); if (nb === K.KW_NEW) capped++;
+    const i0 = N.KW.i0, j0 = N.KW.j0, r = k % 10 ? reach - 2 : -reach;   // (the outer band every frame, the whole reach every tenth)
+    for (let j = j0 - reach; j <= j0 + reach; j++) for (let i = i0 - reach; i <= i0 + reach; i++) {
+      if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) < r) continue;
+      made(k, i, j);
+    }
+  }
+  assert.ok(most <= K.KW_NEW && capped > 20, `no slice bakes more than KW_NEW new texels (most ${most}), and the cap was met (${capped} slices)`);
+  for (let s = 0; s < 400 && (N.KW.qi < 2 * K.KH || N.KW.di < 2 * K.KDH + 1); s++) N.kwFollow(x, z, false);   // (settled where it is)
+  assert.ok(N.KW.qi >= 2 * K.KH && N.KW.di >= 2 * K.KDH + 1, 'the queues done');
+  for (let j = N.KW.j0 - K.KDH; j <= N.KW.j0 + K.KDH; j++) for (let i = N.KW.i0 - K.KDH; i <= N.KW.i0 + K.KDH; i++) made('settled', i, j);
+  for (let j = N.KW.j0 - K.KH; j < N.KW.j0 + K.KH; j++) for (let i = N.KW.i0 - K.KH; i < N.KW.i0 + K.KH; i++) {
+    const q = texel(N, i, j); assert.equal(N.KW.ix[q], K.kkey(i, j), 'settled: the raw window whole');
+    for (let c = 0; c < 2; c++) assert.ok(Object.is(N.KW.data[q * 4 + c], P.KW.data[q * 4 + c]), 'settled: the raw window\'s bytes');
+  }
+});

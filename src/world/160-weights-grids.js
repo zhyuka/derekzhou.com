@@ -21,7 +21,7 @@
   var KW = { data: new Float32Array(KN * KN * 4), ix: new Int32Array(KN * KN).fill(BADK), dx: new Int32Array(KN * KN).fill(BADK), cx: 0, cz: 0, tex: null, dirty: [], pend: 0, baked: 0, derived: 0, ok: false, i0: 0, j0: 0, qi: 0, di: 0 };
   var KG = { v: new Float32Array(KN * KN * 2), ix: new Int32Array(KN * KN).fill(BADK) };   // (the x pass of the derived channels)
   var KF = { data: new Float32Array(FN * FN * 4), ix: new Int32Array(FN * FN).fill(BADK), dx: new Int32Array(FN * FN).fill(BADK), cx: 0, cz: 0, i0: 0, j0: 0, dirty: false, baked: 0, derived: 0, ok: false };
-  var KW_FRAME = 320, KD_FRAME = 400, KF_FRAME = 48;   // (texels a slice in flight: raw, derived, far raw)
+  var KW_FRAME = 320, KD_FRAME = 400, KF_FRAME = 48, KW_NEW = 32;   // (texels a slice in flight: raw, derived, far raw; KW_NEW: of the window's own raw, below)
   function kmod(i, n) { return ((i % n) + n) % n; }
   function kkey(i, j) { return (i * 65536 + j) | 0; }
   function kwBakeTexel(i, j) {
@@ -69,17 +69,22 @@
       for (j = cj - KDH; j <= cj + KDH; j++) KDQ.push(j);
       var near = function (a, b) { return Math.abs(a - cj) - Math.abs(b - cj); };
       KWQ.sort(near); KDQ.sort(near);
-      KW.qi = 0; KW.di = 0;
+      KW.qi = 0; KW.qx = KW.i0 - h; KW.di = 0;
     }
-    var budget = sync ? 1e9 : KW_FRAME;
-    while (KW.qi < KWQ.length && budget > 0) {
-      var jj = KWQ[KW.qi], any = false;
-      for (var ii = KW.i0 - h; ii < KW.i0 + h; ii++) if (kwBakeTexel(ii, jj)) { any = true; budget--; }
+    /* (flight lane) the window's new raw texels, KW_NEW a slice, from where the last slice stopped within its row (KW.qx):
+       a step onto the next texel brings a whole row or column (252 texels, kitAt each: 3.7-7 ms here, 15-28 ms at 4x,
+       every 64 m), which came in one slice. A new raw row is 125 texels out and a new derived one 112, both past the
+       sampled window (KSH, 109: bsGrid's clamp and the GPU's reads within KN1), and the derived pass waits for its raw
+       rows: no read meets a texel before it is made, and every texel is a pure function of its place */
+    var budget = sync ? 1e9 : KW_FRAME, nb = sync ? 1e9 : KW_NEW;
+    while (KW.qi < KWQ.length && nb > 0) {
+      var jj = KWQ[KW.qi], any = false, ii;
+      for (ii = KW.qx; ii < KW.i0 + h && nb > 0; ii++) if (kwBakeTexel(ii, jj)) { any = true; budget--; nb--; }
       if (any) KW.dirty.push(kmod(jj, KN));
-      if (budget > 0 || !any) KW.qi++;
-      else break;
+      if (ii < KW.i0 + h) { KW.qx = ii; break; }   // (the slice's share spent within the row: on from there next slice)
+      KW.qi++; KW.qx = KW.i0 - h;
     }
-    if (KW.part && KWR && !sync && budget > 0 && !planRestDue()) budget = kwRestStep(budget);   // (world-perf lane: not while the worker's rest is due: the page bakes only what is read before it: the guards)   // (fast500 B3: the first plan's rest, by angle from its view)
+    if (KW.part && KWR && !sync && nb > 0 && budget > 0 && !planRestDue()) budget = kwRestStep(budget);   // (world-perf lane: not while the worker's rest is due: the page bakes only what is read before it: the guards)   // (fast500 B3: the first plan's rest, by angle from its view)
     var db = sync ? 1e9 : KD_FRAME;
     while (KW.di < KDQ.length && db > 0) {
       var jd = KDQ[KW.di], made = false, wait = false;
