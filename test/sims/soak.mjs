@@ -8,7 +8,9 @@
 // lost and restored 2 s later; the phone turned and turned back; reduced motion on 10 s and off; and the phone locked
 // (hidden, the context lost under it, restored, shown). After each: the world drawn again at once (a restore: within
 // RESTORE_F frames, its boot run again), one loop (exactly one animation frame callback a frame once settled), and the
-// same GL objects live as before it, by kind, the same listeners and timers. Throughout: no page error, no GL call while
+// same GL objects live as before it, by kind (a restore's programs too: virga's, 360), the same listeners and timers;
+// after a hidden page and the back/forward cache, the first frame back the frame left (the score's sky feed, WORLD.sky:
+// the flight's place, wind and sky, the same: a gap over 1 s moves nothing, 460). Throughout: no page error, no GL call while
 // the context is lost, none handed an object of a lost context or one already deleted (a real context answers
 // INVALID_OPERATION), none while the page is hidden or frozen (the first hidden frame aside: the browser stops the loop).
 // THE LONG VISIT: a phone's ten minutes of flight: the GL objects live by kind the same at its end as at minute 2, the
@@ -20,11 +22,9 @@ const site = process.argv[2], part = process.argv[3] || 'all', devArg = process.
 if (!site || !fs.existsSync(path.join(site, 'index.html'))) { console.error('usage: node --expose-gc test/sims/soak.mjs SITE_DIR [turns DEV | long]'); process.exit(2); }
 const MIN = 3600, S = 60;   // (frames: the fake page's 60 Hz)
 const RESTORE_F = 12, SETTLE = 60, AFTER = 600;
-/* (main, 2026-12-28: a restore boots without the programs a late compile would make, engine.virga (360's list: lateCan,
-   false in a restore), so where the first boot made it (the parallel compile: the desktop, the phone) one program fewer
-   lives after a restore. Put to the hub; this number goes to 0 if the restore makes it again) */
-const RESTORE_PROGRAMS_LESS = { desktop: 1, phone: 1 };
-const HEAP_SLOPE = 0.55, CALLS_GROW = 0.5;   // (main, 2026-12-28: 0.466-0.470 MB a minute, three runs; the calls 386 -> 444, the land in view)
+/* (#744, 2026-12-28) the heap: 0.275-0.277 MB a minute with the director's N family gone (0.466-0.470 with it, three
+   runs; an hour on a phone 0.048 MB a minute from minute 10); the calls 386 -> 444, the land in view */
+const HEAP_SLOPE = 0.35, CALLS_GROW = 0.5;
 
 function visit(id) { const d = FP.DEVICES.find((x) => x.id === id), w = d.wins[0]; return { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 }; }
 const heap = () => { global.gc(); global.gc(); return process.memoryUsage().heapUsed / 1048576; };
@@ -44,18 +44,19 @@ async function turns(id) {
   const ACT = { hide: (a) => a.hide(), show: (a) => a.show(), freeze: (a) => a.freeze(), thaw: (a) => a.thaw(), lose: (a) => a.lose(), restore: (a) => a.restore(),
     turn: (a) => a.resize(a.V.h, a.V.w), reducedOn: (a) => a.reduced(true), reducedOff: (a) => a.reduced(false) };
   const at = new Map(); for (const [n, s, steps] of T) for (const [d, a] of steps) at.set((s + d) * S, [n, a]);
-  const st = T.map(([n, s, , back]) => ({ n, from: s * S, back: (s + back) * S, restore: /lost/.test(n), hiddenCalls: 0, drawnAt: -1, loops: [], before: null, after: null }));
+  const st = T.map(([n, s, , back]) => ({ n, from: s * S, back: (s + back) * S, restore: /lost/.test(n), same: /^hidden|^back\/forward/.test(n), hiddenCalls: 0, drawnAt: -1, loops: [], before: null, after: null, leftFeed: null, backFeed: null }));
   const end = (T[T.length - 1][1] + T[T.length - 1][3]) * S + AFTER + 1;
   let lastCalls = 0, lastDraws = 0, hiddenNow = false;
   const snapOf = (api, R) => ({ live: liveOf(R), lis: api.listeners(), tim: api.timers() });
+  const feedOf = (api) => { const w = api.ctx.WORLD, s = w && w.sky ? w.sky() : null; return s ? JSON.stringify(s) : null; };   // (the flight's place, wind and sky, as the score reads them: 512)
   const R = await FP.run(visit(id), page, { soak: true, frames: end, hook(api, R) {
     if (R.shownF < 0) return;
     const f = R.frames - R.shownF, L = R.gl, calls = L.calls - lastCalls, draws = L.draws - lastDraws;   // (the last frame's)
     lastCalls = L.calls; lastDraws = L.draws;
     for (const x of st) {
-      if (f === x.from) x.before = snapOf(api, R);
+      if (f === x.from) { x.before = snapOf(api, R); x.leftFeed = feedOf(api); }
       if (f > x.from + 1 && f <= x.back && hiddenNow) x.hiddenCalls += calls;   // (the frames the page was hidden or frozen, the first aside)
-      if (f > x.back && x.drawnAt < 0 && draws > 0 && api.canvas.classList.contains('on')) x.drawnAt = f - 1 - x.back;
+      if (f > x.back && x.drawnAt < 0 && draws > 0 && api.canvas.classList.contains('on')) { x.drawnAt = f - 1 - x.back; x.backFeed = feedOf(api); }
       if (f > x.back + SETTLE && f <= x.back + AFTER) x.loops.push(R.rafN || 0);
       if (f === x.back + AFTER) x.after = snapOf(api, R);
     }
@@ -65,7 +66,6 @@ async function turns(id) {
   if (R.gl.lostCalls) bad.push(`${R.gl.lostCalls} GL calls while the context was lost (its loop must stop)`);
   if (Object.keys(R.gl.stale).length) bad.push(`GL calls handed an object of a lost context: ${JSON.stringify(R.gl.stale)}`);
   if (Object.keys(R.gl.deadUse).length) bad.push(`GL calls handed an object already deleted: ${JSON.stringify(R.gl.deadUse)}`);
-  let restored = false;
   for (const x of st) {
     const lim = x.restore ? RESTORE_F : 1;
     if (x.drawnAt < 0 || x.drawnAt >= lim) bad.push(`${x.n}: the world drawn ${x.drawnAt < 0 ? 'never' : x.drawnAt + ' frames'} after it came back (at most ${lim - 1})`);
@@ -73,15 +73,14 @@ async function turns(id) {
     const odd = x.loops.filter((n) => n !== 1).length;
     if (odd) bad.push(`${x.n}: ${odd} of ${x.loops.length} settled frames ran ${Math.max(...x.loops)} animation frame callbacks, not one (two loops?)`);
     if (!x.before || !x.after) { bad.push(`${x.n}: not measured (the visit ended early: ${R.frames} frames)`); continue; }
+    if (x.same && (!x.leftFeed || x.backFeed !== x.leftFeed)) bad.push(`${x.n}: the first frame back is not the frame left (the score's sky feed moved over the gap: the flight went on)`);
     const want = Object.assign({}, x.before.live);
-    if (x.restore && !restored && RESTORE_PROGRAMS_LESS[id] && want.program) want.program -= RESTORE_PROGRAMS_LESS[id];   // (the first restore: later ones lose nothing more)
-    if (x.restore) restored = true;
     for (const k of new Set([...Object.keys(want), ...Object.keys(x.after.live)])) if ((want[k] || 0) !== (x.after.live[k] || 0)) bad.push(`${x.n}: ${x.after.live[k] || 0} GL ${k} objects live after, ${want[k] || 0} before`);
     if (x.after.lis !== x.before.lis) bad.push(`${x.n}: ${x.after.lis} listeners after, ${x.before.lis} before`);
     if (x.after.tim !== x.before.tim) bad.push(`${x.n}: ${x.after.tim} timers after, ${x.before.tim} before`);
     notes.push(`${x.n} ${x.drawnAt}`);
   }
-  return { bad, line: `${id}: drawn again (frames after each return): ${notes.join(', ')}; one loop, the same GL objects, listeners and timers after each; no GL call while lost or hidden` };
+  return { bad, line: `${id}: drawn again (frames after each return): ${notes.join(', ')}; the first frame back after hidden and the back/forward cache the frame left; one loop, the same GL objects, listeners and timers after each; no GL call while lost or hidden` };
 }
 
 async function long() {
