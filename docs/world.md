@@ -770,12 +770,6 @@ time as a clip, play over the still while the world starts, and the world cuts i
   (0.5-2.5 s, early in stage D). On an Intel runner, whose WebGL is drawn on the CPU (the world never showed), Safari
   stood 0.28-0.83 s from its address and 0-0.17 s through ManagedMediaSource, with no hang in six visits (runs
   52291219639, 52295238162). The Apple-silicon runner could not be had again that day, so Macs keep the address.
-- **The clip first.** (The hub, 2026-12-28; the owner, on cutting the wait before the opening moves: "Yes".) Where a
-  clip is on its way, the world's boot waits for the clip's first frame on screen, two frames on (456 clipFirst, asked
-  by 520 bootSoon after the page's paint). On a real iPhone (SE 3, cold) stage B's filter probe held the page from 382
-  to 680 ms, and the clip's bytes waited behind it: its first frame came at 926 ms. The world cuts in later by as much
-  as it waited, under a clip of 16 s. A clip refused or failed holds nothing; one that is late, no more than CLIP_WAIT
-  (600 ms). The hold (Chromium desktops) does not wait. test/sims/boot.mjs pins all four.
 - **The cut.** Once stage H passes, the world catches up with the clip's time. Each pass does a frame's own work
   without a draw (streaming, probes, the ground's grid, the flight), one sim step at a time under an 8 ms slice a
   frame. A CPU-only jump ends metres off: the flight follows the ground streamed each frame. That frame is then
