@@ -6,8 +6,8 @@ vec3 gradeOut(vec3 c) { c *= uGr.x; c = uLift + c * uGain; float y = dot(c, LUM)
 /* the birds' last tone: at night the paper keeps a light of its own, a
    floor (the glow's grey as encoded); each facet a fixed step of its own about it, +-6 % (the folded planes read as
    planes, not one flat grey; the hub's audit, 2026-11-30) */
-vec3 birdTone(vec3 c, float floorEnc, int facet) {
+vec3 birdTone(vec3 c, float floorEnc, int facet, float k) {
   c = max(c, vec3(floorEnc));
-  if (facet >= 0) c *= 1.0 + 0.06 * (2.0 * fract(float(facet) * 0.618034) - 1.0);
+  if (facet >= 0) c *= 1.0 + 0.06 * k * (2.0 * fract(float(facet) * 0.618034) - 1.0);
   return c;
 }

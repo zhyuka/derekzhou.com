@@ -16,16 +16,16 @@
   function ptPick(b) { var P = b.P, n = ++P.ptN; return mix(0.5 + 0.5 * nz(P.ptK + 7 + 13 * n), P.ptB[0], P.ptB[1]); }
   function ptNow(P, T) { return P.ptB ? P.pt0 + (P.pt1 - P.pt0) * ease(P.ptD > 0 ? (T - P.ptT) / P.ptD : 1) : PERCH.pitch; }
   function ptGap(b) { return mix(0.5 + 0.5 * nz(b.P.ptK + 5 + 13 * b.P.ptN), PT_GAP[0], PT_GAP[1]); }
-  /* (the hub, 2026-12-26 21:33Z: "ROOSTING. A bird down for a while draws its neck in, fluffs up and sits still ... One
-     number from 0 (awake) to 1 (roosting) blends the two ... over about 1.5 s; about .3 s to wake; awake before any turn,
-     walk or leave, and on a startle at once. By day about one perched bird in four roosts after 15 to 40 s down; at
-     afterglow, blue hour and moon most do, any perching kind, and they stay longer"; 2026-12-28: "a shorter, rounder
-     stroke, its top sunk, no other detail": 235 ROOST) its roost picked at the touch (RO_DAY of them by day, RO_DARK at dusk and night, every crow on the name
+  /* (the hub, 2026-12-26 21:33Z: "ROOSTING. A bird down for a while draws its neck in, fluffs up and sits still, its beak
+     tucked ... One number from 0 (awake) to 1 (roosting) blends the two bodies over about 1.5 s; about .3 s to wake; awake
+     before any turn, walk or leave, and on a startle at once. By day about one perched bird in four roosts after 15 to 40 s
+     down; at afterglow, blue hour and moon most do, any perching kind, and they stay longer. No looks round while
+     roosting") its roost picked at the touch (RO_DAY of them by day, RO_DARK at dusk and night, every crow on the name
      then; RO_AFTER s down) and its stay made long enough to hold it (RO_STAY s roosting, RO_STAY_D at dusk and night).
      Roosting it sits still: no look, no shift of weight, no turn, walk, rouse or stretch, no flock taking it; a bird leaning
      stands up into its upright band as it draws in (the hub's shape, tried at pitch 78). It wakes over RO_OUT s (of its
      share) before it leaves or steps aside for a newcomer, and in its crouch when startled (0.7 of it: awake before the leap). From the visit's noise
-     table by its perch's key (ptInit), so it draws nothing from its stream; 235 strokeNow draws its stroke by roNow */
+     table by its perch's key (ptInit), so it draws nothing from its stream; 235 bodyNow draws its body by roNow */
   var RO_DAY = 0.25, RO_DARK = 0.8, RO_AFTER = [15, 40], RO_STAY = [20, 50], RO_STAY_D = [60, 150], RO_IN = 1.5, RO_OUT = 0.3;
   function roNow(P, T) { return P.roD > 0 ? P.ro0 + (P.ro1 - P.ro0) * ease((T - P.roT) / P.roD) : P.ro1; }
   function roTo(P, v, D) { P.ro0 = roNow(P, t); P.ro1 = v; P.roT = t; P.roD = D; }

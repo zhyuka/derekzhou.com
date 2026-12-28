@@ -1,81 +1,66 @@
-  /* ---------------- the perched bird: its own wings folded into one upright stroke ---------------- */
-
-  /* (the owner, 2026-12-28, on #736 live: "pls stop making the birds look so real when they perch - it loses the
-     artistic style if u get what i mean"; the hub's brief the same day: in flight a bird is one ink stroke, an angular M
-     with soft thick-and-thin ends, nothing anatomical, and perched it was a smooth outline with a head, a beak and a
-     breast: two drawings) a perched bird is the same ink mark, put down: its own two wings folded into one brush stroke
-     stood upright, swelling once and tapering to a point at its tail, its top the stroke's own rounded end, bent a little
-     toward its breast, which reads as a head only by where it is. Nothing else is drawn: its wings' own facets, their
-     light and their pen are all of it, as in the air, so the flying stroke is seen to fold into this one (picked from
-     strokes drawn at 75 and 25 px beside the flying bird, tools/birds/strip.mjs, and on the page at 402x874 at 3x; its
-     top kept narrow, its first two stations: wider, .09 and .11, it read on the page as a square end, a bar).
-     It hangs from its feet, where they were (230 footOf), two fifths of it below them on the name (strokeAnchor): part of
-     it hangs below where it lands.
-
-     The stroke in the bird's own frame (x forward: up its body when perched; y left; z up: its back), in shares of its
-     length L (spans) from its top, level with its wings' root in the fold: its stations (ST: down it, the axis's offset
-     toward its breast, its half width). Folded, its points rest on a few rings (its root at RU, its arms and wrists at
-     .16-.18, its hand's base near .5, its hand on down to its tips at TIP), so the stroke as drawn is straight runs
-     between them: one swell, widest from its wrists to its hand's base, then a point at its end (the stations between
-     the rings shape it only while its wings fold). Each point of its wings in its kind's fold (its touch pose, 230 touchGeom) is
-     laid w of the way onto it (wingWrap): down the axis, its wrists at UW of its length and its hands' tips at TIP (so
-     every kind's stroke is the one shape, its long hands or short ones whatever they are: a swallow's, laid by their
-     length alone, put its wrists at its top and drew a round-ended bat); about the axis
-     at its share of its chord (chordShares) from the leading edge, LE deg from its side toward its breast, to the trailing
-     edge, TE deg past its back, so the two wings overlap down its back (the share to the power WP: most of each wing on
-     its back half; at TE 106 their back halves met only edge to edge, and a slit of sky showed down a gull seen from
-     before or behind); past TQ the hands' tips drawn in to the axis
-     together, the point; its wings' root, and the body's three other points, on the axis RU down it. A kind differs from
-     the gull only by its size (K) and how slender its stroke is (SLIM) */
-  var STROKE = { L: 0.52, ru: 0.1, uw: 0.18, le: -45, te: 120, wp: 0.3, tip: 0.95, tq: 0.88,
-    st: [[0.12, 0.058, 0.05], [0.19, 0.05, 0.08], [0.27, 0.044, 0.124], [0.36, 0.038, 0.124], [0.46, 0.038, 0.114], [0.56, 0.038, 0.095], [0.66, 0.038, 0.071], [0.82, 0.038, 0.04], [1.0, 0.038, 0.008]],
-    kinds: { crow: { k: 1.06, slim: 1.08 }, swallow: { slim: 0.86 }, finch: { slim: 1.04 } } };
-  /* (the hub, 2026-12-26 21:33Z: "A bird down for a while draws its neck in, fluffs up and sits still"; 2026-12-28: "some
-     roosting (a shorter, rounder stroke, its top sunk, no other detail)") its stroke roosting: shorter, fuller, its top
-     drawn down. A bird's stroke is one number between the two (s.roY, 264 roNow: 0 awake, 1 roosting), each of its
-     numbers between theirs (strokeNow) */
-  var ROOST = { L: 0.44, ru: 0.1,
-    st: [[0.12, 0.05, 0.06], [0.19, 0.044, 0.1], [0.27, 0.038, 0.145], [0.36, 0.032, 0.155], [0.46, 0.03, 0.15], [0.56, 0.03, 0.13], [0.66, 0.03, 0.1], [0.82, 0.03, 0.055], [1.0, 0.03, 0.01]] };
-  var NST = STROKE.st.length, SDEF = {}, SDEFR = {}, WSG = null, SQ3 = new Float64Array(2), WO3 = new Float64Array(3);
-  /* a kind's stroke (its length, its root's place, its fold's wrists' place and scale down its axis (u = UW + (x - X0) *
-     XS); each station's place, axis and half width,
-     spans), and each wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold: the
-     gull's for every kind (one mesh: a crow's fold dips its leading edge under its hand, and laid by its own shares its
-     hand's front lay open) */
-  function strokeDef(kind, ro) {
-    var M = ro ? SDEFR : SDEF, d = M[kind]; if (d) return d;
-    var Q = ro ? ROOST : STROKE, o = STROKE.kinds[kind] || {}, L = Q.L * (o.k || 1), sl = o.slim || 1, i;
-    d = M[kind] = strokeBlank(); d.L = L; d.ru = Q.ru;
-    for (i = 0; i < NST; i++) { d.S[3 * i] = Q.st[i][0]; d.S[3 * i + 1] = -Q.st[i][1] * L; d.S[3 * i + 2] = Q.st[i][2] * L * sl; }
-    var G = touchGeom(kind); d.x0 = 0.5 * (G[3 * 4] + G[3 * 17]); d.xs = (STROKE.tip - STROKE.uw) / (Math.min(G[3 * 16], G[3 * 29]) - d.x0);
-    if (!WSG) { WSG = strokeBlank(); chordShares('gull', WSG); }
-    d.ws = WSG.ws; d.wd = WSG.wd;
+  /* ---------------- the perched bird: its own wings folded round its breast, its head above them ---------------- */
+  /* (the owner's photos, 2026-12-26; the hub tuned it in tools/birds/strip.mjs beside them) its crown further over its
+     shoulder (xc .125, .075 before), so its neck slopes into its shoulders; the wings' sections a little rounder (kap
+     .96) and the breast as broad as deep (kapB 1, 0.8 before), so it rounds the outline between the wings' points */
+  var BODY = { xc: 0.125, xt: -0.37, zax: -0.035, kap: 0.96, kapB: 1.0,
+    head: [0.066, 0.05, 0.066],
+    st: [[0.12, 0.044, 0.076], [0.17, 0.034, 0.094], [0.225, 0.022, 0.118], [0.3, 0.008, 0.144], [0.385, 0, 0.158], [0.49, -0.002, 0.155], [0.59, -0.006, 0.13], [0.68, -0.01, 0.1]],
+    tail: [[0.69, -0.01, 0.097], [0.85, -0.012, 0.06], [1.0, -0.012, 0.034]],
+    tk: [[0, 1], [0.9, 0.6], [0.05, 1]],
+    kinds: { crow: { k: 1.06 }, swallow: { slim: 0.94, tail: 0.07 } } };   // (the crow larger; the swallow slimmer, its hands longer)
+  /* the folded wings laid over it (wingWrap): each wing point at its own share of its chord, from the leading edge (le, deg
+     about the axis from its side toward its back, by its place down the axis) to the trailing edge (te: past the spine, so
+     the two wings overlap down its back), on the outline's section OUT over the breast; down the axis so the hands' tips reach TIP of the
+     outline. Past TU of it the section closes to END of itself at the tail's end, and the leading edge turns a little under
+     it: the hands crossed and closing round as its tail, with depth from the side (side on a flat tail read as a stick).
+     Past TQ its hands' tips turn to its sides, level with its axis, and are drawn TZ of the way together (the hub's review
+     of 3fd80e4c, 11:33Z: the two tips ended apart, "the tail reads as two legs with a gap ... Bring them together into one
+     squared tail"; the crow's crossed at its back, "a small round ball after a pinch"): over its breast's root's square
+     end, one tail of even width. (The owner's photos, 2026-12-26, the hub's tuning) the wings just inside the breast
+     (OUT .95, 1.02 before), so the breast rounds the outline between their points; the wrists a little lower (le's first
+     two stations at .22 and .36 of the outline, .17 and .3 before), level with the shoulders' widest; the hands turned
+     less under toward the tail's end (-14 and -20 deg, -20 and -30 before), the section closing only to END .92 of
+     itself past TU .84 (to half past .8 before): the tail as wide at its end as at its waist; the tips turned to the
+     sides past TQ .9 and drawn TZ .35 together (.88 and .5 before) */
+  var WRAP = { le: [[0.22, -5], [0.36, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -14], [1.0, -20]], te: 106, out: 0.95, tip: 0.95, tu: 0.84, end: 0.92, tq: 0.9, tz: 0.35 };
+  var G_MIN = 0.002, BDEF = {}, BDEFR = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
+  /* the pen along its leading edge (230 projectBird's floorPx: device px, so a larger share of a small bird) laid inside the
+     outline by its own half width, its outer edge the outline: its line's points (the chain, CH_L and CH_R) drawn in by
+     PEN_IN, the half width in its own units at its distance (230 placeAt, from the last frame's pen). Laid on the
+     outline, its turn at the wrists stood out of a finch's and a swallow's shoulders, seen from before or behind, a
+     gull's not (the hub, 2026-12-26 21:33Z: "the wrists stand out as small corners at the shoulders. Lay them flush as the
+     gull's"; drawn without the pen, the finch's outline the gull's) */
+  var PEN_IN = 0, PEN_MIN = 0.6;
+  var ROOST = { xc: 0.1, kap: 0.97, head: [0.075, 0.03, 0.075],
+    st: [[0.12, 0.024, 0.098], [0.165, 0.016, 0.125], [0.22, 0.008, 0.152], [0.3, 0, 0.172], [0.4, 0, 0.178], [0.5, 0, 0.17], [0.59, -0.003, 0.14], [0.68, -0.008, 0.104]] };
+  /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
+     (x, z, half width), its length; and each
+     wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */
+  function bodyDef(kind, ro) {
+    var d = ro ? BDEFR[kind] : BDEF[kind]; if (d) return d;
+    var Q = ro ? ROOST : BODY, o = BODY.kinds[kind] || {}, K = o.k || 1, sl = o.slim || 1, L = (Q.xc - BODY.xt) * K, xc = Q.xc * K, i, T = BODY.tail, st;
+    d = bodyBlank(); d.L = L; d.xc = xc; d.xt = xc - L * (1 + (o.tail || 0)); d.kap = Q.kap; if (ro) BDEFR[kind] = d; else BDEF[kind] = d;
+    for (i = 0; i < 9; i++) { st = i ? Q.st[i - 1] : Q.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
+    for (i = 0; i < 3; i++) { st = T[i]; d.T[3 * i] = xc - L * (st[0] + (i === 2 ? o.tail || 0 : 0)); d.T[3 * i + 1] = BODY.zax - st[1] * L; d.T[3 * i + 2] = st[2] * L * sl; }
+    var xe = xc - (WRAP.tip + BODY.tk[2][0]) * (xc - d.xt), ue = (xc - xe) / L; d.tkE = (d.T[0] - xe) / (d.T[0] - d.T[3]);   // (its breast's root's end: along its tail, and its half width, its hands' own section there (wingWrap's))
+    shellAt(d, xe); d.tkR = BODY.tk[2][1] * SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((ue - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
+    if (ro) { var A = bodyDef(kind); d.ws = A.ws; d.wd = A.wd; d.ch = A.ch; } else chordShares(kind, d);   // (its wings' shares of their chords: its kind's fold's, the one for both bodies)
+    var G = touchGeom(kind); d.ax = (xc - WRAP.tip * (xc - d.xt)) / Math.min(G[3 * 16], G[3 * 29]);   // (down the axis so its hands' tips reach WRAP.tip of its outline: a crow's fold lays them shorter, a swallow's longer)
     return d;
   }
-  function strokeBlank() { return { L: 0, ru: 0, x0: 0, xs: 1, S: new Float64Array(3 * NST), ws: new Float64Array(NV), wd: new Int8Array(NV) }; }
-  /* the place down its axis (its frame's x) of the share u down a stroke: up its length from its point, at T (a roost,
-     shorter, keeps its point there and sinks its top) */
-  function strokeX(d, u, T) { return T + (STROKE.tip - u) * d.L; }
-  /* where a kind's stroke hangs (T: its point's x in its frame): from its feet, its perch's share fk of the way down its
-     fold (230 footOf, so where it rests and when it lands are as they were) and the same share down its awake stroke from
-     its wings' root, at most its point: FOOT_K on the name and the pointer (two fifths of it below them), its point on
-     the small text (260 FOOT_TOP, past it). Laid from its fold's own root, its point fell a third of it below the old
-     tail's end (two thirds of it below its feet) */
-  function strokeAnchor(kind, fk) {
-    var d = strokeDef(kind); if (fk === undefined) fk = FOOT_K;
-    return footOf(kind, fk)[0] - (1 - Math.min(fk, 1)) * (STROKE.tip - d.ru) * d.L;
-  }
-  /* a bird's stroke now: its kind's awake one, its roosting one, or each number between them by its roost's share */
-  function strokeNow(s) {
-    var r = s.roY || 0, A = strokeDef(s.kind); if (!(r > 0)) return A;
-    var Z = strokeDef(s.kind, 1); if (r >= 1) return Z;
-    var d = s.SDF || (s.SDF = strokeBlank()), i;
-    d.L = A.L + (Z.L - A.L) * r; d.ru = A.ru + (Z.ru - A.ru) * r; d.x0 = A.x0; d.xs = A.xs;
-    for (i = 0; i < 3 * NST; i++) d.S[i] = A.S[i] + (Z.S[i] - A.S[i]) * r;
-    d.ws = A.ws; d.wd = A.wd;
+  function bodyBlank() { return { L: 0, xc: 0, xt: 0, ax: 1, kap: 0, tkE: 0, tkR: 0, S: new Float64Array(27), T: new Float64Array(9), ws: new Float64Array(NV), wd: new Int8Array(NV), ch: new Uint8Array(NV) }; }
+  /* a bird's body now: its kind's awake one, its roosting one, or each number between them by its roost's share (s.roY) */
+  function bodyNow(s) {
+    var r = s.roY || 0, A = bodyDef(s.kind); if (!(r > 0)) return A;
+    var Z = bodyDef(s.kind, 1); if (r >= 1) return Z;
+    var d = s.BDF || (s.BDF = bodyBlank()), i;
+    d.L = A.L + (Z.L - A.L) * r; d.xc = A.xc + (Z.xc - A.xc) * r; d.xt = A.xt + (Z.xt - A.xt) * r; d.ax = A.ax + (Z.ax - A.ax) * r; d.kap = A.kap + (Z.kap - A.kap) * r; d.tkE = A.tkE + (Z.tkE - A.tkE) * r; d.tkR = A.tkR + (Z.tkR - A.tkR) * r;
+    for (i = 0; i < 27; i++) d.S[i] = A.S[i] + (Z.S[i] - A.S[i]) * r;
+    for (i = 0; i < 9; i++) d.T[i] = A.T[i] + (Z.T[i] - A.T[i]) * r;
+    d.ws = A.ws; d.wd = A.wd; d.ch = A.ch;
     return d;
   }
-  /* each wing point's share of its chord in a kind's fold (its touch pose): its depth below its leading edge (the M's
+  /* each wing point's share of its chord in its kind's fold (its touch pose): its depth below its leading edge (the M's
      chain, 0-4-8-16 and 0-17-21-29) over the deepest of its wing's points within CH_X of it down the axis */
   var CH_L = [0, 4, 8, 16], CH_R = [0, 17, 21, 29], CH_X = 0.035;
   function wingSide(i) { return (i >= 4 && i <= 16) || (i >= 30 && i <= 37) ? 1 : (i >= 17 && i <= 29) || i >= 38 ? -1 : 0; }
@@ -86,19 +71,32 @@
   function chordShares(kind, d) {
     var G = touchGeom(kind), i, j, cm, top;
     for (i = 0; i < NV; i++) d.wd[i] = wingSide(i);
+    for (i = 0; i < 4; i++) d.ch[CH_L[i]] = d.ch[CH_R[i]] = i ? 1 : 0;
     for (i = 0; i < NV; i++) {
       if (!d.wd[i]) continue;
-      top = chainZ(G, d.wd[i] > 0 ? CH_L : CH_R, G[3 * i]); cm = top;   // (its leading edge's height there, or its wing's highest there if higher)
+      top = chainZ(G, d.wd[i] > 0 ? CH_L : CH_R, G[3 * i]); cm = top;   // (its leading edge's height there, or its wing's highest there if higher: a crow's fold dips its edge to its tip under its hand)
       for (j = 0; j < NV; j++) if (d.wd[j] === d.wd[i] && Math.abs(G[3 * j] - G[3 * i]) < CH_X) { top = Math.max(top, G[3 * j + 2]); cm = Math.min(cm, G[3 * j + 2]); }
       d.ws[i] = clamp((top - G[3 * i + 2]) / Math.max(top - cm, 1e-3), 0, 1);
     }
   }
+  /* each facet of its wings on the eye's side of its body (1: drawn over it) or past it (0: its body over it, the pass):
+     the mean of its points' offsets from the body's axis along the view (s.SV, placeAt) */
+  var FACV = {};
+  function wingNear(s) {
+    var L = FACV[s.kind], i, j;
+    if (!L) {
+      var K = LB.flexKind(s.kind), T = K.tri, tf = K.tf, m = []; for (i = 0; i < NFAC; i++) m.push([]);
+      for (i = 0; i < tf.length; i++) for (j = 0; j < 3; j++) if (m[tf[i]].indexOf(T[3 * i + j]) < 0) m[tf[i]].push(T[3 * i + j]);
+      L = FACV[s.kind] = m;
+    }
+    for (i = 0; i < NFAC; i++) { var a = 0; for (j = 0; j < L[i].length; j++) a += s.SV[L[i][j]]; s.NEAR[i] = a < 0 ? 1 : 0; }
+  }
   /* how far its wings are folded, 0 to 1: its hands' tips (16, 29) drawn in toward its midline, from where its flare
      holds them to where its fold lays them, eased; in a landing, perched, and in a leap's first LVT s (never growing again
-     in the air); 0 in the air else. One number, read off its own wings: how far they are laid onto the stroke */
+     in the air); 0 in the air else. One number, read off its own wings: their wrap and the body's size both */
   var TIPY = {}, TG3 = new Float64Array(3 * NV);
   function tipY(G) { return 0.5 * (Math.abs(G[3 * 16 + 1]) + Math.abs(G[3 * 29 + 1])); }
-  function foldGrow(b, s) {
+  function bodyGrow(b, s) {
     if (!s || !s.F46) return b.st === 'perch' ? 1 : 0;
     var k = 0;
     if (b.st === 'perch') k = 1;
@@ -110,26 +108,72 @@
     }
     s.foldL = k; return k;
   }
-  /* the stroke's section u of its length down it: its axis (z) and half width, into SQ3 */
-  function sectionAt(d, u) {
-    var S = d.S, i, f;
-    if (u <= S[0]) { SQ3[0] = S[1]; SQ3[1] = S[2]; return; }
-    for (i = 1; i < NST - 1 && u > S[3 * i]; i++);
-    f = clamp((u - S[3 * i - 3]) / (S[3 * i] - S[3 * i - 3]), 0, 1); SQ3[0] = S[3 * i - 2] + (S[3 * i + 1] - S[3 * i - 2]) * f; SQ3[1] = S[3 * i - 1] + (S[3 * i + 2] - S[3 * i - 1]) * f;
+  /* the outline's section at x (its frame): its axis (z) and radius, into SQ3 [z, r] */
+  function shellAt(d, x) {
+    var S = d.S, T = d.T, xs = Math.min(x, S[0]), i, u;
+    if (xs >= S[24]) {
+      for (i = 0; i < 7 && xs < S[3 * i + 3]; i++);
+      u = (S[3 * i] - xs) / (S[3 * i] - S[3 * i + 3]); SQ3[0] = S[3 * i + 1] + (S[3 * i + 4] - S[3 * i + 1]) * u; SQ3[1] = S[3 * i + 2] + (S[3 * i + 5] - S[3 * i + 2]) * u;
+    } else { i = xs >= T[3] ? 0 : 3; u = clamp((T[i] - xs) / (T[i] - T[i + 3]), 0, 1); SQ3[0] = T[i + 1] + (T[i + 4] - T[i + 1]) * u; SQ3[1] = T[i + 2] + (T[i + 5] - T[i + 2]) * u; }
   }
-  /* a point of its wings (vertex i of its geometry V, its frame, spans) laid w of the way onto the stroke. A slotted hand's
-     fingers close as they fold: each slot's points (SLOT: 34-37, 42-45) laid where the points they close onto are (as a
-     gull's hand, whose own coincide), so the folded fingers leave no slot of sky; folded wholly, its slotted mesh is the
-     closed one (240 packBird draws it so) */
-  var SLOT = [34, 14, 35, 15, 36, 31, 37, 32, 42, 27, 43, 28, 44, 39, 45, 40], ONTO = (function () { var o = new Int8Array(NV), i; for (i = 0; i < NV; i++) o[i] = i; for (i = 0; i < SLOT.length; i += 2) o[SLOT[i]] = SLOT[i + 1]; return o; })();
-  function wingWrap(d, i, V, w, o, T) {
-    var j = ONTO[i], sd = d.wd[j], X, Y, Z, u, tk, th, R;
-    if (!sd) { X = strokeX(d, d.ru, T); sectionAt(d, d.ru); Y = 0; Z = SQ3[0]; }   // (its wings' root, the pen's turn, and the body's own points: on the axis, the stroke's top)
-    else {
-      u = STROKE.uw + (V[3 * j] - d.x0) * d.xs; X = strokeX(d, u, T); sectionAt(d, u); R = SQ3[1];
-      tk = ease(clamp((u - STROKE.tq) / (STROKE.tip - STROKE.tq), 0, 1)); th = (STROKE.le + (STROKE.te - STROKE.le) * Math.pow(d.ws[j], STROKE.wp)) * (1 - tk) * DEG;
-      Y = sd * R * Math.cos(th) * (1 - tk); Z = SQ3[0] + R * Math.sin(th);
-    }
-    o[0] = V[3 * i] + (X - V[3 * i]) * w; o[1] = V[3 * i + 1] + (Y - V[3 * i + 1]) * w; o[2] = V[3 * i + 2] + (Z - V[3 * i + 2]) * w;
+  function leAt(u) { var L = WRAP.le, k; if (u <= L[0][0]) return L[0][1]; for (k = 1; k < L.length; k++) if (u <= L[k][0]) return L[k - 1][1] + (L[k][1] - L[k - 1][1]) * ease((u - L[k - 1][0]) / (L[k][0] - L[k - 1][0])); return L[L.length - 1][1]; }
+  /* a point of its wings (vertex i, its frame, spans) laid w of the way over the outline: down the axis by AX, about it
+     at its share of its chord between the leading edge's angle there and the trailing edge's */
+  var WW = new Float64Array(3);
+  function wingWrap(d, i, x, y, z, w, o) {
+    var sd = d.wd[i]; o[0] = x; o[1] = y; o[2] = z;
+    if (!sd) { if (i === 0) { shellAt(d, x); o[1] = y - y * w; o[2] = z + (SQ3[0] - z) * w; } return o; }   // (its wings' root, 0, the pen's turn: on the axis in its neck as they fold, not behind its head, "a second bump on the nape" (11:33Z))
+    var xs = x * d.ax; shellAt(d, xs);
+    var u = (d.xc - xs) / d.L, a0 = leAt(u), tk = ease(clamp((u - WRAP.tq) / (WRAP.tip - WRAP.tq), 0, 1)), th = (a0 + (WRAP.te - a0) * d.ws[i]) * (1 - tk) * DEG, R = SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((u - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
+    if (d.ch[i]) R = Math.max(R - PEN_IN, PEN_MIN * R);   // (its pen's line: inside by the pen's half width)
+    WW[0] = xs; WW[1] = sd * d.kap * R * Math.cos(th) * (1 - WRAP.tz * tk); WW[2] = SQ3[0] + R * Math.sin(th);
+    o[0] = x + (WW[0] - x) * w; o[1] = y + (WW[1] - y) * w; o[2] = z + (WW[2] - z) * w;
     return o;
+  }
+  /* its body on the window (device px, y up): its nine spheres (x, y, radius), the pass's three tail stations
+     (x, y, half width; their w 0: tucked inside its last sphere, its wings' hands its tail): its form grown about the wings' root (s.V0), placed and flattened as its wings (230 placeAt); the
+     sections' radius on the window by the eye's way round its axis; into s.BT, and the sides' turn on the window
+     (s.bodyPhi, s.bodySgn) */
+  var BW3 = new Float64Array(3), BD = new Float64Array(6);   // (BD: the drawn body's growth, flattening, size and its axes along the view: bodyWin's)
+  /* a point of its frame grown, placed and flattened as its wings are, on the window: its radius there */
+  function bodyWin(s, C, x, y, z, rad, j) {
+    var B = s.B, V0 = s.V0, g = BD[0], q = BD[1], sp = BD[2], d0 = BD[3], d1 = BD[4], d2 = BD[5];
+    var vx = V0[0] + (x - V0[0]) * g, vy = V0[1] + (y - V0[1]) * g, vz = V0[2] + (z - V0[2]) * g;
+    var e = q * ((vx - V0[0]) * d0 + (vy - V0[1]) * d1 + (vz - V0[2]) * d2) * sp, X = vx * sp - e * d0, Y = vy * sp - e * d1, Z = vz * sp - e * d2;
+    for (var c = 0; c < 3; c++) BW3[c] = s.body[c] + X * B[c] + Y * B[3 + c] + Z * B[6 + c];
+    var zc = winAt(C, BW3[0], BW3[1], BW3[2], s.BT, 4 * j); if (!(zc > 0.5)) return false;
+    s.BT[4 * j + 2] = rad / zc; s.BT[4 * j + 3] = 0; return true;
+  }
+  function bodyDraw(b, s, C) {
+    var g = s.bodyG; if (!(g > G_MIN)) return false;   // (below it, its body less than a hundredth of a pixel: none)
+    var d = bodyNow(s), B = s.B, sp = b.sz, k = (VW.outW / 2) / VW.tanX, gk = g * sp * k, i;
+    var ex = -s.body[0], ey = -s.body[1], ez = -s.body[2], eY = ex * B[3] + ey * B[4] + ez * B[5], eZ = ex * B[6] + ey * B[7] + ez * B[8], en = Math.sqrt(eY * eY + eZ * eZ);
+    var cy = en > 1e-9 ? eY / en : Math.SQRT1_2, cz = en > 1e-9 ? eZ / en : Math.SQRT1_2, rk = Math.sqrt(BODY.kapB * BODY.kapB * cz * cz + cy * cy) * gk, rkE = Math.sqrt(d.kap * d.kap * cz * cz + cy * cy) * gk;
+    BD[0] = g; BD[1] = s.flat || 0; BD[2] = sp;
+    BD[3] = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2]; BD[4] = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2]; BD[5] = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
+    for (i = 0; i < 9; i++) if (!bodyWin(s, C, d.S[3 * i], 0, d.S[3 * i + 1], d.S[3 * i + 2] * (i ? rk : gk), i)) return false;
+    for (i = 0; i < 3; i++) { var tq = i < 2 ? BODY.tk[i][0] : d.tkE; if (!bodyWin(s, C, d.T[0] + (d.T[3] - d.T[0]) * tq, 0, d.T[1] + (d.T[4] - d.T[1]) * tq, i < 2 ? BODY.tk[i][1] * d.T[2] * rk : d.tkR * rkE, 9 + i)) return false; }   // (no tail of its own: its wings' hands are its tail; the breast's root narrowing down under them, so no slit of sky shows between its two hands there)
+    /* the sides: the eye's angle about its axis (from its left toward its back), and which way that angle turns across
+       the axis on the window (the pass's offset across it, right of the axis from the crown down) */
+    var ph = Math.atan2(eZ, eY), ax = s.BT[44] - s.BT[0], ay = s.BT[45] - s.BT[1], al = Math.sqrt(ax * ax + ay * ay) || 1;
+    var tx = -Math.sin(ph) * B[3] + Math.cos(ph) * B[6], ty = -Math.sin(ph) * B[4] + Math.cos(ph) * B[7], tz = -Math.sin(ph) * B[5] + Math.cos(ph) * B[8];
+    var tr = tx * C.r[0] + ty * C.r[1] + tz * C.r[2], tu = tx * C.u[0] + ty * C.u[1] + tz * C.u[2];
+    s.bodyPhi = ph; s.bodySgn = tr * (-ay / al) + tu * (ax / al) >= 0 ? 1 : -1;
+    return true;
+  }
+  /* its six sides' light (linear, before the grade), as the wings' facets are lit (facetpose's light, its constants
+     LT): each side's normal (about its axis, from its left, 60 deg a side), in facetpose's axes (y and z swapped); the
+     pass blends between them round it, so each its own normal's light, never flipped to face the eye (a side past the
+     outline its rim's) */
+  function bodyLight(s) {
+    var LT = FP2.LT, sd = LZ.sunDir, sv = LZ.sunVis, sc = LZ.sunC, au = LZ.ambU, ad = LZ.ambD, cl = LZ.clLit, eye = EYEZ, B = s.B, kk, c;
+    var back = Math.max(0, -(eye[0] * sd[0] + eye[1] * sd[1] + eye[2] * sd[2]));
+    for (kk = 0; kk < 6; kk++) {
+      var a = (90 + 60 * kk) * DEG, ca = Math.cos(a), sa = Math.sin(a);
+      var nx = ca * B[3] + sa * B[6], nz = ca * B[4] + sa * B[7], ny = ca * B[5] + sa * B[8], ne = nx * eye[0] + ny * eye[1] + nz * eye[2];
+      ne = Math.max(ne, 0);
+      var dS = nx * sd[0] + ny * sd[1] + nz * sd[2], direct = sv * clamp((dS + LT.WRAP) / (1 + LT.WRAP), 0, 1), through = sv * LT.TRANS * Math.max(-dS, 0);
+      var wsky = LT.SKYT + (1 - LT.SKYT) * (0.5 + 0.5 * nz), bnc = LT.BOUNCE * Math.max(-nz, 0) * LZ.seaLit, rim = sv * LT.RIM * Math.pow(1 - ne, LT.RIM_P) * (0.4 + 0.6 * back);
+      for (c = 0; c < 3; c++) s.BFE[3 * kk + c] = LT.GAIN * LT.PAPER[c] * (LT.SUN_K * sc[c] * (direct + through + rim) + ad[c] + (au[c] - ad[c]) * wsky + bnc * cl[c]);
+    }
   }

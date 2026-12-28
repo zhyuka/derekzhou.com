@@ -19,7 +19,7 @@
     return { poses: P, folds: K, scale: 4.2, el: 4, pitch: 71 };
   })();
   function foldOf(kind) { return PERCH.folds[kind] || PERCH.poses.fold; }   // (a kind's own fold, where its feathers need one: PERCH)
-  var FOOT_K = 0.6;   // its feet, this share of the way from its shoulder (the wings' root) to its tail's end (the two tips), and its stroke hung from them by the same share down it (235 strokeAnchor): two fifths of its height below them at every yaw
+  var FOOT_K = 0.6;   // its feet, this share of the way from its shoulder (the wings' root) to its tail's end (the two tips): two fifths of its height below them at every yaw
   var P_LINK_K = 0.75, P_PTR_K = 0.75;   // a perched bird's size on a link or the credit, and on the pointer, against the name's
   /* birds on the words at once, at most: by day 14 on a laptop, 10 on a phone (its window's narrower side under PMAX_PHONE
      CSS px), 8 at dusk and night (the hub, 2026-12-26 21:33Z: "Raise PMAX for it: 14 on a laptop and 10 on a phone by day,
@@ -47,7 +47,7 @@
   var PGATE = 30;              // m: the gate's depth past the perch (the last leg's length: the research's last 30 m, in view)
   var PLAND = 1.2, PLAND_D = 10;   // the last of a landing (a curve to rest: landStep) from this tau (s) or this range (m)
   var PFLARE = 0.6;            // s of tau: the flare (the feet out from 0.15)
-  var PFOLD = 0.5;             // the flare's share from which its wings fold (its last 0.3 s: the hub's 2026-12-26 review, the bird's own wings closing onto its stroke slow enough to follow; 0.75 before)
+  var PFOLD = 0.5;             // the flare's share from which its wings fold (its last 0.3 s: the hub's 2026-12-26 review, the bird's own wings closing round its breast slow enough to follow; 0.75 before)
   var PNOTICE = 9;             // s: the mean wait between the letters' turns to have a bird, memoryless (an exponential: arrivals at random, never a metronome) ...
   var PROOST = [3, 8];          // ... at afterglow and blue hour, when crows come in to roost on the name (delight-life 1: roost flights peak 15-30 min after sunset)
   var PFAR = 900, PFAR_K = 2.75;   // m and x PREACH: by day a bird this far off, this long coming, may be the letters' (the eye moves on: one ahead closes slowly)
@@ -136,8 +136,9 @@
      readable (4.5:1 for the small text) on your worst sky, and lower the size or the bird's reach before anything else. No
      box, veil or mask") every ledge has its block (blk: the name, the line, the credit, the links), its word (wd) and its
      letter (lt), numbered across the page. On the small text (the line, the credit, the links) a bird stands on its
-     letter's top with nothing of it below its feet (FOOT_TOP of the way from its shoulder to its wings' tips, by kind,
-     where the old body's tail ended, so it stands where it did; its stroke's point at them, 235 strokeAnchor), so none
+     letter's top with almost nothing of it below its feet (FOOT_TOP of the way from its shoulder to its wings' tips, by
+     kind: its drawn tail's end, which since #735's long square tail reaches past the tips; measured at pitch 68-85 every
+     15 deg of yaw, at most 3 % of its height below its feet: the gull's 17.5 % at 1.0), so none
      of it is behind the letters' ink: a light bird behind small white text reads near 1:1 where it covers a stroke, and a
      word's ink-weighted ground keeps 4.5:1 on the light ceiling (L 0.53, Y 0.149, the text 5.13:1 there) only while a white
      bird covers under 3 % of its ink, the credit's dimmed grey (4.59:1) under 0.4 %. Its reach (HK_TOP of its span tall,
