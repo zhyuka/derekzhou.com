@@ -504,7 +504,7 @@ def merge(root, ref):
     for x in bad:
         print('strip-comments: ' + x, file=sys.stderr)
     unmerged = sorted(set(left) | {l.split('\t')[1] for l in git(root, ['ls-files', '-u']).stdout.decode().split('\n') if '\t' in l})
-    said = f'strip-comments: {ref} merged, this branch and the merge base each with its comments out first'
+    said = f'strip-comments: {ref} merged, it, this branch and their merge base each taken through the strip first'
     if unmerged:
         print(said + f'; it stopped on {len(unmerged)} conflict(s) of the code\'s own: ' + ', '.join(unmerged) + '. Resolve them and commit'
               + ' (or start over: git merge --abort && git checkout HEAD -- .)')
