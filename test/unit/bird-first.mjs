@@ -5,6 +5,7 @@
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "if (pass) SEEDQ.push(['p']); SEEDQ.push(['c']); }", "with": "SEEDQ.push(['c']); if (pass) SEEDQ.push(['p']); }", "why": "the night's passage made after the crossings: the crossings' draws taken before the passage's, the crossings placed elsewhere"}
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "if ((X.left -= SEED_WU.c + SEED_WB * F.m.length) <= 0) return 1;", "with": "if ((X.left -= SEED_WU.c + SEED_WB * F.m.length) <= 0) { holdPlace(F, F.m[0]); return 1; }", "why": "a crossing's lead moved again as the step's budget ends: the crossing no longer as the seed made it"}
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "    SEEDS.t = t; SEEDS.vs = visitSeed; SEEDS.cls = cls; SEEDX.r = null; if (HOST.hold) HOST.hold(1), HOST.hold(0);", "with": "    SEEDS.t = t; SEEDS.vs = visitSeed; SEEDS.cls = cls; SEEDX.r = null;", "why": "the wind not held at the seed's place and time: the later flocks drawn in the wind of their own step"}
+// plant: {"file": "src/birds/inkbirds/250-sky-clock.js", "find": "    if (SEEDI < SEEDQ.length && skyCls() !== POP.cls) while (SEEDI < SEEDQ.length) seedMore();\n", "with": "", "why": "a sky turned while the seed is spread: the turn's draws (the night's passage, the roost's) taken between the spread's own, its later flocks made otherwise"}
 // plant: {"file": "src/birds/inkbirds/010-constants.js", "find": "  function skyCls() { if (SEEDS.on) return SEEDS.cls;", "with": "  function skyCls() {", "why": "the later flocks drawn on the sky of their own step, not the seed's"}
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "      if (u[0] === 'f') { var k0 = POP.k; POP.k = u[1] - 1;", "with": "      if (u[0] === 'f') { var k0 = POP.k; POP.k = u[1];", "why": "a later flock's key one on: its birds draw from another stream"}
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "} while (SEEDI < SEEDQ.length && (w < SEED_W || HOST.reduced()));", "with": "} while (SEEDI < SEEDQ.length && (w < 0.25 * SEED_W || HOST.reduced()));", "why": "a quarter of the step's budget: the visit's last flocks come in past the tenth step"}
@@ -145,11 +146,12 @@ const birdOf = (b) => {
     return v;
   });
 };
-function births(script, sc, n, cut) {
+function births(script, sc, n, cut, turn) {
   sc.opt.script = script; const sim = makeSim(sc.opt); sc.setup(sim);
+  if (sc.opt.wind) { const w0 = sim.host.wind, h0 = sim.host.hold, E = sim.C.pos, hq = [NaN, NaN, NaN]; let on = false; sim.host.hold = (q) => { if (q === 1) { hq[0] = sim.t; hq[1] = E[0]; hq[2] = E[2]; } on = q > 0; return h0(q); }; sim.host.wind = (v, y) => { w0(v, y); const s = 1 + 0.3 * Math.sin(2 * (on ? hq[0] : sim.t) + 0.05 * (on ? hq[1] : E[0]) + 0.03 * (on ? hq[2] : E[2])); v[0] *= s; v[2] *= s; return v; }; }
   const B = new Map(); let k = 0;
   sim.host.__born = (BIRDS) => { for (const b of BIRDS) if (!B.has(b.id)) B.set(b.id, { at: k, s: birdOf(b), F: b.F ? b.F.id : -1, fa: !!b.fa }); };
-  for (k = 0; k < n; k++) { if (k === cut) sim.host.__after(0x5eed1 + 7919 * cut); sim.step(); }
+  for (k = 0; k < n; k++) { if (k === cut) sim.host.__after(0x5eed1 + 7919 * cut); if (turn && k === turn.k) sc.opt.sky = turn.sky; sim.step(); }
   B.ord = sim.B.BIRDS.map((b) => b.id).join(); B.ordF = sim.B.FLOCKS.map((F) => F.id).join();
   return B;
 }
@@ -161,9 +163,9 @@ test('bird-first: the visit\'s seed spread over its first steps after the cut: e
   const SKY = ['fair', 'afterglow', 'firstlight', 'bluehour', 'moonlit'], WIND = [null, [6, 0], [0, -6]], CUT = [0, 1, 3, -1];
   let n = 0, birds = 0, late = 0, maxAt = 0, fa = 0;
   for (const size of FA_SIZES) for (const held of [false, true]) for (const wind of WIND) for (const s2 of [0, 1]) {
-    const sky = SKY[n % SKY.length], seed = 1 + (n * 5 + s2 * 3) % 12, cut = CUT[(n + s2) % CUT.length]; n++;
-    const [P, H] = [PLAIN, SRC].map((script) => { const sc = SCENES.natural(seed, size); sc.opt.sky = sky; if (wind) sc.opt.wind = wind; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; } return births(script, sc, 16, cut); });
-    const at = `${size}${held ? ' held' : ''} wind ${wind} ${sky} seed ${seed} cut ${cut}`;
+    const sky = SKY[n % SKY.length], seed = 1 + (n * 5 + s2 * 3) % 12, cut = CUT[(n + s2) % CUT.length], turn = s2 ? { k: 2 + n % 3, sky: SKY[(n + 1) % SKY.length] } : null; n++;
+    const [P, H] = [PLAIN, SRC].map((script) => { const sc = SCENES.natural(seed, size); sc.opt.sky = sky; if (wind) sc.opt.wind = wind; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; } return births(script, sc, 16, cut, turn); });
+    const at = `${size}${held ? ' held' : ''} wind ${wind} ${sky}${turn ? ' turned to ' + turn.sky + ' at step ' + turn.k : ''} seed ${seed} cut ${cut}`;
     const p0 = Math.min(...[...P.values()].map((o) => o.at)), seedF = new Set();
     for (const [id, o] of P) {
       if (o.at !== p0) continue;

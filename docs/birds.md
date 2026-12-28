@@ -279,8 +279,9 @@ birds and flocks are in the seed's order (113,192 birds over 1,800 scenes), each
 by the tenth step after the seed's (170 ms; test/unit/bird-first.mjs); a bird's way from there is the seed's within
 6 cm at 1 s in 95 % of birds, 13 cm at 3 s, as the world's wind and the far birds' step phase are those of its later
 start (the most, 46 m at 1 s, a far crossing skein beyond sight). The birds tests that count a bird made in sight
-count none of the seed's (sim.B.seeding()). Reduced motion and the forced draws seed
-all at once as before. Its raised glide mixes toward a pose of its own
+count none of the seed's (sim.B.seeding()). A sky that changes its class while the spread is under way has the rest
+made at once in that step, before the turn's own draws (the roost's and the night's passage's streams are the
+spread's too: 250). Reduced motion and the forced draws seed all at once as before. Its raised glide mixes toward a pose of its own
 (PERCH.poses.raise, the flare before #650): toward today's flare, its arms
 20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
 now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),
