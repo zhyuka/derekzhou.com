@@ -38,7 +38,7 @@
       level = ctx.createGain(); level.gain.value = 0; level.connect(ctx.destination);
     }
     if (!loading) {   // (once; after a failure, the next press asks again)
-      if (!sc && window.SCORE) sc = window.SCORE.play(ctx, level, null, true);   // (its room and air filled while the sheet comes)
+      if (!sc && window.SCORE) painted(function () { if (!sc && window.SCORE) sc = window.SCORE.play(ctx, level, null, true); });   // (its room and air filled while the sheet comes, begun once the icon shows the press)
       var got = /** @type {any} */ (null); first = new Promise(function (ok) { got = ok; });
       loading = load(function (b, up) { if (!sc) { if (!window.SCORE) throw new Error('no score'); sc = window.SCORE.play(ctx, level, null, true); } sc.more(b, up); got(); });
       loading.catch(function () { loading = null; });
@@ -81,6 +81,12 @@
       return next();
     });
   }
+  /* (2026-12-28, the page lane) the score's setup (its nodes, its buffers and the room's first slice: 47-77 ms of a phone's
+     press at the CPU slowed 4x) waits until the icon's pressed drawing has painted, a frame after the press: in the press
+     it held that paint back (the press's whole response 72-192 ms). The context, its resume and the sheet's fetch stay in
+     the press (iOS starts audio only there); the score is the same, from the same sheet, and if no frame comes (a page
+     hidden at once) the sheet's first part makes it, as before */
+  function painted(f) { requestAnimationFrame(function () { setTimeout(f, 0); }); }
   function decode(a) { return new Promise(function (ok, no) { ctx.decodeAudioData(a, ok, no); }); }
   function stop() {
     on = false; mark();
