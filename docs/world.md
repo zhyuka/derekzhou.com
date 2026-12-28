@@ -197,7 +197,7 @@ never a grey-brown coin): round on the window and the same size wherever it
 stands (its edge measured on the image plane, so near a corner it is not the
 oval a wide lens makes of a disc), faintly warm white (L 0.7, C 0.008, h 95:
 shown at the ceiling's L; the air dims it low down but no longer tints it),
-its maria soft (MOON_DARK 0.45), with a soft glow close about it (a tenth of
+its maria faint (MOON_DARK 0.7), with a soft glow close about it (a tenth of
 the glow's light within three of the disc's radii). Nothing about the sun or
 the moon is drawn as a ring: the 22 deg halo, its moon dogs, the corona's
 coloured rings and the sun's faint ring are gone (the owner, 2026-12-28:
@@ -373,7 +373,7 @@ Scientific Visualization Studio CGI Moon Kit (https://svs.gsfc.nasa.gov/4720/,
 public domain; docs/licences.md), resampled by tools/night/moonmap.py to an
 orthographic 32 x 32 disc at 4 bits a cell (MOONA), read bilinear across the
 disc: the maria's true outlines and their varied darkness, Oceanus Procellarum
-with them; the map's darkest level at MOON_DARK (0.32) of the highlands' light,
+with them; the map's darkest level at MOON_DARK (0.7) of the highlands' light,
 the highlands at the disc's own colour, so nothing passes the light ceiling;
 lunar north toward the celestial pole (the sky's frame), so the face turns with
 the pole's tilt at 64 deg north; lit by the phase (its terminator crosses the
