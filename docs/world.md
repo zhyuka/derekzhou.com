@@ -679,6 +679,22 @@ of textures at a 4 GB Android's tier on a 393x852 phone). A resize draws it
 whole again, its targets made again first. Reduced motion
 keeps its own still (the birds still too).
 
+The CPU's work in flight is cut so that no one slice holds a whole job
+(the flight lane, 2026-12-28, measured with tools/perf: frames.js at 4x
+CDP throttle, the same values before and after). The near weights'
+grid's new raw texels come KW_NEW (32) a slice, from where the last
+slice stopped within its row, so a 64 m step no longer bakes a whole row
+in one frame (15-28 ms at 4x). A new row is 125 texels out and the
+sampled window is 109 (bsGrid's clamp and the shader's), so no read
+meets a texel before it is made. The far field's follow visits only each
+ring's own cells and derives only when the window or the plan's arrays
+change. A cloud cell's lift visits its samples nearest now first and
+leaves a side once bandTopMost's bound less LIFT_V times the distance
+cannot raise the lift found so far, so a resolve makes one or two
+samples where it made 281 (35-70 ms at 1x). Their bars are
+test/unit/maps.mjs and test/unit/band.mjs, each beside the code it
+replaced, with plants.
+
 ## FALLBACKS
 
 No WebGL2: the still sky of the hour (data-sky) and its words,

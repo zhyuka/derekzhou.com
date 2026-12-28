@@ -1,5 +1,9 @@
 // test/unit/maps.mjs: the maps and the director, the plan's stamp, and the plan's worker against the page's own plan
 // (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
+// plant: {"file": "src/world/166-far-field-sampling.js", "find": "if (!sync && KFD.ix === KF.ix && KFD.ci === ci", "with": "if (false && KFD.ix === KF.ix && KFD.ci === ci", "why": "the far field derived again every frame though nothing it reads has moved (0.57 ms a frame at 4x, not 0.15)"}
+// plant: {"file": "src/world/166-far-field-sampling.js", "find": "if (!sync && KFD.ix === KF.ix && KFD.ci === ci", "with": "if (!sync && KFD.ci === ci", "why": "the far field's derive skipped when the plan's arrays are replaced under the same window: the old derived field kept"}
+// plant: {"file": "src/world/160-weights-grids.js", "find": "KF_FRAME = 48, KW_NEW = 32;", "with": "KF_FRAME = 48, KW_NEW = 1e9;", "why": "the near grid's new row baked whole in one slice again (15-28 ms at 4x every 64 m)"}
+// plant: {"file": "src/world/160-weights-grids.js", "find": "KF_FRAME = 48, KW_NEW = 32;", "with": "KF_FRAME = 48, KW_NEW = 2;", "why": "the near grid's new texels too few a slice: a read meets one before it is made"}
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
 // ------------------------------------------------------------------ the maps, the director, the weights' grids
