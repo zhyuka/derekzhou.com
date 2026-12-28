@@ -136,7 +136,7 @@ function measure(f, K) {
 }
 /* rows of frames: each row [label, frames, K, px], scaled so the settled bird (ref) is px high */
 function sheet(file, rows) {
-  const cells = rows.map(([lab, fr, K, px, ref]) => { const e = extent(ref), k = px / (e[3] - e[1]); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const f of fr) { const q = extent(f); x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[2]); y1 = Math.max(y1, q[3]); } return { lab, fr, K, k, x0, y0, x1, y1, cw: Math.ceil(Math.max(px * 0.9, ...fr.map((f) => { const q = extent(f); return (q[2] - q[0]) * k; })) + 6), ch: Math.ceil(Math.max(...fr.map((f) => { const q = extent(f); return (q[3] - q[1]) * k; })) + 6) }; });
+  const cells = rows.map(([lab, fr, K, px, ref]) => { const e = extent(ref), k = px / (e[3] - e[1]); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const f of fr) { const q = extent(f); x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[2]); y1 = Math.max(y1, q[3]); } return { lab, fr, K, k, x0, y0, x1, y1, cw: Math.ceil(Math.max(px * 0.9, ...fr.map((f) => { const q = extent(f); return (q[2] - q[0] + f.floor) * k; })) + 6), ch: Math.ceil(Math.max(...fr.map((f) => { const q = extent(f); return (q[3] - q[1] + f.floor) * k; })) + 6) }; });   // (its points' extent and its pen's width round them (230 floorPx): the stroke's round ends drawn whole)
   const WR = +arg('wrap', 0) || 1e9, lines = (c) => Math.ceil(c.fr.length / WR);
   const W = Math.max(...cells.map((c) => Math.min(WR, c.fr.length) * (c.cw + 2))), H = cells.reduce((a, c) => a + lines(c) * (c.ch + 2) + 4, 0), img = new Float32Array(3 * W * H).fill(0.12);
   let oy = 0;
