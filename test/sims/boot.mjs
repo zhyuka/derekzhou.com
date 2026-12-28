@@ -42,6 +42,20 @@ for (const d of FP.DEVICES) {
   if (!(C.shown && C.lateF === 10 && C.lateStatusF >= 50 && C.statusF >= 50)) bad.push(`the ink birds in at frame ${C.lateF} with fences 40 frames late: the first status read after them at ${C.lateStatusF}, the first at all at ${C.statusF} (none before 50), shown ${C.shown}`);
   if (!bad.length) console.log(`boot: the first status read ${A.statusF - A.flushF} frame(s) after the batch; with the fence 40 frames late, ${B.statusF - B.flushF}; the ink birds late at frame 10, the first read at ${C.lateStatusF}`);
 }
+/* (BOOT lane, 2026-12-28) WebKit's GPU process modelled (fakepage's O.compileLag, O.buildMs: the A15's cold batch over about
+   2 s, one program after another, and each first draw's pipeline built behind the compiles, the next query waiting for
+   it): no program's first draw while another still compiles (the A15 was held 379-534 ms four times so), and no query
+   waiting longer than the largest single build (a longer wait is builds queued one behind another, drawn while wkHold
+   held: an 813 ms wait so) */
+{
+  const d = FP.DEVICES.find((x) => x.id === 'webkit'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
+  const LAG = 10, BMS = 6, R = await FP.run(V, page, { compileLag: LAG, buildMs: BMS });
+  const big = BMS * Math.max(...R.programs.map((p) => Math.round((p.vs.length + p.fs.length) / 1024))), ws = R.waits.filter((x) => x[0] <= R.shownF), max = Math.max(0, ...ws.map((x) => x[1]));
+  if (!R.shown) bad.push(`webkit, its GPU process modelled: the world never showed (${R.frames} frames${R.errors.length ? '; ' + R.errors[0].slice(0, 120) : ''})`);
+  if (R.drawsInC.length) bad.push(`webkit, its GPU process modelled: a program's first draw at frame ${R.drawsInC[0][0]} while ${R.drawsInC[0][1]} programs still compiled (the warm table waits for C on WebKit: 455)`);
+  if (max > big) bad.push(`webkit, its GPU process modelled: a query waited ${max} ms for the pipelines' builds (the largest one build is ${big} ms: builds queued behind one another, drawn while wkHold held?)`);
+  if (!bad.length) console.log(`boot: webkit, its GPU process modelled: no first draw while a program compiles; ${ws.length} queries waited for a build before the show, ${ws.reduce((a, x) => a + x[1], 0)} ms in all, the longest ${max} ms (the largest build ${big} ms)`);
+}
 if (WRITE) {
   fs.writeFileSync(GOLD, JSON.stringify(now, null, 1) + '\n'); fs.writeFileSync(GOLDB, JSON.stringify(bakes, null, 1) + '\n');
   console.log('boot: wrote ' + path.relative(ROOT, GOLD) + ': ' + JSON.stringify(now) + ' and ' + path.relative(ROOT, GOLDB) + ': ' + JSON.stringify(bakes)); process.exit(bad.length ? 1 : 0);
