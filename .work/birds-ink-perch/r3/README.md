@@ -10,3 +10,6 @@ Nothing here ships. The PR's head is 05dd448516bc4d2cac3039cbc0886c2985c0f096; m
 - 06, 07: the whole page at 20 s, seed 4 at 18 h and seed 5 at 9 h; main left, this PR right.
 
 The earlier sets (the stroke) in the folder above are superseded.
+
+The hub's review of 05dd4485 (15:46Z): a slight neck and a fuller taper, in 36c788f9.
+- 09: the gull, settled, awake and roosting, yaw 0 to 180 by 30, 75 and 25 device px, true size (09b at 2x): 05dd4485, then 36c788f9.
