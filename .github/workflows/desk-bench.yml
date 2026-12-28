@@ -11,6 +11,7 @@ on:
       where: { description: 'mac, win or both', default: both }
       browsers: { description: 'browsers, comma between (empty: all)', default: '' }
       rounds: { description: 'rounds of #src and #mse after the warm-up', default: '2' }
+      mac: { description: 'the macOS runner (Apple silicon: macos-15, macos-14, macos-26)', default: macos-15 }
 permissions:
   contents: read
 jobs:
@@ -29,7 +30,7 @@ jobs:
   mac:
     needs: build
     if: github.event_name != 'workflow_dispatch' || inputs.where != 'win'
-    runs-on: macos-15   # (Apple silicon, its GPU: the Intel runner draws WebGL in software; the first try, 52271935365, got no runner for capacity)
+    runs-on: ${{ inputs.mac || 'macos-15' }}   # (Apple silicon, its GPU: the Intel runner draws WebGL in software; 52271935365 and 52282321737 got no runner for capacity in 15-20 minutes)
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
