@@ -154,7 +154,7 @@
     return false;
   }
   function placeAt(b, s, C, px, py, pz, V) {
-    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.bodyG = bodyGrow(b, s), wq = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? bodyNow(s) : null;
+    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.bodyG = bodyGrow(b, s), wq = s.wq = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? bodyNow(s) : null;
     var ox = px - C.pos[0], oy = py - C.pos[1], oz = pz - C.pos[2], X = s.X46;
     if (bd) { var bz = ox * C.f[0] + oy * C.f[1] + oz * C.f[2]; PEN_IN = s.floorPx > 0 && bz > 0.5 && VW.tanX > 0 ? 0.5 * s.floorPx * bz * VW.tanX / (sp * VW.outW / 2) : 0; }
     s.V0[0] = V[0]; s.V0[1] = V[1]; s.V0[2] = V[2];
@@ -218,7 +218,7 @@
   function touchGeom(kind) { var g = TOUCHG[kind]; if (!g) { g = TOUCHG[kind] = new Float64Array(3 * NV); LB.geom(kind, foldOf(kind), ZERO3, g, 'this'); } return g; }
   var PRB = null;
   function prb(b) {
-    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3), flat: 0.9, V0: new Float64Array(3), bodyG: 0, BT: new Float32Array(56), headY: 0 };
+    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3), flat: 0.9, V0: new Float64Array(3), bodyG: 0, BT: new Float32Array(48) };
     PRB.kind = FP.kinds[b.kind] && KMD[b.kind] ? b.kind : 'gull'; return PRB;
   }
   function landRest(b, C) {

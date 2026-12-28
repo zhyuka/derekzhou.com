@@ -1,4 +1,4 @@
-  var BODY0 = NV + NFAC + 6, NBODY = 14;
+  var BODY0 = NV + NFAC + 6, NBODY = 12;
   var PASS_TOPO = (function () {
     function topo(kind) {
       var F = LB.flexKind(kind), T = F.tri, nT = T.length / 3, E = {}, i, j, out = [], bnd = [];
@@ -179,6 +179,7 @@
         if (bx - br < x0) x0 = bx - br; if (bx + br > x1) x1 = bx + br; if (by - br < y0) y0 = by - br; if (by + br > y1) y1 = by + br;
       }
       if (lod > 0) for (i = 0; i < 6; i++) { BTX[r + 4 * (NV + NFAC + i)] = s.BFE[3 * i]; BTX[r + 4 * (NV + NFAC + i) + 1] = s.BFE[3 * i + 1]; BTX[r + 4 * (NV + NFAC + i) + 2] = s.BFE[3 * i + 2]; BTX[r + 4 * (NV + NFAC + i) + 3] = 0; }
+      BTX[r + 4 * (NV + NFAC) + 3] = s.wq;
       floor *= 1 - s.bodyG;
     }
     INST[o] = x0; INST[o + 1] = y0; INST[o + 2] = x1; INST[o + 3] = y1;

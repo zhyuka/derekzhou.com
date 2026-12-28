@@ -13,9 +13,9 @@ function snap(b, sim) {
   const s = b.s; if (!s || s.seenF !== sim.B.DF()) return null;
   const bo = s.bodyOk && s.bodyG > 0;
   return { t: sim.t, st: b.st, D: Float64Array.from(s.D46), IZ: Float64Array.from(s.IZ), FE: Float64Array.from(s.FE), E: Float64Array.from(s.E), lod: s.halo > 0 ? 0 : s.lod, floor: s.floorPx,
-    tip: s.F46 ? 0.5 * (Math.abs(s.F46[49]) + Math.abs(s.F46[88])) : 0, BT: bo ? Float64Array.from(s.BT) : null, BFE: bo ? Float64Array.from(s.BFE) : null, near: bo ? Float32Array.from(s.NEAR) : null, phi: s.bodyPhi, sgn: s.bodySgn, g: s.bodyG, fold: s.foldK === undefined ? null : s.foldK };
+    tip: s.F46 ? 0.5 * (Math.abs(s.F46[49]) + Math.abs(s.F46[88])) : 0, BT: bo ? Float64Array.from(s.BT) : null, BFE: bo ? Float64Array.from(s.BFE) : null, near: bo ? Float32Array.from(s.NEAR) : null, phi: s.bodyPhi, sgn: s.bodySgn, g: s.bodyG, q: bo ? s.wq : 0, fold: s.foldK === undefined ? null : s.foldK };
 }
-function quiet(P) { P.act = null; P.walk = null; P.nextAct = 1e9; P.hdNext = 1e9; P.stay = Infinity; P.roAt = 0; P.ptNext = 1e9; }
+function quiet(P) { P.act = null; P.walk = null; P.nextAct = 1e9; P.stay = Infinity; P.roAt = 0; P.ptNext = 1e9; }
 function landAndLeap(kind, yaw, fps, seed) {
   const sc = SCENES.perch(seed, '960x600'); sc.opt.dt = 1 / fps; sc.opt.frames = true; sc.opt.draw = { data: null }; sc.opt.sky = SKYN;
   const sim = makeSim(sc.opt); sim.run(0.5);
@@ -26,7 +26,7 @@ function landAndLeap(kind, yaw, fps, seed) {
   while (sim.t < 60) {
     sim.frame(1 / fps);
     const P = b.P;
-    if (P && P.landYaw && !set) { P.yaw = yaw; P.hd0 = P.hd1 = sim.B.headPick(b, yaw); P.hdD = 0; sim.B.landRest(b, sim.C); set = true; }
+    if (P && P.landYaw && !set) { P.yaw = yaw; sim.B.landRest(b, sim.C); set = true; }
     const f = snap(b, sim); if (f) frames.push(f);
     if (b.st === 'perch' && tTouch === null) { tTouch = sim.t; quiet(P); }
     if (tTouch !== null && sim.t > tTouch + 1.5) break;
@@ -51,7 +51,7 @@ function settled(kind, yaws) {
   for (let k = 0; k < 60; k++) { quiet(b.P); sim.step(); }
   const out = [];
   for (const yaw of yaws) {
-    const Q = b.P; Q.yaw = Q.yaw0 = Q.yawTo = yaw; Q.yawT = sim.t - 1; Q.yawD = 0; Q.hd0 = Q.hd1 = sim.B.headPick(b, yaw); Q.hdD = 0;
+    const Q = b.P; Q.yaw = Q.yaw0 = Q.yawTo = yaw; Q.yawT = sim.t - 1; Q.yawD = 0;
     Q.pt0 = Q.pt1 = PITCH; Q.ptD = 0; Q.ro0 = Q.ro1 = ROOST; Q.roD = 0; Q.roOn = ROOST > 0;
     for (let k = 0; k < 3; k++) { quiet(Q); sim.step(); }
     out.push({ ...snap(b, sim), at: yaw });
@@ -67,30 +67,31 @@ function rc(px, py, ax, ay, ra, bx, by, rb) {
   const d = k < 0 ? Math.hypot(qx, qy) - ra : k > aa * h ? Math.hypot(qx, qy - h) - rb : aa * qx + bb * qy - ra;
   return [d, sx / Math.max(ra + (rb - ra) * t, 1e-3)];
 }
+const herm = (a, b, ma, mb, t) => (2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * ma + (3 * t * t - 2 * t ** 3) * b + (t ** 3 - t * t) * mb;
 function bodyAt(Q, px, py) {
   let d = Infinity, bu = 0; const P = (i) => [Q[4 * i], Q[4 * i + 1], Q[4 * i + 2], Q[4 * i + 3]];
   for (let i = 0; i < 8; i++) { const a = P(i), b = P(i + 1), v = rc(px, py, a[0], a[1], a[2], b[0], b[1], b[2]); if (v[0] < d) { d = v[0]; bu = v[1]; } }
   const T0 = P(9), T1 = P(10), T2 = P(11), tl = Math.max(Math.hypot(T2[0] - T0[0], T2[1] - T0[1]), 1e-3), tx = (T2[0] - T0[0]) / tl, ty = (T2[1] - T0[1]) / tl;
   const tu = (px - T0[0]) * tx + (py - T0[1]) * ty, tv = (px - T0[0]) * -ty + (py - T0[1]) * tx, u1 = Math.min(Math.max((T1[0] - T0[0]) * tx + (T1[1] - T0[1]) * ty, 1e-3), tl - 1e-3), tc = Math.min(Math.max(tu, 0), tl);
-  const hh = tc < u1 ? T1[2] + (T0[2] - T1[2]) * (1 - tc / u1) ** 2 : T1[2] + (T2[2] - T1[2]) * ((tc - u1) / (tl - u1)) ** 1.6;
+  const l2 = tl - u1, s0 = (T1[2] - T0[2]) / u1, s1 = (T2[2] - T1[2]) / l2, mh = 0.5 * (s0 + s1), hh = tc < u1 ? herm(T0[2], T1[2], s0 * u1, mh * u1, tc / u1) : herm(T1[2], T2[2], mh * l2, s1 * l2, (tc - u1) / l2);
   const rcn = Math.min(T0[3], 0.5 * hh), cx = tu - (tl - rcn), cy = Math.abs(tv) - (hh - rcn);
   let dt = Math.max(Math.hypot(Math.max(cx, 0), Math.max(cy, 0)) + Math.min(Math.max(cx, cy), 0) - rcn, -tu);
   if (T1[3] > 0) { const nw = 0.6 * T2[2], nk = T1[3] / Math.max(nw, 1e-3); dt = Math.max(dt, -((tl - tu) - T1[3] + Math.abs(tv) * nk) / Math.sqrt(1 + nk * nk)); }
-  if (dt < d) { d = dt; bu = Math.min(Math.max(tv / Math.max(hh, 1e-3), -1), 1); }
-  const k0 = P(12), k1 = P(13), dk = rc(px, py, k0[0], k0[1], k0[2], k1[0], k1[1], k1[2])[0];
-  if (dk < d) { d = dk; bu = 0; }
+  const kf = 0.25 * T0[2], hm = Math.max(kf - Math.abs(dt - d), 0) / Math.max(kf, 1e-3);
+  if (dt < d) bu = Math.min(Math.max(tv / Math.max(hh, 1e-3), -1), 1);
+  d = Math.min(d, dt) - 0.25 * kf * hm * hm;
   return [d, bu];
 }
 const enc1 = (c) => { c = Math.min(Math.max(c, 0), 1); return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055; };
 function shoulder(c) { const m = Math.max(...c), K = 0.78; if (m <= K) return c; const mm = K + (1 - K) * (1 - Math.exp(-(m - K) / (1 - K))); return c.map((v) => v * mm / m); }
 function segD(px, py, ax, ay, bx, by) { const ex = bx - ax, ey = by - ay, h = Math.min(Math.max(((px - ax) * ex + (py - ay) * ey) / Math.max(ex * ex + ey * ey, 1e-9), 0), 1); return Math.hypot(px - ax - ex * h, py - ay - ey * h); }
 function draw(f, K, k, cx0, cy0, cw, ch, img, W, ox, oy, tags) {
-  const T = K.tri, tf = K.tf, CH = K.chain, D = f.D, SS = 4, hw = 0.5 * f.floor * k, Wbody = f.BT;
+  const T = K.tri, tf = K.tf, CH = K.chain, D = f.D, SS = 4, hw = 0.5 * f.floor * (f.BT ? 1 - f.g : 1) * k, Wbody = f.BT;
   const tri = []; let ux0 = 1e9, uy0 = 1e9, ux1 = -1e9, uy1 = -1e9;
   for (let i = 0; i < T.length; i += 3) { const a = T[i], b = T[i + 1], c = T[i + 2], q = [(D[2 * a] - cx0) * k, (D[2 * a + 1] - cy0) * k, (D[2 * b] - cx0) * k, (D[2 * b + 1] - cy0) * k, (D[2 * c] - cx0) * k, (D[2 * c + 1] - cy0) * k, f.IZ[a], f.IZ[b], f.IZ[c], tf[i / 3]]; q.push(Math.min(q[0], q[2], q[4]), Math.min(q[1], q[3], q[5]), Math.max(q[0], q[2], q[4]), Math.max(q[1], q[3], q[5])); ux0 = Math.min(ux0, q[10]); uy0 = Math.min(uy0, q[11]); ux1 = Math.max(ux1, q[12]); uy1 = Math.max(uy1, q[13]); tri.push(q); }
   const BT = Wbody ? Wbody.map((v, i) => (i % 4 === 0 ? (v - cx0) * k : i % 4 === 1 ? (v - cy0) * k : i % 4 === 2 ? v * k : (i === 39 || i === 43 ? v * k : v))) : null;
   const ch7 = CH.map((i) => [(D[2 * i] - cx0) * k, (D[2 * i + 1] - cy0) * k]);
-  if (BT) for (let i = 0; i < 14; i++) { const r = BT[4 * i + 2]; ux0 = Math.min(ux0, BT[4 * i] - r); uy0 = Math.min(uy0, BT[4 * i + 1] - r); ux1 = Math.max(ux1, BT[4 * i] + r); uy1 = Math.max(uy1, BT[4 * i + 1] + r); }
+  if (BT) for (let i = 0; i < 12; i++) { const r = BT[4 * i + 2]; ux0 = Math.min(ux0, BT[4 * i] - r); uy0 = Math.min(uy0, BT[4 * i + 1] - r); ux1 = Math.max(ux1, BT[4 * i] + r); uy1 = Math.max(uy1, BT[4 * i + 1] + r); }
   ux0 -= hw + 1; uy0 -= hw + 1; ux1 += hw + 1; uy1 += hw + 1;
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
     let r = 0, g = 0, bl = 0, wn = 0, bn = 0;
@@ -106,15 +107,13 @@ function draw(f, K, k, cx0, cy0, cw, ch, img, W, ox, oy, tags) {
         const iz = la * t[6] + lb * t[7] + lc * t[8]; if (iz > fz) { fz = iz; ff = t[9]; }
       }
       let c = null, tag = 0;
-      const wing = () => { const st = 1 + 0.06 * (2 * ((ff * 0.618034) % 1) - 1); c = [0, 1, 2].map((q) => (f.E[q] + (f.FE[3 * ff + q] - f.E[q]) * f.lod) * st); tag = 1; };
+      const side = (bu) => { const su = (((f.phi + f.sgn * Math.asin(Math.min(Math.max(bu, -1), 1)) - Math.PI / 2) / (2 * Math.PI)) % 1 + 1) % 1 * 6, i0 = Math.floor(su) % 6, i1 = (i0 + 1) % 6, w = su - Math.floor(su); return [0, 1, 2].map((q) => f.BFE[3 * i0 + q] + (f.BFE[3 * i1 + q] - f.BFE[3 * i0 + q]) * w); };
+      const wing = () => { const qf = BT ? f.q : 0, st = 1 + 0.06 * (1 - qf) * (2 * ((ff * 0.618034) % 1) - 1), sd = qf > 0 ? side(bodyAt(BT, px, py)[1]) : null; c = [0, 1, 2].map((q) => (f.E[q] + ((sd ? f.FE[3 * ff + q] + (sd[q] - f.FE[3 * ff + q]) * qf : f.FE[3 * ff + q]) - f.E[q]) * f.lod) * st); tag = 1; };
       if (ff >= 0 && (!BT || f.near[ff] > 0.5)) wing();
       else {
         if (BT) {
           const [d, bu] = bodyAt(BT, px, py);
-          if (d <= 0) {
-            const su = (((f.phi + f.sgn * Math.asin(Math.min(Math.max(bu, -1), 1)) - Math.PI / 2) / (2 * Math.PI)) % 1 + 1) % 1 * 6, i0 = Math.floor(su) % 6, i1 = (i0 + 1) % 6, w = su - Math.floor(su);
-            c = [0, 1, 2].map((q) => (f.E[q] + ((f.BFE[3 * i0 + q] + (f.BFE[3 * i1 + q] - f.BFE[3 * i0 + q]) * w) - f.E[q]) * f.lod)); tag = 2;
-          }
+          if (d <= 0) { const sd = side(bu); c = [0, 1, 2].map((q) => (f.E[q] + (sd[q] - f.E[q]) * f.lod)); tag = 2; }
         }
         if (!c && ff >= 0) wing();
       }
@@ -138,7 +137,7 @@ function png(file, img, W, H) {
 function extent(f) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const D = f.D;
   for (let i = 0; i < NV; i++) { x0 = Math.min(x0, D[2 * i]); x1 = Math.max(x1, D[2 * i]); y0 = Math.min(y0, D[2 * i + 1]); y1 = Math.max(y1, D[2 * i + 1]); }
-  if (f.BT) for (let i = 0; i < 14; i++) { const r = f.BT[4 * i + 2]; x0 = Math.min(x0, f.BT[4 * i] - r); x1 = Math.max(x1, f.BT[4 * i] + r); y0 = Math.min(y0, f.BT[4 * i + 1] - r); y1 = Math.max(y1, f.BT[4 * i + 1] + r); }
+  if (f.BT) for (let i = 0; i < 12; i++) { const r = f.BT[4 * i + 2]; x0 = Math.min(x0, f.BT[4 * i] - r); x1 = Math.max(x1, f.BT[4 * i] + r); y0 = Math.min(y0, f.BT[4 * i + 1] - r); y1 = Math.max(y1, f.BT[4 * i + 1] + r); }
   return [x0, y0, x1, y1];
 }
 function measure(f, K) {
@@ -194,7 +193,7 @@ if (A.includes('--still')) {
       J[nm] = { rel, abs, apart: ap, joinMax: jm, n: seg.length, ser };
     }
     if (A.includes('--json')) console.log('JSON ' + JSON.stringify(J));
-    if (A.includes('--dump')) for (const f of [...R.land, ...R.leap]) console.log(`  ${f.st} ${f.at.toFixed(3)} g ${(+f.g).toFixed(3)} tip ${f.tip.toFixed(3)} body ${f.BT ? Array.from({ length: 14 }, (_, i) => f.BT[4 * i + 2].toFixed(1)).join(',') : '-'}`);
+    if (A.includes('--dump')) for (const f of [...R.land, ...R.leap]) console.log(`  ${f.st} ${f.at.toFixed(3)} g ${(+f.g).toFixed(3)} tip ${f.tip.toFixed(3)} body ${f.BT ? Array.from({ length: 12 }, (_, i) => f.BT[4 * i + 2].toFixed(1)).join(',') : '-'}`);
     if (A.includes('--series')) for (const [nm, seg] of [['land', R.land], ['leap', R.leap]]) console.log(`  ${nm} ` + seg.map((f) => { const m = measure(f, R.tri); return `${f.at.toFixed(3)}:${m.area.toFixed(0)}/${m.w.toFixed(0)}x${m.h.toFixed(0)}`; }).join(' '));
     console.log(`${KIND} yaw ${yaw} (drawn ${R.yaw.toFixed(0)}): ${R.land.length} landing frames, ${R.leap.length} leap frames; largest step a frame: area ${(100 * worst.area).toFixed(1)} %, width ${(100 * worst.w).toFixed(1)} %, height ${(100 * worst.h).toFixed(1)} %; body apart from the wings at most ${apart.toFixed(1)} px²`);
     for (const px of PXS) { rows.push([`${yaw} land ${px}`, R.land, R.tri, px, R.rest]); rows.push([`${yaw} leap ${px}`, R.leap, R.tri, px, R.rest]); }

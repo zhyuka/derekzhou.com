@@ -1,11 +1,3 @@
-  var HEAD_MAX = 75, HEAD_OFF = 40, HEAD_D = 0.15;
-  function headPick(b, yaw) {
-    var P = b.P, n = ++P.hdN, k, th, h;
-    for (k = 0; k < 8; k++) { th = HEAD_MAX * nz(b.vK + 1201 + 13 * n + 7 * k); h = ((yaw - th) % 180 + 180) % 180; if (h >= HEAD_OFF && h <= 180 - HEAD_OFF) return th; }
-    return clamp(((yaw - 90) % 180 + 270) % 180 - 90, -HEAD_MAX, HEAD_MAX);
-  }
-  function headStill(b) { return 2.5 + 2.5 * (1 + nz(b.vK + 1301 + 17 * b.P.hdN)); }
-  function headNow(P, T) { return P.hd0 + (P.hd1 - P.hd0) * ease(P.hdD > 0 ? (T - P.hdT) / P.hdD : 1); }
   var PT_UP = [68, 85], PT_LEAN = [45, 60], PT_MID = [60, 68], PT_D = [0.3, 0.6], PT_GAP = [6, 20];
   function ptInit(b) {
     var P = b.P; P.ptK = b.vK + 1501 + 31 * Math.floor(t * 61); var u = 0.5 + 0.5 * nz(P.ptK);
@@ -27,7 +19,6 @@
     P.stay = Math.max(P.stay, P.roAt + RO_IN + mix(0.5 + 0.5 * nz(P.ptK + 47), dark ? RO_STAY_D[0] : RO_STAY[0], dark ? RO_STAY_D[1] : RO_STAY[1]));
   }
   function roWake(P, D) { var r = roNow(P, t); P.roOn = false; P.roAt = 0; if (!(r > 0)) return 0; var w = D === undefined ? RO_OUT * r : D; roTo(P, 0, w); return w; }
-  function headTo(b, yaw, D) { var P = b.P; P.hd0 = headNow(P, t); P.hd1 = headPick(b, yaw); P.hdT = t; P.hdD = D; }
   var WKA = [0, 0, 0];
   function walkAt(P, T, o) {
     var wk = P.walk, k = Math.floor((T - wk.t0) / 0.45), f = ((T - wk.t0) % 0.45) / 0.22;
@@ -72,7 +63,6 @@
       P.roAt = 0; P.roOn = true; roTo(P, 1, RO_IN);
       if (P.pt1 < PT_UP[0]) { P.pt0 = ptNow(P, t); P.ptB = PT_UP; P.pt1 = mix(0.5 + 0.5 * nz(P.ptK + 49), PT_UP[0], PT_UP[1]); P.ptT = t; P.ptD = RO_IN; }
     }
-    if (t >= P.hdNext && t - P.yawT >= P.yawD && !P.roOn) { headTo(b, P.yaw, HEAD_D); P.hdNext = t + HEAD_D + headStill(b); }
     if (t >= P.ptNext && t - P.yawT >= P.yawD && !P.act && !P.walk && !P.roOn) { P.pt0 = ptNow(P, t); P.pt1 = ptPick(b); P.ptT = t; P.ptD = mix(0.5 + 0.5 * nz(P.ptK + 3 + 13 * P.ptN), PT_D[0], PT_D[1]); P.ptNext = t + P.ptD + ptGap(b); }
     if (!P.act && !P.walk && t - P.yawT >= P.yawD && !P.roOn) {
       if (P.rz && t >= P.rz) { if (P.kind !== 'name' && P.kind !== 'line' && P.kind !== 'credit') P.act = { k: 'rouse', t0: t, T: 0.8 }; P.rz = 0; }
@@ -82,7 +72,7 @@
       var u = r(), to = null;
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, P.up ? [0.35, 0.6] : [0.2, 0.4]); P.hopTurn = !P.up; }
       else if (u < 0.7) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
-      if (to !== null) { to = apartYaw(b, to); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { var wn = to - yawN(to); P.yaw0 = P.yaw - wn; P.yawTo = to - wn; P.yawT = t; headTo(b, P.yawTo, P.yawD); P.hdNext = Math.max(P.hdNext, t + P.yawD + headStill(b)); } }
+      if (to !== null) { to = apartYaw(b, to); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { var wn = to - yawN(to); P.yaw0 = P.yaw - wn; P.yawTo = to - wn; P.yawT = t; } }
       else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k), nw = Math.min(3, Math.floor((P.rw - REACH[0]) / (0.08 * ps / nameMap()[2]))); if (nw >= 1) P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * nw), 0.08 * ps, t, 0.7 * ps); }
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
@@ -113,7 +103,6 @@
       var tu = (Math.min(t, Math.max(TD, P.yawT)) - P.yawT) / P.yawD;
       h0 = Math.max(h0, (P.hopTurn ? 3.2 : 0.7) * Math.sin(Math.PI * tu));
       P.yaw = P.yaw0 + (P.yawTo - P.yaw0) * ease(tu); P.yawD = 0;
-      P.hd0 = P.hd1 = headNow(P, Math.min(t, Math.max(TD, P.hdT))); P.hdD = 0;
     }
     var tc = why === 'startle' ? pick(b.r, [0.05, 0.12]) : pick(b.r, [0.12, 0.3]), wk = roWake(P, why === 'startle' ? 0.7 * tc : undefined);
     if (why === 'wish') pairGo(b);

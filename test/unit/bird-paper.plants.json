@@ -1,5 +1,8 @@
 {
   "test/unit/bird-paper.mjs": [
-    {"file": "src/birds/inkbirds/glsl/grade-glsl.glsl", "find": "  if (facet >= 0) c *= 1.0 + 0.06 * (2.0 * fract(float(facet) * 0.618034) - 1.0);", "with": "  if (facet >= 0) c *= 1.0;", "why": "every facet the floor's one grey again"}
+    {"file": "src/birds/inkbirds/glsl/grade-glsl.glsl", "find": "  if (facet >= 0) c *= 1.0 + 0.06 * k * (2.0 * fract(float(facet) * 0.618034) - 1.0);", "with": "  if (facet >= 0) c *= 1.0;", "why": "every facet the floor's one grey again"},
+    {"file": "src/birds/inkbirds/glsl/grade-glsl.glsl", "find": "c *= 1.0 + 0.06 * k * (2.0", "with": "c *= 1.0 + 0.06 * (2.0", "why": "a folded bird's facets each their own step again, whatever its fold: its planes jump out of one tone at the touch (the hub, 2026-12-28 12:38Z)"},
+    {"file": "src/birds/inkbirds/glsl/fs-paper-2.glsl", "find": " if (facet >= 0 && qf > 0.0) fe = mix(fe, bfe, qf);", "with": "", "why": "a folded bird's facets in their own light again: a pale panel with a dark notch down its back, like a label on a bottle (the hub, 2026-12-28 12:38Z)"},
+    {"file": "src/birds/inkbirds/glsl/fs-paper-2.glsl", "find": "hh = tc < u1 ? herm(T0.z, T1.z, s0 * u1, mh * u1, tc / u1)", "with": "hh = tc < u1 ? T1.z + (T0.z - T1.z) * (1.0 - tc / u1) * (1.0 - tc / u1)", "why": "the tail leaving the body steepest at its root and flat at its middle station again: side on, a step where it leaves the body (the hub, 2026-12-28 12:38Z)"}
   ]
 }

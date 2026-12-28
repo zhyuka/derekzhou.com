@@ -184,7 +184,7 @@
     if (d > P.d0 * 1.25 + 10) { if (++P.go > 3 || stillPerch(P)) { goRound(b, 0, dt); return; }
       P.d0 = 0; if (!onWindow(b, C)) regate(P); coast(b, dt); return; }
     if (tau <= PLAND || d <= PLAND_D) {
-      ptInit(b); P.yaw = yawN(roomYaw(b, C, apartYaw(b, touchYaw(b)))); P.landYaw = true; P.hd0 = P.hd1 = headPick(b, P.yaw); P.hdD = 0; landRest(b, C);
+      ptInit(b); P.yaw = yawN(roomYaw(b, C, apartYaw(b, touchYaw(b)))); P.landYaw = true; landRest(b, C);
       perchFoot(P, PF2); rayAt(C, PF2[0] + P.rx, PF2[1] - P.rest, P.D, P.at);
       rx = b.p[0] - P.at[0] + P.v[0] * dt; ry = b.p[1] - P.at[1] + P.v[1] * dt; rz = b.p[2] - P.at[2] + P.v[2] * dt; d = len3(rx, ry, rz);
       var wx = b.v[0] - P.v[0], wy = b.v[1] - P.v[1], wz = b.v[2] - P.v[2], wc = -(rx * wx + ry * wy + rz * wz) / (d || 1);
@@ -244,8 +244,8 @@
   function touchDown(b, C) {
     var P = b.P;
     b.st = 'perch'; P.tt = t; if (PW.appr === b) PW.appr = null;
-    if (!P.landYaw) { ptInit(b); P.yaw = yawN(roomYaw(b, C, apartYaw(b, touchYaw(b)))); headTo(b, P.yaw, HEAD_D); }
-    P.yaw0 = P.yawTo = P.yaw; P.yawT = t; P.hdNext = t + headStill(b); P.ptNext = t + ptGap(b);
+    if (!P.landYaw) { ptInit(b); P.yaw = yawN(roomYaw(b, C, apartYaw(b, touchYaw(b)))); }
+    P.yaw0 = P.yawTo = P.yaw; P.yawT = t; P.ptNext = t + ptGap(b);
     P.stay = t + pick(b.r, PSTAY); P.nextAct = t + pick(b.r, [1.2, 2.5]); P.act = P.walk = null; P.rz = t + 1 + (b.vK & 3) / 2; P.sw = P.swing = P.swingV = P.swingP = 0;
     roPlan(b);
     cp3(b.v, P.v);

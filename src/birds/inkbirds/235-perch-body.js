@@ -1,30 +1,27 @@
   var BODY = { xc: 0.125, xt: -0.37, zax: -0.035, kap: 0.96, kapB: 1.0,
-    head: [0.074, 0.04, 0.074],
-    st: [[0.14, 0.032, 0.072], [0.19, 0.024, 0.086], [0.245, 0.014, 0.122], [0.31, 0.004, 0.162], [0.39, 0, 0.18], [0.5, -0.004, 0.177], [0.6, -0.012, 0.16], [0.69, -0.02, 0.13]],
-    tail: [[0.7, -0.022, 0.12], [0.8, -0.028, 0.104], [1.0, -0.034, 0.11]],
-    tk: [[0, 1], [0.9, 0.95], [0.05, 1]],
-    beak: [0.03, 0.004, 0.027, 0.114, 0.022, 0.006],
+    head: [0.066, 0.05, 0.066],
+    st: [[0.12, 0.046, 0.071], [0.17, 0.036, 0.092], [0.225, 0.022, 0.12], [0.3, 0.008, 0.144], [0.385, 0, 0.158], [0.49, -0.002, 0.155], [0.59, -0.006, 0.134], [0.68, -0.01, 0.108]],
+    tail: [[0.69, -0.01, 0.105], [0.85, -0.012, 0.068], [1.0, -0.012, 0.04]],
+    tk: [[0, 1], [0.9, 0.6], [0.05, 1]],
     kinds: { crow: { k: 1.06 }, swallow: { slim: 0.94, tail: 0.07 } } };
   var WRAP = { le: [[0.22, -5], [0.36, -15], [0.5, -10], [0.62, -5], [0.75, -10], [0.88, -14], [1.0, -20]], te: 106, out: 0.95, tip: 0.95, tu: 0.84, end: 0.92, tq: 0.9, tz: 0.35 };
   var G_MIN = 0.002, BDEF = {}, BDEFR = {}, SQ3 = new Float64Array(3), WO3 = new Float64Array(3);
   var PEN_IN = 0, PEN_MIN = 0.6;
-  var ROOST = { xc: 0.1, kap: 0.97, head: [0.078, 0.036, 0.08],
-    st: [[0.135, 0.026, 0.083], [0.18, 0.018, 0.118], [0.24, 0.008, 0.17], [0.32, 0, 0.206], [0.43, 0, 0.214], [0.53, -0.004, 0.203], [0.61, -0.012, 0.173], [0.69, -0.02, 0.13]],
-    beak: [0.03, 0.012, 0.028, 0.122, 0.03, 0.007] };
+  var ROOST = { xc: 0.1, kap: 0.97, head: [0.075, 0.033, 0.073],
+    st: [[0.12, 0.026, 0.086], [0.165, 0.016, 0.121], [0.22, 0.008, 0.152], [0.3, 0, 0.172], [0.4, 0, 0.178], [0.5, 0, 0.17], [0.59, -0.003, 0.144], [0.68, -0.008, 0.112]] };
   function bodyDef(kind, ro) {
     var d = ro ? BDEFR[kind] : BDEF[kind]; if (d) return d;
     var Q = ro ? ROOST : BODY, o = BODY.kinds[kind] || {}, K = o.k || 1, sl = o.slim || 1, L = (Q.xc - BODY.xt) * K, xc = Q.xc * K, i, T = BODY.tail, st;
     d = bodyBlank(); d.L = L; d.xc = xc; d.xt = xc - L * (1 + (o.tail || 0)); d.kap = Q.kap; if (ro) BDEFR[kind] = d; else BDEF[kind] = d;
     for (i = 0; i < 9; i++) { st = i ? Q.st[i - 1] : Q.head; d.S[3 * i] = xc - L * st[0]; d.S[3 * i + 1] = BODY.zax - st[1] * L; d.S[3 * i + 2] = st[2] * L * (i ? sl : 1); }
     for (i = 0; i < 3; i++) { st = T[i]; d.T[3 * i] = xc - L * (st[0] + (i === 2 ? o.tail || 0 : 0)); d.T[3 * i + 1] = BODY.zax - st[1] * L; d.T[3 * i + 2] = st[2] * L * sl; }
-    for (i = 0; i < 6; i++) d.K[i] = Q.beak[i] * L;
     var xe = xc - (WRAP.tip + BODY.tk[2][0]) * (xc - d.xt), ue = (xc - xe) / L; d.tkE = (d.T[0] - xe) / (d.T[0] - d.T[3]);
     shellAt(d, xe); d.tkR = BODY.tk[2][1] * SQ3[1] * WRAP.out * (1 - (1 - WRAP.end) * ease(clamp((ue - WRAP.tu) / (1 - WRAP.tu), 0, 1)));
     if (ro) { var A = bodyDef(kind); d.ws = A.ws; d.wd = A.wd; d.ch = A.ch; } else chordShares(kind, d);
     var G = touchGeom(kind); d.ax = (xc - WRAP.tip * (xc - d.xt)) / Math.min(G[3 * 16], G[3 * 29]);
     return d;
   }
-  function bodyBlank() { return { L: 0, xc: 0, xt: 0, ax: 1, kap: 0, tkE: 0, tkR: 0, S: new Float64Array(27), T: new Float64Array(9), K: new Float64Array(6), ws: new Float64Array(NV), wd: new Int8Array(NV), ch: new Uint8Array(NV) }; }
+  function bodyBlank() { return { L: 0, xc: 0, xt: 0, ax: 1, kap: 0, tkE: 0, tkR: 0, S: new Float64Array(27), T: new Float64Array(9), ws: new Float64Array(NV), wd: new Int8Array(NV), ch: new Uint8Array(NV) }; }
   function bodyNow(s) {
     var r = s.roY || 0, A = bodyDef(s.kind); if (!(r > 0)) return A;
     var Z = bodyDef(s.kind, 1); if (r >= 1) return Z;
@@ -32,7 +29,6 @@
     d.L = A.L + (Z.L - A.L) * r; d.xc = A.xc + (Z.xc - A.xc) * r; d.xt = A.xt + (Z.xt - A.xt) * r; d.ax = A.ax + (Z.ax - A.ax) * r; d.kap = A.kap + (Z.kap - A.kap) * r; d.tkE = A.tkE + (Z.tkE - A.tkE) * r; d.tkR = A.tkR + (Z.tkR - A.tkR) * r;
     for (i = 0; i < 27; i++) d.S[i] = A.S[i] + (Z.S[i] - A.S[i]) * r;
     for (i = 0; i < 9; i++) d.T[i] = A.T[i] + (Z.T[i] - A.T[i]) * r;
-    for (i = 0; i < 6; i++) d.K[i] = A.K[i] + (Z.K[i] - A.K[i]) * r;
     d.ws = A.ws; d.wd = A.wd; d.ch = A.ch;
     return d;
   }
@@ -96,11 +92,6 @@
     o[0] = x + (WW[0] - x) * w; o[1] = y + (WW[1] - y) * w; o[2] = z + (WW[2] - z) * w;
     return o;
   }
-  function headAt(b, s) {
-    var P = b.P;
-    if (P && (b.st === 'perch' || b.st === 'land')) s.headY = P.hd0 + (P.hd1 - P.hd0) * ease(P.hdD > 0 ? (TD - P.hdT) / P.hdD : 1);
-    return s.headY;
-  }
   var BW3 = new Float64Array(3), BD = new Float64Array(6);
   function bodyWin(s, C, x, y, z, rad, j) {
     var B = s.B, V0 = s.V0, g = BD[0], q = BD[1], sp = BD[2], d0 = BD[3], d1 = BD[4], d2 = BD[5];
@@ -119,10 +110,6 @@
     BD[3] = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2]; BD[4] = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2]; BD[5] = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < 9; i++) if (!bodyWin(s, C, d.S[3 * i], 0, d.S[3 * i + 1], d.S[3 * i + 2] * (i ? rk : gk), i)) return false;
     for (i = 0; i < 3; i++) { var tq = i < 2 ? BODY.tk[i][0] : d.tkE; if (!bodyWin(s, C, d.T[0] + (d.T[3] - d.T[0]) * tq, 0, d.T[1] + (d.T[4] - d.T[1]) * tq, i < 2 ? BODY.tk[i][1] * d.T[2] * rk : d.tkR * rkE, 9 + i)) return false; }
-    var p = s.ptY * DEG, cp = Math.cos(p), spp = Math.sin(p), hy = headAt(b, s) * DEG, ch = Math.cos(hy), sh = Math.sin(hy), K = d.K;
-    var wx = ch * cp, wy = sh, wz = -ch * spp, hx = d.S[0], hz = d.S[1];
-    if (!bodyWin(s, C, hx + K[0] * wx - K[1] * spp, K[0] * wy, hz + K[0] * wz - K[1] * cp, K[2] * gk, 12)) return false;
-    if (!bodyWin(s, C, hx + K[3] * wx - K[4] * spp, K[3] * wy, hz + K[3] * wz - K[4] * cp, K[5] * gk, 13)) return false;
     var ph = Math.atan2(eZ, eY), ax = s.BT[44] - s.BT[0], ay = s.BT[45] - s.BT[1], al = Math.sqrt(ax * ax + ay * ay) || 1;
     var tx = -Math.sin(ph) * B[3] + Math.cos(ph) * B[6], ty = -Math.sin(ph) * B[4] + Math.cos(ph) * B[7], tz = -Math.sin(ph) * B[5] + Math.cos(ph) * B[8];
     var tr = tx * C.r[0] + ty * C.r[1] + tz * C.r[2], tu = tx * C.u[0] + ty * C.u[1] + tz * C.u[2];
