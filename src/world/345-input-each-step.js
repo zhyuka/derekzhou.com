@@ -117,7 +117,7 @@
   var TAU_Y = 0.15, TAU_P = 0.1, RUN_Y = 0.24, RUN_P = 0.1, OM_MAX = 12;   // (OM_MAX: rad/s, a bound on a fit's wild value only: a whole window's width in 0.13 s)
   function coastTau(v, tau, run) { return Math.abs(v) * 2 * tau > run ? run / (2 * Math.abs(v)) : tau; }
   function runOn(v, tau, t) { return v * tau * (2 - (2 + t / tau) * Math.exp(-t / tau)); }   // (the turn run on by t s after the lift)
-  function applyInput(dt, t, V) {
+  function applyInput(dt, t) {
     var G = (PI / 2) / Math.max(OUT.cssW || 800, 240), dx = INP.qx, dy = INP.qy, fx = INP.fx, fy = INP.fy, any = INP.relAny;
     INP.qx = 0; INP.qy = 0; INP.fx = 0; INP.fy = 0; INP.relAny = false;
     if (dx || dy || fx || fy) any = true;

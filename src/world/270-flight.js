@@ -95,9 +95,9 @@
       arrive(V); SIM.V = V;
     }
     SIM.t = t; SIM.u = j.u; SIM.steps++;
-    var dt = SIM_DT, u = j.u, cl = V.clear, v = V.speed;
+    var dt = SIM_DT, cl = V.clear, v = V.speed;
     if (DEVMODE && SW.camhold) { CS.vy = 0; CS.yawRate = 0; return true; }   // (dev, Fix 2: the camera held where it is while the clock runs: G0's frozen-scene film, where any change from frame to frame is the world's own animation)
-    applyInput(dt, t, V);
+    applyInput(dt, t);
     // (hotfix H1, design-v5 Revision 3: "should keep flying same-ish direction unless user drags") left alone, the view
     // holds the heading the visitor last set (at the landing, the landing's own): no autopilot, no aim at places or
     // beacons, no weave, no turn from rising ground or round what stands ahead. Only a drag turns it. CS.auto now says
@@ -131,7 +131,7 @@
     // limits, a small nod each time
     pitchLook(V, CS, dt);   // (the look at the ground ahead)
     CS.y -= CS.lift; liftStep(V, dt);   // (the ridge's lift, delight-life 9: on top of the spring's height, never through it)
-    var yT = heightTarget(V, t), w = VY_W, aW = clamp(w * w * (yT - CS.y) - 2 * w * CS.vy, -VY_ACC, yT > CS.y ? VY_ACCU : VY_ACC);
+    var yT = heightTarget(V), w = VY_W, aW = clamp(w * w * (yT - CS.y) - 2 * w * CS.vy, -VY_ACC, yT > CS.y ? VY_ACCU : VY_ACC);
     aW = clamp(aW, (-VY_DN - CS.vy) / VY_TV, (VY_UP - CS.vy) / VY_TV);
     CS.ay += clamp(aW - CS.ay, -VY_J * dt, VY_J * dt);
     CS.vy = clamp(CS.vy + CS.ay * dt, -VY_DN, VY_UP);
