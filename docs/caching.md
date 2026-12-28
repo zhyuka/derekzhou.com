@@ -52,7 +52,6 @@ and fails unless every visit of a device compiles the same sources,
 and devices differ only in the #define lines after #version. Which
 programs a change edits (the ones a deploy makes every returning visitor
 compile again) is the gate's to say: its census compares the base's build
-with the head's (glsl_changed), and T2 names each changed program and
-reads it back. Nothing derived from the shaders is committed
+with the head's (glsl_changed). Nothing derived from the shaders is committed
 (2026-11-06: a committed manifest and golden texts made every shader PR
 conflict with every other).
