@@ -17,8 +17,8 @@ const pageFn = vm.runInThisContext('(function (G, CS) {\n  \'use strict\';\n' + 
 function page() { const G = {}, CS = { x: 0, z: 0 }; pageFn(G, CS); G.CS = CS; return G; }
 function snap(G) {   // the plan's state, hashed: the anchors, the director, the grids, and 400 kit and field samples about the camera
   const D = G.MAPS.D, KW = G.KW, KF = G.KF, KG = G.KG, out = {};
-  let h = md5(); ['B', 'S', 'N'].forEach((n) => { const f = D.fam[n]; h.update(n); upd(h, [f.n, f.nActive]); for (const [k, r] of f.tab) { upd(h, k); upd(h, r); } }); out.anchors = h.digest('hex').slice(0, 12);
-  out.dir = digest([D.cam, D.t, D.log, D.seen, D.nMean, D.land0, D.landScore, D.scale, G.MAPS.w.aC, G.MAPS.w.aH, G.MAPS.ox, G.MAPS.oz]);
+  let h = md5(); Object.keys(D.fam).forEach((n) => { const f = D.fam[n]; h.update(n); upd(h, [f.n, f.nActive]); for (const [k, r] of f.tab) { upd(h, k); upd(h, r); } }); out.anchors = h.digest('hex').slice(0, 12);
+  out.dir = digest([D.cam, D.t, D.log, D.seen, D.land0, D.landScore, D.scale, G.MAPS.w.aC, G.MAPS.w.aH, G.MAPS.ox, G.MAPS.oz]);
   out.kw = digest([KW.data, KW.ix, KW.dx, KG.v, KG.ix, KW.baked, KW.derived, KW.i0, KW.j0, KW.qi, KW.di, KW.ok, KW.cx, KW.cz]);
   out.kf = digest([KF.data, KF.ix, KF.dx, KF.baked, KF.derived, KF.i0, KF.j0, KF.ok, KF.cx, KF.cz]);
   h = md5(); const o = new Float64Array(8);
@@ -44,6 +44,20 @@ test('maps: the same seed, the same plan and flight (golden)', () => {
   assert.deepEqual(a, b, 'the same seed, the same plan and flight');
   assert.notDeepEqual(a.plan, c.plan, 'another seed, another plan');
   golden('maps.seed11', a); golden('maps.seed3', c);
+});
+
+/* (SOAK, 2026-12-28) the director commits only the families the field reads (B and S: addFam, D.fieldP), and its tables
+   grow with the flight by no more than theirs: the spec's N family, unread, took 7,200 records at the landing and 740 a
+   minute, kept for the visit (about 13 MB of the JS heap an hour on every device: test/sims/soak.mjs) */
+// plant: {"file": "src/world/137-director-landing.js", "find": "      ['B', 'S'].forEach(function (n) {\n        var f = D.fam[n], list = [];", "with": "      Object.keys(D.fam).concat(D.fam.N ? [] : (D.fam.N = { name: 'N', g: 100, R: 160, lat: new Lattice(100, 7), tab: new Map(), n: 0 }, ['N'])).forEach(function (n) {\n        var f = D.fam[n], list = []; if (n === 'N') { f.lat.each(cam[0], cam[1], 4460, function (i, j) { if (!f.tab.has(key(i, j))) { f.tab.set(key(i, j), { v: new Float32Array(2), r: 160, t: t }); f.n++; } }); return; }", "why": "a third family committed beside B and S that nothing reads (the N family's 740 records a minute)"}
+test('maps: the director keeps only what the field reads', () => {
+  const G = page(); G.mapsInit(11); G.kwFollow(0, 0, true);
+  const D = G.MAPS.D, size = () => Object.values(D.fam).reduce((a, f) => a + f.tab.size, 0), at0 = size();
+  assert.deepEqual(Object.keys(D.fam), ['B', 'S'], 'the director\'s families: B and S, the two the field reads');
+  fly(G, 60);   // (1.8 km at 30 m/s)
+  const per = (size() - at0) / 1.8;
+  assert.ok(at0 <= 7500, `the landing's commit: ${at0} records (B and S: 6,588 for seed 11; N took 7,200 more)`);
+  assert.ok(per <= 320, `the tables grow ${per.toFixed(0)} records a km flown (B and S: 248; N took about 1,030 more)`);
 });
 
 // ------------------------------------------------------------------ the plan's stamp reads code, not comments
