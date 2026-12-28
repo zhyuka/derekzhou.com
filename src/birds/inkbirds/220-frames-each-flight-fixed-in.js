@@ -8,7 +8,7 @@
     FCAM.f[1] = sp; FCAM.f[2] = cp; FCAM.u[1] = cp; FCAM.u[2] = -sp; FCAM.pitch = p;
     return FCAM;
   }
-  function camStep() { return FORCED ? FCAM : HOST.cameraStep(); }
+  function camStep() { return FORCED ? FCAM : SEEDS.on ? SEEDC : HOST.cameraStep(); }
   function camDrawn() { return FORCED ? FCAM : HOST.camera(); }
   /* a point of the world on the window through the world's camera C: CSS px, depth (m), nearness */
   function projReal(x, y, z, C, o) {

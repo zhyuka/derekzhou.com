@@ -508,7 +508,9 @@ birds after them, at low: the boot waits for neither those scripts nor
 the page's load), and is staged a step a frame, the context first. The
 ink birds join whenever their scripts come (their programs, from stage
 C on, issued on a list of their own, polled once a frame and warmed
-before they fly). The visit's first plan (the maps, the director and its
+before they fly; at the end of each boot frame, under the clip or the still,
+what is left of BOOT_MS goes to the birds' ahead work, birdsAhead in 490:
+docs/birds.md). The visit's first plan (the maps, the director and its
 first tick, the weights' grids about the landing: pure CPU, the boot's
 longest task, 0.43-0.72 s on a desktop and 1.5-2.5 s at 4x) is made in
 a worker, plan.js, which the world starts as its script ends, with

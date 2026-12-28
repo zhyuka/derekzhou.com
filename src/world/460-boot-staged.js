@@ -42,6 +42,7 @@
   }
   function frame(ts) {
     if (!running) return;
+    var f0 = clockNow();
     rafId = requestAnimationFrame(frame);
     domFlush();
     if (REC) recStart(ts);
@@ -49,6 +50,7 @@
     frameBody(ts);
     if (CLIP.on && reduced()) clipEnd();   // (reduced motion switched on while the clip plays: the still, at once (456))
     if (!CLIP.on && (!shown || PRE.side)) preFrame(ts);   // (none while the clip plays: 456)   // (PRE, 497: the ink birds over the still, after the boot's own work, until the show; once shown, its textures and class go)
+    if (!READY) birdsAhead(f0);
     if (REC) recEnd(ts);
   }
   /* (E1) the read-back's rhythm (the switch fence): 1 at the frame's start every frame (the design's), 2 every second

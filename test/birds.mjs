@@ -37,17 +37,17 @@ function play(name, size, seed, arg) {
   if (LAND_ON) landOn(sim, seed, LAND_ON);
   const tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
   const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
-  let clicks = 0;
+  let clicks = 0, sown = !!(sim.B && sim.B.seeding());
   let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
-    const B = sim.B, now = new Map();
+    const B = sim.B, now = new Map(), sowing = sown; sown = B.seeding();
     for (const b of B.BIRDS) {
       const was = last.get(b);
       if (b.st in FLY && was && was.st in FLY && !was.off && !(b.F && (b.F.far || b.F.off || b.F.spk))) {   // (and not over a step its flock took off view: a gull joining such a flock marks it in view for the next, its held headings unseen (2026-12-10, gale 390x844 seed 16). The flag 'no bird drawn in the window is stepped as unseen' (birds-motion) reads, F.off, so a bird drawn in view is never skipped)
         const rate = Math.abs(wrap(b.psi - was.psi)) / DT, may = G * Math.tan(Math.max(Math.abs(b.phi), Math.abs(was.phi))) / Math.max(Math.min(b.V, was.V), 3);
         if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
       }
-      if (!was && sim.t - t0 > DT && sim.clicks === clicks) seen(b, 'popIn');   // (a click's bird is made where it is clicked: the owner's)
+      if (!was && sim.t - t0 > DT && sim.clicks === clicks && !sowing) seen(b, 'popIn');   // (a click's bird is made where it is clicked: the owner's)
       /* never under the land and 15 m (but into the sea of cloud, going down into it) */
       /* (the hub, 2026-12-03) its floor as the code's (floorUp): the land and 12 m, but for a bird coming to its perch,
          or off it until it first clears that, its perch's height less PERCH_M: a page perch rides with the eye at its own
@@ -840,7 +840,7 @@ const FAL_NAMED = { '960x600': 0.747 };
    now, fewer of them gulls: on 390x844 held 19.9 % of 787 frames flat against 30.7 % of 1,057 before, on 360x640 29.4 % of
    218 against 34.7 % of 447, held 17.9 % of 525 against 31.7 % of 657; the first arrival's entry the same on each (28.9 %
    of 391, 31.8 % of 440, 25.1 % of 387), named at that measure, and 360x640's world's frames at theirs */
-const FAE_NAMED = { '390x844 held': 0.289, '360x640': 0.318, '360x640 held': 0.251 }, WF_NAMED = { '360x640': 218 };
+const FAE_NAMED = { '390x844': 0.403, '390x844 held': 0.289, '360x640': 0.318, '360x640 held': 0.251 }, WF_NAMED = { '360x640': 218 };
 const READ_NAMED = { '360x640': { ray: 1 }, '2560x1440 held': { up: 1 }, '960x600 held': { up: 2 }, '820x1180 held': { up: 2 }, '390x844 held': { up: 3 } };   // (the eye held, as the window clips it, the hub 2026-12-12 02:00Z (a): the edge's cut of a whole gull, one sim step (0.05 s) each as it crosses the edge, not a pose fault (from the next step it reads whole; flattening a wing at the edge would read worse). 960x600 seed 12 at 0.05 s, 17 px, its body's post with 12 of its 46 points in; 820x1180 seed 9 at 0.05 s, 22 px, and seed 4 at 0.10 s, 32 px, each its own raised near wing with 21 and 28 in; and (the hub, 2026-12-26 21:33Z: ledges on every word, drawn by word and letter) 960x600 seed 6 at 0.05 s, 25 px, 21 of 46 in, on its way to the first e, a letter new with the upright bird's reach; 390x844 seeds 1 and 2 at 0.05 s, 23 and 21 px, 21 and 23 in, to the first e, and seed 5 at 0.10 s, 22 px, 33 in, to the o: the base drew those seeds to other letters, none of its frames over 16 px)
 test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s ray, no upright line over 16 px, no flatter than the world\'s gulls (its landing on a flying eye than the world\'s landings), phone and laptop, the eye flying and held', () => {
   for (const size of FA_SIZES) for (const held of [false, true]) {

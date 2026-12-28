@@ -92,13 +92,20 @@
      least pitch a bird may stand at on it (pmin: 264 ptInit) and how far it may walk (rw: 264, a walk's steps within it). So read (every window): 7 of the 9 letters, 28 ledges: the
      D's swash, both e's, the k (its stem and its arm), the Z, the h and the o; the r (its shoulder sharp) and the u (its
      tail steep, its own arm in reach) still hold none */
-  var NEAR = 12, REACH = [45, 114], REACH_INK = 0.015, SLOPE = 30, LETTER_GAP = 18, NAME_LEDGES = null, NAME_PMIN = null;
+  var NEAR = 12, REACH = [45, 114], REACH_INK = 0.015, SLOPE = 30, LETTER_GAP = 18, NAME_LEDGES = null, NAME_PMIN = null, NLS = null;
   var PITCH_HW = [[45, 104], [60, 85], [71, 68], [85, 45]];   // (the standing gull's pitch, deg, and its outline's reach either side of its feet, name units: measured as above)
   function pitchFor(w) { var T = PITCH_HW, i; if (w >= T[0][1]) return 0; for (i = 1; i < T.length; i++) if (w >= T[i][1]) return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * (T[i - 1][1] - w) / (T[i - 1][1] - T[i][1]); return T[T.length - 1][0]; }
   function nameLedges() {
-    if (NAME_LEDGES) return NAME_LEDGES;
-    var out = [], sp = PERCH_INK.span, col = PERCH_INK.col, nc = nameInk().length, c, i, k; NAME_PMIN = [];
-    for (c = sp; c < nc - sp; c += 2) {
+    if (!NAME_LEDGES) nameLedgesTo(Infinity);
+    return NAME_LEDGES;
+  }
+  function nameLedgesTo(n) {
+    if (NAME_LEDGES) return true;
+    var sp = PERCH_INK.span, col = PERCH_INK.col, nc = nameInk().length, c, i, k;
+    if (!NLS) NLS = { c: sp, out: [], pm: [] };
+    var out = NLS.out, pm = NLS.pm;
+    for (c = NLS.c; c < nc - sp; c += 2) {
+      if (n-- <= 0) { NLS.c = c; return false; }
       var T = inkTops(c);
       for (i = 0; i < T.length; i++) {
         var U = [], ok = true, y, d;
@@ -107,10 +114,10 @@
         U[sp] = T[i]; var V = [], rw = REACH[0];
         for (k = 0; k <= 2 * sp; k++) V.push((c - sp + k) * col + col / 2, U[k]);
         while (rw < PITCH_HW[0][1] && inkIn((c + 0.5) * col, T[i], Math.min(rw + 8, PITCH_HW[0][1])) <= 0) rw = Math.min(rw + 8, PITCH_HW[0][1]);   // (the widest reach clear of ink here: none at all past the upright's, else a bird leaning over a stroke at its own height stood behind it, the u's arm: 2 frames)
-        out.push(V); NAME_PMIN.push(rw);
+        out.push(V); pm.push(rw);
       }
     }
-    return (NAME_LEDGES = out);
+    NAME_PMIN = pm; NAME_LEDGES = out; NLS = null; return true;
   }
   /* the share of ink a perched gull can reach from feet at (x, y) (name units; sampled every 3), rw either side */
   function inkIn(x, y, rw) {
@@ -156,6 +163,7 @@
   function gullSpan(k) { return SPAN * view * SORTS.gull.size * PERCH.scale * k; }
   function ledges() {
     if (PW.ledges) return PW.ledges;   // (made again when the words move: relayout)
+    if (AHL && aheadSame(VW)) { PW.ledges = AHL; PW.glyphs = AHG; if (AHNG) PW.nameG = AHNG; return AHL; }
     var B = wBoxes(), nm = nameMap();
     var out = [], c, i, k, sp = PERCH_INK.span, wd = 0, lt = 0, GB = [];
     if (nm) { var NL = nameLedges(); PW.nameG = [];
@@ -210,7 +218,7 @@
       for (j = 0; j < GB.length && !cut; j++) { var g = GB[j]; cut = g[0] < Q.x + hw && g[2] > Q.x - hw && g[1] < Q.y && g[3] > Q.y - ht; }
       if (cut) out.splice(i, 1);
     }
-    PW.ledges = out; PW.glyphs = GB;
+    PW.ledges = out; PW.glyphs = GB; AHL = out; AHG = GB; AHNG = nm ? PW.nameG : null; aheadKey(AHK, VW);
     return out;
   }
   /* a word's glyphs on its line (em from its start at x, its baseline base): the ink of each (GB: its box and its word) and a ledge on each a bird can stand on */

@@ -256,7 +256,27 @@ flying from 0.10-0.20 s (the hub, 2026-12-11 14:17Z). Its way in is solved in th
 scan, not the scan made again for each of the seven angles (the same way in, bird for bird, from a seventh of the samples: the solve
 7-31 ms of that frame at 1x down to 3-10, test/unit/bird-first.mjs). The same frame takes each flying kind's beat
 mean (W.mean, 360 poses a kind): the wingbeat's pose takes its cosine and sine once a pose and sets its two
-sides together, the same bits (the cold means of gull and crow 7.5 to 6.1 ms in Chromium; the same test). Its raised glide mixes toward a pose of its own
+sides together, the same bits (the cold means of gull and crow 7.5 to 6.1 ms in Chromium; the same test).
+Some of that is done before the cut instead (FLIGHT, 2026-12-28; the hub, 12:59Z): ahead() (250), called by the
+world at the end of a boot frame while the clip or the still is up, with what is left of its 8 ms (BOOT_MS) and
+never in a frame already past it (birdsAhead, 490), makes each kind's beat mean, the name's ledges in slices of
+four columns (nameLedgesTo) and the words' ledges for the layout it sees, a unit a call while its estimate of the
+unit's cost fits; the ledges are kept with the words' boxes, lines and scale and the window's size they were made
+from (the birds' size on a line is the window's: measureAt), and ledges() takes them only when those are the same (a relayout to another layout makes them again). The visit's seed is then
+spread over the first steps after the show: seed() makes the two near flocks and the visit's first arrival at once
+and queues the rest (SEEDQ),
+which the next steps make (seedMore) from the seed's own snapshot (its camera, sky, fog, flight, the eye's place
+and wind, its time and streams, and the world's wind and gust held where and when the seed was: HOST.hold), the
+flock by flock, the crossings last, each step's units weighed at about 4 ms at 1x
+(SEED_W: a unit's own cost and 0.2 ms a bird it adds, whose wing's first second is worked out in that step), a flock
+whole in its step, put in the lists where the seed would have put it (after the seed's own birds, before the first
+arrival and anything made since: seedPut). Every bird is made as the seed made it all at once, bit for bit, and the
+birds and flocks are in the seed's order (113,192 birds over 1,800 scenes), each starting from its own step, all in
+by the ninth step after the seed's (150 ms; test/unit/bird-first.mjs); a bird's way from there is the seed's within
+5 cm at 1 s in 95 % of birds, 11 cm at 3 s, as the world's wind and the far birds' step phase are those of its later
+start (the most, 46 m at 1 s, a far crossing skein beyond sight). The birds tests that count a bird made in sight
+count none of the seed's (sim.B.seeding()). Reduced motion and the forced draws seed
+all at once as before. Its raised glide mixes toward a pose of its own
 (PERCH.poses.raise, the flare before #650): toward today's flare, its arms
 20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
 now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),

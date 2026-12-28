@@ -147,7 +147,9 @@
   /* the visit's first sky (before its first frame: nothing is seen yet): the visitor's sky filled, a flock or two near */
   var SEED_OFF = 50 * DEG, SEED_D = [120, 600];   // (the by-eye review (1)) the first sky's far flocks spread over the area out to LIVE_R as before, but, the eye flying, those within SEED_OFF of its look (in a window) at SEED_D m, drawn at a size that reads (a gull 4-20 px across on a laptop): out to 2.6 km ahead, nearly all were specks, rows of them on the horizon
   function seed(C) {
-    var cls = skyCls(), r = POP.r, pass = cls === 'moon' && !FORCED && passR() < PASS_P, want = LIVE_N[cls] || 6, i, k, fl = HOST.flight(PASSF), mv = fl.ok && fl.speed > 3;   // (mv: an eye that flies; one held still keeps the old spread, its flocks as they were)
+    var cls = skyCls(), r = POP.r, pass = cls === 'moon' && !FORCED && passR() < PASS_P, want = LIVE_N[cls] || 6, i, k, fl = HOST.flight(PASSF), mv = fl.ok && fl.speed > 3, lag = !FORCED && !HOST.reduced();   // (mv: an eye that flies; one held still keeps the old spread, its flocks as they were)
+    var nb0 = BIRDS.length, nf0 = FLOCKS.length;
+    SEEDQ.length = 0; SEEDI = 0; SEEDMB.length = 0; SEEDMF.length = 0; if (lag) seedSnap(C, fl, cls);
     for (i = 0; i < want; i++) {
       for (k = 0; k < 12; k++) {
         var near = i < 2, lk = Math.atan2(C.f[0], C.f[2]), a, d;
@@ -155,16 +157,64 @@
         else { d = near ? mix(r(), 140, 600) : LIVE_R * Math.sqrt(mix(r(), 0.03, 1)); a = near ? lk + (r() - 0.5) * 1.2 : TAU * r(); }   // (held still: as before, draw for draw)
         var x = LVC.x + d * Math.sin(a), z = LVC.z + d * Math.cos(a), y = Math.max(hideTop(x, z) + 30, LVC.y + mix(r(), -30, 80));
         if (y < lvGround(x, z) + 15) continue;
-        var ps = TAU * r(); if (pass && i === want - 1) POP.k++; else newFlock(x, y, z, ps, cls, near ? perchWhat(r, cls) : null);   // (the near ones of kinds that perch: a visit sees one come down soon; a passage takes the last place, the draws kept)
+        var ps = TAU * r(); if (pass && i === want - 1) POP.k++; else if (near || !lag) newFlock(x, y, z, ps, cls, near ? perchWhat(r, cls) : null); else SEEDQ.push(['f', ++POP.k, x, y, z, ps]);   // (the near ones of kinds that perch: a visit sees one come down soon; a passage takes the last place, the draws kept)
         break;
       }
     }
-    if (pass) passage(C, cls, passR, true);   // (a night opening's passage, on its way at the cut)
-    POP.crossT = t - 20; crossStep(C, cls, true);   // (the crossings of the visit's first minutes, placed before anything is seen: the first within half a minute)
+    if (lag) { if (pass) SEEDQ.push(['p']); SEEDQ.push(['c']); }
+    else if (pass) passage(C, cls, passR, true);   // (a night opening's passage, on its way at the cut)
+    POP.crossT = t - 20; if (!lag) crossStep(C, cls, true);   // (the crossings of the visit's first minutes, placed before anything is seen: the first within half a minute)
+    if (lag) { SEEDCR = POP.cr; SEEDPR = PASSR; SEEDRO = RO.r; }
     POP.nightT = Infinity;   // (the opening's sky drawn here)
-    for (i = 0; i < BIRDS.length; i++) { var q = BIRDS[i]; for (k = 0; k < 3; k++) { q.pp[k] = q.p[k]; q.v0[k] = q.v[k]; } q.phi0 = q.phi; }   // (seeded where they are: no step behind them to draw between)
+    seededAt(0);   // (seeded where they are: no step behind them to draw between)
     POP.seeded = true; POP.nextT = t + 2; POP.seenT = t;
+    var nb = BIRDS.length, nf = FLOCKS.length;
     firstArrival(C);   // (the visit's first arrival on the name: 264)
+    if (lag) { for (i = nb0; i < nb; i++) SEEDMB.push(BIRDS[i]); for (i = nf0; i < nf; i++) SEEDMF.push(FLOCKS[i]); }
+  }
+  function seedPut(L, M, i0) {
+    var n = L.length - i0, j = 0, i, k; if (n <= 0) return;
+    for (i = 0; i < M.length; i++) { k = L.indexOf(M[i]); if (k >= j) j = k + 1; }
+    var nw = L.splice(i0, n); for (i = 0; i < n; i++) { L.splice(j + i, 0, nw[i]); M.push(nw[i]); }
+  }
+  function seededAt(i0) { for (var i = i0; i < BIRDS.length; i++) { var q = BIRDS[i]; for (var k = 0; k < 3; k++) { q.pp[k] = q.p[k]; q.v0[k] = q.v[k]; } q.phi0 = q.phi; } }
+  var SEEDQ = [], SEEDI = 0, SEEDMB = [], SEEDMF = [], SEEDC = {}, SEEDS = { t: 0, vs: 0, cls: '', on: false, fog: null }, SEEDLV = {}, SEEDW = [0, 0, 0], SEEDF = {}, SEEDX = { n: 0, m: 0, HZ: 0, evx: 0, evz: 0, v: 0, ps: 0, r: null, left: 0 }, SEEDCR = null, SEEDPR = null, SEEDRO = null;
+  var SAVLV = {}, SAVW = [0, 0, 0], SAVS = { t: 0, vs: 0, cr: null, pr: null, ro: null };
+  function seedSnap(C, fl, cls) {
+    for (var k in C) { var v = C[k]; SEEDC[k] = v && typeof v === 'object' && v.length !== undefined ? Array.prototype.slice.call(v) : v; }
+    for (k in LVC) SEEDLV[k] = LVC[k];
+    for (k in fl) SEEDF[k] = fl[k];
+    SEEDW[0] = WINDV[0]; SEEDW[1] = WINDV[1]; SEEDW[2] = WINDV[2];
+    var L = HOST.light(); SEEDS.fog = L && L.fog ? Array.prototype.slice.call(L.fog) : null;
+    SEEDS.t = t; SEEDS.vs = visitSeed; SEEDS.cls = cls; SEEDX.r = null; if (HOST.hold) HOST.hold(1), HOST.hold(0);
+  }
+  function flightNow() { return SEEDS.on ? SEEDF : HOST.flight(PASSF); }
+  function seedIn() {
+    var k; for (k in LVC) { SAVLV[k] = LVC[k]; LVC[k] = SEEDLV[k]; }
+    SAVW[0] = WINDV[0]; SAVW[1] = WINDV[1]; SAVW[2] = WINDV[2]; WINDV[0] = SEEDW[0]; WINDV[1] = SEEDW[1]; WINDV[2] = SEEDW[2];
+    SAVS.t = t; SAVS.vs = visitSeed; SAVS.cr = POP.cr; SAVS.pr = PASSR; SAVS.ro = RO.r;
+    t = SEEDS.t; visitSeed = SEEDS.vs; POP.cr = SEEDCR; PASSR = SEEDPR; RO.r = SEEDRO; SEEDS.on = true; if (HOST.hold) HOST.hold(2);
+  }
+  function seedOut() {
+    for (var k in LVC) LVC[k] = SAVLV[k];
+    WINDV[0] = SAVW[0]; WINDV[1] = SAVW[1]; WINDV[2] = SAVW[2];
+    SEEDCR = POP.cr; SEEDPR = PASSR; SEEDRO = RO.r;
+    var cut = SAVS.vs !== SEEDS.vs;
+    t = SAVS.t; visitSeed = SAVS.vs; POP.cr = cut ? SAVS.cr : SEEDCR; PASSR = cut ? SAVS.pr : SEEDPR; RO.r = cut ? SAVS.ro : SEEDRO; SEEDS.on = false; if (HOST.hold) HOST.hold(0);
+  }
+  var SEED_W = 4, SEED_WU = { f: 0.4, p: 4, c: 0.6 }, SEED_WB = 0.2;
+  function seedMore() {
+    var w = 0;
+    do {
+      var u = SEEDQ[SEEDI], b0 = BIRDS.length, f0 = FLOCKS.length;
+      seedIn();
+      if (u[0] === 'f') { var k0 = POP.k; POP.k = u[1] - 1; newFlock(u[2], u[3], u[4], u[5], SEEDS.cls, null); POP.k = k0; SEEDI++; w += SEED_WU.f + SEED_WB * (BIRDS.length - b0); }
+      else if (u[0] === 'p') { passage(SEEDC, SEEDS.cls, passR, true); SEEDI++; w += SEED_WU.p; }
+      else { SEEDX.left = SEED_W - w; if (crossStep(SEEDC, SEEDS.cls, true) !== 1) SEEDI++; w = SEED_W - SEEDX.left; }
+      seedOut();
+      seededAt(b0); seedPut(BIRDS, SEEDMB, b0); seedPut(FLOCKS, SEEDMF, f0);
+    } while (SEEDI < SEEDQ.length && (w < SEED_W || HOST.reduced()));
+    if (SEEDI >= SEEDQ.length) { SEEDMB.length = 0; SEEDMF.length = 0; }
   }
   /* a new flock (the owner, 2026-11-06: never born near the viewer, not under the land nor in the sea of cloud): only
      beyond sight (under half a pixel on the largest window, through the air between), on its way into the visitor's
@@ -251,9 +301,11 @@
   /* the crossings still on their way in a list; one a minute past its time is let go wherever it is (a flock of the sky's) */
   function crossLive(L) { for (var k = 0, m = 0, F; k < L.length; k++) if ((F = L[k]).cross) { if (F.crossDue < t - 60) { F.cross = 0; if (F.lead && F.goal && F.goal.k !== 'sink') crossDone(F); } else m++; } return m; }
   function crossStep(C, cls, first) {
-    var evx = LVC.vx, evz = LVC.vz, v = len2(evx, evz), r = POP.cr || (POP.cr = vstream(8802)), k, n = 0;   // (their own stream: the sky's other draws as they were)
+    var X = SEEDX, lag = first && SEEDS.on;
+    if (lag && X.r) return crossAdd(C, cls, first, X);
+    var evx = LVC.vx, evz = LVC.vz, v = len2(evx, evz), r = POP.cr || (POP.cr = vstream(8802)), k;   // (their own stream: the sky's other draws as they were)
     if (FORCED) return;
-    if (first) { var fl = HOST.flight(PASSF); if (fl.ok && fl.speed > 3) { evx = fl.speed * Math.sin(fl.psi); evz = fl.speed * Math.cos(fl.psi); v = fl.speed; } }   // (at the cut the eye's way is the flight's own: its measured one is still none)
+    if (first) { var fl = flightNow(); if (fl.ok && fl.speed > 3) { evx = fl.speed * Math.sin(fl.psi); evz = fl.speed * Math.cos(fl.psi); v = fl.speed; } }   // (at the cut the eye's way is the flight's own: its measured one is still none)
     if (v < 3) return;
     var ps = Math.atan2(evx, evz);
     /* each awake crossing aimed afresh at the place crossA ahead of where the eye will be when it gets there (a flock
@@ -299,15 +351,21 @@
     }
     if (POP.psiT >= 0 && t > POP.psiT) POP.turn += (angDiff(ps, POP.psiP) / (t - POP.psiT) - POP.turn) * 0.5; POP.psiP = ps; POP.psiT = t;   // (the eye's rate of turn, smoothed)
     if (Math.abs(angDiff(ps, POP.crossPsi)) > 25 * DEG) { POP.crossPsi = ps; POP.crossT = Math.max(t, Math.min(POP.crossT, t + 30)); }   // (its way turned: the schedule from where it heads now; the crossings on their way kept, aimed afresh or let go below)
-    var m = crossLive(FLOCKS) + crossLive(SLEEP);
-    var HZ = clamp(sightD('goose', LVC.y) / (v + 6) + 90, 300, CROSS_H);   // (the schedule's horizon: as long as a crossing beyond sight takes to come in, on this sky's air: a clear night's sight asks 10 minutes, the old 420 s planned too late and the next came 172 s after its time)
-    while (POP.crossT < t + HZ && n++ < (first ? 30 : 1) && m++ < 24 && Math.abs(POP.turn) < 0.6 * DEG) {   // (one a step, 24 on their way at most; none sent while the eye turns: a turning eye's way is not foreseen)
+    if (!lag) X = CROSSX;
+    X.m = crossLive(FLOCKS) + crossLive(SLEEP); X.n = 0; X.evx = evx; X.evz = evz; X.v = v; X.ps = ps; X.r = r;
+    X.HZ = clamp(sightD('goose', LVC.y) / (v + 6) + 90, 300, CROSS_H);   // (the schedule's horizon: as long as a crossing beyond sight takes to come in, on this sky's air: a clear night's sight asks 10 minutes, the old 420 s planned too late and the next came 172 s after its time)
+    return crossAdd(C, cls, first, X);
+  }
+  var CROSSX = { n: 0, m: 0, HZ: 0, evx: 0, evz: 0, v: 0, ps: 0, r: null, left: Infinity };
+  function crossAdd(C, cls, first, X) {
+    var evx = X.evx, evz = X.evz, v = X.v, ps = X.ps, r = X.r, k;
+    while (POP.crossT < t + X.HZ && X.n++ < (first ? 30 : 1) && X.m++ < 24 && Math.abs(POP.turn) < 0.6 * DEG) {   // (one a step, 24 on their way at most; none sent while the eye turns: a turning eye's way is not foreseen)
       var what = flockWhat(r, cls); for (var kq = 0; kq < 8 && KINDS[what[1]].v < 1.1 * v; kq++) what = flockWhat(r, cls);   // (a kind faster than the eye: only it can cross out of the window all the way in and still meet its place (the by-eye review (1)); slower kinds fill the sky by its own flocks, the perch and the passes)
       if (what[2] > CROSS_N) what = [what[0], what[1], CROSS_N];   // (at most CROSS_N birds a crossing: drawn now from the fast kinds, the skeins of 9-11, two dozen of them on their way held 270 birds, over the cost bound's 256)
       var V = KINDS[what[1]].v, A = crossAt(what[1], r), sd = r() < 0.5 ? 1 : -1, hd = ps + sd * ((V < 1.1 * v ? CROSS_HDS : CROSS_HD) + (r() - 0.5) * CROSS_HDW), ux = Math.sin(hd), uz = Math.cos(hd);
       var cl = LVC.y - lvGround(LVC.x, LVC.z), dyc = A * VW.tanY * mix(r(), 0.08, 0.5), y = LVC.y + dyc;
       HOST.wind(PASSA, cl + dyc); var sp = (V < v ? 0.75 : V < 1.1 * v ? 0.85 : CROSS_SP) * gsOf(V, PASSA[0], PASSA[2], ux, uz);   // (its ground speed on its way in the wind, as goalVel flies it, and a quarter less: a flock flies slower than its kind alone; a kind slower than the eye a third less, as a heron came 30 s late: early it is held back, late it cannot be hurried)
-      if (POP.crossF <= 30 && (sp < 7 || sp < 0.75 * V || V < 1.6 * len2(PASSA[0], PASSA[2]))) { POP.crossF++; if (first) { n--; m--; continue; } return; }   // (after 30 draws of none, any: in a gale every kind fails, and the sky had none for 6 minutes; a draw refused at the cut is not one of its places, or a gale's opening placed none and the first came at 641 s)   // (one the wind would hold under 7 m/s over the ground, or a quarter under its pace, or too slow against it to wheel and wait (held back, a heron arrived 50 s early): another drawn next step; a heron into the wind fell to 3 m/s, never reached its place and was let go 8 km off, its slot left empty)
+      if (POP.crossF <= 30 && (sp < 7 || sp < 0.75 * V || V < 1.6 * len2(PASSA[0], PASSA[2]))) { POP.crossF++; if (first) { X.n--; X.m--; continue; } return; }   // (after 30 draws of none, any: in a gale every kind fails, and the sky had none for 6 minutes; a draw refused at the cut is not one of its places, or a gale's opening placed none and the first came at 641 s)   // (one the wind would hold under 7 m/s over the ground, or a quarter under its pace, or too slow against it to wheel and wait (held back, a heron arrived 50 s early): another drawn next step; a heron into the wind fell to 3 m/s, never reached its place and was let go 8 km off, its slot left empty)
       var Tc = Math.max(POP.crossT + pick(r, cls === 'first' ? CROSS_GAP_FIRST : CROSS_GAP), t + (first ? 6 : 20)), x0, z0;
       var KT = first || POP.crossF > 60 ? 60 : 3;   // (a few looks just after its time, else another crossing drawn next step: the first time that worked for a slow kind, 190 s on, left the sky empty 102 s; after 60 steps of none, any time: the wind's own refusals give way at 30)
       for (k = 0; k < KT; k++, Tc += 8) {
@@ -315,13 +373,14 @@
         x0 = ex - ux * sp * T; z0 = ez - uz * sp * T; y = Math.max(lvGround(ex, ez) + cl, lvGround(ex, ez) + CLEAR + 15) + dyc;   // (over the ground where it crosses as the eye will be: the eye keeps its clearance)
         if (first || len2(x0 - LVC.x, z0 - LVC.z) > sightD(what[1], y) * 1.05) break;
       }
-      if (k === KT) { if (KT === 60) { POP.crossF = 0; POP.crossT = t + HZ; } else POP.crossF++; return; }
+      if (k === KT) { if (KT === 60) { POP.crossF = 0; POP.crossT = t + X.HZ; } else POP.crossF++; return; }
       POP.crossF = 0;
       HOST.wind(PASSA, y - lvGround(x0, z0)); var wu = PASSA[0] * ux + PASSA[2] * uz, ww = PASSA[0] * PASSA[0] + PASSA[2] * PASSA[2], sq = wu * wu - ww + V * V, sa = wu + Math.sqrt(Math.max(0, sq)), ah = sq > 0 ? Math.atan2(sa * ux - PASSA[0], sa * uz - PASSA[2]) : hd;   // (its heading through the air that, with the wind at its start, keeps it on its way: a + w along u, |a| = V)
       var k0 = POP.k; POP.k = 70000 + POP.crN++; var F = newFlock(x0, Math.max(y, lvGround(x0, z0) + 40), z0, ah, cls, what); POP.k = k0; if (!F) return;   // (its own flock keys, as a passage's: the sky's other flocks keep their draws; over the land where it starts, coming down to its height on its way: a start required to be at that height turned away every draw toward high ground, the schedule 172 s late)
       sendOn(F, cls, hd, Tc - t + 60, y); F.cross = F.crossDue = Tc; F.crossA = A; F.crossW = V >= 1.1 * v ? 1 : 0;
       for (k = 1; k < F.m.length; k++) { holdPlace(F, F.m[k]); seatPlace(F, F.m[k]); }   // (its birds in their places as they will be flown, drift and all)
       POP.crossT = Tc;
+      if ((X.left -= SEED_WU.c + SEED_WB * F.m.length) <= 0) return 1;
     }
   }
   /* (PR C: the population about a moving eye) any bird in the air in the window, 4 px across at least (a readable size, B2 (b): at 2 px a speck kept the empty sky's recruit from coming) */
@@ -384,7 +443,7 @@
   var PASSR = null;
   function passR() { if (!PASSR) PASSR = vstream(8801); return PASSR(); }   // (the passage's own stream: the sky's other flocks draw as they did)
   function passWay(C, h, Tc, side, near, u, v) {   // (u, v: the place ahead it crosses, as fractions of the window's half widths)
-    var V = KINDS.goose.v, fl = HOST.flight(PASSF), vx = LVC.vx, vz = LVC.vz, k;
+    var V = KINDS.goose.v, fl = flightNow(), vx = LVC.vx, vz = LVC.vz, k;
     if (fl.ok) { vx = fl.speed * Math.sin(fl.psi); vz = fl.speed * Math.cos(fl.psi); }   // (the eye's way: the flight's own heading and speed; the eye's measured velocity is still none at a visit's cut)
     u *= VW.tanX; v *= VW.tanY;
     var dx0 = C.f[0] + u * C.r[0] + v * C.u[0], dy0 = C.f[1] + u * C.r[1] + v * C.u[1], dz0 = C.f[2] + u * C.r[2] + v * C.u[2];   // (the line of sight to it: its length matters to nothing but its slope's least)
@@ -413,6 +472,7 @@
     var cls = skyCls();
     if (cls !== POP.cls) { POP.cls = cls; POP.line = TAU * POP.r(); POP.nightT = cls === 'moon' && passR() < PASS_P ? t + pick(passR, [4, 40]) : Infinity; }   // (a night's passage: drawn once, as the sky turns)
     if (!POP.seeded) { seed(C); return; }
+    if (SEEDI < SEEDQ.length) { seedMore(); return; }
     for (var i = FLOCKS.length - 1; i >= 0; i--) {   // (taken out: only where unseen or hidden, every bird of it)
       var F = FLOCKS[i];
       if (F.lead && F.lead.st === 'fly' && F.goal && F.goal.k === 'sink') {
@@ -598,7 +658,7 @@
       }
     }
   }
-  function birdsClear() { while (FLOCKS.length) dropFlock(FLOCKS[0]); BIRDS.length = 0; SLEEP.length = 0; SWK = 0; POP.seeded = false; POP.k = 0; POP.crN = 0; POP.crossF = 0; POP.cr = null; RO.r = null; POP.passT = 60; SEAC.clear(); perchReset(); POP.r = vstream(8800); POP.cls = ''; }
+  function birdsClear() { SEEDQ.length = 0; SEEDI = 0; SEEDMB.length = 0; SEEDMF.length = 0; while (FLOCKS.length) dropFlock(FLOCKS[0]); BIRDS.length = 0; SLEEP.length = 0; SWK = 0; POP.seeded = false; POP.k = 0; POP.crN = 0; POP.crossF = 0; POP.cr = null; RO.r = null; POP.passT = 60; SEAC.clear(); perchReset(); POP.r = vstream(8800); POP.cls = ''; }
   function lvG(r) { return (r() + r() + r() + r() - 2) * 1.7320508; }
   /* the land's height under a point (the world's own ground; 0 where it gives none) */
   function lvGround(x, z) { var g = HOST.ground && !FORCED ? HOST.ground(x, z) : -1e4; return g === g ? g : 0; }

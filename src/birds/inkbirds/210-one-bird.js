@@ -60,7 +60,7 @@
   /* the most a bird can change any pixel of the largest window, with the world's own air between (lib-air's fogAmt):
      its ink span there (at least a pixel's worth: the pen's floor), its contrast, the air's transmittance */
   function airT(dx, dy, dz) {
-    var L = FORCED ? null : HOST.light(), f = L && L.fog; if (!f) return 1;
+    var L = FORCED || SEEDS.on ? null : HOST.light(), f = SEEDS.on ? SEEDS.fog : L && L.fog; if (!f) return 1;
     var t = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3, rdy = dy / t, b = f[1], k = b * rdy * t, ff = Math.abs(k) < 1e-4 ? 1 - 0.5 * k : (1 - Math.exp(-k)) / k;
     return Math.exp(-(f[0] * Math.exp(-b * (LVC.y - f[2])) * t * ff + f[3] * t));
   }

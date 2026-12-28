@@ -7,9 +7,14 @@
        visit(k)      a visit (a realm) begins about the camera: its coordinates are new, the sky is cleared
        lost()        the context was lost: every GL object of the module is gone (made again on the next draw)
      See notes.md, "The birds' interface", for the contract. */
-  var BIRDB = { ms: 1.5, spent: 0, at: 0, prep: 6 };   // (round 3: the birds' planning budget a frame, ms; their steps' time this frame)
+  var BIRDB = { ms: 1.5, spent: 0, at: 0, prep: 6 }, BHOLD = { on: false, x: 0, z: 0, t: 0 };   // (round 3: the birds' planning budget a frame, ms; their steps' time this frame)
   var BIRDS = /** @type {BirdsModule} */ (null), LASTE = null, LASTU = 0, LASTBL = new Float32Array([0, 1, 1]), HW = { boxes: null, lines: null, kind: 'light', text: '#fdfcf7' }, BIRDPL = [];
   var CAMP = { pos: [0, 0, 0], f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], roll: 0, pitch: 0, inCloud: 0, arrive: 0, cover: 0, pmode: 0, hold: -1, open: -1, expo: 1, yaw: 0 };
+  function birdsAhead(f0) {
+    var left = BOOT_MS - (clockNow() - f0);
+    if (!BIRDS || !BIRDS.ahead || shown || DEAD || left <= 0) return;
+    BIRDB.spent = BIRDB.ms - left; BIRDB.at = clockNow(); BIRDS.ahead(); BIRDB.at = 0; BIRDB.spent = 0;
+  }
   var HOST = {
     gl: null,   // (Fix 2: the context, from the boot's first frame; the module is made then, makeBirds)
     glsl: { HEAD: HEAD, FRAME_U: FRAME_U, LIB: LIB, AIR: LIB_AIR },
@@ -50,14 +55,15 @@
        sand blows on (215: windAt at y m over the ground, the bird's own height, else AIR_H.birds; the log law under 100 m, veering aloft); a realm with no wind of its own, still
        air. o is the output alone (the birds' reused WINDV); y, a bird's own height over the ground, is a second argument so
        a bird can ask at its own height without making an object (the birds' ask, 2026-11-15). Read only: nothing drawn changes */
-    wind: function (o, y) { var a = windAt(CS.x, CS.z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); o[0] = a.x; o[1] = 0; o[2] = a.z; return o; },
+    wind: function (o, y) { var H = BHOLD.on, a = windAt(H ? BHOLD.x : CS.x, H ? BHOLD.z : CS.z, y === undefined ? AIR_H.birds : y, H ? BHOLD.t : SIM.t, SIM.V); o[0] = a.x; o[1] = 0; o[2] = a.z; return o; },
     /* (physics: air/gust-field) the air's one gust field (215: frozen, carried downwind at the visit's U10 at every
        height) at (x, z), y m over the ground (AIR_H.birds when y is left out), at the flight's t, carried on the surface's wind clock (airClock: the veils' uAir.x):
        gust, its excess along the wind, m/s, signed (0 in still air: the whole wind is HOST.wind's times 1 + gust / W);
        gustPhase, the surface's wind clock less (x . w) / U10, s, the same at every height (NaN in still air), so
        neighbours downwind meet each gust dx / U10 later on that clock (dx / (s U10) in flight time, s the sky's surface
        share) and a bird over a veil meets the veil's. Read only: nothing drawn changes */
-    gust: function (x, z, y) { return gustAt(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
+    gust: function (x, z, y) { return gustAt(x, z, y === undefined ? AIR_H.birds : y, BHOLD.on ? BHOLD.t : SIM.t, SIM.V); },
+    hold: function (k) { if (k === 1) { BHOLD.x = CS.x; BHOLD.z = CS.z; BHOLD.t = SIM.t; } BHOLD.on = k > 0; },
     gustPhase: function (x, z, y) { return gustPhase(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
     gustSigma: function (y) { return gustSigma(y === undefined ? AIR_H.birds : y, SIM.V); },   // (sigma at y, m/s: the +-1 sigma trims without a division a bird)
     cameraStep: function () { if (PRE.on) return PRE.cam; var V = SIM.V; if (!V) return null; camPose(V, SIM.u, 1, CAMP); return CAMP; },
