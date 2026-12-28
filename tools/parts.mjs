@@ -3,41 +3,11 @@ import path from 'path';
 import { minGlsl, checkGlsl, shipGlsl, protectedNames } from './glslmin.mjs';
 import { fillStamp } from './plan.mjs';
 
-const DIVIDERS = {
-  world: '^  /\\* -{20,}',
-  inkbirds: '^  /\\* (?:-{10,}|={10,})',
-};
 function die(msg) { console.error('parts: FAIL: ' + msg); process.exit(1); }
 function readText(f) {
   const t = fs.readFileSync(f, 'utf8');
   if (t.indexOf('\r') >= 0) die(f + ' has a CR');
   return t;
-}
-function slug(line) {
-  let s = line.replace(/^\s*\/\*\s*[-=]+\s*/, '').replace(/[-=]+\s*(\*\/)?\s*$/, '').replace(/\*\/.*$/, '');
-  s = s.toLowerCase().replace(/\([^)]*\)?/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  s = s.split('-').filter((w) => w && !['the', 'a', 'an', 'and', 'of', 's'].includes(w)).slice(0, 5).join('-');
-  return s || 'section';
-}
-function split(file, dir) {
-  const base = path.basename(file), stem = base.replace(/(\.v\d+)?\.js$/, '');
-  const re = DIVIDERS[stem]; if (!re) die('no divider known for ' + base + ' (add it to DIVIDERS)');
-  if (fs.existsSync(dir) && fs.readdirSync(dir).length) die(dir + ' is not empty (git rm -r it first)');
-  const text = readText(file), rx = new RegExp(re), lines = text.split('\n'), cuts = [0];
-  let off = 0;
-  for (let i = 0; i < lines.length; i++) { if (i > 0 && rx.test(lines[i])) cuts.push(off); off += lines[i].length + 1; }
-  if (cuts.length > 100) die(base + ': ' + cuts.length + ' parts (over 100: NNN in tens would run past 999)');
-  fs.mkdirSync(dir, { recursive: true });
-  const names = [];
-  for (let k = 0; k < cuts.length; k++) {
-    const body = text.slice(cuts[k], k + 1 < cuts.length ? cuts[k + 1] : text.length);
-    const name = String(k * 10).padStart(3, '0') + '-' + (k ? slug(body.slice(0, body.indexOf('\n'))) : 'head') + '.js';
-    fs.writeFileSync(path.join(dir, name), body); names.push(name);
-  }
-  fs.writeFileSync(path.join(dir, 'parts.json'), JSON.stringify({ out: base, divider: re }, null, 2) + '\n');
-  const back = join(dir, null, false).text;
-  if (back !== text) die('the parts do not join back to ' + base);
-  console.log(`split ${base} into ${names.length} parts in ${dir}`);
 }
 let PROT = null, SRC_ROOT = 'src'; const protect = () => PROT || (PROT = protectedNames(SRC_ROOT));
 const MARK = /`@glsl ([a-z0-9-]+)`/g, USED = new Map(), MIN = process.argv.includes('--min-glsl');
@@ -223,8 +193,7 @@ function moveGlsl(src) {
 }
 
 const argv = process.argv.slice(2), SHIP = argv.includes('--ship'), [cmd, a, b] = argv.filter((x) => x !== '--ship' && x !== '--min-glsl');
-if (cmd === 'split' && a && b) split(a, b);
-else if (cmd === 'glsl' && a) moveGlsl(a);
+if (cmd === 'glsl' && a) moveGlsl(a);
 else if ((cmd === 'assemble' || cmd === 'check') && a && b) {
   const files = assemble(a, SHIP), what = (SHIP ? 'the shipped build' : 'the dev build') + (MIN ? ', the shaders minified' : '');
   if (cmd === 'assemble') {
@@ -240,4 +209,4 @@ else if ((cmd === 'assemble' || cmd === 'check') && a && b) {
     if (bad) process.exit(1);
     console.log(`ok   ${files.length} scripts in ${b} are what ${a} assembles to (${what})`);
   }
-} else { console.error('usage: node tools/parts.mjs split FILE DIR | glsl SRC | assemble [--ship] SRC OUT | check [--ship] SRC OUT'); process.exit(2); }
+} else { console.error('usage: node tools/parts.mjs glsl SRC | assemble [--ship] SRC OUT | check [--ship] SRC OUT'); process.exit(2); }

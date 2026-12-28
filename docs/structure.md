@@ -54,7 +54,7 @@ tools/birds/model/           Generates src/birds/model/model.js: make.py runs bu
                              on data/ and settings.json, then solve.js on the form; model_full.json keeps every
                              number's source and notes (never served); LICENSES.md and data/*/LICENSES.md the
                              sources' licences. make.py --check: CI's proof that both files are what it makes
-tools/parts.mjs              Splits a long script into its sections and assembles src/ into build/src/
+tools/parts.mjs              Assembles src/ into build/src/ (its sections joined in name order)
 src/**/glsl/                 The shaders' text: each plain GLSL literal as NAME.glsl, `@glsl NAME` in the part
 test/shaders.mjs             Every program the page issues, compiled and linked in Chrome (--compile)
 test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/24-unit.sh runs them, a process each), sharing
@@ -281,8 +281,8 @@ tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (ev
 Seven scripts are served minified: world.js, realm-kit.js,
 realm-dunes.js, realm-above.js, inkbirds.js, sound.js and score.js
 (and the plan's worker, made by tools/plan.mjs). src/ holds them
-as written. The world and the ink birds are kept as section files, one per
-divider of the old whole file (src/world/NNN-slug.js, src/birds/inkbirds/;
+as written. The world and the ink birds are kept as section files
+(src/world/NNN-slug.js, src/birds/inkbirds/;
 each folder's parts.json names the served file): edit the section you need;
 a new section is a new NNN between two others (they join in name order,
 nothing between). node tools/parts.mjs assemble src build/src writes the
