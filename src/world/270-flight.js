@@ -50,14 +50,9 @@
     var cl = V.clear;
     if (!SIM.inited) {
       CS.psi = CS.yawV = airHeading0(); SIM.inited = true;
-      if (DEVMODE && POSE) CS.psi = CS.yawV = POSE[2] * DEG;
     }
     CS.x = 0; CS.z = 0; CS.c = cl[1]; CS.vy = 0; CS.ay = 0; CS.thU = clamp(CS.thU, -TH_MAX, TH_MAX); CS.om = 0; CS.omP = 0; CS.sv = 0; CS.lat = 0; CS.latT = 0; CS.latT2 = 0; CS.tsw = -1; CS.fpsi = CS.psi; CS.ppsi = CS.psi; CS.vs = 0; CS.acc = 0; CS.pt = -1e9; if (CS.climbs) CS.climbs.length = 0;
-    if (DEVMODE && POSE) { CS.x = POSE[0]; CS.z = POSE[1]; }
-    if (CS.x || CS.z) { kwFollow(CS.x, CS.z, true); if (V.G) kwUpload(); }   // (dev: a landing elsewhere: its weights at once)
     CS.cw = NaN; cruiseStep(CS, 0); flightParams(V, CS.cw); CS.c = cl[1];   // (world6 step B: the landing's own clearance, from the maps ahead; one framing everywhere)
-    if (DEVMODE && POSE && POSE[3] !== undefined && POSE[3] >= 0) CS.c = clamp(POSE[3], cl[0], cl[2]);
-    if (DEVMODE && POSE && (CS.x || CS.z)) groundCache(V, CS.x, CS.z, true);   // (world6 step B fix, dev: a pose's own ground before its first height: it read the landing's, and the hard rule lifted the camera 46 times in the film's first 3 s)
     CS.y = (V.g0max !== undefined && !CS.x && !CS.z ? V.g0max : groundAt(V, CS.x, CS.z, true)) + CS.c;
     CS.yawV = CS.psi;
     var pk = typeof PRE === 'object' && PRE.keep;   // (PRE, 497: the birds that flew over the still fly on: no clearAll at the first visit; the flight sim runs without 497)
@@ -91,13 +86,12 @@
       /* (E1) built in the background long before its junction; in flight never built at once (round 3b's fallback was
          a synchronous build, a long task in flight): if it is not ready the flight holds at the junction, in the
          passage's cover, until it is (counted: SIM.waits). */
-      if (V.st < VSTAGES.length && !(STILLMODE && visitStep(V, true))) { SIM.waits++; return false; }
+      if (V.st < VSTAGES.length) { SIM.waits++; return false; }
       arrive(V); SIM.V = V;
     }
     SIM.t = t; SIM.u = j.u; SIM.steps++;
-    var dt = SIM_DT, u = j.u, cl = V.clear, v = V.speed;
-    if (DEVMODE && SW.camhold) { CS.vy = 0; CS.yawRate = 0; return true; }   // (dev, Fix 2: the camera held where it is while the clock runs: G0's frozen-scene film, where any change from frame to frame is the world's own animation)
-    applyInput(dt, t, V);
+    var dt = SIM_DT, cl = V.clear, v = V.speed;
+    applyInput(dt, t);
     // (hotfix H1, design-v5 Revision 3: "should keep flying same-ish direction unless user drags") left alone, the view
     // holds the heading the visitor last set (at the landing, the landing's own): no autopilot, no aim at places or
     // beacons, no weave, no turn from rising ground or round what stands ahead. Only a drag turns it. CS.auto now says
@@ -131,7 +125,7 @@
     // limits, a small nod each time
     pitchLook(V, CS, dt);   // (the look at the ground ahead)
     CS.y -= CS.lift; liftStep(V, dt);   // (the ridge's lift, delight-life 9: on top of the spring's height, never through it)
-    var yT = heightTarget(V, t), w = VY_W, aW = clamp(w * w * (yT - CS.y) - 2 * w * CS.vy, -VY_ACC, yT > CS.y ? VY_ACCU : VY_ACC);
+    var yT = heightTarget(V), w = VY_W, aW = clamp(w * w * (yT - CS.y) - 2 * w * CS.vy, -VY_ACC, yT > CS.y ? VY_ACCU : VY_ACC);
     aW = clamp(aW, (-VY_DN - CS.vy) / VY_TV, (VY_UP - CS.vy) / VY_TV);
     CS.ay += clamp(aW - CS.ay, -VY_J * dt, VY_J * dt);
     CS.vy = clamp(CS.vy + CS.ay * dt, -VY_DN, VY_UP);
@@ -148,7 +142,6 @@
     if (CS.y > ceil) { CS.y = Math.max(ceil, CS.y - PUSH_V * dt); if (CS.vy > 0) CS.vy = 0; if (CS.ay > 0) CS.ay = 0; SIM.fixC++; }   // (flight-controllers-smooth: eased down at the climb's own travel, as the ground's rule is, and counted)
     directorStep(t);   // (world6: the director composes what lies ahead, out of sight; it never steers)
     climateLight(V);   // (world6 fix: every step: a pure function of where the camera is; at every sixth it stepped at 10 Hz)
-    if (DEVMODE && DEVTRACE) devTrace(V);
     return true;
   }
 

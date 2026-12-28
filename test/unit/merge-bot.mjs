@@ -18,7 +18,7 @@ test('auto-revert: only the bot\'s own landing, and the deploy gate steps over t
   assert.equal(B.revertedTip(msg), S('b')); assert.equal(B.revertedTip('Revert something'), null);
   const run = (c, conclusion) => ({ head_sha: S(c), status: 'completed', conclusion, html_url: 'u' + c });
   const V = { [S('a')]: { gate_ok: true, frames_identical: true, base: S('0') }, [S('c')]: { gate_ok: true, frames_identical: false, base: S('b') }, [S('d')]: { gate_ok: true, frames_identical: true, base: S('c') } };
-  const d = (revGreen) => ({ verdict: async (r) => (r.head_sha === S('c') && !revGreen ? null : V[r.head_sha]), ownerMerge: async () => false, branchIdentical: async () => false, laterStallOk: async () => -1, say: () => {},
+  const d = (revGreen) => ({ verdict: async (r) => (r.head_sha === S('c') && !revGreen ? null : V[r.head_sha]), ownerMerge: async () => false, branchIdentical: async () => false, say: () => {},
     revertOf: async (sha) => (sha === S('c') ? S('b') : null) });
   const runs = [run('a', 'success'), run('b', 'failure'), run('c', 'success'), run('d', 'success')];
   assert.equal((await walk(S('0'), runs, d(true))).to, S('d'), 'red b, reverted by green c: live goes on to d');
@@ -26,10 +26,10 @@ test('auto-revert: only the bot\'s own landing, and the deploy gate steps over t
   assert.equal((await walk(S('0'), [run('a', 'success'), run('b', 'failure'), run('d', 'success')], d(true))).to, S('a'), 'red, no revert: live stays');
 });
 
-test('deploy gate: a tip whose PR\'s gate passed the same tree on the same base, with no T2, need not wait for main\'s gate', async () => {
+test('deploy gate: a tip whose PR\'s gate passed the same tree on the same base need not wait for main\'s gate', async () => {
   const { walk } = await import(new URL('../../.github/ci/deploy-walk.mjs', import.meta.url));
   const S = (c) => c.repeat(40);
-  const d = (proved) => ({ verdict: async () => ({ gate_ok: true, frames_identical: true, base: S('0') }), ownerMerge: async () => false, branchIdentical: async () => false, laterStallOk: async () => -1, say: () => {},
+  const d = (proved) => ({ verdict: async () => ({ gate_ok: true, frames_identical: true, base: S('0') }), ownerMerge: async () => false, branchIdentical: async () => false, say: () => {},
     prProved: async (sha, base) => proved && sha === S('b') && base === S('a') });
   const runs = [{ head_sha: S('a'), status: 'completed', conclusion: 'success' }, { head_sha: S('b'), status: 'queued', conclusion: null }];
   assert.equal((await walk(S('0'), runs, d(true))).to, S('b'), "proved by its PR's gate: live goes on");
@@ -285,7 +285,7 @@ test('deploy gate: to unbaked, live goes to the newest tip the walk stops on tha
   const { bakedTo } = await import(new URL('../../.github/ci/deploy-walk.mjs', import.meta.url));
   const S = (c) => c.repeat(40), run = (c, conclusion) => ({ head_sha: S(c), status: 'completed', conclusion, html_url: 'u' + c });
   const V = (sha) => ({ gate_ok: true, frames_identical: true, base: S('0') });
-  const d = { verdict: async (r) => (r.conclusion === 'success' ? V(r.head_sha) : null), ownerMerge: async () => false, branchIdentical: async () => false, laterStallOk: async () => -1,
+  const d = { verdict: async (r) => (r.conclusion === 'success' ? V(r.head_sha) : null), ownerMerge: async () => false, branchIdentical: async () => false,
     revertOf: async (sha) => (sha === S('c') ? S('b') : null) };
   const ready = (baked) => async (sha) => (baked.includes(sha) ? { ok: true, why: 'up' } : { ok: false, why: 'no stills status yet' });
   const runs = [run('a', 'success'), run('b', 'failure'), run('c', 'success'), run('d', 'success')];   // (b red, c its revert, d green: the walk goes to d)

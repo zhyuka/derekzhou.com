@@ -4,6 +4,11 @@
 # job's summary and, on a pull request, as a comment. The key is the repository secret GCP_TESTLAB_KEY (a service
 # account's JSON in the lab's project); it reaches google-github-actions/auth only and is never printed.
 #   workflow_dispatch: url (default live), phones (a15, mid, or a15+mid), pr (a pull request to comment on).
+#   (2026-12-28, the Android lane) plan: Arms#plan's visits (tools/android/README.md), several browsers and pages in one
+#   phone run: chrome, chromium, samsung or webview, each URL the site or a preview; the run's own files (plan.txt, the
+#   WebView's wv-*.txt, screenshots, recordings) and Test Lab's screen video are the artifact, each readout in the
+#   summary. chromium: a Chromium snapshot for Android (Android_Arm64, BSD; latest, or a revision) installed beside the
+#   phone's own Chrome, for a current Chromium (the A15's Chrome is 118).
 #   pull_request labelled "testlab": an A/B on the A15 (Arms#ab, 2026-12-23): the live page, its stills and sidecars,
 #   with live's world.js (a) and the head's preview's (b: claude-<branch>.derekzhou.pages.dev), each served from memory
 #   by the lab app, cold, alternating, two pairs. Previews are built without stills, so the preview itself would show no
@@ -17,7 +22,7 @@ on:
         default: https://derekzhou.com/
         required: false
       phones:
-        description: a15 (the default), mid, or a15+mid (each phone is one of the day's 5 physical runs)
+        description: a15 (the default), mid, or a15+mid (each phone is one of the day's 5 physical runs); virtual (a virtual phone, SwiftShader, the free quota) to prove a plan first
         default: a15
         required: false
       preview:
@@ -26,6 +31,14 @@ on:
         required: false
       pr:
         description: A pull request number to comment on (optional)
+        default: ''
+        required: false
+      plan:
+        description: "Arms#plan's visits, '|' between them: BROWSER~URL~KIND~SECS[~FLAGS[~OPTIONS]] (optional; tools/android/README.md)"
+        default: ''
+        required: false
+      chromium:
+        description: "A Chromium snapshot to install for the plan's chromium visits: latest, or a revision (optional)"
         default: ''
         required: false
   pull_request:
@@ -52,6 +65,7 @@ jobs:
           IN_PHONES: ${{ inputs.phones }}
           IN_PR: ${{ inputs.pr }}
           IN_PREVIEW: ${{ inputs.preview }}
+          IN_PLAN: ${{ inputs.plan }}
           HEAD_REF: ${{ github.head_ref }}
           EV_PR: ${{ github.event.pull_request.number }}
         run: |
@@ -70,7 +84,16 @@ jobs:
             echo "A/B: a $wa (live), b $wb ($preview)"
           fi
           case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
-          case "$phones" in a15|mid|a15+mid) ;; *) echo "::error::phones: a15, mid or a15+mid, not $phones"; exit 1 ;; esac
+          case "$phones" in a15|mid|a15+mid|virtual) ;; *) echo "::error::phones: a15, mid, a15+mid or virtual, not $phones"; exit 1 ;; esac
+          if [ -n "$IN_PLAN" ]; then   # (each visit: a known browser, the site or a preview, cold or return, its seconds)
+            printf '%s\n' "$IN_PLAN" | tr '|' '\n' | while IFS='~' read -r br u kind secs rest; do
+              case "$br" in chrome|chromium|samsung|webview) ;; *) echo "::error::plan: browser $br"; exit 1 ;; esac
+              case "$u" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::plan: only the site or its previews: $u"; exit 1 ;; esac
+              case "$kind" in cold|return) ;; *) echo "::error::plan: cold or return, not $kind"; exit 1 ;; esac
+              case "$secs" in ''|*[!0-9]*) echo "::error::plan: seconds, not $secs"; exit 1 ;; esac
+            done
+            [ -z "$IN_PREVIEW" ] || { echo "::error::plan and preview: one or the other"; exit 1; }
+          fi
           { echo "url=$url"; echo "phones=$phones"; echo "pr=$pr"; } >> "$GITHUB_OUTPUT"
       - name: No key yet
         if: env.HAS_KEY != 'true'
@@ -88,6 +111,16 @@ jobs:
       - name: The two APKs (built with or without the key, so a dispatch proves they still build)
         working-directory: tools/android
         run: gradle --no-daemon -q :app:assembleDebug :lab:assembleDebug
+      - name: A current Chromium for the plan's chromium visits (a snapshot, never committed)
+        if: inputs.chromium != ''
+        env:
+          REV: ${{ inputs.chromium }}
+        run: |
+          B=https://storage.googleapis.com/chromium-browser-snapshots/Android_Arm64
+          case "$REV" in latest) REV=$(curl -fsS "$B/LAST_CHANGE") ;; *[!0-9]*) echo "::error::chromium: latest or a revision"; exit 1 ;; esac
+          curl -fsSLo /tmp/cr.zip "$B/$REV/chrome-android.zip"
+          unzip -oqj /tmp/cr.zip 'chrome-android/apks/ChromePublic.apk' -d tools/android
+          echo "Chromium snapshot $REV: $(stat -c %s tools/android/ChromePublic.apk) B"
       - uses: google-github-actions/auth@v2
         if: env.HAS_KEY == 'true'
         with:
@@ -119,18 +152,29 @@ jobs:
           PHONES: ${{ steps.plan.outputs.phones }}
           WA: ${{ steps.plan.outputs.a }}
           WB: ${{ steps.plan.outputs.b }}
+          PLAN: ${{ inputs.plan }}
         run: |
           mkdir -p out
           A=tools/android/app/build/outputs/apk/debug/app-debug.apk; T=tools/android/lab/build/outputs/apk/debug/lab-debug.apk
+          extra=(); [ -f tools/android/ChromePublic.apk ] && extra=(--additional-apks tools/android/ChromePublic.apk)
           for ph in $(echo "$PHONES" | tr '+' ' '); do
-            case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; esac
+            case "$ph" in a15) dev="model=a15,version=34" ;; virtual) dev="model=MediumPhone.arm,version=34" ;;
+              mid)   # (its newest Android in Test Lab's catalogue: with no version gcloud took 30, which the Nord lacks, and Test Lab skipped the run on 0 phones, 2026-12-28)
+                v=$(gcloud firebase test android models describe OP5958L1 --format='value(supportedVersionIds)' 2>/dev/null | tr ';,' '\n\n' | grep -E '^[0-9]+$' | sort -n | tail -1)
+                echo "OP5958L1: Android API ${v:-unknown}"; dev="model=OP5958L1${v:+,version=$v}" ;;
+            esac
+            tmo=10m
             if [ -n "$WB" ]; then arm=ab; envs="url=$URL,worlda=$WA,worldb=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
+            if [ -n "$PLAN" ]; then   # (each visit its own variable, p1, p2, ..., base64url: Test Lab refused a plan with '#' in a URL as one value)
+              arm=plan; tmo=30m; envs=""; k=0
+              while IFS= read -r v; do [ -n "$v" ] || continue; k=$((k+1)); envs="${envs:+$envs,}p$k=$(printf '%s' "$v" | base64 -w0 | tr '+/' '-_' | tr -d '=')"; done < <(printf '%s\n' "$PLAN" | tr '|' '\n')
+            fi
             set +e
-            gcloud firebase test android run --type instrumentation --app "$A" --test "$T" \
+            gcloud firebase test android run --type instrumentation --app "$A" --test "$T" "${extra[@]}" \
               --test-targets "class com.derekzhou.lab.test.Arms#$arm" --device "$dev" \
               --environment-variables "$envs" \
               --directories-to-pull /sdcard/Android/data/com.derekzhou.lab/files \
-              --results-dir "dz-$GITHUB_RUN_ID-$ph" --timeout 10m --no-auto-google-login > "out/$ph.log" 2>&1
+              --results-dir "dz-$GITHUB_RUN_ID-$ph" --timeout "$tmo" --no-auto-google-login > "out/$ph.log" 2>&1
             code=$?; set -e
             grep -v -i 'key\|token' "out/$ph.log" | tail -25
             if grep -q 'TEST_QUOTA_EXCEEDED' "out/$ph.log"; then
@@ -143,12 +187,25 @@ jobs:
               echo "Not run on $ph: the account cannot write to Test Lab's results bucket; no phone run was spent." >> out/notes.md
               continue
             fi
+            if grep -q 'Incompatible device/OS combination' "out/$ph.log"; then
+              echo "::error::$ph ($dev): Test Lab has no such phone and Android, so it ran on none; no phone run was spent"
+              echo "Not run on $ph ($dev): an incompatible phone and Android; no phone run was spent." >> out/notes.md; failed=1
+              continue
+            fi
             bucket=$(grep -o 'storage/browser/[^]]*' "out/$ph.log" | head -1 | sed 's#storage/browser/##; s#/$##')
             if [ -z "$bucket" ]; then echo "::warning::$ph: no results folder in gcloud's output (exit $code)"; echo "No results from $ph (gcloud exit $code)." >> out/notes.md; continue; fi
             mkdir -p "out/res/$ph"
+            if [ "$arm" = plan ]; then   # (the run's own files and Test Lab's screen video; each visit's readouts in the notes)
+              mkdir -p "out/raw/$ph"
+              gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/*" "out/raw/$ph/" || { echo "No files from $ph (gcloud exit $code)." >> out/notes.md; failed=1; }
+              gcloud storage cp "gs://$bucket/*/video.mp4" "out/raw/$ph/testlab-video.mp4" || echo "No Test Lab video from $ph." >> out/notes.md
+              { echo; echo "**$ph, the plan's log** (plan.txt: the device, each visit, its readouts)"; echo; echo '```'; grep -v '^[0-9]* ms  no screenshot' "out/raw/$ph/plan.txt" 2>/dev/null | head -400; echo '```'; } >> out/notes.md
+              for f in out/raw/$ph/wv-*.txt; do [ -f "$f" ] || continue; { echo; echo "**$ph, $(basename "$f")** (the WebView's last readings)"; echo; echo '```'; grep -v ' dz ' "$f" | tail -40; echo '```'; } >> out/notes.md; done
+              continue
+            fi
             gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/wv-*.txt" "out/res/$ph/" || echo "No readout files from $ph." >> out/notes.md
           done
-          [ -d out/res ] || { echo "::error::no phone returned results"; failed=1; }
+          [ -d out/res ] || [ -d out/raw ] || { echo "::error::no phone returned results"; failed=1; }
           echo "failed=${failed:-}" >> "$GITHUB_OUTPUT"
       - name: The summary
         if: env.HAS_KEY == 'true'
@@ -173,5 +230,7 @@ jobs:
           name: testlab-${{ github.run_id }}
           path: |
             out/res
+            out/raw
             out/summary.md
+            out/notes.md
           if-no-files-found: ignore

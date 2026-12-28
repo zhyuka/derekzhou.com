@@ -78,7 +78,7 @@ test('fog: drawn by the mist pools\' shading over the land and the stones, and t
 // the camera eases over the top by the least, and the height's change of speed stays within the spring's limits
 test('fog: a dive held across a 40 m fog pool never meets the hard rule; it eases over the top by the spring', () => {
   const HT = cut(WORLD, '  var TAN_CLIMB = ', '  /* can the camera climb over a solid');
-  const SPRING = cut(WORLD, '    var yT = heightTarget(V, t), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
+  const SPRING = cut(WORLD, '    var yT = heightTarget(V), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
   const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
   const fly = (fogAhead) => vm.runInThisContext('(function (fogAhead) {\n  \'use strict\';\n  var DEG = Math.PI / 180, CLIMB_LEAD = 2.2, SLIP_T = 90, SLIP_REACH = 1200;\n' +
     '  var SX = 0, SZ = 1500, R = 700, TOP = -20;\n' +
