@@ -95,6 +95,9 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
 test/fakepage.cjs            The one fake browser the static checks and the shader census share (devices, the page's scripts)
 test/sims/boot.mjs           The boot on the fake page, each device profile once: its frames to the show and its GPU work before it
                              (3D texels, draws; test/golden/boot-bakes.json) (tools/checks/39-boot-frames.sh)
+test/sims/soak.mjs           A visit's interruptions and a long visit on the fake page (its soak mode): hidden, back/forward
+                             cache, a lost context, turned, reduced motion, a locked phone, each drawn again at once with the
+                             same GL objects and one loop; a phone's 10 minutes, its GL objects, calls and heap held (tools/checks/56-soak.sh)
 test/birds-motion.mjs        The ink birds' drawn motion, frame by frame in the headless sim: no snap, flicker or jump
 test/birds-flock.mjs         How a flock's birds fly together in the headless sim: the skein's phase lock in wake bouts
 test/birds-wind.mjs          The birds in wind in the headless sim: air speed into a headwind, crabbing, landings against a side wind
@@ -246,6 +249,7 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/55-pre-gap.sh (PRE on the real clock: no freeze over the boot's own longest frame, never on a CPU renderer: tools/pre-gap.mjs)
                              tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
                              tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
+                             tools/checks/56-soak.sh (the world back whole from every interruption, and a long visit holding its GL objects, calls and heap: test/sims/soak.mjs)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
