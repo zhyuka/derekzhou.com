@@ -63,7 +63,8 @@ tools/         build.mjs (the build), parts.mjs (assemble src/), minify.mjs,
                sound/sheet.py and sound/render.mjs (the score's notes, measured),
                plan.mjs (the plan's worker),
                check-quick.mjs, dup-names.mjs (no name declared twice in
-               one scope), gpu/ (GPU checks run by hand), birds/ (generators)
+               one scope), gpu/ (the stills' and clips' bakes, GPU reports run by hand),
+               birds/ (generators)
 test/          unit/<area>.mjs (pure code, one file an area), shaders.mjs (every shader compiles),
                golden/
 docs/          the full record, one file per area (below)
