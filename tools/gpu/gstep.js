@@ -7,12 +7,12 @@
 // The page's CSS animations and transitions run on the harness's clock too (each one, from the frame it starts, paused
 // and set to the harness's time since then, finished once past its end): the canvas's dissolve and today's SVG birds'
 // fades are then the same at every run, so the page can be compared exactly (--anim real: the browser's own clock).
-// No dev attribute and no hook of the page (unless --rec: the record switched on to read the flight's inputs' wait).
+// No dev attribute and no hook of the page.
 // Headless, on the GPU (pw.js: --use-angle=d3d11 --ignore-gpu-blocklist and the three background flags); each browser's
 // real renderer (UNMASKED_RENDERER_WEBGL) read on a blank page before any faking and required to be the RTX 4090.
 //   node gstep.js --out DIR --tag NAME --vp 1440x900@1 [--mobile] --hour 2026-10-29T10:30:00Z --seeds 11 \
 //        --ks 1,60,300,600 [--save K,K..] [--hash N] [--hashevery E] --arm base=URL [--arm cand=URL] \
-//        [--settle T_MS [--settle-extra N] [--settle-quiet Q] [--settle-boot]] [--dt MS] [--maxf 4000] [--rec] \
+//        [--settle T_MS [--settle-extra N] [--settle-quiet Q] [--settle-boot]] [--dt MS] [--maxf 4000] \
 //        [--yield raf|mc] [--anim harness|real] [--drag K0:N:DX:DY] [--noink] \
 //        [--hold birds,inkbirds [--hold-at R] [--hold-max M]] [--fadewatch]
 //   --mobile         isMobile and hasTouch (a phone: the world takes the phone's memory tier), with the viewport's DPR
@@ -51,7 +51,7 @@
 // Writes DIR/NAME.json (show frames, per K per arm: shown, canvas size, page time, frame count, the root's attributes
 // and inks, the 2D birds on, the page's state; per arm the hashes: frames[k] = [canvas, page index, sums, tile block,
 // ink instances that frame, LATE.n then (a twin's window.__GATE; -1 without)], pages = the distinct page states, tiles = the tile file and its grid; the settled twin's
-// hold; with --rec the record's flight wait, marks and first keys) and DIR/NAME_kK_ARM.png.
+// hold) and DIR/NAME_kK_ARM.png.
 'use strict';
 const fs = require('fs'), path = require('path');
 const PW = require('./pw.js');
@@ -66,7 +66,7 @@ const EPOCH = Date.parse(A.hour), SEEDS = String(A.seeds).split(',').map((x) => 
 const DT = +(A.dt || 68267 / 4096), KS = String(A.ks || '1,60,300,900').split(',').filter(Boolean).map(Number), OUT = A.out, MAXF = +(A.maxf || 4000);
 const SAVE = String(A.save || '').split(',').filter(Boolean).map(Number);
 const HASHN = +(A.hash || 0), HEVERY = Math.max(1, +(A.hashevery || 1));
-const TAG = A.tag || (A.vp.replace('@', '_') + '_' + SEEDS.join('-')), YIELD = A.yield || 'raf', REC = !!A.rec, ANIM = A.anim || 'harness';
+const TAG = A.tag || (A.vp.replace('@', '_') + '_' + SEEDS.join('-')), YIELD = A.yield || 'raf', ANIM = A.anim || 'harness';
 const SETTLE = A.settle !== undefined && A.settle !== true ? { t: +A.settle, extra: +(A['settle-extra'] || 0), quiet: +(A['settle-quiet'] || 8), boot: A['settle-boot'] ? 1 : 0 } : null;
 const MOBILE = !!A.mobile, NOINK = !!A.noink, FADEWATCH = !!A.fadewatch;
 const WALLWAIT = +(A.wallwait || 0);   // (seconds of wall time waited, the page frozen, after the show and before the frames after it)
@@ -281,11 +281,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
     await p.addInitScript(INIT);
     if (A.watch) await p.addInitScript(require('./glwatch.js'));   // (tools/gpu: --watch, WebGL watched in the harness: a never-shown visit's trail)
-    if (REC) await p.route(/^http:\/\/127\.0\.0\.1:\d+\/(index\.html)?(\?.*)?$/, async (r) => {
-      const res = await r.fetch(); let body = await res.text();
-      if (!/<html lang="en">/.test(body)) throw new Error('no <html lang="en"> to mark');
-      await r.fulfill({ response: res, body: body.replace('<html lang="en">', '<html lang="en" data-dev-switch="rec=1 ab=none">') });
-    });
     const o = { arm, b, ctx, p, logs, f: 0, ren, recs: [], pages: [], held: [], hold: { n: 0, released: null, ran: null } };
     if (HOLD.length) await p.route((u) => HOLD.indexOf(path.basename(u.pathname).split('.')[0]) >= 0 && /\.js$/.test(u.pathname), (r) => { o.held.push(r); o.hold.n++; });
     const tf = path.join(OUT, TAG + '_' + arm.name + '.tiles');
@@ -318,7 +313,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     }
   }));
   await Promise.all(P.map((o) => o.p.evaluate(() => document.fonts.ready.then(() => true))));
-  const res = { tag: TAG, vp: A.vp, mobile: MOBILE, hour: A.hour, seeds: SEEDS, dt: DT, ks: KS, save: SAVE, hash: HASHN, hashevery: HEVERY, yield: YIELD, anim: ANIM, rec: REC, settleOpt: SETTLE,
+  const res = { tag: TAG, vp: A.vp, mobile: MOBILE, hour: A.hour, seeds: SEEDS, dt: DT, ks: KS, save: SAVE, hash: HASHN, hashevery: HEVERY, yield: YIELD, anim: ANIM, settleOpt: SETTLE,
     drag: DRAG, noink: NOINK, holdOpt: HOLD.length ? { names: HOLD, at: HOLD_AT, max: HOLD_MAX } : null,
     arms: ARMS, renderer: P.map((o) => o.ren), show: {}, showT: {}, samples: [], logs: {}, wall: {}, settle: {}, frames: {}, pages: {}, tiles: {}, glsl: {}, ink: {}, hold: {} };
   if (FADEWATCH) res.fades = {};
@@ -377,7 +372,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     res.settle[o.arm.name] = await o.p.evaluate(() => (window.__SETTLED ? window.__SETTLED() : null));
     if (A.watch) { (res.watch = res.watch || {})[o.arm.name] = await o.p.evaluate(() => { if (!window.__glw) return null; const w = window.__glw(); const sky = document.querySelector('canvas.sky'); return Object.assign(w, { canvas: sky ? { cls: sky.className, w: sky.width, h: sky.height } : null, ready: document.readyState, scripts: [...document.scripts].map((s) => (s.src || '').replace(/^.*\//, '')).filter(Boolean) }); }); }
     res[o.arm.name + '_gate'] = await o.p.evaluate(() => (window.__GATE ? window.__GATE() : null));
-    if (REC) res[o.arm.name + '_rec'] = await o.p.evaluate(() => { const r = window.__worldRec && window.__worldRec.get(false); return r ? { waits: r.bootStages.waits || null, marks: (r.bootStages.marks || []).filter((m) => /flight|D world|shown|H first/.test(m[0])), keys: r.bootStages.firstKeys ? r.bootStages.firstKeys.keys.map((e) => [e[0], e[2], e[3]]) : null, regs: r.scripts || r.regs || null } : null; });
   }
   fs.writeFileSync(path.join(OUT, TAG + '.json'), JSON.stringify(res, null, 1));
   for (const o of P) await o.b.close();
