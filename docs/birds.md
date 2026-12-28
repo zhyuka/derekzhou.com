@@ -727,7 +727,9 @@ FOOT_TOP of the way from its shoulder to its tail's end (gull 1.23, crow 1.37, f
 put 17.5 % of itself below its feet, into the glyphs under it), at most 5 % below; a ledge whose bird would touch another
 glyph's box is dropped; on the links, whose birds are the links' size (30-42 px tall), the stand line is UP_BELOW
 (3.2 %) of the bird's reach over the glyph's box where that is more than the ledge's 1.5 px less the overshoot (a link's
-gull put its tail's end 1.07 px under its line, 2.84 % of 42 px, onto the glyph's box); it turns round on its feet, no hop (a hop lifted it into the line above); no rouse or stretch on
+gull put its tail's end 1.07 px under its line, 2.84 % of 42 px, onto the glyph's box; since #746's tapered tail no
+bird's drawn box reaches below its feet, so the rule is kept for where birds stand, its plant gone: with no gap at all
+none touched a glyph's box); it turns round on its feet, no hop (a hop lifted it into the line above); no rouse or stretch on
 the sentence or the credit (a raised wing stands into the line above; the links keep them). The words are drawn over it,
 always, and nothing masks it. Readable (test/birds-motion.mjs): its drawn box clear of every glyph's box (0.00 % of any,
 the nearest 0.1-0.74 px) and into the line above at most 0.5 px; the only light it adds is its night halo (HALO_A 0.14),
