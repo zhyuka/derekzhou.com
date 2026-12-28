@@ -83,10 +83,15 @@
        in its frame */
     if (!NOISE.done) { var noised = EXT.parWK ? noiseStep(false, afterC ? dl : 0) : noiseStep(afterC); label += ' noise' + NOISE.z; if (noised) bootMark('E noise baked'); }   // (noised: where links run one at a time, F's first entry waits a frame after the bake's last layers; WebKit: after C, as many layers as the slice allows, its links being through about a second sooner)
     var gpuFree = afterC && !wkWait && NOISE.done && (WARM.done || reduced());
-    if ((EXT.parAll || (EXT.parWK && !noised && !wkWait)) && WARM.tg && !WARM.done && !reduced()) {   // (speed E8: each entry once its program is, beside the links; WebKit: one a frame, never in the noise's last frame)
+    /* (BOOT lane, 2026-12-28) WebKit: no entry until every program is through C. A first draw builds its Metal pipeline on
+       the GPU process's one thread for this context, queued behind the compiles still running there, and every query the
+       page makes after it waits for that build (WebKit answers each by a synchronous message: COMPLETION_STATUS_KHR,
+       LINK_STATUS, a fence's status): the A15's cold record had the page held 379, 186, 528 and 534 ms in C, each hold
+       starting at a first draw, while the polls alone, before any draw, held it under 50 ms */
+    if ((EXT.parAll || (EXT.parWK && BOOT.cDone && !noised && !wkWait)) && WARM.tg && !WARM.done && !reduced()) {   // (speed E8: each entry once its program is, beside the links; WebKit: one a frame, never in the noise's last frame)
       var wj = WARM.ms.length; warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
       if (WARM.done) bootMark('F warmed (' + WARM.list.length + ' keys)');
-    } else if (!EXT.parAll && afterC && NOISE.done && !WARM.done && !reduced() && !noised) {   // (speed E10: never in the noise's frame, as before E8)
+    } else if (!EXT.parAll && !EXT.parWK && afterC && NOISE.done && !WARM.done && !reduced() && !noised) {   // (speed E10: never in the noise's frame, as before E8; BOOT lane: never on WebKit, where it drew an entry in every frame wkHold held, the builds queued one behind another and the first query after them waited for them all)
       var wi = WARM.ms.length; warmStep(false, dl); label += ' F';
       for (var wk = wi; wk < WARM.ms.length; wk++) label += (wk === wi ? ':' : ',') + WARM.ms[wk][0];   // (Fix 2: the keys drawn in the slice)
       if (WARM.done) bootMark('F warmed (' + WARM.list.length + ' keys)');
