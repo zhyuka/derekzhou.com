@@ -14,10 +14,11 @@
 // grid, the probes) run: the visit's CPU path is unchanged (proved by --digest: every byte uploaded and every uniform
 // set, hashed a frame, the same as a full run's, 2026-12-28: 300 of 300 frames, desktop sunset and phone day) and
 // SwiftShader's pixels stop setting the pace (3 minutes of frames in about 4 minutes instead of 3 hours).
-// --cpuprof US: a sampling CPU profile (OUT.cpuprofile) aligned to the frames (two anchors); --heapprof: allocation sites.
+// --cpuprof US: a sampling CPU profile (OUT.cpuprofile) aligned to the frames (two anchors); --heapprof: allocation sites;
+// --lean: none of the counting wrappers (the rows' counts left out), so a heap profile holds the page's garbage alone.
 //   node tools/perf/frames.js --site DIR|--url URL --vp 1440x900@1 [--mobile] [--iphone] --hour ISO --seed N
 //        --frames N [--throttle 4] [--cheap] [--yield mc] [--drag K0:N:DX:DY[,..]] [--hash E] [--digest]
-//        [--cpuprof 500] [--heapprof] [--out FILE]
+//        [--cpuprof 500] [--heapprof] [--lean] [--out FILE]
 // tools/perf/report.js and tools/perf/causes.js read what it writes. The browser: playwright-core (PW_CORE names its
 // folder, else node's resolution of playwright; CHROME_PATH a Chrome).
 const fs = require('fs');
@@ -72,16 +73,21 @@ const INIT = `(() => {
   const cheapWrap = (n, big) => { const f = G[n]; G[n] = function () { if (CHEAP && big(arguments)) return; return f.apply(this, arguments); }; };
   ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi'].forEach((n) => cheapWrap(n, () => VPA > LIM));
   cheapWrap('blitFramebuffer', (a) => Math.abs((a[6] - a[4]) * (a[7] - a[5])) > LIM);
-  // (--digest) every byte the page uploads and every uniform value it sets, hashed a frame: two runs whose digests match
-  // ran the same CPU path
+  // (--digest) every byte the page uploads and every uniform value it sets, hashed a frame (each frame's own: one frame that
+  // differs leaves the rest comparable): two runs whose digests match ran the same CPU path. The plan's worker answers in
+  // real time, so a visit's boot (and the frames its answer lands in) can differ between two runs on a busy machine:
+  // compare the frames after the plan's rest is in (both runs' rows the same from there)
   let DIG = 0x811c9dc5 | 0, DIGON = false;
   const digB = (v) => { if (!DIGON || !v) return; let u8; if (ArrayBuffer.isView(v)) u8 = new Uint8Array(v.buffer, v.byteOffset, v.byteLength); else return; let h = DIG; for (let i = 0; i < u8.length; i++) h = Math.imul(h ^ u8[i], 16777619); DIG = h; };
   const digN = (a) => { if (!DIGON) return; let h = DIG; for (let i = 0; i < a.length; i++) { const x = a[i]; if (typeof x === 'number') { h = Math.imul(h ^ (Math.fround(x) * 1e4 | 0), 16777619); } else if (x && ArrayBuffer.isView(x)) { DIG = h; digB(x); h = DIG; } } DIG = h; };
-  for (const n of Object.getOwnPropertyNames(G)) if (/^uniform(Matrix)?[1-4]/.test(n)) { const f = G[n]; G[n] = function () { digN(Array.prototype.slice.call(arguments, 1)); return f.apply(this, arguments); }; }
-  ['bufferData', 'bufferSubData', 'texSubImage2D', 'texSubImage3D', 'texImage2D', 'texImage3D'].forEach((n) => { const f = G[n]; G[n] = function () { for (const x of arguments) if (x && ArrayBuffer.isView(x)) digB(x); return f.apply(this, arguments); }; });
-  const wrapCount = (n, k, fn) => { const f = G[n]; if (!f) return; G[n] = function () { C[k]++; if (fn) fn.apply(this, arguments); return f.apply(this, arguments); }; };
+  const LEAN = ${A.lean ? 'true' : 'false'};   // (--lean: no counting or digest wrappers: the heap's own garbage, measured clean)
+  if (!LEAN && ${A.digest ? 'true' : 'false'}) {
+    for (const n of Object.getOwnPropertyNames(G)) if (/^uniform(Matrix)?[1-4]/.test(n)) { const f = G[n]; G[n] = function () { digN(Array.prototype.slice.call(arguments, 1)); return f.apply(this, arguments); }; }
+    ['bufferData', 'bufferSubData', 'texSubImage2D', 'texSubImage3D', 'texImage2D', 'texImage3D'].forEach((n) => { const f = G[n]; G[n] = function () { for (const x of arguments) if (x && ArrayBuffer.isView(x)) digB(x); return f.apply(this, arguments); }; });
+  }
+  const wrapCount = (n, k, fn) => { if (LEAN) return; const f = G[n]; if (!f) return; G[n] = function () { C[k]++; if (fn) fn.apply(this, arguments); return f.apply(this, arguments); }; };
   ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'].forEach((n) => wrapCount(n, 'draws'));
-  { const f = G.useProgram; G.useProgram = function (p) { if (p !== CURP) { C.prog++; CURP = p; } return f.call(this, p); }; }
+  if (!LEAN) { const f = G.useProgram; G.useProgram = function (p) { if (p !== CURP) { C.prog++; CURP = p; } return f.call(this, p); }; }
   wrapCount('bindFramebuffer', 'fb'); wrapCount('bindTexture', 'tex'); wrapCount('bindVertexArray', 'vao'); wrapCount('blitFramebuffer', 'blit'); wrapCount('clear', 'clear');
   ['enable', 'disable', 'blendFunc', 'blendFuncSeparate', 'depthMask', 'depthFunc', 'colorMask', 'viewport', 'cullFace', 'drawBuffers', 'activeTexture', 'pixelStorei', 'bindBuffer', 'bindBufferBase', 'bindBufferRange', 'vertexAttribPointer', 'enableVertexAttribArray', 'vertexAttribDivisor', 'texParameteri'].forEach((n) => wrapCount(n, 'state'));
   for (const n of Object.getOwnPropertyNames(G)) if (/^uniform(Matrix)?[1-4]/.test(n) || n === 'uniformBlockBinding') wrapCount(n, 'uni');
@@ -89,14 +95,14 @@ const INIT = `(() => {
   ['deleteBuffer', 'deleteTexture', 'deleteFramebuffer', 'deleteVertexArray', 'deleteRenderbuffer', 'deleteProgram', 'deleteShader', 'deleteSync'].forEach((n) => wrapCount(n, 'del'));
   wrapCount('linkProgram', 'link'); wrapCount('compileShader', 'comp');
   const bytesOf = (v, off, len, el) => { if (v == null) return 0; if (typeof v === 'number') return el ? 0 : v; if (ArrayBuffer.isView(v)) { const bpe = v.BYTES_PER_ELEMENT || 1; if (len) return len * bpe; return v.byteLength - (off || 0) * bpe; } if (v.byteLength !== undefined) return v.byteLength; return 0; };
-  { const f = G.bufferData; G.bufferData = function (t, d, u, o, l) { C.bufN++; C.bufB += bytesOf(d, o, l); return f.apply(this, arguments); }; }
-  { const f = G.bufferSubData; G.bufferSubData = function (t, d, s, o, l) { C.bufN++; C.bufB += bytesOf(s, o, l); return f.apply(this, arguments); }; }
+  if (!LEAN) { const f = G.bufferData; G.bufferData = function (t, d, u, o, l) { C.bufN++; C.bufB += bytesOf(d, o, l); return f.apply(this, arguments); }; }
+  if (!LEAN) { const f = G.bufferSubData; G.bufferSubData = function (t, d, s, o, l) { C.bufN++; C.bufB += bytesOf(s, o, l); return f.apply(this, arguments); }; }
   const BPP = { 0x1401: 1, 0x140B: 2, 0x1406: 4, 0x8D61: 2, 0x1405: 4, 0x1403: 2, 0x8C3B: 4, 0x8368: 4 }, CH = { 0x1908: 4, 0x1907: 3, 0x8227: 2, 0x1903: 1, 0x8D99: 4, 0x8228: 2, 0x8D94: 1, 0x1909: 1, 0x190A: 2 };
   const texB = (w, h, d, fmt, type, src) => { if (src && ArrayBuffer.isView(src)) return src.byteLength; if (src && typeof src === 'number') return w * h * d * (CH[fmt] || 4) * (BPP[type] || 1); if (src && src.width) return w * h * 4; return 0; };
-  { const f = G.texSubImage2D; G.texSubImage2D = function () { const a = arguments; C.texN++; if (a.length >= 9) C.texB += texB(a[4], a[5], 1, a[6], a[7], a[8]); else C.texB += texB(a[4] && a[4].width || 0, a[4] && a[4].height || 0, 1, 0, 0, a[6] || a[5]); return f.apply(this, a); }; }
-  { const f = G.texSubImage3D; G.texSubImage3D = function () { const a = arguments; C.texN++; C.texB += texB(a[5], a[6], a[7], a[8], a[9], a[10]); return f.apply(this, a); }; }
-  { const f = G.texImage2D; G.texImage2D = function () { const a = arguments; C.texN++; if (a.length >= 9) C.texB += texB(a[3], a[4], 1, a[6], a[7], a[8]); return f.apply(this, a); }; }
-  { const f = G.texImage3D; G.texImage3D = function () { const a = arguments; C.texN++; C.texB += texB(a[3], a[4], a[5], a[7], a[8], a[9]); return f.apply(this, a); }; }
+  if (!LEAN) { const f = G.texSubImage2D; G.texSubImage2D = function () { const a = arguments; C.texN++; if (a.length >= 9) C.texB += texB(a[4], a[5], 1, a[6], a[7], a[8]); else C.texB += texB(a[4] && a[4].width || 0, a[4] && a[4].height || 0, 1, 0, 0, a[6] || a[5]); return f.apply(this, a); }; }
+  if (!LEAN) { const f = G.texSubImage3D; G.texSubImage3D = function () { const a = arguments; C.texN++; C.texB += texB(a[5], a[6], a[7], a[8], a[9], a[10]); return f.apply(this, a); }; }
+  if (!LEAN) { const f = G.texImage2D; G.texImage2D = function () { const a = arguments; C.texN++; if (a.length >= 9) C.texB += texB(a[3], a[4], 1, a[6], a[7], a[8]); return f.apply(this, a); }; }
+  if (!LEAN) { const f = G.texImage3D; G.texImage3D = function () { const a = arguments; C.texN++; C.texB += texB(a[3], a[4], a[5], a[7], a[8], a[9]); return f.apply(this, a); }; }
   // the world's own prof() marks (the readable build only)
   let PT = 0; const ST = {};
   window.__PROF = function (name) { const t = RNOW(); if (PT) ST[name] = (ST[name] || 0) + (t - PT) - SYNCIN(); PT = t; };
@@ -129,7 +135,7 @@ const INIT = `(() => {
       for (let k = 0; k < n; k++) {
         NOW += dt; FR++; const kk = k0 + k + 1;
         if (rec) dragAt(kk);
-        for (const key in C0) C[key] = 0; for (const key in ST) delete ST[key]; PT = 0; SYNC0 = 0;
+        for (const key in C0) C[key] = 0; for (const key in ST) delete ST[key]; PT = 0; SYNC0 = 0; DIG = 0x811c9dc5 | 0;
         const m0 = MEM(), t0 = RNOW();
         const cur = Q.splice(0, Q.length);
         for (const [, cb] of cur) { try { cb(NOW); } catch (e) { console.error('frame: ' + (e && e.stack || e)); } }
