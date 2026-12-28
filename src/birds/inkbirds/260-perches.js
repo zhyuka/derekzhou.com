@@ -47,7 +47,7 @@
   var PGATE = 30;              // m: the gate's depth past the perch (the last leg's length: the research's last 30 m, in view)
   var PLAND = 1.2, PLAND_D = 10;   // the last of a landing (a curve to rest: landStep) from this tau (s) or this range (m)
   var PFLARE = 0.6;            // s of tau: the flare (the feet out from 0.15)
-  var PFOLD = 0.5;             // the flare's share from which its wings fold (its last 0.3 s: the hub's 2026-12-26 review, the bird's own wings closing round its breast slow enough to follow; 0.75 before)
+  var PFOLD = 0.5;             // the flare's share from which its wings fold (its last 0.3 s: the hub's 2026-12-26 review, the bird's own wings closing onto its stroke slow enough to follow; 0.75 before)
   var PNOTICE = 9;             // s: the mean wait between the letters' turns to have a bird, memoryless (an exponential: arrivals at random, never a metronome) ...
   var PROOST = [3, 8];          // ... at afterglow and blue hour, when crows come in to roost on the name (delight-life 1: roost flights peak 15-30 min after sunset)
   var PFAR = 900, PFAR_K = 2.75;   // m and x PREACH: by day a bird this far off, this long coming, may be the letters' (the eye moves on: one ahead closes slowly)
@@ -337,7 +337,7 @@
     return { kind: kind, lk: kind, li: li, x: x, fy: fy, k: k, foot: new Float64Array(2), at: new Float64Array(3), af: new Float64Array(3), v: new Float64Array(3), ok: false,
       t0: 0, tries: 0, hold: 0, turned: false, viaGate: false, d0: 0, tau0: 0, go: 0, still: false, D: 0, rest: null, gate: null, gated: false, gT: 0, gb: 0, gbT: 0, roundT: 0, tAt: undefined, tl: 0, r0: null, u0: null, T: 0,
       tt: 0, yaw: 0, yaw0: 0, yawT: 0, yawTo: undefined, yawD: 0, hopTurn: false, fk: FOOT_K, up: false, pmin: 0, rw: 0, wd: -1, grp: 0, goT: undefined, ga: undefined, eta: 0, gap: 0, ord: 0, sl: 1, pt0: 0, pt1: 0, ptT: 0, ptD: 0, ptN: 0, ptK: 0, ptB: null, ptNext: 0, ro0: 0, ro1: 0, roT: 0, roD: 0, roAt: 0, roOn: false, stay: 0, wake: 0, wakeNew: false, nextAct: 0, act: null, rz: 0, sw: 0, walk: null,
-      swing: 0, swingV: 0, swingP: 0, hop: 0, leaving: null, startleT: undefined, landYaw: false, rx: 0, hd0: 0, hd1: 0, hdT: 0, hdD: 0, hdN: 0, hdNext: 0 };
+      swing: 0, swingV: 0, swingP: 0, hop: 0, leaving: null, startleT: undefined, landYaw: false, rx: 0 };
   }
   function perchCount() { var n = 0; for (var i = 0; i < PERCHED.length; i++) if (PERCHED[i].P && PERCHED[i].P.li >= 0) n++; return n; }
   var VPN = [0, 0, 0];

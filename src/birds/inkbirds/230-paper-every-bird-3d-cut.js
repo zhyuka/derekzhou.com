@@ -176,7 +176,7 @@
     if (b.st === 'land' && b.P && b.P.landYaw) { wl = smoothK(0, 1, fu); yT = b.P.yaw; pT = ptNow(b.P, TD); }
     else if ((b.st === 'fly' || b.st === 'appr') && TD - b.lvT < LVT) { wl = 1 - smoothK(0, LVT, TD - b.lvT); yT = b.lvY; pT = b.lvP; hx = Math.sin(b.psi); hz = Math.cos(b.psi); }   // (its heading, not its way through the air: the leap is mostly up)   // (and on an approach begun inside it: a bird off on a wish or to a flock can pick its next ledge 0.2 s up, and the ease cut there snapped its form 11-30x the 240 Hz bound on a phone, the hub's audit of 2026-12-03)
     {
-      var lk = b.st === 'land' ? -1 : b.lvT; if (!(wl > 0) || s.lyK !== lk) s.lyOn = false; s.lyK = lk; s.ptY = pT; s.roY = 0;   // (the pitch its body is drawn at: 235's beak, level in the air; awake in the air)   // (one blend's way round: a landing's, or a take-off's (its lvT), never carried from the one to the other over a perch, drawn elsewhere)
+      var lk = b.st === 'land' ? -1 : b.lvT; if (!(wl > 0) || s.lyK !== lk) s.lyOn = false; s.lyK = lk; s.ptY = pT; s.roY = 0;   // (the pitch it is drawn at; awake in the air)   // (one blend's way round: a landing's, or a take-off's (its lvT), never carried from the one to the other over a perch, drawn elsewhere)
       if (wl > 0) {
         var y0 = Math.atan2(hx * C.r[0] + hz * C.r[2], hx * C.f[0] + hz * C.f[2]);
         var dy = angDiff(yT * DEG, y0); if (s.lyOn && Math.abs(dy - s.lyW) > Math.PI) dy += dy < s.lyW ? TAU : -TAU; s.lyW = dy; s.lyOn = true;   // (the way round kept from drawing to drawing: by the shorter way alone, a flight heading passing behind the perched yaw (180 deg apart) turned the blend the other way round in a frame, the bird drawn mirrored: 1.25x the 60 Hz bound and 16x at 240 Hz, a landing on the pointer, B2)
@@ -209,10 +209,8 @@
   }
   /* ... the same geometry V moved to (px, py, pz): the rest rule's tries rebuild nothing */
   function placeAt(b, s, C, px, py, pz, V) {
-    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.bodyG = bodyGrow(b, s), wq = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? bodyNow(s) : null;   // (its body grown: its folded folded wings laid round it, 235 wingWrap; let off it as they stretch)
+    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.foldG = foldGrow(b, s), wq = s.foldW = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? strokeNow(s) : null;   // (its wings folded: laid onto its stroke, 235 wingWrap; let off it as they stretch)
     var ox = px - C.pos[0], oy = py - C.pos[1], oz = pz - C.pos[2], X = s.X46;
-    if (bd) { var bz = ox * C.f[0] + oy * C.f[1] + oz * C.f[2]; PEN_IN = s.floorPx > 0 && bz > 0.5 && VW.tanX > 0 ? 0.5 * s.floorPx * bz * VW.tanX / (sp * VW.outW / 2) : 0; }   // (its pen's half width in its own units here: 235 PEN_IN)
-    s.V0[0] = V[0]; s.V0[1] = V[1]; s.V0[2] = V[2];
     /* (perched, and into it over the flare: s.flat) its depth along the view drawn at a tenth about its shoulder (the
        wings' root, vertex 0), as seen, nothing: a bird is near flat at its distance, so at any yaw its form is its own,
        not the perspective's (the owner, 2026-11-30: "Shouldn't they be 360°"; drawn whole, a three-quarter bird low on a
@@ -220,12 +218,11 @@
     var d0 = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2], d1 = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2], d2 = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < NV; i++) {
       var vx = V[3 * i], vy = V[3 * i + 1], vz = V[3 * i + 2];
-      if (bd) { wingWrap(bd, i, vx, vy, vz, wq, WO3); vx = WO3[0]; vy = WO3[1]; vz = WO3[2]; if (s.SV) { shellAt(bd, vx); s.SV[i] = vy * d1 + (vz - SQ3[0]) * d2; } }
+      if (bd) { wingWrap(bd, i, V, wq, WO3); vx = WO3[0]; vy = WO3[1]; vz = WO3[2]; }
       var x = vx * sp, y = vy * sp, z = vz * sp, e = q * ((vx - V[0]) * d0 + (vy - V[1]) * d1 + (vz - V[2]) * d2) * sp;
       x -= e * d0; y -= e * d1; z -= e * d2;
       X[3 * i] = ox + x * B[0] + y * B[3] + z * B[6]; X[3 * i + 1] = oy + x * B[1] + y * B[4] + z * B[7]; X[3 * i + 2] = oz + x * B[2] + y * B[5] + z * B[8];
     }
-    if (bd && s.SV) wingNear(s);
     s.body[0] = ox; s.body[1] = oy; s.body[2] = oz;
     for (i = 0; i < 48; i++) { var vi = P16MAP[(i / 3) | 0]; s.X16[i] = vi < 0 ? s.body[i % 3] : X[3 * vi + i % 3]; }
   }
@@ -246,7 +243,7 @@
     var A = P.act; s.wOut = 0;
     if (A) {
       var ua = (TD - A.t0) / A.T, wa = Math.sin(Math.PI * clamp(ua, 0, 1));
-      if (A.k === 'wings') { var ws = 0.7 * ease(1.4 * wa); s.wOut = ws / 0.7; /* (its wings out of the fold, off its body: placeAt, 235 wingWrap) */ for (j = 0; j < 2; j++) { s.P22[j * NP] += (Q.stretch[j * NP] - s.P22[j * NP]) * ws; s.P22[j * NP + 3] += (Q.stretch[j * NP + 3] - s.P22[j * NP + 3]) * ws; } }   // (both wings let down from the shoulders and out a little, and folded again: its arms alone, its hands and pleats as folded, so it opens no seam of sky at any point of it, nor a crow's fingers (seated, raised, from the side they stood up as two thin strokes))
+      if (A.k === 'wings') { var ws = 0.7 * ease(1.4 * wa); s.wOut = ws / 0.7; /* (its wings out of the fold, off its stroke: placeAt, 235 wingWrap) */ for (j = 0; j < 2; j++) { s.P22[j * NP] += (Q.stretch[j * NP] - s.P22[j * NP]) * ws; s.P22[j * NP + 3] += (Q.stretch[j * NP + 3] - s.P22[j * NP + 3]) * ws; } }   // (both wings let down from the shoulders and out a little, and folded again: its arms alone, its hands and pleats as folded, so it opens no seam of sky at any point of it, nor a crow's fingers (seated, raised, from the side they stood up as two thin strokes))
       else { var sk = -6 * wa * (1 - Math.cos(TAU * 1.5 * ua * A.T)); s.P22[10] += sk; s.P22[NP + 10] += sk; }   // (a rouse: a slow shake (1.5 Hz, drawn under 4 Hz) of its folded pleats, both wings together and only closing them (opened, or each its own way, a seam of sky down its middle: 230 perchPose's spread), the arms still (seated, its arms shaken up stood a thin stroke end on, down dropped its wings under its feet), never a flicker (a real one is 10+ Hz, at a few px glitter))
     }
     nob(s, 0);
@@ -296,7 +293,7 @@
   var PRB = null;
   /* a scratch bird record for a rest solved ahead (the touch's, a turn's end): its kind's form on a basis of its own */
   function prb(b) {
-    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3), flat: 0.9, V0: new Float64Array(3), bodyG: 0, BT: new Float32Array(56), headY: 0 };
+    if (!PRB) PRB = { kind: 'gull', B: new Float64Array(9), V46: new Float64Array(3 * NV), X46: new Float64Array(3 * NV), X16: new Float64Array(48), body: new Float64Array(3), B3: new Float64Array(3), flat: 0.9, foldG: 0 };
     PRB.kind = FP.kinds[b.kind] && KMD[b.kind] ? b.kind : 'gull'; return PRB;
   }
   function landRest(b, C) {
@@ -340,7 +337,7 @@
     if (P.kind === 'pointer' && QB > 0) { PFD[0] -= (PW.fx - PW.qx) * QB; PFD[1] -= (PW.fy - PW.qy) * QB; }   // (on the pointer: its tip at the frame's time, back toward the last step's read; the step's alone stood still and jumped, 2.69x the body bound at 144 Hz)
     var wh = P.hop || 0;
     if (P.walk && TD >= P.walk.t0 && P.kind !== 'pointer') { walkAt(P, TD, WKA); var Lw = ledges()[P.li], yw = surfY(Lw.pts, WKA[0]); PFD[0] = WKA[0]; if (yw === yw) PFD[1] = yw; wh = WKA[1]; }   // (a walk's foot and hop at the frame's own time)
-    perchPose(b, s); wingXF(b, s); s.flat = 0.9; s.roY = roNow(P, TD);   // (its roost's share now: 235 bodyNow)   // (held through the crouch: the perch's own flattening, eased out over the take-off's first LVT s (poseFly))
+    perchPose(b, s); wingXF(b, s); s.flat = 0.9; s.roY = roNow(P, TD);   // (its roost's share now: 235 strokeNow)   // (held through the crouch: the perch's own flattening, eased out over the take-off's first LVT s (poseFly))
     var yawNow = P.yaw;
     if (P.yawTo !== undefined && TD - P.yawT < P.yawD) yawNow = P.yaw0 + (P.yawTo - P.yaw0) * ease((TD - P.yawT) / P.yawD);
     var turning = TD - P.yawT < P.yawD && TD >= P.yawT, hopL = Math.max(turning ? (P.hopTurn ? 0.16 : 0.035) * Math.sin(Math.PI * clamp((TD - P.yawT) / P.yawD, 0, 1)) : 0, wh * 0.05);   // (a turn in a walk: the walk's hop kept)

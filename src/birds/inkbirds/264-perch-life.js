@@ -1,20 +1,4 @@
   /* ---------------- life on the perch ---------------- */
-  /* its head's turn (the hub's next review of #727, 2026-12-26: "In the photo nearly every bird looks to one side, so the
-     beak shows from behind and from before too"): its beak's way off its body's (deg, left of it positive; 235 headAt
-     draws it), each bird's own, within HEAD_MAX either way, never within HEAD_OFF of straight at the eye or away from it
-     (its facing on the perch is the eye's: 230 perchBasis; its beak's is its facing less its head's turn), so its beak
-     shows (the hub's "about 30 deg": at 30-37 deg off the eye's line its tip stays inside the head's outline, 40 shows
-     it). It looks round now and then: a quick turn (HEAD_D s), then still for some seconds, each its own; it turns with
-     its body when its body turns. From the visit's noise table by its own key and its count of turns, so it draws nothing
-     from its stream */
-  var HEAD_MAX = 75, HEAD_OFF = 40, HEAD_D = 0.15;
-  function headPick(b, yaw) {
-    var P = b.P, n = ++P.hdN, k, th, h;
-    for (k = 0; k < 8; k++) { th = HEAD_MAX * nz(b.vK + 1201 + 13 * n + 7 * k); h = ((yaw - th) % 180 + 180) % 180; if (h >= HEAD_OFF && h <= 180 - HEAD_OFF) return th; }
-    return clamp(((yaw - 90) % 180 + 270) % 180 - 90, -HEAD_MAX, HEAD_MAX);   // (square across the eye's line, the nearest to its body's way)
-  }
-  function headStill(b) { return 2.5 + 2.5 * (1 + nz(b.vK + 1301 + 17 * b.P.hdN)); }   // s: still between its looks, 2.5-7.5
-  function headNow(P, T) { return P.hd0 + (P.hd1 - P.hd0) * ease(P.hdD > 0 ? (T - P.hdT) / P.hdD : 1); }
   /* (the hub, 2026-12-26 21:33Z, on the owner's photos of pigeons and blackbirds on wires: "no two stand alike: most
      upright (70 to 88 deg), some leaning (45 to 55, tail out behind), a few hunched") each perched bird its own pitch (deg
      from level, 230 perchBasis: its long axis's), its band picked at the landing (PT_UP about two in three, PT_LEAN one in
@@ -32,16 +16,16 @@
   function ptPick(b) { var P = b.P, n = ++P.ptN; return mix(0.5 + 0.5 * nz(P.ptK + 7 + 13 * n), P.ptB[0], P.ptB[1]); }
   function ptNow(P, T) { return P.ptB ? P.pt0 + (P.pt1 - P.pt0) * ease(P.ptD > 0 ? (T - P.ptT) / P.ptD : 1) : PERCH.pitch; }
   function ptGap(b) { return mix(0.5 + 0.5 * nz(b.P.ptK + 5 + 13 * b.P.ptN), PT_GAP[0], PT_GAP[1]); }
-  /* (the hub, 2026-12-26 21:33Z: "ROOSTING. A bird down for a while draws its neck in, fluffs up and sits still, its beak
-     tucked ... One number from 0 (awake) to 1 (roosting) blends the two bodies over about 1.5 s; about .3 s to wake; awake
-     before any turn, walk or leave, and on a startle at once. By day about one perched bird in four roosts after 15 to 40 s
-     down; at afterglow, blue hour and moon most do, any perching kind, and they stay longer. No looks round while
-     roosting") its roost picked at the touch (RO_DAY of them by day, RO_DARK at dusk and night, every crow on the name
+  /* (the hub, 2026-12-26 21:33Z: "ROOSTING. A bird down for a while draws its neck in, fluffs up and sits still ... One
+     number from 0 (awake) to 1 (roosting) blends the two ... over about 1.5 s; about .3 s to wake; awake before any turn,
+     walk or leave, and on a startle at once. By day about one perched bird in four roosts after 15 to 40 s down; at
+     afterglow, blue hour and moon most do, any perching kind, and they stay longer"; 2026-12-28: "a shorter, rounder
+     stroke, its top sunk, no other detail": 235 ROOST) its roost picked at the touch (RO_DAY of them by day, RO_DARK at dusk and night, every crow on the name
      then; RO_AFTER s down) and its stay made long enough to hold it (RO_STAY s roosting, RO_STAY_D at dusk and night).
      Roosting it sits still: no look, no shift of weight, no turn, walk, rouse or stretch, no flock taking it; a bird leaning
      stands up into its upright band as it draws in (the hub's shape, tried at pitch 78). It wakes over RO_OUT s (of its
      share) before it leaves or steps aside for a newcomer, and in its crouch when startled (0.7 of it: awake before the leap). From the visit's noise
-     table by its perch's key (ptInit), so it draws nothing from its stream; 235 bodyNow draws its body by roNow */
+     table by its perch's key (ptInit), so it draws nothing from its stream; 235 strokeNow draws its stroke by roNow */
   var RO_DAY = 0.25, RO_DARK = 0.8, RO_AFTER = [15, 40], RO_STAY = [20, 50], RO_STAY_D = [60, 150], RO_IN = 1.5, RO_OUT = 0.3;
   function roNow(P, T) { return P.roD > 0 ? P.ro0 + (P.ro1 - P.ro0) * ease((T - P.roT) / P.roD) : P.ro1; }
   function roTo(P, v, D) { P.ro0 = roNow(P, t); P.ro1 = v; P.roT = t; P.roD = D; }
@@ -54,8 +38,6 @@
   }
   /* it wakes, if it roosts: over D s, or RO_OUT s of its share; the time until it is awake */
   function roWake(P, D) { var r = roNow(P, t); P.roOn = false; P.roAt = 0; if (!(r > 0)) return 0; var w = D === undefined ? RO_OUT * r : D; roTo(P, 0, w); return w; }
-  /* its head turned from where it is now to a new look for a facing (yaw), over D s */
-  function headTo(b, yaw, D) { var P = b.P; P.hd0 = headNow(P, t); P.hd1 = headPick(b, yaw); P.hdT = t; P.hdD = D; }
   /* a walk's foot and hop at time T (the step's, or the frame's own): a hop of a step, then a pause; o[2] 1 once done */
   var WKA = [0, 0, 0];
   function walkAt(P, T, o) {
@@ -108,7 +90,6 @@
       P.roAt = 0; P.roOn = true; roTo(P, 1, RO_IN);
       if (P.pt1 < PT_UP[0]) { P.pt0 = ptNow(P, t); P.ptB = PT_UP; P.pt1 = mix(0.5 + 0.5 * nz(P.ptK + 49), PT_UP[0], PT_UP[1]); P.ptT = t; P.ptD = RO_IN; }   // (upright from then: its band too)
     }
-    if (t >= P.hdNext && t - P.yawT >= P.yawD && !P.roOn) { headTo(b, P.yaw, HEAD_D); P.hdNext = t + HEAD_D + headStill(b); }   // (a look round, between its turns)
     if (t >= P.ptNext && t - P.yawT >= P.yawD && !P.act && !P.walk && !P.roOn) { P.pt0 = ptNow(P, t); P.pt1 = ptPick(b); P.ptT = t; P.ptD = mix(0.5 + 0.5 * nz(P.ptK + 3 + 13 * P.ptN), PT_D[0], PT_D[1]); P.ptNext = t + P.ptD + ptGap(b); }   // (a shift of its weight)
     /* (comfort moves, the hub's pick: idle motion for a perched guest) a rouse once soon after it lands, and once it has
        stayed 20 s one wing-stretch: both of perch A's chevron, slow (230: the rouse at 1.5 Hz, drawn under 4 Hz), its feet on the ink:
@@ -123,7 +104,7 @@
          should face in random directions": the wind's pull on them gone): now and then a hop round, or a step either way */
       if (u < 0.15 && t - P.tt > 2) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [90, 180]); P.yawD = pick(r, P.up ? [0.35, 0.6] : [0.2, 0.4]); P.hopTurn = !P.up; }   // (never in its first 2 s down) (on the small text round on its feet, no hop: a hop lifts it a sixth of its height, into the line above, and off a glyph a few px wide)
       else if (u < 0.7) { to = P.yaw + (r() < 0.5 ? -1 : 1) * pick(r, [10, 40]); P.yawD = pick(r, [0.12, 0.2]); P.hopTurn = false; }
-      if (to !== null) { to = apartYaw(b, to); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { var wn = to - yawN(to); P.yaw0 = P.yaw - wn; P.yawTo = to - wn; P.yawT = t; headTo(b, P.yawTo, P.yawD); P.hdNext = Math.max(P.hdNext, t + P.yawD + headStill(b)); } }   // (on the name, never a turn into the strokes beside it: 230 inkPts)   // (each turn counted from where it ends, as -180 to 180 deg: whole turns taken off the turn's two ends, which draw the same, its yaw stepping to the end at the turn's end as ever (taken off its yaw at the start, it stepped mid-turn: 21 sweeps in the life test); its turns at random, never drawn back toward a facing, wound it on, -565 to 565 deg in one turn of a test's)
+      if (to !== null) { to = apartYaw(b, to); if (P.kind !== 'name' || inkPts(b, C, to) <= inkPts(b, C, P.yaw)) { var wn = to - yawN(to); P.yaw0 = P.yaw - wn; P.yawTo = to - wn; P.yawT = t; } }   // (on the name, never a turn into the strokes beside it: 230 inkPts)   // (each turn counted from where it ends, as -180 to 180 deg: whole turns taken off the turn's two ends, which draw the same, its yaw stepping to the end at the turn's end as ever (taken off its yaw at the start, it stepped mid-turn: 21 sweeps in the life test); its turns at random, never drawn back toward a facing, wound it on, -565 to 565 deg in one turn of a test's)
       else if (u < 0.82 && P.kind === 'name' && !roost) { var ps = perchSpan(b, P.k), nw = Math.min(3, Math.floor((P.rw - REACH[0]) / (0.08 * ps / nameMap()[2]))); if (nw >= 1) P.walk = newWalk(P, r() < 0.5 ? -1 : 1, 1 + Math.floor(r() * nw), 0.08 * ps, t, 0.7 * ps); }   // (as far as its ledge's reach clear of ink allows: 260 rw)
       P.nextAct = t + pick(r, roost ? [12, 30] : [4, 12]);
     }
@@ -158,7 +139,6 @@
       var tu = (Math.min(t, Math.max(TD, P.yawT)) - P.yawT) / P.yawD;   // (held where it was last drawn, at the frame's time a step behind the step's: at the step's time a hop-turn of 160 deg in 0.26 s jumped on by a step's share of it, 1.48x the 144 Hz bound, PR C)
       h0 = Math.max(h0, (P.hopTurn ? 3.2 : 0.7) * Math.sin(Math.PI * tu));   // (the turn's lift, 0.16 or 0.035 of the span, as a hop's share of 0.05)
       P.yaw = P.yaw0 + (P.yawTo - P.yaw0) * ease(tu); P.yawD = 0;
-      P.hd0 = P.hd1 = headNow(P, Math.min(t, Math.max(TD, P.hdT))); P.hdD = 0;   // (its head held where it was drawn, too)
     }
     var tc = why === 'startle' ? pick(b.r, [0.05, 0.12]) : pick(b.r, [0.12, 0.3]), wk = roWake(P, why === 'startle' ? 0.7 * tc : undefined);   // (roosting, it wakes first: startled, in its crouch, awake before its leap)
     if (why === 'wish') pairGo(b);
