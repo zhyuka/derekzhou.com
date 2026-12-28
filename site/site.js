@@ -111,7 +111,7 @@
   var first = -1, lastT = -1, lastP = 0, lastF = 0, lastM = 0, n = 0, shown = -1, gaps = [], cbg = { max: 0, at: 0 }, B = { lag: 0, lagMax: 0, lagAt: 0 }, lt = { max: 0, sum: 0, n: 0 };
   function cb(now, md) {
     var pt = md.presentationTime || now, pf = md.presentedFrames || 0;
-    if (first < 0) first = pt;
+    if (first < 0) first = now;   /* (the callback's own clock: Safari's presentationTime through ManagedMediaSource came negative on the Intel Mac runner, 52291219639, and every frame was taken for the first) */
     else if (shown < 0) {
       var dn = Math.max(1, pf - lastF), gap = (pt - lastP) / dn, st = (pt - lastP) - (md.mediaTime - lastM) * 1000;
       if (gap > 100) gaps.push([Math.round(gap), Math.round(lastP), dn]);
