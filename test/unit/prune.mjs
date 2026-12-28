@@ -1,6 +1,6 @@
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
-const PRUNE = cut(WORLD, '  var PRUNE_ID = ', '  var LATEP = { on: false, decided: false, sand: -1, R: 0, names: [], done: [], warmed: [], miss: 0, misses: [], birdWait: 0, birdsAt: -1, ready: -1 };');
+const PRUNE = cut(WORLD, '  var PRUNE_ID = ', '  var LATEP = { on:');
 const P = vm.runInThisContext('(function () {\n  \'use strict\';\n' + PRUNE + '\n  return { prune: glslPrune, defs: pruneDefs };\n})')();
 const names = (src) => P.defs(src).map((d) => d.name);
 

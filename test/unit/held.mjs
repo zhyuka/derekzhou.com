@@ -49,6 +49,6 @@ test('held: the GPU named too slow is held from the start; a CPU renderer keeps 
   assert.match(WORLD, /if \(GS\.hT \|\| !GS\.pinned \|\| BOOT\.restore \|\| reduced\(\) \|\| DEVMODE \|\| HELD\) return true;/, 'no trial once held');
 });
 test('held: reduced motion keeps its own still (its branch comes before the held one)', () => {
-  const i = WORLD.indexOf('    if (reduced() && !STILLMODE) {'), j = WORLD.indexOf('      if (!shown && !BOOT.hOk) { stageH(); return; }');
+  const i = WORLD.indexOf('    if (reduced() && !STILLMODE) {\n'), j = WORLD.indexOf('    if (HELD) {\n');
   assert.ok(i > 0 && j > i, 'the reduced-motion still is decided first');
 });

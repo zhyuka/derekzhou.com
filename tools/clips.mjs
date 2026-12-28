@@ -14,10 +14,10 @@ export function clipKey(dir) {
   return sha(JSON.stringify(seen.map((n) => [n.replace(/\.[0-9a-f]{8,}\.js$/, '.js'), sha(fs.readFileSync(path.join(dir, n)))])));
 }
 
-export const VIDEO = /\n[ \t]*<!-- The world's own first seconds[^\n]*-->\n[ \t]*<video class="clip"[^>]*><\/video>/;
+export const VIDEO = /\n[ \t]*<video class="clip"[^>]*><\/video>/;
 export function withoutVideo(html) {
   const t = html.replace(VIDEO, '');
-  if (t === html) throw new Error('index.html: the clip\'s video (and its comment) not found to take out');
+  if (t === html) throw new Error('index.html: the clip\'s video not found to take out');
   return t;
 }
 export function withVideo(src, built) {

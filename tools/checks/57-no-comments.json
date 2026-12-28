@@ -1,0 +1,7 @@
+{
+  "check": "No comment in the code",
+  "kind": "fast",
+  "enforces": [
+    "no-comments"
+  ]
+}

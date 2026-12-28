@@ -27,7 +27,7 @@ test('drag: across the window\'s width the view turns 90 degrees, on any width',
 });
 
 const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  var TOUCHMODE = null;');
-const ADV = cut(WORLD, '  var TSCALE = 1;', '  function visitBuilt(V) { return V.st >= VSTAGES.length; }');
+const ADV = cut(WORLD, '  var TSCALE = 1;', '  function visitBuilt');
 const MOVE2 = cut(WORLD, '  function onMove(e) {', '  function onClick(e) {');
 function flying(phase, boot = false) {
   return vm.runInThisContext('(function (PHASE, BOOT) {\n  \'use strict\';\n' +

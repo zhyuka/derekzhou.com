@@ -55,6 +55,12 @@ try {
     else ok(out.trim().split('\n').pop());
   }
   {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'checks', 'nocomments.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });
+    const out = ((r.stdout || '') + (r.stderr || '')).trim();
+    if (r.status !== 0) fail('a comment in the code (no-comments; node tools/checks/nocomments.mjs --strip takes them out): ' + out.split('\n').filter((l) => /::error/.test(l)).map((l) => l.replace(/^::error file=([^,]+),line=(\d+)::/, '$1:$2 ').replace(/^::error::/, '')).slice(0, 5).join(' | '));
+    else ok(out.split('\n').pop());
+  }
+  {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'work.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });
     const out = ((r.stdout || '') + (r.stderr || '')).trim();
     if (r.status !== 0) fail('/work\'s projects (tools/work.mjs --check): ' + out.split('\n').slice(0, 6).join(' | '));

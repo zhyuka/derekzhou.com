@@ -119,7 +119,7 @@ async function build(out, stamp) {
   if (withPre !== null) fs.writeFileSync(ix, withPre);
   if (withPre !== null && !fs.existsSync(sd0)) {
     const noPre = withPre.replace(PRELOAD, '');
-    if (noPre === withPre) die('index.html: the still\'s preload (and its comment) not found to take out');
+    if (noPre === withPre) die('index.html: the still\'s preload not found to take out');
     fs.writeFileSync(ix, noPre);
   }
   stillsWhy = fs.existsSync(sd0) ? 'from the local bake folder' : 'no STILLS_TOKEN: built without stills';

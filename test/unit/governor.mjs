@@ -1,6 +1,6 @@
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
-const GOV = cut(WORLD, '  var GOVD = new Float32Array(120)', '  function markStill() { if (SKYMARK && root.getAttribute(\'data-sky\') !== SKYMARK) root.setAttribute(\'data-sky\', SKYMARK); skyThemeStill(SKYMARK || root.getAttribute(\'data-sky\')); }');
+const GOV = cut(WORLD, '  var GOVD = new Float32Array(120)', '  function markStill');
 function governed(rungs = [1, 0.85, 0.72, 0.6, 0.5]) {
   return vm.runInThisContext('(function (RUNGS) {\n  \'use strict\';\n  var STILLMODE = false, OPT = {}, RUNG = 0, gave = 0;\n' +
     '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function giveUp() { gave++; }\n' + GOV +

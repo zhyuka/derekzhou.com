@@ -260,8 +260,13 @@ tools/checks/NN-slug.sh      One static check each, its header in tools/checks/N
                              tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
                              tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
                              tools/checks/56-soak.sh (the world back whole from every interruption, and a long visit holding its GL objects, calls and heap: test/sims/soak.mjs)
+                             tools/checks/57-no-comments.sh (no comment in the code: tools/checks/nocomments.mjs --check)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
-tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
+tools/checks/nocomments.mjs  Every comment of the code taken out (--strip [PATH ...], default src site: in place, a tokenizer
+                             for each language) or named (--check: the quick check and 57-no-comments.sh); --merge REF, REF
+                             merged into a branch with every comment out of the branch (committed first), of REF's side
+                             and of their merge base, so only the code itself can conflict; FROM TO, a copy
+                             with every comment blanked, for the checks that grep for code
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with "inputs" reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
                              tools/checks/lib/world_rules.py (the world's rules), tools/checks/lib/w7_unit.js (W7:
                              nothing darkens), tools/checks/lib/glsl_guard.js (every visit of a device, the same shader
@@ -317,8 +322,7 @@ as its default; the ink birds read no dev flag: checked), then terser
 (pinned in package.json) compresses (the ink birds in three passes) and
 mangles (and in the ink birds their own properties too: every name another
 served file or a string of theirs has kept; tools/props.mjs checks the list), every string's value and every shader's text (as assemble gave it) the same, every
-comment dropped but each file's two-line provenance note and the INIT-END
-marker. None of what they make is committed: a change
+comment dropped (the sources have none: no-comments). None of what they make is committed: a change
 is made in src/ and committed alone, and the build makes the rest. The
 rules that read the scripts' text (the absences, world_rules.py) read
 build/src/; every other check of a served file reads build/site/ (CI's
@@ -375,9 +379,8 @@ build only, unreachable (the switches keep their defaults); the served
 copy is built without them (assemble --ship: the four functions called
 without a guard kept as empty ones; tools/minify.mjs: every switch read
 as its default; the ink birds read no dev flag). The
-comments, in src/ (a served copy keeps only its first two lines and the
-INIT-END marker), keep the dev build's tags and the names of its files
-(design-v5 and its sections, rounds, fixes and judges; notes.md,
-w04b_sky.js, diag.js and the like): they cite the world's development
-record, which lives outside this repository, so a file they name is not
-missing here (each script's first two lines say so).
+sources carry no comments (no-comments, 2026-12-28); the comments git's
+history keeps cite the world's development record (design-v5 and its
+sections, rounds, fixes and judges; notes.md, w04b_sky.js, diag.js and the
+like), which lives outside this repository, so a file they name is not
+missing here.

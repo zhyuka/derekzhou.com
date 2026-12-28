@@ -2,7 +2,7 @@ import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  var TOUCHMODE = null;');
 const CONSTS = cut(WORLD, '  var HEAD_T = ', '\n', true) + '\n' + cut(WORLD, '  function damped2(', '\n  }\n', true);
-const FOLLOW = cut(WORLD, '    var want = CS.yawV, ', '    cruiseStep(CS, dt); flightParams(V, CS.cw);');
+const FOLLOW = cut(WORLD, '    var want = CS.yawV, ', '    cruiseStep(CS');
 const POSE = cut(WORLD, '  function camPose(', '\n  }\n', true);
 const DEG = Math.PI / 180, STEPS = 300;
 function ease(a, b, x) { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }

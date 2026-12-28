@@ -1,6 +1,6 @@
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
-const FOGSEC = cut(WORLD, '  var FOG_K = 9, FOG_RIM = 16, FOG_REACH = 4000, FOG_SPILL = 0.5;', '  function fogU(');
+const FOGSEC = cut(WORLD, '  var FOG_K = 9,', '  function fogU(');
 const GLSL = (f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
 
 function page(site, land, sea) {
@@ -62,7 +62,7 @@ test('fog: drawn by the mist pools\' shading over the land and the stones, and t
 });
 
 test('fog: a dive held across a 40 m fog pool never meets the hard rule; it eases over the top by the spring', () => {
-  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15, 0.5, 1, 1.6, 2.4], CR_CLEAR = 6;');
+  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15');
   const SPRING = cut(WORLD, '    var yT = heightTarget(V, t), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
   const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
   const fly = (fogAhead) => vm.runInThisContext('(function (fogAhead) {\n  \'use strict\';\n  var DEG = Math.PI / 180, CLIMB_LEAD = 2.2, SLIP_T = 90, SLIP_REACH = 1200;\n' +

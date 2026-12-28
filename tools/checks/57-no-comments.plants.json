@@ -1,0 +1,9 @@
+{
+  "tools/checks/57-no-comments.sh": [
+    {"file": "site/hour.js", "find": "var DAY = [", "with": "var DAY = /* a note */ [", "why": "a comment in a served script"},
+    {"file": "src/world/glsl/fs-comp.glsl", "find": "  oC = vec4(s, 1.0);", "with": "  oC = vec4(s, 1.0);   // a note", "why": "a comment in a shader"},
+    {"file": "site/style.css", "find": ":root {", "with": "/* a note */\n:root {", "why": "a comment in the stylesheet"},
+    {"file": "site/index.html", "find": "<head>\n", "with": "<head>\n<!-- a note -->\n", "why": "a comment in a page"},
+    {"file": "site/_headers", "find": "  X-Frame-Options: DENY\n", "with": "  # a note\n  X-Frame-Options: DENY\n", "why": "a comment in _headers"}
+  ]
+}

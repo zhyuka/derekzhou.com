@@ -126,7 +126,7 @@ test('clouds: a far bank keeps its colour and stays opaque to the last quarter o
   const op = (w) => Math.min(Math.max(w / 0.25, 0), 1) ** 2 * (3 - 2 * Math.min(Math.max(w / 0.25, 0), 1));
   for (const w of [0.25, 0.5, 0.9]) assert.equal(op(w), 1, `at weight ${w} the bank is opaque`);
   assert.equal(op(0), 0, 'at weight 0 the bank is gone: the sky behind it');
-  const SRC = cut(VBODY, '  float tB = ', '  oC = vec4(col * al, al) * smoothstep(0.0, 0.25, uVR2.y);').replace(/\/\/[^\n]*/g, '');
+  const SRC = cut(VBODY, '  float tB = ', '  oC = vec4(col *').replace(/\/\/[^\n]*/g, '');
   const PER = SRC.slice(0, SRC.indexOf(' float lC = ')), LIT = SRC.slice(SRC.indexOf(' float lC = '));
   const run = (c0, P0, P2, haze, tn, tf) => {
     const ch3 = [0, 1, 2].map((ch) => {

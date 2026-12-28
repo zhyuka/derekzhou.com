@@ -173,8 +173,9 @@ export function shipGlsl(name, t, P) {
   const e2 = checkMangle(mt, mm, P); if (e2) throw new Error('the renamed text is not the same program (' + e2 + ')');
   return mm;
 }
+const NAMES_ONCE_IN_COMMENTS = ['across', 'along', 'basinOf', 'dN', 'gnd', 'lod', 'near', 'or', 'ring', 'so', 'texel'];
 export function protectedNames(src) {
-  const ids = new Set();
+  const ids = new Set(NAMES_ONCE_IN_COMMENTS);
   (function walk(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const f = path.join(d, e.name);

@@ -8,7 +8,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SOURCE = 'src/work/projects.json';
 export const PAGE = 'site/work.html';
 export const MAX = 400;
-const NOTE = '    <!-- the projects: src/work/projects.json, written here by npm run work (tools/work.mjs); never edited by hand -->';
 const END = '\n  </main>';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -90,11 +89,11 @@ export function validate(data, face) {
 
 export function render(html, paragraphs) {
   if (html.split(END).length !== 2) throw new Error(`${PAGE}: "${END.trim()}" is not there exactly once (the page's frame changed: tools/work.mjs follows it)`);
-  const at = html.search(/\n(?: {4}<!-- the projects: [^\n]*-->\n)? {4}<div class="prose">/);
+  const at = html.search(/\n {4}<div class="prose">/);
   const frame = at < 0 ? html : html.slice(0, at) + html.slice(html.indexOf(END));
   if (!paragraphs.length) return frame;
   const p = (x, i) => `${i ? '        ' : '      '}<p>${markup(x)}</p>`, rest = paragraphs.slice(1).map((x) => p(x, 1));
-  const block = [NOTE, '    <div class="prose">', p(paragraphs[0], 0), ...(rest.length ? ['      <div class="rest">', ...rest, '      </div>'] : []), '    </div>'].join('\n');
+  const block = ['    <div class="prose">', p(paragraphs[0], 0), ...(rest.length ? ['      <div class="rest">', ...rest, '      </div>'] : []), '    </div>'].join('\n');
   return frame.replace(END, '\n' + block + END);
 }
 

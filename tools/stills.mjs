@@ -109,7 +109,7 @@ export function place(out, stills) {
   for (const n of [...stills.keys()].sort()) fs.writeFileSync(path.join(d, n), stills.get(n));
 }
 
-export const PRELOAD = /\n[ \t]*<!-- The opening's still[\s\S]*?-->\n[ \t]*<link rel="preload" as="image" class="still" fetchpriority="high">(?:\n[ \t]*<link rel="preload" as="fetch" class="side" crossorigin="anonymous">)?/;
+export const PRELOAD = /\n[ \t]*<link rel="preload" as="image" class="still" fetchpriority="high">(?:\n[ \t]*<link rel="preload" as="fetch" class="side" crossorigin="anonymous">)?/;
 export function withPreload(src, built) {
   if (/<link rel="preload" as="image" class="still"/.test(built)) return built;
   const m = PRELOAD.exec(src);

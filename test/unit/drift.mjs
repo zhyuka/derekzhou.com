@@ -1,6 +1,6 @@
 import { test, assert, vm, fs, path, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
-const SRC = cut(WORLD, '  function cloudWind(', '  var VIRGA_SHARE = { afterglow: 0.3, bluehour: 0.2 }, VIRGA_W = [1, 4], VIRGA_SLOW = 0.4, VIRGA_END = [0.4, 0.7], VIRGA_N = 16;'), AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') + cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(') + cut(WORLD, '  function airDay(', '\n', true);
+const SRC = cut(WORLD, '  function cloudWind(', '  var VIRGA_SHARE = '), AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') + cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(') + cut(WORLD, '  function airDay(', '\n', true);
 const make = (simT, alpha) => vm.runInThisContext('(function (SIM, SIM_DT) { var PI = Math.PI;' + AIRSRC + SRC + ' return { cloudWind: cloudWind, cloudPos: cloudPos, cloudT: cloudT, seaUniform: seaUniform, cloudLife: cloudLife, LIFE_A: LIFE_A, LIFE_T: LIFE_T }; })')(simT === undefined ? { t: 0, alpha: 1 } : { t: simT, alpha }, 1 / 60);
 const D = make();
 
@@ -15,7 +15,7 @@ test('drift: the clouds\' wind is the air\'s day wind (airBase, never the sky\'s
     assert.ok(Math.abs(sea[0] - ws.x) < 1e-12 && Math.abs(sea[1] - ws.z) < 1e-12 && Math.hypot(ws.x, ws.z) > 0, 'the cloud sea\'s top is not carried at airBase\'s wind at AIR_H.sea');
   }
   assert.deepEqual(Array.from(D.cloudWind({}, 'low')), [0, 0], 'a visit with no wind: no drift');
-  const D212 = cut(WORLD, '  function cloudWind(', '  var VIRGA_SHARE = { afterglow: 0.3, bluehour: 0.2 }, VIRGA_W = [1, 4], VIRGA_SLOW = 0.4, VIRGA_END = [0.4, 0.7], VIRGA_N = 16;').replace(/\/\/[^\n]*/g, '');
+  const D212 = cut(WORLD, '  function cloudWind(', '  var VIRGA_SHARE = ').replace(/\/\/[^\n]*/g, '');
   assert.ok(!/\bwindAt\(/.test(D212), 'the clouds read windAt: their drift changes with the sky (its share), and a place is no longer a pure function of t');
   assert.match(WORLD, /var AIRAPI = \{[^\n]*\bday: airDay,/, 'the air does not hand the realms its day wind (day)');
 });

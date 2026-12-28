@@ -1,8 +1,6 @@
 
 float ed(vec2 q, vec2 a, vec2 b) { vec2 e = b - a; float l = length(e); return l < 1e-5 ? -1e4 : dot(q - a, vec2(e.y, -e.x)) / l; }
 float sdSeg(vec2 q, vec2 a, vec2 b) { vec2 pa = q - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0); return length(pa - ba * h); }
-/* the hull of two discs on the window (a, b: centre xy, radius z): its signed distance, the share along from a to b, and
-   the point's offset across the axis (right of it, from a toward b) over the radius there */
 vec3 roundCone(vec2 p, vec4 a, vec4 b) {
   vec2 e = b.xy - a.xy; float h = length(e);
   if (h <= abs(a.z - b.z) + 1e-4) { float da = length(p - a.xy) - a.z, db = length(p - b.xy) - b.z; return da < db ? vec3(da, 0.0, 0.0) : vec3(db, 1.0, 0.0); }
@@ -12,9 +10,6 @@ vec3 roundCone(vec2 p, vec4 a, vec4 b) {
   return vec3(d, t, sx / max(mix(a.z, b.z, t), 1e-3));
 }
 vec4 bodyPt(int i, int r) { return texelFetch(uPts, ivec2(BODY0 + i, r), 0); }
-/* the points are read from the row where each is used, never held in a local array: 46 points indexed by the mesh's
-   tables stood in memory on a tiler's GPU (a Mali spilled 432 bytes a fragment) and in FXC's indexable temporaries;
-   the same texel, so the same value. uZ (never set: 0) keeps FXC from unrolling the triangle and outline loops; on WebKit (PLAIN_LOOPS) the bounds are plain constants, as in the world's shaders (WebKit boot) */
 uniform int uZ;
 #ifndef UZ
 #ifdef PLAIN_LOOPS
@@ -25,20 +20,10 @@ uniform int uZ;
 #endif
 vec2 ptXY(int i, int r) { return texelFetch(uPts, ivec2(i, r), 0).xy; }
 float ptZ(int i, int r) { return texelFetch(uPts, ivec2(i, r), 0).z; }
-/* one edge's share of a triangle's coverage: hard where the mesh goes on across it, else the box filter */
 void edgeCov(float dk, bool inner, float w, float gw, inout float s, inout float n, inout float hard) {
   if (inner) hard *= dk <= 1e-3 ? 1.0 : 0.0;
   else { s += clamp(0.5 - (dk + gw) / w, 0.0, 1.0); n += 1.0; }
 }
-/* the seal (a perched bird's: vL.y 1; 2026-12-10): two edges of one bird the mesh goes on across, nearly coinciding on
-   the window (the arm tubes end-on, a folded wing's pleats), left a crack between them under a pixel wide, the sky
-   through it at every pixel centre it held (perch 960x600 seed 2, the visit's first arrival at yaw 112 in a stretch: a
-   centre 0.03 px from edge 1-5 and 0.63 px from 0-17). A pixel no triangle covers is the bird's where two such edges lie
-   on opposite sides of it (the ways to their nearest points opposed) and the gap between them through it is SEAL device
-   px or less: between two parts of the bird under a pixel apart. One edge alone never seals, nor two meeting at a tip,
-   so no outline grows (a fold's contour, a corner, a pleat's point; past one edge's line, a triangle at an acute corner
-   reached out as a spike, 12 CSS px). sealHit: the way to the nearest point of the one edge the point lies past (xy) and
-   how far (z), if the mesh goes on across it within seal; else none (z 0) */
 const float SEAL = 1.0;
 vec3 sealHit(vec2 q, vec2 a, vec2 b, vec2 c, float sg, int inn, float seal) {
   vec3 h = vec3(0.0);
@@ -56,19 +41,11 @@ float linZ(float d) { return d >= 1.0 ? 6.0e4 : 2.0 * uProj.z * uProj.w / (uProj
 void main() {
   vec2 q = gl_FragCoord.xy, uv = q / uOut;
   int row = int(vK1.x + 0.5); bool sl = vK1.y > 0.5;
-  /* the light wrap: in the sun's own glare (its bloom strong under the bird) the light eats into the paper (thinner,
-     lifted toward the light), as into every silhouette the bloom touches; added light only */
   float g = 0.0;
   if (uBl.w > 0.5) g = smoothstep(uGl.x, uGl.y, dot(texture(uBloom, uv * uBl.xy).rgb, LUM) * uBl.z);
   float w = max(vK1.w * uLand.z, 0.5), cov = 0.0, fz = -1.0, seal = SEAL * vL.y;
   int ff = -1, fc = -1, fs = -1;
   vec3 n1 = vec3(0.0); bool sealed = false;
-  /* a perched bird's folded wings (vL.z: its body drawn) turn away from the eye across edges the mesh goes on across: where
-     the triangle across one lies on the same side of it on the window, that edge is the fold's contour, its outline, and
-     drawn hard it stepped down the bird's sides (the hub, 2026-12-26: "small stair nicks along both edges", the bird on
-     the Z at 3x); so a contour is filtered as the outline is, and a pixel inside one is let through only where nothing of
-     the bird lies half a pixel past it (pc, pn: the nearest such contour, probed below: a pleat's two folds, a wing over
-     its body, stay solid) */
   bool pz = vL.z != 0.0; float pc = 1e9; vec2 pn = vec2(0.0);
   for (int i = 0; i < NTRI + UZ; i++) {
     ivec4 T = sl ? TRI1[i] : TRI0[i];
@@ -93,19 +70,11 @@ void main() {
     } else if (seal > 0.0 && !sealed) { vec3 h = sealHit(q, a, b, c, sg, inn, seal); if (h.z > 0.0) { if (fs < 0) { n1 = h; fs = T.w & 255; } else if (dot(n1.xy, h.xy) < -0.5 && n1.z + h.z <= seal) sealed = true; } }
     float ci = (n > 0.0 ? clamp(s - (n - 1.0), 0.0, 1.0) : 1.0) * hard;
     if (ci <= 0.0) continue;
-    /* its nearness here: 1/depth, barycentric on the window (exact for a plane seen in perspective) */
     float la = clamp(((b.x - q.x) * (c.y - q.y) - (b.y - q.y) * (c.x - q.x)) / ar, 0.0, 1.0), lb = clamp(((c.x - q.x) * (a.y - q.y) - (c.y - q.y) * (a.x - q.x)) / ar, 0.0, 1.0), lc = max(0.0, 1.0 - la - lb);
     float iz = la * ptZ(T.x, row) + lb * ptZ(T.y, row) + lc * ptZ(T.z, row);
     if (ci >= 0.5 && iz > fz) { fz = iz; ff = T.w & 255; }
     if (ci > cov) { cov = ci; fc = T.w & 255; }
   }
-  /* the perched body (vL.z: which way its sides turn across its axis on the window, +-1; 0 none: every bird in the air,
-     whose pixels are as before): the hull of its nine spheres' discs (its head first), its breast's root (three stations
-     narrowing down under its hands, its half width between them as 235 tailHw; their w a corner and a notch, 0: no tail of
-     its own, its wings' hands are its tail) and its beak
-     (a wedge to a point), filtered as the wings' outline; drawn under its folded wings' facets on the eye's side of it and over those past it (each facet's flag, its light's alpha: 235 wingNear), its light
-     blended round it between its six sides' middles (their angle about the axis from the eye's, vL.w, and the point's
-     offset across the axis: 235) */
   float bd = 1e9, cb = 0.0; vec3 bfe = vec3(0.0);
   if (vL.z != 0.0) {
     float bu = 0.0;
@@ -139,17 +108,14 @@ void main() {
     }
   }
   int facet = ff >= 0 ? ff : fc;
-  bool wo = facet >= 0 && cov >= 0.5 && texelFetch(uPts, ivec2(46 + facet, row), 0).a > 0.5;   // (a facet of its folded wings on the eye's side of its body: over it)
-  bool bpx = cb > 0.0 && !wo && (cb >= 0.5 || cb >= cov);   // (its body's pixel: its own tone, under the wings' near side, over their far side)
-  if (bpx) { cov = max(cov, cb); facet = -1; } else if (pz) cov = max(cov, cb);   // (its body under a near facet: as solid as itself)
-  /* the pen floor along the leading edge's M: a wing seen edge-on is still the tattoo's line (in the one tone) */
+  bool wo = facet >= 0 && cov >= 0.5 && texelFetch(uPts, ivec2(46 + facet, row), 0).a > 0.5;
+  bool bpx = cb > 0.0 && !wo && (cb >= 0.5 || cb >= cov);
+  if (bpx) { cov = max(cov, cb); facet = -1; } else if (pz) cov = max(cov, cb);
   float hw = 0.5 * vK1.z * (1.0 - uGl.z * g);
   float ds = 1e9;
   for (int i = 0; i < 6; i++) ds = min(ds, sdSeg(q, ptXY(CH[i], row), ptXY(CH[i + 1], row)));
   float gfill = 1.0;
   if (vW.z >= 0.0 && uMode.x < 0.5) {
-    /* the gift (S5, SIMULATED): the leading edge's M written from the back tip to the front tip, then the paper filled.
-       Added light only. */
     float gE = vW.z, wr = clamp(gE / 0.7, 0.0, 1.0); gfill = clamp((gE - 0.7) / 0.3, 0.0, 1.0);
     float Lt = 0.0; for (int i = 0; i < 6; i++) Lt += length(ptXY(CH[i + 1], row) - ptXY(CH[i], row));
     float acc = 0.0, best = 1e9, tq = 0.0;
@@ -167,8 +133,6 @@ void main() {
     float cs = clamp(0.5 + (hw - ds) / w, 0.0, 1.0) + clamp(0.5 + (hw + ds) / w, 0.0, 1.0) - 1.0;
     if (cs > cov) { cov = cs; facet = -1; bpx = false; }
   }
-  /* the night's halo: the distance to the outline (the mesh's own edges: the leading edge's M, the trailing edge, the
-     fingers) and to the pen floor */
   float halo = 0.0;
   if (vZ.w > 0.0 && cov < 1.0) {
     float dt = 1e9;
@@ -180,8 +144,6 @@ void main() {
     if (vW.z >= 0.0) halo *= max(gfill, 0.5 * clamp(vW.z / 0.7, 0.0, 1.0));
   }
   if (cov <= 0.0 && halo < 1.0 / 512.0) discard;
-  /* hidden by the land in front (the scene's depth, the four texels about the pixel weighted as the composite's
-     bilinear put the land up: the bird's edge against a ridge is the ridge's own) */
   float vis = 1.0;
   if (uLand.x > 0.5) {
     ivec2 dsz = textureSize(uDepth, 0); vec2 dp = uv * uSc.xy * vec2(dsz) - 0.5, f = fract(dp); ivec2 d0 = ivec2(floor(dp));
@@ -191,9 +153,6 @@ void main() {
     float v11 = smoothstep(-vZ.y, 0.0, linZ(texelFetch(uDepth, clamp(d0 + ivec2(1, 1), ivec2(0), dsz - 1), 0).r) - vZ.x + 0.5 * vZ.y);
     vis = mix(mix(v00, v10, f.x), mix(v01, v11, f.x), f.y);
   }
-  /* hidden by the cloud before it: the cloud's cover here, times how much of it stands in front of the bird: an opaque
-     core here says so by its depth (the half-resolution depth holds the land's nearest and the cores'); without a core
-     (a soft edge, a thin veil) the lobes' weight along the bird's span (from its left tip to its right tip) */
   if (uLand.y > 0.5) {
     float ca = texture(uCloud, min(uv * uSc.zw, uCl)).a;
     if (ca > 0.002) {
@@ -207,15 +166,11 @@ void main() {
       vis *= 1.0 - ca * front;
     }
   }
-  /* (the owner, 2026-11-05: "pls remove the masking boxes from behind the text completely. it's completely fine if the
-     birds fly behind/in front of it") nothing about the words hides a bird: the canvas lies behind them, and a bird
-     crossing them is drawn whole, under the letters */
   vec3 col = vCol.rgb;
   if (uMode.x < 0.5) {
-    /* the near bird's planes: its facet's own light, through the same air, hold and grade, mixed in by lodK */
     if (vL.x > 0.0 && (facet >= 0 || bpx)) { vec3 fe = facet >= 0 ? texelFetch(uPts, ivec2(46 + facet, row), 0).rgb : bfe; col = mix(col, gradeOut(vAir.a * fe * vW.y + vAir.rgb), vL.x); }
-    col = birdTone(col, uMode.y * vC.w, facet);   // (the night's floor and each facet's own step: grade-glsl)
-    col = mix(col, vec3(1.0), uGl.w * g);        // (the light wrap: lifted toward the glare)
+    col = birdTone(col, uMode.y * vC.w, facet);
+    col = mix(col, vec3(1.0), uGl.w * g);
   }
   float a = cov * vCol.w * vis;
   vec3 hc = uMode.x > 0.5 ? vec3(0.0) : vec3(0.92, 0.94, 1.0) * halo * vCol.w * vis;

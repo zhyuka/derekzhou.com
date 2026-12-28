@@ -1,6 +1,6 @@
 import { test, assert, fs, path, vm, TMP, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
-const DEST = cut(WORLD, '  var DEST_D = [7000, 8000], DEST_S = -260, DEST = null;', '\n  }\n', true);
+const DEST = cut(WORLD, '  var DEST_D = [7000', '\n  }\n', true);
 const HEAD = cut(WORLD, '  function airHeading0() {', '\n', true);
 function page(seed) {
   const ctx = { Math, J: { seed }, DEG: Math.PI / 180, PI: Math.PI };

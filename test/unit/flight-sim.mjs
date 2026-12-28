@@ -3,7 +3,7 @@ import { loadGround } from '../ground.mjs';
 
 const G = loadGround(11);
 const HARD_IN = +/var HARD_IN = ([\d.]+);/.exec(WORLD)[1];
-const FLIGHT = cut(WORLD, '  var SIM_DT = 1 / 60;', '  var CALM_PITCH = 1.6, PF_EASE = 1.5, PF_K = 0.3;');
+const FLIGHT = cut(WORLD, '  var SIM_DT = 1 / 60;', '  var CALM_PITCH');
 const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  var TOUCHMODE = null;');
 const CRUISE = cut(WORLD, '  var CW_S = [', '\n  function flightParams') + '\n' + cut(WORLD, '  function flightParams(V, cw) {', '\n  }\n', true);
 const CELLOFF = cut(WORLD, '  function cellOff(', '\n  }\n', true);

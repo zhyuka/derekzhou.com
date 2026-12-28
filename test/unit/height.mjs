@@ -2,7 +2,7 @@ import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 import { loadGround } from '../ground.mjs';
 
 const G = loadGround(11);
-const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15, 0.5, 1, 1.6, 2.4], CR_CLEAR = 6;');
+const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15');
 const SPRING = cut(WORLD, '    var yT = heightTarget(V, t), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
 const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
 const CRUISE = cut(WORLD, '  var CW_S = [', '\n  function flightParams') + '\n' + cut(WORLD, '  function flightParams(V, cw) {', '\n  }\n', true);

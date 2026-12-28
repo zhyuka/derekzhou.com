@@ -1,4 +1,3 @@
-  /* ---------------------------------------------------------------- colour */
   function s2l(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
   function hex(h) { var n = parseInt(h.slice(1), 16); return [s2l((n >> 16 & 255) / 255), s2l((n >> 8 & 255) / 255), s2l((n & 255) / 255)]; }
   function oklab2lin(L, a, b) {

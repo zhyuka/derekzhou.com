@@ -1,5 +1,5 @@
 
-uniform sampler2D uScene, uCloud; uniform vec4 uBl; uniform vec4 uBlL;   // threshold, knee, scene uv scale; the scene's and cloud's last texel (uv)
+uniform sampler2D uScene, uCloud; uniform vec4 uBl; uniform vec4 uBlL;
 out vec4 oC;
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;

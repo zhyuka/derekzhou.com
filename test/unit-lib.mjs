@@ -22,8 +22,8 @@ function cut(s, a, b, withEnd = false) {
   assert.ok(j >= 0, 'end anchor not found after ' + JSON.stringify(a) + ': ' + JSON.stringify(b));
   return s.slice(i, withEnd ? j + b.length : j);
 }
-const STREAMS = cut(WORLD, '  function mix32(a) { a = (a + 0x9e3779b9) | 0; var t = a ^ (a >>> 16); t = Math.imul(t, 0x21f0aaad); t ^= t >>> 15; t = Math.imul(t, 0x735a2d97); return (t ^ (t >>> 15)) >>> 0; }', '  function s2l(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }');
-const VEC = cut(WORLD, '  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }', '  var BUILD = ');
+const STREAMS = cut(WORLD, '  function mix32(a)', '  function s2l(c)');
+const VEC = cut(WORLD, '  function add(a', '  var BUILD = ');
 
 const GOLDS = {};
 const goldFile = (key) => path.join(ROOT, 'test', 'golden', 'unit', key.split('.')[0] + '.json');

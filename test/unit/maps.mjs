@@ -2,7 +2,7 @@ import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD,
 
 const A1 = '  var CW = (function () {\n', A2 = '  var MAPS = {', A3 = '  var KN = 256, KSTEP = 64,';
 const E1 = '\n  })();\n', E2 = '    return w.kit(MAPS.mc, MAPS.pc, MAPS.kw);\n  }\n', E3 = '  var KFROWS = FN * FN / KN;';
-const DS = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE = A3;
+const DS = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE = '  var KN = 256, KSTEP';
 const PLANCODE = cut(WORLD, A1, E1, true) + cut(WORLD, A2, E2, true) + cut(WORLD, A3, E3) + cut(WORLD, DS, DE);
 const PRE = '  var PI = Math.PI, DEG = Math.PI / 180, FRT = { tanX: Math.tan(36 * DEG), tanY: 1 }; function bootMark() {}\n' +
   '  function angDiff(a, b) { var d = a - b; d -= Math.floor((d + Math.PI) / (2 * Math.PI)) * 2 * Math.PI; return d; }\n';
@@ -45,12 +45,12 @@ test('maps: the same seed, the same plan and flight (golden)', () => {
 test('plan: the stamp is blind to comments and spacing', async () => {
   const { spans, stamp } = await import(new URL('../../tools/plan.mjs', import.meta.url));
   const acorn = (await import('acorn'));
-  const sp = spans(WORLD).map((s) => s.replace('\n', '\n  /* a note */   // and another\n\n')), cut = sp.map((s) => {
-    const cs = []; acorn.parse('(function () {\n' + s + '\n})', { ecmaVersion: 'latest', onComment: (b, t, a, e) => cs.push([a - 15, e - 15]) });
-    let out = '', at = 0; for (const [a, e] of cs) { out += s.slice(at, a); at = e; } return (out + s.slice(at)).replace(/[ \t]+\n/g, '\n');
+  const sp = spans(WORLD), noted = sp.map((s) => {
+    const t = [...acorn.tokenizer('(function () {\n' + s + '\n})', { ecmaVersion: 'latest' })].filter((k) => k.type.label === ';').map((k) => k.end - 15).filter((e) => e > 0 && e <= s.length);
+    let out = '', at = 0; for (const e of t) { out += s.slice(at, e) + ' /* a note */'; at = e; } return '  // a note\n\n' + out + s.slice(at) + '\n\n';
   });
-  assert.ok(cut.join('').length < sp.join('').length, 'the spans hold comments to cut');
-  assert.equal(stamp(cut), stamp(sp), 'PW_V is the same with every comment out of the spans');
+  assert.ok(noted.join('').length > sp.join('').length + 1000, 'the spans take comments');
+  assert.equal(stamp(noted), stamp(sp), 'PW_V is the same with comments and blank lines in the spans');
   assert.notEqual(stamp(sp.map((s, i) => (i === 3 ? s.replace('KSTEP = 64', 'KSTEP = 65') : s))), stamp(sp), 'and moves with the code');
 });
 

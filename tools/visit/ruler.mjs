@@ -7,7 +7,7 @@ export const NEAR = 150, SIGHT = 600, FLOCK = 400, REF_STRETCH = [63, 98, 179];
 
 const A1 = '  var CW = (function () {\n', A2 = '  var MAPS = {', A3 = '  var KN = 256, KSTEP = 64,';
 const E1 = '\n  })();\n', E2 = '    return w.kit(MAPS.mc, MAPS.pc, MAPS.kw);\n  }\n', E3 = '  var KFROWS = FN * FN / KN;';
-const DS0 = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE0 = A3;
+const DS0 = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE0 = '  var KN = 256, KSTEP';
 const PLAN = cut(WORLD, A1, E1, true) + cut(WORLD, A2, E2, true) + cut(WORLD, A3, E3) + cut(WORLD, DS0, DE0);
 const SKYDEF = cut(WORLD, '  var WSKY = {', '  function skyRaw(S, K, sunDir) {');
 const SKYORD = cut(WORLD, '  function skyInit(V) {', '  function skyAt(t) {');
@@ -33,7 +33,7 @@ const VRNG = /V\.rng = (RNG\(subseed\(V\.seed, \d+\)\));/.exec(WORLD);
 export const DUNE_MIN = 8;
 const DUNES = fs.readFileSync(path.join(TMP, 'src', 'realm-dunes.js'), 'utf8');
 const ABOVE = fs.readFileSync(path.join(TMP, 'src', 'realm-above.js'), 'utf8');
-const DESTSEC = cut(WORLD, '  var DEST_D = [7000, 8000], DEST_S = -260, DEST = null;', '\n  }\n', true);
+const DESTSEC = cut(WORLD, '  var DEST_D = [7000', '\n  }\n', true);
 const FIRSTSEC = cut(WORLD, "  var FIRST = { 0: 'isle'", '    return FIRSTP.kind ? FIRSTP : null;\n  }\n', true);
 const KITSRC = fs.readFileSync(path.join(TMP, 'src', 'realm-kit.js'), 'utf8');
 const FORMSRC = cut(KITSRC, '  function outline(R, n, rad, squash) {', '  function cap(B, ring, rise, col) {');

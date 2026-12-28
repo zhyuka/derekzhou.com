@@ -18,10 +18,10 @@ const WORDS_INPUTS = /\b(uMask\w*|uInkKeep|uKeep\w*|uWords|uLift\w*On|uVeil\w*|u
   const src = fs.readFileSync(file, 'utf8'), code = stripComments(src);
   const fails = [];
   code.split('\n').forEach((l, i) => { const m = LIFT_PARTS.exec(l); if (m) fails.push(`the lift's part ${m[0]} is named (line ${i + 1}): ${l.trim().slice(0, 120)}`); });
-  const TAIL0 = '  vec3 s = enc(clamp(c, 0.0, 1.0));', TAIL1 = 'oC = vec4(s, 1.0);';
-  const t0 = src.indexOf(TAIL0), t1 = t0 < 0 ? -1 : src.indexOf(TAIL1, t0);
-  if (t0 < 0 || t1 < t0 || src.indexOf(TAIL0, t0 + 1) >= 0) { console.error('could not extract the composite\'s tail (one "' + TAIL0.trim() + '", then "' + TAIL1 + '") from ' + file); process.exit(1); }
-  let tail = src.slice(t0, t1 + TAIL1.length);
+  const T0 = '  vec3 s = enc(clamp(c, 0.0, 1.0));', T1 = '  oC = vec4(s, 1.0);';
+  const t0 = src.indexOf(T0), t1 = src.indexOf(T1, t0) + T1.length;
+  if (t0 < 0 || t1 < t0 + T1.length || src.indexOf(T0, t0 + 1) >= 0) { console.error('could not extract the composite\'s tail (one line ' + JSON.stringify(T0) + ', then ' + JSON.stringify(T1) + ') from ' + file); process.exit(1); }
+  let tail = src.slice(t0, t1);
   stripComments(tail).split('\n').forEach((l) => { const m = WORDS_INPUTS.exec(l); if (m) fails.push(`the composite's tail names a words input (${m[0]}): ${l.trim().slice(0, 120)}`); });
   const fc = /var FS_COMP = [^`]*`([\s\S]*?)`;/.exec(src);
   if (!fc) fails.push('FS_COMP not found as one template');

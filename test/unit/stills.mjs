@@ -295,7 +295,7 @@ test('stills: the hour reaches the canvas only through its opening (bake-stills.
   }
   assert.deepEqual(got, want, 'the reads of data-sky and HOUR, file by file');
   const sky = fs.readFileSync(path.join(ROOT, 'src/world/222-sky-order-cycle.js'), 'utf8');
-  assert.match(sky, /var g = (?:\/\*\* @type \{any\} \*\/ )?\(SKY\.land\[HOUR\] \? HOUR : 'day'\)/, 'the band picks only the skies that land on it');
+  assert.match(sky, /var g = \(SKY\.land\[HOUR\] \? HOUR : 'day'\)/, 'the band picks only the skies that land on it');
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8');
   assert.match(y, /bake-stills\.js --soft --mesa --same --procs 3 --shard "\$I\/16"/, 'the bake: llvmpipe, the hours that open alike drawn once, three browsers, whole openings a job');
 });

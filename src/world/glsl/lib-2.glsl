@@ -1,8 +1,5 @@
 float hgN(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5); }
-/* cloud lit as cloud: light carried on through it (octaves of scattering, each dimmer, deeper, less forward), its
-   colour the light's where thin and the sky's saturated colour where deep, the edge toward the sun silvered */
 vec3 cloudLight2(vec3 n, vec3 na, vec3 rd, float tauL, float ao, float hgt, float thin) {
-  // n: the form the sun lights; na: the form the sky lights (a lobe's own top catches the sky)
   float ndl = dot(n, uSun), cs = dot(rd, uSun);
   float ms = 0.0, aw = 1.0, bw = 1.0, gw = uClK.z;
   for (int o = 0; o < 3; o++) { ms += aw * exp(-tauL * bw) * mix(hgN(cs, gw), hgN(cs, -0.25 * gw), 0.3); aw *= 0.5; bw *= 0.5; gw *= 0.6; }

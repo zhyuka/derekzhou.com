@@ -93,9 +93,9 @@ test('ripples: the two classes, faded by their pixels, never flicker over the fi
 test('ripples: megaripples only on the interdune floors, the sand class stated with its source', () => {
   const sand = body(G, /vec3 shadeSand\(/);
   assert.ok(/float kM = [^;]*gAF[^;]*n0\.y[^;]*;/.test(sand), 'the megaripples are not held to level ground near the troughs\' floor (gAF, n0.y)');
-  const world = fs.readFileSync(path.join(ROOT, 'docs/world.md'), 'utf8');
-  assert.ok(world.includes('https://arxiv.org/pdf/2208.00888'), 'the sand class (poorly sorted, coarse grains among the fine) without its source');
-  assert.ok(world.includes('https://arxiv.org/html/2501.10643v1'), 'the impact ripples\' spacing without its source');
+  const doc = fs.readFileSync(path.join(ROOT, 'docs/world.md'), 'utf8');
+  assert.ok(doc.includes('https://arxiv.org/pdf/2208.00888'), 'docs/world.md: the sand class (poorly sorted, coarse grains among the fine) without its source');
+  assert.ok(doc.includes('https://arxiv.org/html/2501.10643v1'), 'docs/world.md: the impact ripples\' spacing without its source');
   assert.ok(!/smoothstep\(0\.012, 0\.05, fp\)/.test(sand), 'today\'s footprint fade is back');
   const S350 = fs.readFileSync(path.join(ROOT, 'src/world/350-shaders-scene.js'), 'utf8');
   assert.ok(S350.includes("gAF = vW.y - vMB.x;"), 'the terrain no longer gives the sand its height over the troughs\' floor');
