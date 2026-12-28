@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: Nothing darkens (W7's unit test)
-# enforces: no-darkening
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # The owner's rule ("Don't darken the background anywhere ever"): the
 # composite's tail (FS_COMP between W7-TAIL-BEGIN and W7-TAIL-END in

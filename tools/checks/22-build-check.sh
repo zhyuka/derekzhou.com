@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# check: The build, the same bytes every time; site/ holds no built file
-# enforces: built-files-uncommitted
-# enforces: changed-bytes-new-name
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # tools/build.mjs is the site's build in one command (site/ copied, the built scripts written over it:
 # tools/minify.mjs, terser as package.json pins it (the lockfile's hashes), the record and the dev harness

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: Over the still before the show, on the real clock: PRE adds no freeze, and never runs on a CPU renderer
-# alone: it times the frames (SwiftShader on the real clock: the checks beside it would lengthen every gap)
 # (SPEED, 2026-12-10; the hub's ask at 09:36Z) PRE (src/world/497-pre-birds.js) on the real clock. A --side twin of this
 # build with one sidecar baked (as 54-pre-veil), then tools/pre-gap.mjs: three loads of the gates' phone on SwiftShader,
 # real fences. With PRE, the longest gap between frames over the 1.5 s from its first bird is no more than the no-PRE

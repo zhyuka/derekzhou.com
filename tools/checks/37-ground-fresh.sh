@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: The recorded ground is today's world's
-# apart: 43-dune-census (the gate's two ground sweeps, each a long CPU-bound run: one a shard, so neither doubles a unit part's)
 # (the PC fast-checks lane, 2026-11-07) the sims stand on the world's real ground, recorded on the 4090
 # (test/golden/ground/<seed>.json and .bin). (CI lane, 2026-11-14) measured, no longer a hash of a list of land
 # sources (that list missed what seed 11 opens on, and passed a recording 47 m stale): tools/ground-fresh.mjs reads the

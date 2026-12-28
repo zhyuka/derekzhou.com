@@ -1,0 +1,7 @@
+{
+  "check": "No author-style citation in a tracked file",
+  "kind": "fast",
+  "enforces": [
+    "naming"
+  ]
+}

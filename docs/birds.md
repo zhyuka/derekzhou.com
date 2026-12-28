@@ -571,7 +571,7 @@ its outline's area steps at most 0.34 of itself a frame at 60 fps (main 0.43-0.5
 its width and height at most main's in pixels, three cases but half a pixel past (one cell of the measure). As a share
 its width steps more on the leap side on (0.40-0.44 at 120 fps, main 0.27-0.31): an upright bird side on is 5 px wide
 where main's level one was 24, and its wings open 4 px a frame. Its head never apart from its wings, on any frame.
-Render it with tools/birds/strip.mjs (its header: --kind, --yaws, --px, --fps; --still for the settled sheet; --json
+Render it with tools/birds/strip.mjs (its options: --kind, --yaws, --px, --fps; --still for the settled sheet; --json
 for the measures).
 Pinned (test/birds-motion.mjs, every perched frame of the perch, drop and click scenes, the four CI windows): its long axis
 55-90 deg from level and solid (its wings and its body as drawn; an opening of 1 CSS px keeping 60 % of it, a swallow

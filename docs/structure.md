@@ -124,6 +124,10 @@ tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs 
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
 tools/plants.mjs             The plants as data: move (a plant comment line left in a test into its JSON), carry (a branch
                              cut before the move: its plant lines out, main merged, its own plants into main's JSON), list
+tools/strip-comments.py      Every comment out of test/, tools/, .github/, .claude/ and the root files, each language by
+                             a real tokenizer (tree-sitter, Python's tokenize), each file checked to keep its code tokens;
+                             first the checks' headers into tools/checks/NN-slug.json (--headers alone); --check; --merge
+                             MAIN (a branch cut before the strip: each side's comments out, then a three-way merge)
 tools/checks/prove-seconds.json  Each 35-birds test's seconds as a plant's run (alone, at 60 visits): check.mjs --prove deals the plants to its shards by them
 tools/check-quick.mjs        The checks that take seconds (npm run check:quick; the Stop hook)
 tools/dup-names.mjs          No name declared twice in one scope of a served script
@@ -215,7 +219,9 @@ package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; n
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
-tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel), its
+tools/checks/NN-slug.sh      One static check each, its header in tools/checks/NN-slug.json beside it ("check", its name;
+                             "kind", "parts", "alone", "apart", "inputs", "plants-also", "enforces": docs/deploy.md;
+                             numbers unique; they run in parallel), its
                              planted failures beside it in tools/checks/NN-slug.plants.json (one object keyed by the
                              check's script, one plant a line; a unit file's in test/unit/<area>.plants.json, keyed so):
                              tools/checks/00-assemble.sh, tools/checks/01-build.sh (the build every check reads),
@@ -252,7 +258,7 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
-tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
+tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with "inputs" reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
                              tools/checks/lib/world_rules.py (the world's rules), tools/checks/lib/w7_unit.js (W7:
                              nothing darkens), tools/checks/lib/glsl_guard.js (every visit of a device, the same shader
                              sources; also the gate's shader census), tools/checks/lib/docs-drift.mjs (this map, checked),

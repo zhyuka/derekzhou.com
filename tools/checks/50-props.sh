@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# check: The ink birds' renamed properties cross no script boundary
 # (the hub's bird bytes, PR B, 2026-11-25) tools/minify.mjs renames the ink birds' own properties (terser's
 # mangle.properties, every name another served file or a string of theirs has kept). tools/props.mjs builds the shipped
 # scripts itself, lists every property the input inkbirds.js has and the output has not (renamed), and fails if one of
@@ -17,7 +16,6 @@
 # 8 s), and each part runs half the twin's 36 cases (twin.mjs --part: each sky for three of the six seeds). Every case
 # still runs once; its plants and --only run it whole (props, then all 36). Two, not three: the split puts both on the
 # two shards free of 35-birds, where three put one beside a birds part, the pole on main.
-# parts: 2
 part=0; parts=1
 if [[ "${CHECK_PART:-}" =~ ^([0-9]+)/([0-9]+)$ ]]; then part=${BASH_REMATCH[1]}; parts=${BASH_REMATCH[2]}; fi
 if [ "$part" -eq 0 ]; then node tools/props.mjs; fi

@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# check: Licences on the allowlist
-# kind: fast
-# enforces: licences
 # (RULES.json licences, automated 2026-11-07) every package in package-lock.json under MIT, BSD, Apache, ISC, zlib,
 # Unlicense or CC0; every font beside its licence (site/assets/fonts/OFL.txt: Geist's SIL Open Font License)
 node - <<'JS'

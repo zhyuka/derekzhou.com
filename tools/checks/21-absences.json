@@ -1,0 +1,15 @@
+{
+  "check": "Absences are enforced",
+  "enforces": [
+    "no-2d-birds",
+    "steer-only-by-drag",
+    "one-entropy-one-clock",
+    "opening-sky-by-clock-only",
+    "absence-chrome",
+    "absence-behaviour",
+    "absence-no-dom",
+    "absence-network-sound-cursor",
+    "absence-dev-hooks"
+  ],
+  "absences": [1, 2, 3, 4, 5, 6, 7]
+}

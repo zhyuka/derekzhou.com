@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: The page says what it says
-# enforces: page-words
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
 # The words on the page and in its search and share text, exactly:

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: No fades: no keyframes, transitions or animations
-# enforces: no-fades
 # (RULES.json no-fades, automated 2026-11-07) the stylesheet and the shipped scripts, comments blanked (nocomments.mjs):
 # no transition, and no script that sets a transition or an animation or calls Element.animate. (2026-12-13, the owner:
 # "a by-letter or whatever fade marquee type look and feel maxed out that goes across the copy as you scroll"; then

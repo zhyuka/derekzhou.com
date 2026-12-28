@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const CHECK = path.join(ROOT, 'tools/check.mjs');
+const meta = (slug) => { const j = path.join(ROOT, 'tools/checks', slug + '.json'); return fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : {}; };
 const list = (...a) => listAt(process.env.GITHUB_REF, ...a);
 // (the hub's ruling (a), 2026-12-11) the split reads GITHUB_REF: main's gate places the checks run alone apart from a
 // branch's, so the tests that pin the split pin both
@@ -186,15 +187,15 @@ test('check-shards: a 35-birds plant whose named test passes with it in is MISSE
 test('check-shards: a check marked `# apart:` shares no shard with the checks it names, either way round, and a parted check\'s parts none with each other (24-unit, 35-birds, 13-rules-data)', () => {
   const dir = path.join(ROOT, 'tools/checks'), apart = {};
   for (const f of fs.readdirSync(dir).filter((x) => /^\d\d-[\w-]+\.sh$/.test(x))) {
-    const m = fs.readFileSync(path.join(dir, f), 'utf8').match(/^# apart: ([\w -]+?)\s*(?:\(|$)/m);
-    if (m) apart[f.replace(/\.sh$/, '')] = m[1].split(/\s+/).filter(Boolean);
+    const m = meta(f.replace(/\.sh$/, '')).apart;
+    if (m) apart[f.replace(/\.sh$/, '')] = m;
   }
   assert.ok(apart['24-unit'] && apart['24-unit'].includes('35-birds'), '24-unit keeps apart from 35-birds');
   assert.ok(apart['13-rules-data'] && apart['13-rules-data'].includes('35-birds'), '13-rules-data (it times a hook) keeps apart from 35-birds');
   // (the gate's own n, and the birds' parts + 2: the fewest that leave 24-unit's two parts the shards the birds parts do
   // not take, where the order of placing decides; five while 35-birds was three parts, eight at six)
   const gate = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8').match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1];
-  const tight = String(Number(fs.readFileSync(path.join(dir, '35-birds.sh'), 'utf8').match(/^# parts: (\d+)$/m)[1]) + 2);
+  const tight = String(Number(meta('35-birds').parts) + 2);
   const base = (s) => s.replace(/#\d+$/, '');
   for (const n of [...new Set([tight, gate])]) {
   const r = spawnSync(process.execPath, [CHECK, '--shards', n], { cwd: ROOT, encoding: 'utf8' });
@@ -235,7 +236,7 @@ test('check-shards: the plants run on their own runners beside the checks, one r
 test('35-birds: its tests dealt to its parts longest first, each in exactly one, the longest apart', async () => {
   const { deal, testsOf } = await import(new URL('../../tools/checks/lib/birds-parts.mjs', import.meta.url));
   const files = ['test/birds.mjs', 'test/birds-motion.mjs', 'test/birds-flock.mjs', 'test/birds-wind.mjs', 'test/birds-population.mjs'];
-  const sh = fs.readFileSync(path.join(ROOT, 'tools/checks/35-birds.sh'), 'utf8'), parts = +(/^# parts: (\d+)$/m.exec(sh) || [])[1];
+  const sh = fs.readFileSync(path.join(ROOT, 'tools/checks/35-birds.sh'), 'utf8'), parts = +meta('35-birds').parts;
   assert.ok(parts > 1, '35-birds is parted');
   for (const f of files) assert.ok(sh.includes(f), '35-birds runs ' + f);
   const seconds = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/checks/birds-seconds.json'), 'utf8')).seconds;
@@ -253,7 +254,7 @@ test('35-birds: its tests dealt to its parts longest first, each in exactly one,
 });
 
 test('check-shards: 50-props\' parts run the property list once and every twin case once between them, and its whole run all of it (the hub\'s gate p90, 2026-12-10)', () => {
-  const sh = path.join(ROOT, 'tools/checks/50-props.sh'), n = +(/^# parts: (\d+)$/m.exec(fs.readFileSync(sh, 'utf8')) || [])[1];
+  const sh = path.join(ROOT, 'tools/checks/50-props.sh'), n = +meta('50-props').parts;
   assert.ok(n >= 2, '50-props is parted');
   // the script's node calls, each echoed by a stand-in node, for a part (CHECK_PART=i/n) or the whole run (none)
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'props-parts-'));
@@ -278,8 +279,8 @@ test('check-shards: the checks run alone are placed last, longest first, each on
   const cost = JSON.parse(fs.readFileSync(path.join(dir, 'costs.json'), 'utf8')), of = (s) => (typeof cost[s] === 'number' ? cost[s] : 10);
   const head = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
   const sh = fs.readdirSync(dir).filter((f) => f.endsWith('.sh') && head(f).startsWith('#!'));
-  const alone = sh.filter((f) => /^# alone: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
-  const cached = sh.filter((f) => /^# inputs: /m.test(head(f))).map((f) => f.replace(/\.sh$/, ''));
+  const alone = sh.filter((f) => meta(f.replace(/\.sh$/, '')).alone).map((f) => f.replace(/\.sh$/, ''));
+  const cached = sh.filter((f) => meta(f.replace(/\.sh$/, '')).inputs).map((f) => f.replace(/\.sh$/, ''));
   assert.ok(alone.length >= 4 && cached.includes('35-birds'), 'the checks run alone, and 35-birds the cached one');
   const base = (s) => s.replace(/#\d+$/, ''), split = {};
   for (const ref of REFS) {

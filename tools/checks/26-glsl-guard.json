@@ -1,0 +1,6 @@
+{
+  "check": "Every visit compiles the same shaders",
+  "enforces": [
+    "same-shaders"
+  ]
+}

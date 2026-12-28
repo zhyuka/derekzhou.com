@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: The footer: Work, Email, LinkedIn and the sound icon, laid out on every window
-# enforces: page-words
 # (2026-11-30, the owner: "add a \"Work\" text link thing to left of Email") the home page's footer measured in Chromium
 # on the build (tools/footer.mjs, a layout only, about 10 s) at 280x653, 320x568, 390x844, 844x390, 768x1024 and
 # 1440x900: the sound icon shown or hidden moves nothing, no sideways scroll, every target 44 x 44 and clear of the

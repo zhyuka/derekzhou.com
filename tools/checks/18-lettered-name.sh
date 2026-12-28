@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: The lettered name keeps its words
-# enforces: lettered-name
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
 # The h1 is drawn (one SVG path in the words' colour) but must still

@@ -25,18 +25,15 @@ absences = set()
 for y in glob.glob('.github/workflows/*.yml'):
     t = open(y, encoding='utf-8').read()
     steps |= {m.strip().strip('"\'') for m in re.findall(r'^\s*-\s+name:\s*(.+?)\s*$', t, re.M)}
-    m = re.search(r'-\s+name:\s*Absences are enforced\s*\n(.*?)(?=^\s*-\s+name:|\Z)', t, re.S | re.M)
-    if m:
-        absences |= {int(n) for n in re.findall(r'^\s*#\s*\((\d+)\)', m.group(1), re.M)}
-headers = {}   # (rule id: the checks whose header says they enforce it)
-for c in glob.glob('tools/checks/*.sh'):   # (one-check: validate.yml runs these through tools/check.mjs)
-    t = open(c, encoding='utf-8').read()
-    m = re.search(r'^# check: (.+?)\s*$', t, re.M)
-    if not m: continue
-    steps.add(m.group(1))
-    for rid in re.findall(r'^# enforces: (\S+)\s*$', t, re.M): headers.setdefault(rid, []).append(m.group(1))
-    if m.group(1) == 'Absences are enforced':
-        absences |= {int(n) for n in re.findall(r'^\s*#\s*\((\d+)\)', t, re.M)}
+headers = {}
+for c in glob.glob('tools/checks/*.sh'):
+    j = c[:-3] + '.json'
+    h = json.load(open(j, encoding='utf-8')) if os.path.isfile(j) else {}
+    if not h.get('check'): continue
+    steps.add(h['check'])
+    for rid in h.get('enforces', []): headers.setdefault(rid, []).append(h['check'])
+    if h['check'] == 'Absences are enforced':
+        absences |= set(h.get('absences', []))
 wr = open('tools/checks/lib/world_rules.py', encoding='utf-8').read()
 world = set(re.findall(r"fail\('([^']+)'", wr))
 try:
@@ -67,7 +64,7 @@ for i, r in enumerate(rules):
             if 'date' in s and not re.fullmatch(r'\d{4}-\d{2}-\d{2}', s['date']): fail(f'{at}: date {s["date"]!r} is not YYYY-MM-DD')
     enf = r.get('enforced_by')
     if not isinstance(enf, list) or not (enf or headers.get(rid)):
-        fail(at + ': enforced_by must be a list, and the rule enforced by it or by a check’s `# enforces: ' + rid + '` line'); continue
+        fail(at + ': enforced_by must be a list, and the rule enforced by it or by a check’s "enforces" (tools/checks/NN-slug.json)'); continue
     for e in enf:
         k = e.get('kind') if isinstance(e, dict) else None
         if k == 'ci-step':
@@ -89,7 +86,7 @@ for i, r in enumerate(rules):
         else:
             fail(f'{at}: unknown enforcement kind {k!r}')
 
-for rid in sorted(set(headers) - seen): fail(', '.join(headers[rid]) + ': `# enforces: ' + rid + '`, but RULES.json has no rule ' + repr(rid))
+for rid in sorted(set(headers) - seen): fail(', '.join(headers[rid]) + ': "enforces": ' + rid + ', but RULES.json has no rule ' + repr(rid))
 for m in fails: print(f'::error::{m}')
 if fails: sys.exit(1)
 print('RULES.json: %d rules, every enforcement found (%d by the checks’ own headers)' % (len(rules), sum(len(v) for v in headers.values())))

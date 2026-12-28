@@ -1,0 +1,18 @@
+{
+  "check": "The ink birds' behaviour, simulated",
+  "parts": 6,
+  "inputs": [
+    "test/birds*.mjs",
+    "tools/birds/**",
+    "src/birds/**",
+    "test/ground.mjs",
+    "test/golden/ground/**",
+    "tools/parts.mjs",
+    "tools/glslmin.mjs",
+    "tools/plan.mjs",
+    "package-lock.json",
+    "tools/checks/lib/birds-parts.mjs",
+    "tools/checks/birds-seconds.json",
+    "tools/checks/35-birds.plants.json"
+  ]
+}

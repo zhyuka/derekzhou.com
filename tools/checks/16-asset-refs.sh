@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: Asset references must resolve (immutable-rename integrity)
-# enforces: changed-bytes-new-name
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
 # Changed bytes require renamed files; this catches a rename that

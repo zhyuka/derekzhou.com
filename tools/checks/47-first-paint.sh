@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: With no stills, the first paint is the words, then the world as a cut
-# alone: it steps the world to its show under SwiftShader
 # A served change whose world has no baked set ships without stills (CI no longer bakes): the plain build CI checks is
 # that build. tools/first-paint.mjs opens it on a phone and a laptop and fails on a blank first paint, a fade, an
 # undrawn first frame or any still. playwright-core pinned as W7's.

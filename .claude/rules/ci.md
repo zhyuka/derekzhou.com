@@ -7,7 +7,7 @@ paths:
 
 # CI, the gate and the rules (.github/, RULES.json, .claude/)
 
-Read docs/deploy.md and the comments at the top of each workflow first.
+Read docs/deploy.md first.
 
 - The merge bot merges unreviewed only a PR whose served build is byte for byte the base's (frames identical is not
   enough: T1 sees only its cases; 2026-11-24), else only when the hub has reviewed the PR's head commit (the line

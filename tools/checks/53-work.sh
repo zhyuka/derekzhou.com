@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: /work's paragraphs are whole, and the page is their render
-# enforces: work-projects
 # (2026-12-02, the owner: "Will have Projects I'll send"; "Client names ok") /work's words have one source,
 # src/work/projects.json, and one command, npm run work (tools/work.mjs). (2026-12-12, the owner: "No cards. Research
 # what these projects are/could be and make like this": the projects told as prose, one paragraph a string.) (2026-12-13,

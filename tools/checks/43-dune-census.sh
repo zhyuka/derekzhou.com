@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# check: The shipped dunes meet the sand spec (physics: sand/S1)
 # (the LAND lane, 2026-11-15; the hub's review of #271) the slopes of the land the page draws, from its own probe
 # under SwiftShader (tools/physics/dune-census-gpu.mjs: the land alone, a 2 m grid over 800 m about the landing, seed 3,
 # the split passes), by central differences of the heights, never the gradient the code carries: at most 0.1% of the

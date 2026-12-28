@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# check: The wing model is what its generators make
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # Two of src/birds/model/'s scripts are generated, never edited by hand: facetform.js (the faceted M, by
 # tools/birds/form/mkform.py) and model.js (the measured wingbeat, by tools/birds/model/make.py from the

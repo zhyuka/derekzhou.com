@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# check: Over the still before the show, the ink birds alone: no veil, no bird held mid-air
 # (SPEED, 2026-12-10; the hub's ask at 00:36Z and 03:40Z) PRE (src/world/497-pre-birds.js: until the world shows, the ink
 # birds fly over the opening's still). A --side twin of this build (tools/gpu/twin.js --side: the world made from src/, as
 # the stills job makes it), its still's preload put back (tools/stills-twin.mjs); one opening's sidecar baked on

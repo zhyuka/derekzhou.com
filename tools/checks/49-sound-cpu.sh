@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: The score's CPU, the world running beside it
-# alone: it times the audio thread and the score's ticks
 # (2026-11-25, the hub: "the score's CPU on the slowest phone profile ... a CI bar on it, so it can't creep")
 # tools/sound/cpu.mjs, about 30 s: the build in headless Chromium on SwiftShader under a phone GPU's name, as the gate's
 # harness, so the world runs; the sound icon pressed, the main thread slowed four times (Lighthouse's mobile), and for

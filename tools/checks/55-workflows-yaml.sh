@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: Every workflow and action parses
-# kind: fast
 # (the hub, 2026-12-10: #612's b7fae5a put a colon in a plain step name; gate.yml no longer parsed, GitHub ran it as a
 # file with no jobs and posted no check run, and nothing said why) every .github/workflows/*.yml and
 # .github/actions/*/action.yml read as YAML (tools/checks/lib/workflows_yaml.py: PyYAML, duplicate keys refused as

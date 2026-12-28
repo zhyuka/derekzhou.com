@@ -1,0 +1,6 @@
+{
+  "check": "Asset references must resolve (immutable-rename integrity)",
+  "enforces": [
+    "changed-bytes-new-name"
+  ]
+}

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: Still skies keep the words legible
-# enforces: light-words-only
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
 # The stylesheet's still skies (no WebGL2, no script, the moment

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# check: The opening's plans read the words' boxes each still was baked with (226's STILL_WORDS), as the stylesheet lays them out
 # (the night lane, the hub's round-3 and round-4 reviews of #303 and #301) the opening's moon and evening star are
 # planned against the still's own shape, its words' boxes the union of the bake window's and its band's smallest
 # window's; this measures them again on the build in Chromium (a layout only, about 10 s) and fails when a stylesheet

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# check: The ink birds' behaviour, simulated
 # test/birds.mjs (about 20 s): the real ink birds module run headless (tools/birds/sim.mjs) over random scenes at
 # 960x600, 390x844, 820x1180 and 360x640 (the first arrival and the side-wind sweep on 2560x1440 too: test/birds-scenes.mjs
 # CI_SIZES, FA_SIZES, SIDE_SIZES), against the research's numbers. The full run: BIRDS_N=16 BIRDS_LONG=1 node test/birds.mjs.
@@ -10,8 +9,6 @@
 # one runner: the gate's long pole). The clock test is part 0's. Unset (plants, --only, a run by hand): every test.
 # (CI lane, 2026-12-09, the hub's gate wall time) `# parts: 6` on eight shards: its 96 tests in three parts took 672-924 s
 # each, about 32 processes on a 4-core runner, the slowest shard's whole time; six leaves two shards free of it.
-# parts: 6
-# inputs: test/birds*.mjs tools/birds/** src/birds/** test/ground.mjs test/golden/ground/** tools/parts.mjs tools/glslmin.mjs tools/plan.mjs package-lock.json tools/checks/lib/birds-parts.mjs tools/checks/birds-seconds.json tools/checks/35-birds.plants.json
 # (the hub's (e), 2026-12-02) a plant's run (tools/check.mjs --prove sets CHECK_PLANT_AT) asks only that some test
 # fails, so the population's openings run at 60 visits a sky there, not 1,000 (4.5 min a sky on 4 cores): with every
 # plant re-running the whole suite, a change to this file cost hours in prove. Its long stays run as ever.

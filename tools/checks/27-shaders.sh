@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: Every shader compiles
-# enforces: same-shaders
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # (restructure step 3) the shaders' text lives in .glsl files (src/**/glsl/) that tools/parts.mjs writes
 # back into the scripts. test/shaders.mjs runs the page in glsl_guard's fake browser, takes every program the

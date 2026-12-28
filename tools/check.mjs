@@ -28,8 +28,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'tools/checks'), TMP = path.join(ROOT, 'build/.check');
 const argv = process.argv.slice(2), has = (f) => argv.includes(f), val = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
 const all = fs.readdirSync(DIR).filter((f) => /^\d\d-[\w-]+\.sh$/.test(f)).sort().map((f) => {
-  const src = fs.readFileSync(path.join(DIR, f), 'utf8');
-  return { file: f, slug: f.replace(/\.sh$/, ''), name: (src.match(/^# check: (.*)$/m) || [])[1] || f, kind: (src.match(/^# kind: (\w+)$/m) || [])[1] || '', alone: /^# alone: /m.test(src), apart: ((src.match(/^# apart: ([\w -]+?)\s*(?:\(|$)/m) || [])[1] || '').split(/\s+/).filter(Boolean), parts: +((src.match(/^# parts: (\d+)$/m) || [])[1] || 1), inputs: ((src.match(/^# inputs: (.+)$/m) || [])[1] || '').split(/\s+/).filter(Boolean) };
+  const j = path.join(DIR, f.replace(/\.sh$/, '.json')), m = fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : {};
+  return { file: f, slug: f.replace(/\.sh$/, ''), name: m.check || f, kind: m.kind || '', alone: !!m.alone, apart: m.apart || [], parts: +(m.parts || 1), inputs: m.inputs || [], also: m['plants-also'] };
 });
 // (2026-11-24) a check marked `# parts: N` runs on a push as N checks, slug#0 .. slug#N-1, each with CHECK_PART=i/N, so
 // the shards can take its parts side by side (35-birds: 177 s, the gate's long pole on a shard of its own). Its plants
@@ -68,7 +68,7 @@ let TRACKED = null; const tracked = () => TRACKED || (TRACKED = spawnSync('git',
 function inputsOf(c) { const res = c.inputs.map(globRe); return tracked().filter((f) => res.some((r) => r.test(f))).sort(); }
 function inputsKey(c) {
   const h = crypto.createHash('sha256');
-  for (const f of [path.join(DIR, c.file), fileURLToPath(import.meta.url), READS]) h.update(fs.readFileSync(f)).update('\0');
+  for (const f of [path.join(DIR, c.file), path.join(DIR, c.file.replace(/\.sh$/, '.json')), fileURLToPath(import.meta.url), READS]) h.update(fs.existsSync(f) ? fs.readFileSync(f) : '').update('\0');
   h.update(String(c.part ?? '') + '/' + String(c.parts) + '\0');
   for (const f of inputsOf(c)) h.update(f + '\0').update(fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f)) : '(gone)').update('\0');
   return h.digest('hex');
@@ -221,7 +221,7 @@ if (has('--prove')) {
   // must pass). A check marked self has its own planted failures in its own run
   const P = []; let bad = 0;
   for (const c of all) {
-    const f = path.join(DIR, c.file), also = (fs.readFileSync(f, 'utf8').match(/^# plants-also: (\S+)$/m) || [])[1];
+    const f = path.join(DIR, c.file), also = c.also;
     const from = [f];
     if (also) { const d = path.join(ROOT, path.dirname(also)), ext = path.extname(also); for (const g of fs.readdirSync(d).filter((x) => x.endsWith(ext)).sort()) from.push(path.join(d, g)); }
     // (each test's plants in the JSON beside it, keyed by the test: at, the test the plant proves; from, the file it is in;

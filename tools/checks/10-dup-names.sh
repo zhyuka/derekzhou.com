@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# check: No name declared twice in one scope
-# kind: fast
-# enforces: no-duplicate-names
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # The world and the ink birds are section files joined into one script with one scope: two sections that
 # each declare `function lateWarm()` leave only the later, silently (2026-11-06). tools/dup-names.mjs parses

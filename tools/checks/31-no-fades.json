@@ -1,0 +1,6 @@
+{
+  "check": "No fades: no keyframes, transitions or animations",
+  "enforces": [
+    "no-fades"
+  ]
+}

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: No secrets in code
-# kind: fast
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # Scan for common secret patterns in tracked files
 patterns=(

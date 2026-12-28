@@ -15,7 +15,7 @@ const errs = [];
 const named = (p) => new RegExp('(^|[\\s(,`])' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[\\s),:;`])', 'm').test(doc);
 
 // the tools and tests, each by its path; tools/' folders by theirs
-const plantsOf = (f) => /^tools\/checks\/\d\d-[\w-]+\.plants\.json$/.test(f) && files.includes(f.replace(/\.plants\.json$/, '.sh'));   // (a check's plants, data beside it: named by its check)
+const plantsOf = (f) => /^tools\/checks\/\d\d-[\w-]+(\.plants)?\.json$/.test(f) && files.includes(f.replace(/(\.plants)?\.json$/, '.sh'));   // (a check's plants, data beside it: named by its check)
 const own = files.filter((f) => (/^tools\/[^/]+$/.test(f) || /^tools\/checks\/(lib\/)?[^/]+$/.test(f) || /^test\/(sims\/|unit\/)?[^/]+\.(mjs|cjs)$/.test(f)) && !plantsOf(f));
 for (const f of own) if (!named(f)) errs.push(`${f} is not named in docs/structure.md (a line: its path and what it is)`);
 const dirs = [...new Set(files.filter((f) => /^tools\/[^/]+\//.test(f)).map((f) => f.split('/')[1]))].filter((d) => d !== 'checks');

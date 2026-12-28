@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# check: Every visit compiles the same shaders
-# enforces: same-shaders
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # A returning visitor's world is quick only when Chrome's shader cache answers for every program, and it
 # answers only for a GLSL source it has seen byte for byte. glsl_guard.js runs the site's own scripts (every

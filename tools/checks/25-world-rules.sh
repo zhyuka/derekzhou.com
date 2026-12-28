@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# check: The world's rules
-# enforces: no-darkening
-# enforces: no-masking-boxes
-# enforces: csp-scoping
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 # Every script tagged for Rocket Loader; production blind (every home-scope
 # CSP lets in Cloudflare Web Analytics' two origins and nothing else, no

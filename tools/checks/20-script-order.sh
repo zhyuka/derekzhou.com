@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# check: The world's page loads in order
-# enforces: no-2d-birds
-# enforces: script-order
 # (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
 # hour.js in the head (before the first paint), site.js, then (the
