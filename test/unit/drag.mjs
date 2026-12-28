@@ -65,7 +65,7 @@ function flying(phase, boot = false) {   // boot: not yet landed (no frame befor
     '  var PI = Math.PI, DEG = PI / 180, SIM_DT = 1 / 60, DTMAX = 0.1, NMAX = Math.ceil(DTMAX / SIM_DT) + 2, TH_MAX = 35 * DEG, DEVMODE = false, shown = true, SEEDR = 1, J = { seed: 1 };\n' +
     '  var CLK = new Float64Array([0, -1]), SIM = { acc: PHASE * SIM_DT, alpha: 0, t: 0, V: BOOT ? null : {} }, OUT = { cssW: 1000 };\n' +
     '  var INP = { dx: 0, dy: 0, down: true, rel: false, evT0: 0, fx: 0, fy: 0, ft: 0, relAny: false, held: false, qx: 0, qy: 0 }, DRAG = { id: 1, x0: 0, y0: 0, x: 0, y: 0, on: true, type: \'mouse\' };\n' +
-    '  var TOUCHMODE = \'none\', DOMQ = {}, running = true, REC = null, root = {}, coast = null, drawnTh = 0, HOLD_S = 0.5, FCOL = { on: false }, CLICKQ = [], SUPPRESS = false, SUPPRESS_F = 0, SUPPRESS_N = 0, FRAMEN = 0, window = { removeEventListener: function () {} };\n' +
+    '  var TOUCHMODE = \'none\', DOMQ = {}, running = true, REC = null, root = {}, coast = null, drawnTh = 0, HOLD_S = 0.5, FCOL = { on: false }, CLICKQ = [], SUPPRESS = false, SUPPRESS_F = 0, FRAMEN = 0, window = { removeEventListener: function () {} };\n' +
     '  function onLink() { return false; }\n' +
     '  function S() { return { yawV: 0, thU: 0, ring: new Float32Array(12), ringP: new Float32Array(12), ringT: new Float32Array(12), ri: 0, om: 0, omP: 0, since: 0, lastIn: 0, auto: 0, idleAfter: 0 }; }\n' +
     '  var CS = S(), CSP = S();\n' +

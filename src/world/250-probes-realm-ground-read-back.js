@@ -7,7 +7,7 @@
      written */
   var PROBE_W = 256, PROBE_H = 64, PROBE_CAP = PROBE_W * PROBE_H, PROBE_FRAME = 2048, PROBE_BOOT = 8192;
   var PROBE_T = null, PROBE_PTS = [], PROBE_PI = 0, PSCR = new Float32Array(PROBE_CAP * 2);
-  var PJOBS = [], PPARTS = [], PSTAT = { batches: 0, points: 0, maxPts: 0, waits: 0 };
+  var PJOBS = [], PSTAT = { batches: 0, points: 0, maxPts: 0, waits: 0 };
   function probeJob(V, pts, n, mode, sync) {
     var job = { V: V, pts: pts, n: n, mode: mode, h: null, done: false, cancel: false, sent: 0, landed: 0 };
     if (sync) {
