@@ -1,22 +1,17 @@
 #!/usr/bin/env python3
-# test_guard.py: guard.py's tests, run by CI ("The rules are data, and the hooks hold") and by hand:
-#   python3 .claude/hooks/test_guard.py
-# Each case runs the hook as Claude Code does (the event as JSON on stdin) in a throwaway git repository, with a test
-# list of names (made-up words, not the real list), and checks it blocks (exit 2) or allows (exit 0). Also: it fails
-# open on garbage input and on a broken names file, and an ordinary command costs little.
 import json, os, shutil, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUARD = os.path.join(HERE, 'guard.py')
 SALT = 'test-salt'
 sys.path.insert(0, HERE)
-from guard import digest  # noqa: E402
+from guard import digest
 
 def setup():
     t = tempfile.mkdtemp(prefix='guard-test-')
     hooks = os.path.join(t, 'hooks'); os.mkdir(hooks)
     shutil.copy(GUARD, hooks)
-    fake = ['zorblax', 'quintor vexley', 'quintorvexley']   # made-up test names
+    fake = ['zorblax', 'quintor vexley', 'quintorvexley']
     json.dump({'salt': SALT, 'max_words': 2, 'hashes': [digest(SALT, n) for n in fake]},
               open(os.path.join(hooks, 'names.json'), 'w'))
     repo = os.path.join(t, 'repo'); os.mkdir(repo)
@@ -47,7 +42,6 @@ def main():
             print(f'ok  {want:5}  {label}')
     try:
         B, A = 'block', 'allow'
-        # pushes
         expect(A, bash('git push -u origin claude/x', repo), 'push a claude/* branch')
         expect(A, bash('git push', repo), 'bare push from a branch')
         expect(B, bash('git push origin main', repo), 'push to main')
@@ -70,7 +64,6 @@ def main():
         expect(B, bash('git push', repo), 'bare push from main')
         expect(B, bash('git push origin HEAD', repo), 'push HEAD from main')
         g('checkout', '-q', 'claude/x')
-        # merges
         expect(B, bash('gh pr merge 12 --squash', repo), 'gh pr merge')
         expect(B, bash('gh api -X PUT repos/o/r/pulls/12/merge', repo), 'gh api merge')
         expect(A, bash('gh pr view 12', repo), 'gh pr view')
@@ -82,7 +75,6 @@ def main():
         expect(B, {'tool_name': 'mcp__github__enable_pr_auto_merge', 'tool_input': {}, 'cwd': repo}, 'auto-merge tool')
         expect(B, {'tool_name': 'mcp__github__push_files', 'tool_input': {'branch': 'main', 'files': []}, 'cwd': repo}, 'push_files to main')
         expect(A, {'tool_name': 'mcp__github__push_files', 'tool_input': {'branch': 'claude/x', 'files': []}, 'cwd': repo}, 'push_files to a branch')
-        # names
         expect(B, bash('git commit -m "Add the Zorblax sky"', repo), 'name in -m')
         expect(B, bash('git commit -m "after quintor   vexley"', repo), 'two-word name, odd spacing')
         expect(B, bash('git commit -m "QuintorVexley"', repo), 'name run together')
@@ -100,7 +92,6 @@ def main():
         expect(B, bash('git push -u origin claude/x', repo), 'name in what a push sends')
         expect(B, {'tool_name': 'mcp__github__create_pull_request', 'tool_input': {'title': 'x', 'body': 'like Zorblax'}, 'cwd': repo}, 'name in a PR body')
         expect(A, {'tool_name': 'mcp__github__create_pull_request', 'tool_input': {'title': 'x', 'body': 'plain'}, 'cwd': repo}, 'clean PR body')
-        # CI's scan (fails closed)
         def scan(cwd):
             return subprocess.run([sys.executable, guard, '--scan'], cwd=cwd, capture_output=True, text=True, timeout=30).returncode
         g('reset', '-q', '--hard'); g('clean', '-qfd')
@@ -111,7 +102,6 @@ def main():
         if scan(repo) != 1: fails.append('scan: a tracked file with a name passes')
         else: print('ok  fail   scan: tracked file with a name')
         g('rm', '-q', '--cached', 'c.txt'); os.remove(os.path.join(repo, 'c.txt'))
-        # fails open
         expect(A, 'not json', 'garbage input')
         expect(A, bash('git push origin "unclosed', repo), 'unparseable command without a danger')
         expect(B, bash('git push origin main "unclosed', repo), 'unparseable command to main (plain patterns)')
@@ -120,7 +110,6 @@ def main():
         if scan(repo) != 1: fails.append('scan: a broken names file passes (CI must fail closed)')
         else: print('ok  fail   scan: broken names file')
         expect(B, bash('git push origin main', repo), 'broken names file: the push rules still hold')
-        # cost
         t0 = time.time()
         for _ in range(5):
             run(guard, bash('ls -la && npm test', repo))

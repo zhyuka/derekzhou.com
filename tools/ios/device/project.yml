@@ -1,7 +1,3 @@
-# tools/ios/device: the iPhone lab for Firebase Test Lab (the hub, 2026-12-23: "a real iPhone in Test Lab"). XcodeGen
-# (MIT) makes Lab.xcodeproj from this file in CI (.github/workflows/iphone-lab.yml): a bare host app and a test bundle
-# hosted in it (BootTests), which times the page in a WKWebView with tools/android's observe.js and prints its readings
-# to the test's log (Test Lab keeps the xcodebuild log in its results bucket; iOS has no folder to pull).
 name: Lab
 options:
   bundleIdPrefix: com.derekzhou

@@ -1,0 +1,5 @@
+{
+  "tools/checks/32-licences.sh": [
+    {"file": "package-lock.json", "find": "\"license\": \"BSD-2-Clause\"", "with": "\"license\": \"GPL-3.0\"", "why": "a GPL package"}
+  ]
+}

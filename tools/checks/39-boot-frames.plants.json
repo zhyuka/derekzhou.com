@@ -1,0 +1,6 @@
+{
+  "tools/checks/39-boot-frames.sh": [
+    {"file": "src/world/455-boot-stages.js", "find": "BOOT_BAKE0 = 1024,", "with": "BOOT_BAKE0 = 4,", "why": "a boot that bakes 4 units a frame, not 1,024 (it shows 7 frames later)", "rebuild": true},
+    {"file": "src/world/180-world-definition-two-kits-by.js", "find": "radius: 12000, one: true", "with": "radius: 12000, one: false", "why": "the destination's scale makes every 16 km cell in reach (#494 before its fix: the same frames to the show, more cloud bakes before it)", "rebuild": true}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "test/unit/letters.mjs": [
+    {"file": "src/birds/inkbirds/260-perches.js", "find": "var lt = PKT[Math.floor(r() * PKT.length)];", "with": "var li0 = Math.floor(r() * PKT.length); if (li0 === 0 && r() < 0.5) li0 = 1; var lt = PKT[li0];", "why": "a word's first letter's weight in the letter draw halved: the D's share under 10 %"},
+    {"file": "src/birds/inkbirds/260-perches.js", "find": "    var j, q, Q = L[I ? I[Math.floor(r() * n)] : Math.floor(r() * n)], blk = Q.blk;", "with": "    var j, q, Q = L[I ? I[Math.floor(r() * n)] : Math.floor(r() * n)], blk = Q.blk; return I ? I[Math.floor(r() * n)] : Math.floor(r() * n);", "why": "the ledges drawn one by one again, not by word and letter: the Z's top takes most of the name's draws"}
+  ]
+}

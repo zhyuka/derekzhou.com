@@ -1,12 +1,3 @@
-// tools/ios/Lab.swift: a bare WKWebView standing in for the iPhone's browser, on the iOS Simulator (the hub,
-// 2026-12-23: "The iPhone matters most"). It loads the URL it is given twice: a cold visit (a fresh, empty website data
-// store) and a return visit (the same store, so the cache is warm). Each visit injects tools/android's observe.js at
-// document start and reads window.__dz every second; the readings go, as "dz" lines in tools/android/summary.mjs's
-// format, to Documents/wv-cold.txt and wv-return.txt, then Documents/done. Launch arguments: -url URL -secs N.
-// Built with swiftc alone (tools/ios/run.sh): no Xcode project, no signing beyond ad hoc.
-// -clip 1 (tools/ios/clip-check.mjs, the hub's check of #714): one cold visit with Safari's own media defaults (inline
-// playback; only audio waits for a tap, so a muted video may autoplay), reading the page's video.clip four times a
-// second into Documents/wv-clip.txt as "clip [on, currentTime, paused, src set, error, --clip, the canvas's class, readyState]" lines.
 import UIKit
 import WebKit
 
@@ -20,8 +11,8 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
   var secs = 30.0
   var tag = "cold"
   var clip = false
-  var fault = ""   // (-fault 404|codec|append|slow: clip-check's CLIP_FAULTS, one forced failure a visit in site.js's feed)
-  var nomms = false   // (-nomms 1: ManagedMediaSource hidden from the page, so site.js takes the plain address: the A/B of tools/ios/clip-check.mjs CLIP_AB)
+  var fault = ""
+  var nomms = false
   var polls = 0
   var t0 = Date()
   var out: FileHandle?
@@ -58,8 +49,8 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
     out = try? FileHandle(forWritingTo: f)
     let c = WKWebViewConfiguration()
     c.websiteDataStore = store
-    if clip { c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = .audio }   // (Safari's own: playsinline honoured, muted video autoplays)
-    if clip {   // (the page's errors, for the clip check)
+    if clip { c.allowsInlineMediaPlayback = true; c.mediaTypesRequiringUserActionForPlayback = .audio }
+    if clip {
       c.userContentController.addUserScript(WKUserScript(source: "window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});addEventListener('unhandledrejection',function(e){__errs.push('rejection: '+e.reason)});", injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
     let faults = [
@@ -88,10 +79,10 @@ final class App: UIResponder, UIApplicationDelegate, WKNavigationDelegate {
         self?.log("clip " + ((r as? String) ?? "null"))
       }
       polls += 1
-      if polls % 4 == 0 {   // (once a second, the page's errors and whether a slow stream was cancelled)
+      if polls % 4 == 0 {
         web?.evaluateJavaScript("JSON.stringify([window.__errs||[],window.__cancelled||0,(function(){var v=document.querySelector('video.clip');return v&&v.buffered.length?[v.buffered.end(v.buffered.length-1),v.duration]:null})()])") { [weak self] r, _ in self?.log("errs " + ((r as? String) ?? "null")) }
       }
-      if polls % 4 == 0 {   // (once a second, observe.js's readout too: the clip's presented frames, wall and mediaTime)
+      if polls % 4 == 0 {
         web?.evaluateJavaScript("JSON.stringify(window.__dz||null)") { [weak self] r, _ in
           if let s = r as? String, let j = try? JSONEncoder().encode(s), let q = String(data: j, encoding: .utf8) { self?.log("dz " + q) }
         }

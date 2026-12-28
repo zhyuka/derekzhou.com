@@ -146,7 +146,8 @@ and a phone, 390x844, with the page's own frustum, frustumFor; the eye at
 12 m/s; a bird in view at 4 CSS px or more): the numbers are in the PRs.
 A plant's run of 35-birds.sh runs the population's openings at 60 visits
 a sky (CHECK_PLANT_AT), its long stays as ever. A plant may name the test
-that catches it ("test": its exact name, in one of the five files): its
+that catches it ("test": its exact name, in one of the five files; its
+plants are tools/checks/35-birds.plants.json, beside the check): its
 run runs that test alone first (check.mjs hands the check the plant,
 CHECK_PLANT) and is caught there in seconds, not the whole suite's
 minutes. If that test passes with the plant in, the plant is MISSED: its
@@ -355,9 +356,9 @@ speck birds pause their wing (BW.skip: it goes on from where it paused).
 THE KEY LIGHT (physics map, disconnect 3; #399, closed). The ink birds carry no key light, on purpose: their paper is lit
 by the sky's ambient and bounce only (230 lightFrame takes the sky's sunVis, 0 in every sky). To the birds every one of
 the six skies is night (HOST.night(): the zenith's luminance under 0.04), so each bird is drawn at the larger of its
-graded tone and the night floor (GLOW_ENC 0.72, as encoded), each facet then a fixed step of its own about it (+-6 %,
-by its index: 21 tones over a perched bird's 27 facets, the folded planes read as planes; the hub's audit, 2026-11-30:
-all 638 px of a perched bird exactly 184; fs-paper-2.glsl, test/unit/bird-paper.mjs): the floor stands above the brightest tone the key could give
+graded tone and the night floor (GLOW_ENC 0.72, as encoded), each facet then a fixed step of its own about it in the
+air (+-6 %, by its index: 21 tones over 27 facets; fs-paper-2.glsl, test/unit/bird-paper.mjs), and a perched bird's by
+what its fold leaves (ITS BODY, below: settled, one tone with its body's soft light round it): the floor stands above the brightest tone the key could give
 (white paper's lit side at afterglow, 0.37 linear), so the stroke's tone hides it and the key would change no pixel
 (#399's crops: base and head identical with gulls at 9 m and 40 m).
 
@@ -489,23 +490,24 @@ on top, a square shoulder and two bars below: a closed umbrella. Pose alone can'
 head and no breast"; then a drawn shape over the wings, which "swaps our bird for another one at the touch"; then, from
 the owner's question, 05:16Z: "one bird. The perched bird is OUR flying bird with its wings folded, seen to be the same
 paper-and-ink bird before, during and after. The photo gives the pose and the proportions, not a new body"). The hub
-measured 25 birds of the owner's photo: the long axis 51-88 deg from level (median 71). The proportions are the owner's
-next photos (2026-12-26, pigeons and blackbirds on wires: "Ur birds on wire looks off. Idk the proportions and shapes
-or something. And ur heads look huge lmao"): on 8 of their birds (the hub's measure) the width over the length in
-twenty equal parts from the crown to the tail's end, at each part's middle, median, .13 .16 .17 .22 .31 .35 .37 .36 .36
-.35 .33 .33 .32 .30 .25 .21 .21 .22 .22 .22 (the 12th and 13th read without the wire before them, .34 and .37 with it): a
-small head, a neck sloping into the shoulders, widest from 30 to 55 %, a waist at 75 %, then a long square tail of even
-width. The first photo's outline had a head .244 of the length across.
+measured 25 birds of the owner's photo: the long axis 51-88 deg from level (median 71). The outline is the hub's (its
+review of #746, 2026-12-28 12:38Z, shot at 402x874 3x: a beak, a head of its own and stations asking few wing points
+for a soft outline read "as a cut crystal or a surfboard, with a nub on top"; this one, "simple and flat and still a
+bird at a glance"): no beak, no head of its own to turn, the neck running into the body, one soft swell, the tail
+tapering; then, from behind and roosting on the page it read as a leaf (the hub, 15:46Z), so a slight neck and a fuller
+taper. Its width over its length in twenty equal parts from the crown to the tail's end, at each part's middle,
+.105 .133 .17 .22 .258 .285 .302 .315 .313 .313 .3 .28 .258 .233 .205 .16 .13 .11 .092 .077 (its own figure, drawn as
+the pass draws it). The owner's photos before it (2026-12-26, pigeons and blackbirds on wires: "Ur birds on wire looks
+off. Idk the proportions and shapes or something. And ur heads look huge lmao") gave a small head, widest from 30 to 55 %.
 Its own two wings, folded, make most of what is seen: its back, its sides and its tail (wingWrap, applied in placeAt
 after the pose). Each wing point is laid on the outline the hub drew beside the photo (BODY, in shares of its length
-from the crown, toward the breast, the hub's tuning beside the photos in tools/birds/strip.mjs: the crown .125 of the
-outline's spans over the shoulder, so the neck slopes into the shoulders; a head sphere at .074, r .074, .148 across;
-eight spheres down it, .14 to .69, fullest .18 at .39; a tail, its waist .21 across at .8, .22 at its end; their
-sections ellipses, the wings' 0.96 as broad as deep): down the axis by its place in the fold, and about the axis at its own share of its chord, from its leading edge's angle there
+from the crown, toward the breast: the crown .125 of the outline's spans over the shoulder, so the neck slopes into
+the shoulders; a head sphere at .066, r .066; eight spheres down it, .12 to .68 (r .071 at its neck), fullest r .158 at
+.385; a tail from r .105 at .69 to .04 at its end; their sections ellipses, the wings' 0.96 as broad as deep): down the axis by its place in the fold, and about the axis at its own share of its chord, from its leading edge's angle there
 (WRAP.le: just below the side at the wrists, so the wrists are its shoulders, and a little further under toward the
 tail, so the crossed hands close round it with depth from the side: laid flat on its back, side on they read as a stick) to past the spine (WRAP.te 106 deg: the two wings overlap down its back), 0.95 of the outline
 out (just inside the breast, which rounds the outline between their points), the section closing to .92 of itself over
-the outline's last sixth (WRAP.tu, end): the tail as wide at its end as at its waist. Its share of its chord is its depth below the highest of its wing there in its kind's fold (its leading edge, the
+the outline's last sixth (WRAP.tu, end): the tail tapering with the outline. Its share of its chord is its depth below the highest of its wing there in its kind's fold (its leading edge, the
 M's chain, or higher: a crow's fold dips its edge to its tip under its hand), over the deepest (chordShares, once a
 kind); its hands' tips reach 0.95 of the outline (WRAP.tip: each kind's own stretch, a crow's fold laying them shorter).
 Past .9 of it (WRAP.tq) its hands' tips turn to its sides, level with its axis, and are drawn .35 of the way together (WRAP.tz):
@@ -521,10 +523,12 @@ swallow's shoulders, before and behind (the hub, 21:33Z: "Lay them flush as the 
 drawn length from the crown (the crow's .555; the photos' 60-65 %; .58 before the new length), so FOOT_K stays.
 Its own facets and planes, its own light: the wings as in the air, closed
 neatly along it, the hands crossed and coming together as its tail.
-The body is only what folded wings cannot give: the round head with its beak, and the breast between the wings
+The body is only what folded wings cannot give: the round head, and the breast between the wings
 (the same spheres, as broad as deep: just outside the wings' facets seen from before, inside their pen; its root narrowing on down under
 the hands, BODY.tk, or a slit of sky showed between them at the tail's root at 3-4 of 384 facings; its end .05 of the
-outline past its hands' tips, as broad and deep as their own section there, so the tail ends square). The pass draws it under each
+outline past its hands' tips, its taper a monotone curve through its three stations, BODY.tail, joined to the breast's
+last disc by a round fillet a quarter of its root's radius wide: a curve steepest at its root, flat at its middle station,
+stepped where the tail left the body at 45-120 deg of yaw, the hub, 12:38Z). The pass draws it under each
 facet of the wings on the eye's side of it and over those past it (wingNear: each facet's flag, the mean of its points'
 offsets from the axis along the view, in its light texel's alpha; every bird in the air 0, as before): seen from behind
 it is nearly all wings, the head above them; from before, the breast between the two wings' edges; side on, the wing
@@ -541,17 +545,12 @@ leap lets the leap's fold go as its drawn wings open (a perched gull sent in aga
 1/144 s: 2.36x the form bound; back in view, a bird's fold begins afresh). The stretch lets them out of the
 wrap as they leave the fold (s.wOut). A landing given up in its last 0.3 s (its perch gone from under it, 262 giveUp)
 takes its body with its wings, which leave the fold at once as before.
-Its head turns off its body (264 headPick; the hub: "In the photo nearly every bird looks to one side, so the beak
-shows from behind and from before too"): its beak's way is its body's turned by a head turn of its own, at random,
-within 75 deg either way (HEAD_MAX), never within 40 deg of straight at the eye or away from it (HEAD_OFF: the hub's
-"about 30"; at 30-37 deg the beak's tip stays inside the head's outline). It looks round now and then: a quick turn of
-0.15 s (HEAD_D), then still for 2.5-7.5 s, each bird its own time, from the visit's noise table by its key and its count
-of turns (no draw from its stream); it turns with its body when its body turns, and holds where it is drawn when it
-leaves in a turn. The head's sphere stays where it is: only the beak's way changes. Reduced motion draws one still frame.
+No beak and no head turn (the hub, 12:38Z; the head turn, its looks round and the beak, 264 headPick and 235's beak,
+are gone): its facing is told by its lean and its shifts of weight (264's pitches). Reduced motion draws one still frame.
 It is not a mesh: a chain of spheres seen near flat (230 placeAt's flattening) outlines as the hull of their discs on
-the window, and the pass (fs-paper-2) draws that hull exact from fourteen points a bird (its row's texels BODY0 to
-BODY0+13: the nine spheres' centres and drawn radii, three stations of its breast's root narrowing down under its
-hands (the wings' hands are its tail), and the beak's root and tip), antialiased as the wings' outline, the night's halo about it.
+the window, and the pass (fs-paper-2) draws that hull exact from twelve points a bird (its row's texels BODY0 to
+BODY0+11: the nine spheres' centres and drawn radii, and three stations of its breast's root narrowing down under its
+hands (the wings' hands are its tail)), antialiased as the wings' outline, the night's halo about it.
 The pass draws the edges its wings share inside a bird hard, with no antialiasing (a seam drawn half and half shows
 the sky through it), but a perched bird's folded wings turn their facets away from the eye along their sides, so its
 outline there runs along shared edges, and drawn hard it stepped (the hub, 11:33Z: "small stair nicks along both
@@ -565,21 +564,29 @@ Its light changes smoothly round it: bodyLight lights six sides about its axis a
 middles by the point's angle about the axis (the eye's angle, aL.w, and the point's offset across it; aL.z its sign on
 the window, 0 for no body: every bird in the air). Across the join the two read as one: every cell wholly its body against every cell wholly its wings within a pixel of
 it, 6.2 levels of 255 apart at most (the fair sky, every kind at 8 yaws, landing and leaving).
+Its folded wings are as quiet as its body (the hub, 12:38Z: from behind their facets drew "a pale panel with a dark
+notch, like a label on a bottle"; in flight a bird is nearly one tone): each facet's light goes to its body's at that
+point (its six sides' blend, above) by the share its wings lie in the fold (230 placeAt's s.wq: its body's size, less
+its stretch's way out of the wrap), and its facet's own step (+-6 %) by what is left. Its row carries that share in
+its first side light's alpha (texel NV+NFAC, 240 packBird), 0 for every bird in the air, whose bytes are as before.
+Settled, the whole bird is one tone under its body's soft light, nothing to jump at the touch.
 Pinned (test/birds-motion.mjs): the four kinds set down on a name and a link ledge, both windows, at every 15 deg of yaw
-(384 birds), each its head turned as it would be for that facing, as drawn (its pen too), its beak apart: each kind's
-median at each twentieth off the photos' by at most 0.030 of its length (the gull), 0.029 (the crow), 0.047 (the
-swallow, slimmer at its shoulders), 0.025 (the finch), each fullest a little low (at 55-60 %, .36-.37 against .33), each
-pinned 0.005 past it; widest at .375-.425 of its length (within 30-55 %); its tail's last five twentieths within 0.039 of
-each other (pinned 0.044; narrowing a little to its end, .23 to .20, the photos' .21 to .22); its head (the widest of its
-first three twentieths) at most 0.173 of its length on every bird (pinned 0.19, the hub's; #727's 0.28); its tail's notch (how far its end dips, across it,
-between two reaches farther down) 0.0116 of its length at the most (a swallow from behind; pinned 0.02, the hub's; on 3fd80e4c 0.13, a gull or a finch from before or behind; the photos' shape with its pen on the outline 0.027); side
-on, its nape's line from the crown to its back's widest falling after a hump 0.0055 at the most (a swallow's round head
-turned off its body; pinned 0.01; 3fd80e4c's swallow 0.026, its wings' root behind its head) (both at 8 cells a pixel,
-the pen drawn); no sky
-enclosed (a pixel at 2 cells); seen from behind its wings, their pen theirs, at least 0.56 of it (0.54 since the life on the words: each bird's head its own pick; bar .53, the trailing edges' plant 0.52), from before its breast and head at least
-0.79 of what its facets and its body draw; its head never apart from its wings or their pen; its beak's tip past its head's disc by 0.15 of the head's radius at least; every drawn frame of the perch, drop and click
-scenes (6 seeds, both windows, 30 s): its head's turn within 75 deg, still its beak at least 40 deg off the eye's line,
-each look round 0.15 s and a bird's looks at least 2.5 s apart (196 looks, the closest 2.70 s), at most 25 deg a frame;
+(384 birds), as drawn (its pen as the pass draws it: none once settled, 240 packBird's floor by 1 less its body's size;
+main's test drew it whole): each kind's median at each twentieth off the hub's by at most 0.012 of its length (the
+gull), 0.012 (the crow), 0.015 (the swallow), 0.011 (the finch), each pinned 0.005 past it; widest at .375-.425 of its
+length (within 30-55 %); side on (within 45 deg of it), each kind's median tail narrowing over each of its last five
+twentieths by 0.0095 of its length at least (the swallow's last; pinned 0.007; the hub's .16 .13 .11 .092 .077); its head
+(the wider of its first two twentieths) at most 0.157 of its length on every bird (pinned 0.19, the hub's; #727's 0.28);
+its tail's notch (how far its end dips, across it, between two reaches farther down) 0.0087 of its length at the most
+(a swallow; pinned 0.02, the hub's; on 3fd80e4c 0.13); side on, its nape's line from the crown to its
+back's widest falling after a hump 0.0030 at the most (pinned 0.01; 3fd80e4c's swallow 0.026, its wings' root behind its
+head) (both at 8 cells a pixel); no sky enclosed (a pixel at 2 cells); seen from behind its wings at least 0.40 of it
+(pinned 0.375, the trailing edges' plant under it; main's 0.56 counted their pen, which the pass does not draw on a settled
+bird, and with it the plants of its pen at rest: its hands' tips apart, laid on the outline, its wings' root behind its
+head, none of which moves a settled outline now), from before its breast
+and head at least 0.78 of what its facets and its body draw (pinned 0.7); no part of it apart from the rest; a perched
+bird's row carrying its wings' share of the fold (every drawn frame of the perch scene, 3 seeds, both windows, 20 s:
+7,647 rows settled, all 1; 115,722 rows in the air, all 0);
 every drawn frame of the same scenes (26 s) and of each perching kind flown down near the eye and sent off 1 s after its
 touch (2 seeds; the scenes' leaps are all gulls'; 1,065,440 frames): its body's size none in the air and all of it
 perched, growing only in a landing once its wings fold and going in only on a leap, gone by 0.24 s off the perch; landing,
@@ -592,7 +599,9 @@ its body on a clock of its own, gone at the leap in a frame, held to its tips al
 0.15 s, a landing begun inside a leap dropping the leap's fold in a frame (the second landing's test: 2.36x the form
 bound; since the life on the words no scene's landing begins so, and a test of its own asks for it: each perch scene's
 bird, 3 s down, sent at once to another ledge of its word, its last leg at once, 10 landings begun inside the leap, the
-fold's largest drop 0.109 a 144 Hz frame, 0.2 its bar, the plant's 1.0), its head turned any way (its beak hidden), a look round as a jump, a flying bird's instance changed.
+fold's largest drop 0.109 a 144 Hz frame, 0.2 its bar, the plant's 1.0), a flying bird's instance changed, its tail as
+wide at its middle station as at its root, its row without its wings' share (test/unit/bird-paper.mjs: the facets' own
+light and step back, and the tail's old curve, each in the pass).
 The change, landing and leaving, measured on the pass's twin (tools/birds/strip.mjs: the real module's frames drawn as
 the pass draws them, each frame's outline at the page's own size) against main's for each kind at 8 yaws, 60 and 120
 fps (the frames where its body's size changes, against main's fold: a landing's last 0.15 s, a leap's first 0.2 s):
@@ -600,7 +609,7 @@ its outline's area steps at most 0.34 of itself a frame at 60 fps (main 0.43-0.5
 its width and height at most main's in pixels, three cases but half a pixel past (one cell of the measure). As a share
 its width steps more on the leap side on (0.40-0.44 at 120 fps, main 0.27-0.31): an upright bird side on is 5 px wide
 where main's level one was 24, and its wings open 4 px a frame. Its head never apart from its wings, on any frame.
-Render it with tools/birds/strip.mjs (its header: --kind, --yaws, --px, --fps; --still for the settled sheet; --json
+Render it with tools/birds/strip.mjs (its options: --kind, --yaws, --px, --fps; --still for the settled sheet; --json
 for the measures).
 Pinned (test/birds-motion.mjs, every perched frame of the perch, drop and click scenes, the four CI windows): its long axis
 55-90 deg from level and solid (its wings and its body as drawn; an opening of 1 CSS px keeping 60 % of it, a swallow
@@ -650,7 +659,7 @@ https://sora.unm.edu/sites/default/files/journals/condor/v054n04/p0177-p0199.pdf
 to that, and a walk stops that far short of a neighbour ahead: same-row pairs at first light 0.86 of a span apart at
 the 5th percentile, the closest 0.72 (main before #564 0.43; bound 0.7); their drawn silhouettes never touched in 1,831
 same-row samples (at 0.6, 2 % of them drew into each other, by up to 7.5 px).
-Pinned by "the M itself", "has a body, its outline the photo's birds", "head turns off its body", "the body grows over
+Pinned by "the M itself", "its outline the hub's", "carries its wings' wrap", "the body grows over
 the flare", "in the air nothing changes", "stands upright on its letter", "part of it below its ledge", "stands in the air", "faces any
 way round, at random", "keep their distance", "a take-off turns out of its perched facing smoothly", "no sky shows
 through a perched bird", "the standing fold shows no sky down its middle" and "little sky shows through the crouch".
@@ -664,19 +673,16 @@ a shift of its weight to another pitch of its band, over 0.3-0.6 s eased (PT_D).
 stands it on its ledge every frame, the pitch about them. On the small text always upright (a lean puts its tail into the
 glyph beside); on a name ledge narrower than the upright bird's reach (260 NAME_PMIN, rw) only the pitches it holds (pmin:
 the gull's half width 104 of the name's units leaning at 45 deg, 85 at 60, 68 at 71, 45 at 85, PITCH_HW).
-Roosting (235 ROOST, 264 roPlan). A bird down a while draws its neck in, fluffs up and sits still, its beak tucked: one
+Roosting (235 ROOST, 264 roPlan). A bird down a while draws its neck in, fluffs up and sits still: one
 number from 0 (awake) to 1 (roosting) blends the two bodies (bodyNow) over 1.5 s (RO_IN), and wakes in 0.3 s (RO_OUT);
 awake before any turn, walk or leave, and on a startle at once (the crouch waits for it). By day one perched bird in four
 (RO_DAY) roosts after 15-40 s down (RO_AFTER), its stay made long enough to hold it (20-50 s roosting); at afterglow, blue
-hour and moon 0.8 of them (RO_DARK), any perching kind, 60-150 s. No looks round, no turns and no comfort moves while
-roosting. The roosting body is the hub's own (its review of #736, 2026-12-27 05:19Z: the first, its head drawn into the
-shoulders and its beak inside it, "shows a pale bullet, not a bird"): a small head, 0.16 of its length across (the awake
-one's 0.148; the first's 0.236), sunk to the shoulders over a breast fluffed to 0.43, its beak showing (past its head by
-0.66 of its radius) at the awake beak's slope, its tip 11 deg under its way against the awake one's 12 (the hub,
-2026-12-27 07:43Z: drawn down into the breast, 20 deg, its tip lay on it and the chin between them closed a device pixel
-of sky, 960x600 seed 3 at yaw 80 and the standing fold's gull at yaw 150; at the awake slope none, and it looks the same)
-(the roosting test: RO_HEAD, the outline test's HEAD_W of 0.19; RO_SHOWS; RO_SLOPE, within 3 deg of the awake slope). Drawn, the outline's first
-three twentieths reach 0.32 of its length (its shoulders within them), so the outline test's head bar is the awake bird's.
+hour and moon 0.8 of them (RO_DARK), any perching kind, 60-150 s. No turns and no comfort moves while
+roosting. The roosting body is the hub's too (its review of #746, 2026-12-28 12:38Z; #736's first, its head drawn into
+the shoulders, "shows a pale bullet, not a bird"): shorter and rounder, its head r .073 sunk to .033 over the axis
+against the awake .066 at .05, its breast fluffed to r .178 against .158, its stations drawn up nearer the crown. Drawn,
+it is at most 0.949 of the awake bird's length (pinned RO_SHORT 0.97), its widest over its length at least 1.127 of the
+awake one's (RO_ROUND 1.08), its head 0.146 of its length across (RO_HEAD 0.19).
 Ledges on every word (260 ledges). The sentence's lines, the credit and the links, from the page's own laid-out boxes
 (the sentence's span's getClientRects, which wrap by window: WLINES) and the font's glyph tops (PERCH_INK), as the links'
 always were; never on an underline. Each ledge carries its block (name, line, credit, links), its word (numbered across
@@ -752,7 +758,9 @@ FOOT_TOP of the way from its shoulder to its tail's end (gull 1.23, crow 1.37, f
 put 17.5 % of itself below its feet, into the glyphs under it), at most 5 % below; a ledge whose bird would touch another
 glyph's box is dropped; on the links, whose birds are the links' size (30-42 px tall), the stand line is UP_BELOW
 (3.2 %) of the bird's reach over the glyph's box where that is more than the ledge's 1.5 px less the overshoot (a link's
-gull put its tail's end 1.07 px under its line, 2.84 % of 42 px, onto the glyph's box); it turns round on its feet, no hop (a hop lifted it into the line above); no rouse or stretch on
+gull put its tail's end 1.07 px under its line, 2.84 % of 42 px, onto the glyph's box; since #746's tapered tail no
+bird's drawn box reaches below its feet, so the rule is kept for where birds stand, its plant gone: with no gap at all
+none touched a glyph's box); it turns round on its feet, no hop (a hop lifted it into the line above); no rouse or stretch on
 the sentence or the credit (a raised wing stands into the line above; the links keep them). The words are drawn over it,
 always, and nothing masks it. Readable (test/birds-motion.mjs): its drawn box clear of every glyph's box (0.00 % of any,
 the nearest 0.1-0.74 px) and into the line above at most 0.5 px; the only light it adds is its night halo (HALO_A 0.14),

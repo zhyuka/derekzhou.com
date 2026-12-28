@@ -1,22 +1,3 @@
-// t1.mjs: T1, the software A/B. Base and head served side by side (serve.mjs, their own _headers) and rendered in the
-// same job, in the same browser (harness.mjs: SwiftShader, the clock paused and stepped, the visit's entropy fixed):
-// each arm stepped to its own first shown frame, then K frames more, and at each K the canvas read back and hashed in
-// the page and the DOM serialised and hashed. A null test (base against base) runs in every shard: if the harness
-// cannot reproduce a build against itself, the shard fails rather than report a difference it cannot trust. The
-// still cases (no WebGL2, the 404 page) compare the DOM and a screenshot.
-//   node .github/ci/t1.mjs --base BASE_BUILD --head HEAD_BUILD --shard 0 --shards 4 --out DIR
-//        [--base-rec FILE] [--cache use|verify|off] [--save-base-rec FILE] [--save-head-rec FILE]
-// The base's record (each case's frames, DOM, stills, errors and CSP reports, as hashes): a build's record depends only
-// on its bytes and this harness, so gate.yml caches it by the plain build's content hash and the harness's files, and a
-// shard whose base is already rendered renders only its head (--cache use, the default with --base-rec). The head is
-// compared with the record exactly as with a live base arm. Any difference at all (frames, DOM, a never-shown arm, a
-// case missing from the record) is not reported from the record: the case is rendered again fresh, base, head and null
-// test as before, and the fresh render decides (so a cached base can never make a change, or a false one, of its own).
-// --cache verify renders every case fresh and also proves the record byte for byte the fresh base's (a problem if not);
-// --cache off ignores the record. --save-base-rec/--save-head-rec write this shard's records of what it rendered.
-// Writes DIR/result.json (frames_identical) and, on a mismatch only, base/head PNGs and a diff image. Exit 1 when the
-// harness cannot be trusted (null test, a build that never shows) or the head breaks a rule (a CSP violation, a page
-// error the base does not have); a frame that differs is a result (frames_identical=false), not a failure.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -28,8 +9,6 @@ const SHARD = +(A.shard || 0), SHARDS = +(A.shards || 1), OUT = A.out || 't1-out
 fs.mkdirSync(OUT, { recursive: true });
 const T = (iso) => Date.parse(iso);
 
-// The cases, dealt to the shards in order (case i to shard i % SHARDS). The hours pick the landing sky (hour.js);
-// the seeds the visit. Windows: a phone (393x852 at 3) and a laptop (1440x900, 6:5 or wider: the pitched camera).
 const DESK = [1440, 900, 1], PHONE = [393, 852, 3];
 const CASES = [
   { name: 'laptop-night', kind: 'world', vp: DESK, persona: 'generic', at: '2026-11-05T22:30:00Z', seeds: [11, 22, 33], ks: [1, 2, 3] },
@@ -41,7 +20,7 @@ const CASES = [
   { name: 'still-404-laptop', kind: 'still', vp: DESK, at: '2026-11-05T22:30:00Z', seeds: [1], path: 'no-such-page', shard: 3 },
   { name: 'still-404-phone', kind: 'still', vp: PHONE, mobile: true, at: '2026-11-05T06:30:00Z', seeds: [1], path: 'no-such-page', shard: 3 },
 ];
-const mine = CASES.filter((c, i) => (c.shard !== undefined ? c.shard % SHARDS : i % SHARDS) === SHARD).filter((c) => !A.only || c.kind === A.only || c.name === A.only);   // (--only still|world|NAME: by hand)
+const mine = CASES.filter((c, i) => (c.shard !== undefined ? c.shard % SHARDS : i % SHARDS) === SHARD).filter((c) => !A.only || c.kind === A.only || c.name === A.only);
 
 const REC_V = 1;
 const MODE = A.cache || (A['base-rec'] ? 'use' : 'off');
@@ -50,7 +29,7 @@ let baseRec = null;
 if (A['base-rec'] && MODE !== 'off' && fs.existsSync(A['base-rec'])) {
   try { baseRec = JSON.parse(fs.readFileSync(A['base-rec'], 'utf8')); if (baseRec.v !== REC_V) baseRec = null; } catch { baseRec = null; }
 }
-const recs = { base: { v: REC_V, cases: {} }, head: { v: REC_V, cases: {} } };   // (what this run rendered, per arm)
+const recs = { base: { v: REC_V, cases: {} }, head: { v: REC_V, cases: {} } };
 
 const t0 = Date.now();
 const S = { base: await serve(A.base), head: await serve(A.head) };
@@ -58,7 +37,6 @@ const res = { shard: SHARD, shards: SHARDS, cases: [], frames_identical: true, n
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const save = (name, dataUrl) => fs.writeFileSync(path.join(OUT, name), Buffer.from(dataUrl.split(',')[1], 'base64'));
 
-// One browser per arm: a browser's WebGL runs in its one GPU process, which would draw the arms one after another.
 async function open(build, c) {
   const browser = await H.launch();
   const arm = await H.openPage(browser, S[build].url + (c.path || ''), { vp: c.vp, mobile: !!c.mobile, persona: c.persona || 'generic', epoch: T(c.at), seeds: c.seeds, nowebgl: !!c.nowebgl, reducedMotion: c.reduced ? 'reduce' : 'no-preference' });
@@ -74,10 +52,10 @@ async function worldCase(c, withNull) {
   if (arms.some((a) => a.shownAt < 0)) {
     out.error = 'never shown: ' + arms.filter((a) => a.shownAt < 0).map((a) => a.name).join(', ');
     if (arms.find((a) => a.name === 'base').shownAt < 0 || (withNull && arms.find((a) => a.name === 'null').shownAt < 0)) res.null_ok = false;
-    else res.frames_identical = false;   // the head no longer shows the world: a change anyone would see
+    else res.frames_identical = false;
   } else {
     for (const K of c.ks) {
-      const live = arms.filter((a) => a.name !== 'null' || K === c.ks[0]);   // the null arm checks the first sample only
+      const live = arms.filter((a) => a.name !== 'null' || K === c.ks[0]);
       await Promise.all(live.map((a) => H.step(a, a.shownAt + K - a.frames)));
       const cap = Object.fromEntries(await Promise.all(live.map(async (a) => [a.name, await H.capture(a)])));
       const s = { k: K, frame: { base: cap.base.frame, head: cap.head.frame }, dom: { base: cap.base.dom, head: cap.head.dom }, mean: { base: cap.base.mean, head: cap.head.mean } };
@@ -105,8 +83,6 @@ async function worldCase(c, withNull) {
   return out;
 }
 
-// The base from its record: the head alone, stepped and captured as in worldCase. null when anything differs (the
-// caller then renders the case fresh), so only a case whose head matches the record in every sample is reported from it.
 async function cachedWorldCase(c, b) {
   const head = await open('head', c); head.name = 'head';
   await H.stepToShow(head);
@@ -161,9 +137,6 @@ async function cachedStillCase(c, b) {
   return { name: c.name, kind: c.kind, samples: [{ k: 0, dom: { base: b.dom, head: cap.dom }, shot: { base: b.shot, head: shot }, same: true }], base_csp: b.csp || [], head_csp: csp, errors };
 }
 
-// The fields a record must reproduce (--cache verify): everything T1 compares or reports from the base. Not shownAt:
-// the frame an arm first shows on varies run to run (11 or 52 for one build), which is why every arm is sampled at
-// its own show + K; the frames there are the same bytes.
 const recKey = (r) => JSON.stringify(r && (r.samples ? { samples: r.samples, errors: r.errors, csp: r.csp } : { dom: r.dom, shot: r.shot, errors: r.errors, csp: r.csp }));
 
 let nulled = false;
@@ -194,7 +167,6 @@ for (const c of mine) {
 await S.base.close(); await S.head.close();
 res.seconds = (Date.now() - t0) / 1000;
 fs.writeFileSync(path.join(OUT, 'result.json'), JSON.stringify(res, null, 1));
-// A record is saved only whole (every case of the shard) and from a run whose null test held.
 for (const n of ['base', 'head']) {
   const f = A['save-' + n + '-rec'];
   if (f && res.null_ok && mine.every((c) => recs[n].cases[c.name])) { fs.mkdirSync(path.dirname(path.resolve(f)), { recursive: true }); fs.writeFileSync(f, JSON.stringify(recs[n])); console.log(`${n} record saved: ${f}`); }

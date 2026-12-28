@@ -1,0 +1,9 @@
+{
+  "test/unit/glslmin.mjs": [
+    {"file": "tools/glslmin.mjs", "find": "const isUniform = (l) => /^\\s*uniform\\b/.test(l);", "with": "const isUniform = (l) => false;", "why": "a uniform declaration joined into the code around it: the folds would fold its name, and miss a use joined after it"},
+    {"file": "tools/glslmin.mjs", "find": "    for (const n of declared(toks, f)) if (!protect.has(n) && !RESERVED.has(n)", "with": "    for (const n of declared(toks, f)) if (!RESERVED.has(n)", "why": "a protected name shortened: a text a script finds in a shader (a local it splices code for, or searches) is lost"},
+    {"file": "tools/glslmin.mjs", "find": "if (l !== 'string' && l !== 'template' && l !== 'regexp') continue;", "with": "if (l !== 'string') continue;", "why": "the names in template literals and regexes not protected: a spliced or searched name shortened"},
+    {"file": "tools/glslmin.mjs", "find": "export const KEEP = new Map([['dunes-glsl', [['vec3 D_Hd(vec2 p) {', '\\n}']]]]);", "with": "export const KEEP = new Map([['dunes-glsl', [['vec3 D_Hd(vec2 p) {', '\\n  vec3 h']]]]);", "why": "D_Hd's body minified: the land split no longer finds its shape"},
+    {"file": "tools/parts.mjs", "find": "return expand(MIN ? minInline(t, f) : t, gdir, f);", "with": "return expand(t, gdir, f);", "why": "the inline GLSL literals ship as written again"}
+  ]
+}

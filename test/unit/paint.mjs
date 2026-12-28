@@ -1,13 +1,3 @@
-// test/unit/paint.mjs: the first paint's trend, its loads on three runners pooled and judged (tools/paint-trend.mjs
-// --judge; CI lane, 2026-11-25, the hub's gate p90): a runner faster or slower than the others moves both arms alike and
-// adds nothing to the noise; a head slower on every runner fails; a runner whose load never showed fails; the gate runs
-// three runners and judges only when all three reported.
-// plant: {"file": "tools/paint-trend.mjs", "find": "const c = med(b.concat(h));", "with": "const c = 0;", "why": "the runners pooled raw: their speeds become noise, and a head 62 ms slower everywhere passes"}
-// plant: {"file": "tools/paint-trend.mjs", "find": "  for (const x of sets) out.fail.push(...(x.bad || []));\n", "with": "", "why": "a runner's load that never showed the world passes"}
-// plant: {"file": "tools/paint-trend.mjs", "find": "      if (qm > PHONE_RATIO) out.fail.push(", "with": "      if (false) out.fail.push(", "why": "a phone's route over the ratio passes when the base is as slow (a late script's compile in the boot, #609)"}
-// plant: {"file": "tools/paint-trend.mjs", "find": "const r = await load(browser, s.url), p = await load(browser, s.url, true);", "with": "const r = await load(browser, s.url), p = { phone: r.world };", "why": "no load on a phone's route: the late module's path never timed"}
-// plant: {"file": ".github/workflows/gate.yml", "find": "[ \"$n\" = 3 ] || { echo \"::error::$n of 3 paint runners reported\"; exit 1; }", "with": "true", "why": "the judge runs on the runners that reported, two or one"}
-// plant: {"file": "tools/paint-trend.mjs", "find": "    if (Math.max(...h) > Math.max(...b)) out.fail.push(", "with": "    if (false) out.fail.push(", "why": "a head whose show waits on one more program (a late script's link in the boot, #609) passes"}
 import { test, assert } from '../unit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -15,7 +5,6 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = new URL('../../', import.meta.url).pathname, TREND = path.join(ROOT, 'tools/paint-trend.mjs');
-// one runner's three loads an arm: words and world at its own speed (off ms on words, 20 x off on world), the head dh slower
 const runner = (off, dh = 0, bad = [], pb = 8600, ph = 8650) => ({ runs: {
   base: [0, 1, 2].map((i) => ({ words: 80 + i * 5 + off, world: 9000 + i * 100 + off * 20, main: 5000 + i * 50, phone: pb + i * 200 + off * 20 })),
   head: [0, 1, 2].map((i) => ({ words: 82 + i * 5 + off + dh, world: 9050 + i * 100 + off * 20, main: 5050 + i * 50, phone: ph + i * 200 + off * 20 })) }, bad });

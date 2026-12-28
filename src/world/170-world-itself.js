@@ -1,4 +1,3 @@
-  /* ---------------------------------------------------------------- the world itself (one V for the page's life) */
   var J = { seed: SEED0, V: null, visits: [], base: 0 };
   function theWorld() {
     if (J.V) return J.V;

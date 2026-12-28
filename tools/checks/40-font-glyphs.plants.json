@@ -1,0 +1,5 @@
+{
+  "tools/checks/40-font-glyphs.sh": [
+    {"file": "build/site/index.html", "find": "Product&nbsp;Development.", "with": "Product&nbsp;Development!", "why": "a letter the cut font lacks"}
+  ]
+}

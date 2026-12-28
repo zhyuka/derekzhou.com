@@ -1,4 +1,3 @@
 {
-  "out": "world.js",
-  "divider": "^  /\\* -{20,}"
+  "out": "world.js"
 }

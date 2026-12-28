@@ -1,0 +1,4 @@
+{
+  "check": "Every workflow and action parses",
+  "kind": "fast"
+}

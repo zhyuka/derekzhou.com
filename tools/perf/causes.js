@@ -1,8 +1,4 @@
 'use strict';
-// causes.js (tools/perf): node tools/perf/causes.js OVER_MS RUN.json...: every frame over OVER_MS of CPU (at the run's own throttle), its cause from the CPU
-// profile: the descent from the frame's root into the child holding most of the time, while one child holds >= 55%
-// of its parent's; the node it stops at is the cause (and GC's share apart). Summed over the runs: count, total excess
-// over the run's median, the worst frame and where it was.
 const fs = require('fs');
 const OVER = +process.argv[2], files = process.argv.slice(3);
 const agg = new Map();
@@ -30,10 +26,8 @@ for (const f of files) {
       for (const L of st) { if (!on) { if (/^frameBody:/.test(L) || /^(frame|cb|\(anon\)):\d+ (world|inkbirds)\.js/.test(L) && false) on = true; else continue; } let c = cur.kids.get(L); if (!c) { c = { kids: new Map(), ms: 0, name: L }; cur.kids.set(L, c); } c.ms += dt; cur = c; }
     }
     let cur = root.kids.size ? [...root.kids.values()][0] : null, path = [];
-    // the frame's own: frameBody's subtree; descend while one child dominates
     while (cur) { path.push(cur.name); const ks = [...cur.kids.values()].sort((a, b) => b.ms - a.ms); if (!ks.length || ks[0].ms < 0.55 * cur.ms) break; cur = ks[0]; }
     let cause = gc > 0.5 * x.cpu ? '(garbage collector)' : path.length ? path[Math.min(path.length - 1, Math.max(0, path.length - 1))] : '(outside the world: ' + (x.st ? Object.keys(x.st).join(',') : '?') + ')';
-    // a frame whose top-level split is wide: name its biggest two subtrees under frameBody
     if (path.length <= 1 && root.kids.size) { const fb = [...root.kids.values()][0]; const ks = [...fb.kids.values()].sort((a, b) => b.ms - a.ms).slice(0, 2); cause = 'split: ' + ks.map((k) => k.name.replace(/ world\.js/, '') + ' ' + k.ms.toFixed(1)).join(' + '); }
     const key = cause.replace(/ \d+\.\d$/, '').replace(/ \d+\.\d \+ /, ' + ');
     let a = agg.get(key); if (!a) { a = { n: 0, excess: 0, worst: 0, where: '', path: path.slice(1, 7).join(' > '), runs: new Set() }; agg.set(key, a); }

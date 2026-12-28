@@ -1,9 +1,3 @@
-# The boot on the iOS Simulator (the hub, 2026-12-23: "The iPhone matters most"; WebKit links one program at a time).
-# tools/ios/run.sh builds a bare WKWebView app with swiftc, runs a cold and a return visit with tools/android's
-# observe.js injected, and tools/android/summary.mjs posts the boot by stage. The Simulator draws WebGL on the runner's
-# GPU, not a phone's: read its counts and its ratios between builds, not its ms as a phone's. Free on a public repo.
-#   workflow_dispatch: url (default live). pull_request touching tools/ios or this file: live, to prove the harness.
-#   pull_request labelled "iphone": the head's preview.
 name: iOS Simulator
 on:
   workflow_dispatch:
@@ -31,7 +25,7 @@ concurrency:
 jobs:
   sim:
     if: (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'iphone') && (inputs.film || '0') == '0'
-    runs-on: macos-15-intel   # (macOS arm64 runners turned the job away twice for capacity, 2026-12-23)
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -70,12 +64,9 @@ jobs:
           path: out
           if-no-files-found: ignore
 
-  # (the hub's review of #714, 2026-12-24) the clip starts on iOS: the real page with a set placed, served as Cloudflare
-  # serves it (ranged answers), in the Simulator with Safari's own media defaults; it fails unless the clip is marked on
-  # and its time advances (tools/ios/clip-check.mjs). iOS WebKit refuses autoplay to an element that is not visible.
   clip:
     if: (github.event_name != 'pull_request' || github.event.action != 'labeled') && (inputs.film || '0') == '0'
-    runs-on: macos-15   # (Apple silicon, the hub 2026-12-26: on the Intel runner's software WebGL the page took up to 47 s to start and the 60 s window ran out before the clip's first frame, #728)
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -92,19 +83,15 @@ jobs:
           node tools/ios/clip-check.mjs out/clip
       - uses: actions/upload-artifact@v4
         if: always()
-        continue-on-error: true   # (the readings only: GitHub's artifact service timing out is not the clip failing, 2026-12-24)
+        continue-on-error: true
         with:
           name: ios-clip-${{ github.run_id }}
           path: out
           if-no-files-found: ignore
 
-  # (SPEED, 2026-12-25; the hub: does Safari draw the words twice for a frame at the cut?) by hand only: FILM cold visits
-  # of url in the lab app (-clip: Safari's own media defaults), the Simulator's screen filmed by simctl recordVideo
-  # through each, with the app's readings of the clip (on, then off at the cut). The films and readings are the
-  # artifact; the frames are read elsewhere (the words' box, frame by frame round the cut)
   film:
     if: github.event_name == 'workflow_dispatch' && (inputs.film || '0') != '0'
-    runs-on: macos-15   # (Apple silicon: the Intel runner's Simulator draws WebGL in software and reached the cut in 1 of 24 visits)
+    runs-on: macos-15
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -117,10 +104,10 @@ jobs:
           case "$N" in ''|*[!0-9]*) echo "::error::film: a number"; exit 1 ;; esac
           xcodebuild -version | head -1
           mkdir -p out/film
-          for i in $(seq 0 "$N"); do   # (visit 0 boots the Simulator unfilmed: recordVideo needs it booted)
+          for i in $(seq 0 "$N"); do
             udid=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys; d=[x["udid"] for v in json.load(sys.stdin)["devices"].values() for x in v]; print(d[0] if d else "")')
             if [ -n "$udid" ]; then xcrun simctl io "$udid" recordVideo --codec h264 --force "out/film/f$i.mp4" & rec=$!; sleep 2; fi
-            LAB_CLIP=1 tools/ios/run.sh "$URL" "out/film/r$i" 100 || true   # (100 s: the Intel runner's Simulator reached the cut in 1 of 12 visits of 40 s, at 33.5 s)
+            LAB_CLIP=1 tools/ios/run.sh "$URL" "out/film/r$i" 100 || true
             if [ -n "$udid" ]; then kill -INT $rec; wait $rec || true; fi
           done
           ls -la out/film

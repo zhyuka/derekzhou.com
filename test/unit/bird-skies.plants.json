@@ -1,0 +1,5 @@
+{
+  "test/unit/bird-skies.mjs": [
+    {"file": "src/birds/inkbirds/010-constants.js", "find": "milkyway: 'moon', aurora: 'moon' };", "with": "milkyway: 'moon' };", "why": "the aurora flown as the day sky that is gone (glow's rows)"}
+  ]
+}

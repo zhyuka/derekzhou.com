@@ -1,0 +1,7 @@
+{
+  "check": "The world's page loads in order",
+  "enforces": [
+    "no-2d-birds",
+    "script-order"
+  ]
+}

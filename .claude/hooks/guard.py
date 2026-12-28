@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-# guard.py: the project's PreToolUse hook (.claude/settings.json). It stops, before they run, the few mistakes that
-# cannot be taken back here (RULES.json: merge-rights, git-safety, naming):
-#   - a push to main, a force push (-f, --force*, a +refspec, --mirror) or a push that deletes a branch (--delete, :ref)
-#   - a merge: `gh pr merge` (--auto too), `gh api .../pulls/N/merge`, a GraphQL mergePullRequest or
-#     enablePullRequestAutoMerge, the GitHub tools' merge_pull_request and enable_pr_auto_merge,
-#     and a GitHub tool that writes straight to main
-#   - a banned name (names.json, salted hashes) in a commit's message or diff, in what a push sends, or in what a
-#     GitHub tool posts
-# CI runs it as `python3 .claude/hooks/guard.py --scan`: every tracked file (names.json aside) checked for a banned
-# name; exit 1 on one, and on a names.json it cannot read (CI fails closed; the hook fails open).
-# CI also runs `python3 .claude/hooks/guard.py --messages` (tools/checks/46-names-in-messages.sh): every commit message
-# from main to HEAD, and the PR's title and body (from the Actions event file), checked against the same list, so a
-# named commit is caught before the merge bot can fast-forward it onto main. --selftest-messages proves it first.
-# It fails open: any error of its own (a parse it cannot make, git missing, a timeout) lets the call through, so a broken
-# hook never stops a session. Exit 2 blocks (its stderr is the reason); anything else allows.
-# Test: python3 .claude/hooks/test_guard.py
 import hashlib, json, os, re, shlex, signal, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,7 +10,6 @@ class Block(Exception):
     pass
 
 
-# --- banned names -------------------------------------------------------------------------------------------------
 _names = None
 def names():
     global _names
@@ -48,7 +31,6 @@ def digest(salt, phrase):
     return hashlib.sha256((salt + phrase).encode('utf-8')).hexdigest()
 
 def banned_in(text):
-    """The first banned phrase's hash prefix found in text, or None."""
     salt, hashes, n = names()
     if not hashes or not text:
         return None
@@ -72,7 +54,6 @@ def check_text(text, where):
                     'a commit or a PR. Reword it; the hash is shown, not the name, on purpose.')
 
 def added_lines(diff):
-    """Added lines of a unified diff, by file: [(file, line text)]."""
     out, f = [], '?'
     for l in diff.splitlines():
         if l.startswith('+++ '):
@@ -91,13 +72,11 @@ def check_diff(diff, where):
         check_text('\n'.join(ls), f'{where}, {f}')
 
 
-# --- git ------------------------------------------------------------------------------------------------------------
 def git(cwd, *args):
     r = subprocess.run(['git', '-C', cwd, *args], capture_output=True, text=True, timeout=6)
     return r.stdout if r.returncode == 0 else ''
 
 def git_parts(toks):
-    """(cwd change, subcommand, args) for a git command's tokens after `git`."""
     i, cdir = 0, None
     while i < len(toks) and toks[i].startswith('-'):
         t = toks[i]
@@ -175,11 +154,9 @@ def check_commit(args, cwd, adds_first):
         check_diff(git(cwd, 'diff', 'HEAD', '-U0', '--no-color', '--no-ext-diff'), 'the changes this commit takes')
 
 
-# --- the shell ------------------------------------------------------------------------------------------------------
 HEREDOC = re.compile(r'<<-?[ \t]*([\'"]?)([A-Za-z_][A-Za-z0-9_]*)\1')
 
 def flatten(cmd):
-    """The command with each heredoc's body left out and each unquoted newline made a `;`."""
     out, i, q, n, ends = [], 0, None, len(cmd), []
     while i < n:
         c = cmd[i]
@@ -278,7 +255,6 @@ def check_bash(cmd, cwd, depth=0):
             check_commit(args, here, adds)
 
 def check_raw(cmd, cwd):
-    """For a command the shell parser cannot read (an unclosed quote): the plain patterns."""
     for part in re.split(r'&&|\|\||[;|\n]', cmd):
         if re.search(r'\bgit\b.*\bpush\b', part):
             if re.search(r'--force|--mirror|--delete|\s-[a-zA-Z]*[fd]\b|\s\+\S|\bmain\b', part):
@@ -287,7 +263,6 @@ def check_raw(cmd, cwd):
             raise Block('`gh pr merge`: only the owner or the merge bot merges (RULES.json "merge-rights").')
 
 
-# --- the GitHub tools -----------------------------------------------------------------------------------------------
 def strings(v):
     if isinstance(v, str):
         yield v
@@ -325,7 +300,7 @@ def main():
     except Block as b:
         print(f'Blocked by .claude/hooks/guard.py: {b}', file=sys.stderr)
         sys.exit(2)
-    except BaseException as e:  # fail open: a hook that breaks never stops the session
+    except BaseException as e:
         if isinstance(e, SystemExit):
             raise
         print(f'guard.py: skipped its checks ({type(e).__name__}: {e}); the call goes ahead', file=sys.stderr)
@@ -333,7 +308,6 @@ def main():
 
 
 def scan(root='.'):
-    """CI: every tracked text file checked for a banned name. Exit 1 on a hit or an unreadable names.json."""
     try:
         d = json.load(open(os.path.join(HERE, 'names.json'), encoding='utf-8'))
         assert isinstance(d['salt'], str) and isinstance(d['hashes'], list)
@@ -361,8 +335,6 @@ def scan(root='.'):
 
 
 def messages(root='.', base=None, event=None):
-    """CI: each commit message in base..HEAD (base: the merge base with origin/main) and the PR's title and body (the
-    Actions event file) checked for a banned name. Exit 1 on a hit, or on a names.json it cannot read."""
     try:
         salt, hashes, _ = names()
         assert isinstance(salt, str) and salt
@@ -376,7 +348,7 @@ def messages(root='.', base=None, event=None):
     if base is None:
         r = g('merge-base', 'HEAD', 'origin/main')
         base = r.stdout.strip() if r.returncode == 0 else ''
-        if not base and os.environ.get('GITHUB_ACTIONS'):   # (CI fails closed: no range is no check)
+        if not base and os.environ.get('GITHUB_ACTIONS'):
             print('::error::messages: no merge base with origin/main (the checkout needs fetch-depth 0 and origin/main)')
             return 1
     texts = []
@@ -390,7 +362,7 @@ def messages(root='.', base=None, event=None):
         pr = (json.load(open(ev, encoding='utf-8')) or {}).get('pull_request')
         if pr:
             texts += [(f'the PR\'s {k}', pr.get(k)) for k in ('title', 'body') if pr.get(k)]
-        else:   # (the gate runs on push: no PR in its payload; the merge bot checks the PR's text before it lands, guard.py --text)
+        else:
             print('messages: no pull_request in this event (a push): the PR\'s title and body are the merge bot\'s to check, with guard.py --text')
     bad = 0
     for where, text in texts:
@@ -405,8 +377,6 @@ def messages(root='.', base=None, event=None):
 
 
 def text_check(stream=None):
-    """guard.py --text: the text on stdin (a PR's title and body, say) checked for a banned name. Exit 1 on one, or on
-    a names.json it cannot read (the merge bot runs it right before it lands a PR, so an edit after the gate counts)."""
     try:
         salt, hashes, _ = names()
         assert isinstance(salt, str) and salt
@@ -422,7 +392,6 @@ def text_check(stream=None):
 
 
 def selftest_messages():
-    """A planted name must be caught in a commit message, the PR's title and its body; a clean range must pass."""
     global _names
     import tempfile
     keep, salt = _names, 'selftest'
@@ -446,7 +415,7 @@ def selftest_messages():
             return ev
         def no_range():
             os.environ['GITHUB_ACTIONS'] = 'true'
-            try: return messages(d, None, event())   # (the throwaway repository has no origin/main)
+            try: return messages(d, None, event())
             finally: os.environ.pop('GITHUB_ACTIONS', None)
         import io as _io
         cases += [('a push payload, a clean range', 0, lambda: messages(d, base, push_event())),
@@ -458,7 +427,7 @@ def selftest_messages():
                   ('a commit message', 1, planted)]
         import contextlib, io
         for what, want, fn in cases:
-            with contextlib.redirect_stdout(io.StringIO()):   # (the planted runs' own ::error:: lines are not CI's)
+            with contextlib.redirect_stdout(io.StringIO()):
                 got = fn()
             if got != want: fails.append(f'{what}: exit {got}, want {want}')
     _names = keep

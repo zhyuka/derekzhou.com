@@ -1,0 +1,6 @@
+{
+  "check": "Still skies keep the words legible",
+  "enforces": [
+    "light-words-only"
+  ]
+}

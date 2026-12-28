@@ -1,0 +1,5 @@
+{
+  "test/unit/governor.mjs": [
+    {"file": "src/world/450-loop-governor-device-tier.js", "find": "    if (p50 > PER * 1.08) {", "with": "    if (p50 > PER * 3) {", "why": "the governor slow to step down"}
+  ]
+}

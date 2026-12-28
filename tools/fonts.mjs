@@ -1,17 +1,3 @@
-// fonts.mjs: the served fonts re-cut to the letters the pages show, and renamed (2026-12-02, for /work's projects: their
-// words may bring letters no page has shown yet). The fonts are cut to the pages' letters (tools/fontglyphs.mjs) and
-// cached immutable, so a cut whose bytes change takes a new name, .subN to .subN+1, and every reference to it changes in
-// the same commit (changed-bytes-new-name).
-//   npm run fonts              re-cut each font that lacks a letter the pages show (CI's check "Every letter the pages
-//                              show is in its font" names this command; npm run work runs it when /work gains a letter),
-//                              write it under its next name, point every tracked file at that name, remove the old file
-//   npm run fonts -- --all     re-cut both, whatever they hold (a new source face; letters the pages no longer show)
-//   npm run fonts -- --dry     say what it would do; change nothing
-// The cut is subset-fonts.sh's (Geist instanced to wght 400-500, then both subset with its options), with
-// python3's fonttools and brotli: python3 -m pip install fonttools==4.69.1 brotli==1.2.1 (the versions this was made
-// with; the Geist Mono cut of 2026-11-07 comes out of it byte for byte). Everything a re-cut changes is in site/ and the files that name
-// the fonts: commit them together. A re-cut grows the font by about 120 B a letter (Geist) and 70 B (Geist Mono); the
-// load budget grows with the letters the pages show (tools/checks/36-load-budget.sh).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,7 +24,6 @@ export function nextName(cut) {
   return m[1] + (Number(m[2]) + 1) + m[3];
 }
 
-// each font: the letters the pages show in its role, the ones its cut lacks (and its full face has), whether to re-cut
 export function plan(all = false, site = SITE) {
   return FONTS.map((f) => {
     const want = letters(f.role, site), full = cmap(path.join(site, f.full)), cut = cmap(path.join(site, f.cut));
@@ -52,7 +37,6 @@ function python(args) {
   if (r.status !== 0) throw new Error(`python3 ${args[0] === '-c' ? '-c ...' : args.join(' ')}: ${(r.stderr || r.stdout || '').trim().split('\n').slice(-3).join(' | ')}`);
 }
 
-// the font cut to its letters (and space), written to out
 function cutTo(f, out) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fonts-'));
   try {
@@ -62,7 +46,6 @@ function cutTo(f, out) {
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
-// every tracked text file that names the old file by its stem, pointed at the new one
 function repoint(oldStem, newStem) {
   const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(Boolean);
   const changed = [];
@@ -70,7 +53,7 @@ function repoint(oldStem, newStem) {
     const p = path.join(ROOT, f);
     if (!fs.existsSync(p) || !fs.statSync(p).isFile()) continue;
     const b = fs.readFileSync(p);
-    if (b.includes(0) || !b.includes(oldStem)) continue;   // (a binary, or a file that does not name it)
+    if (b.includes(0) || !b.includes(oldStem)) continue;
     fs.writeFileSync(p, b.toString('utf8').split(oldStem).join(newStem));
     changed.push(f);
   }

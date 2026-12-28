@@ -1,20 +1,8 @@
-// test/unit/fog.mjs: the fog pools (src/world/234-fog-pools.js), the reader of AIR's fog-pool sites (216-events.js).
-// The pool takes the hollow the site drains (of the centres over the drained ring, over land, the one whose rim stands
-// highest over its floor) and fills it to AIR's depth for the mist now, held under the rim (less FOG_SPILL), so it
-// never spills and no edge shows at r; no mist, no pool; no hollow over land, no pool; the centres and rims are read
-// once a site, from the probe, asynchronously; the shaders draw it with the mist pools' shading (fogTopAt beside
-// mistTop) and the flight keeps over its top (270's hard rule, 280's height, the ceiling).
-// plant: {"file": "src/world/234-fog-pools.js", "find": "Math.min(b[2] + evPoolDepth(s, L.mist), b[3] - FOG_SPILL)", "with": "b[2] + evPoolDepth(s, L.mist)", "why": "the fog pool over its basin's rim: it spills and shows an edge at r"}
-// plant: {"file": "src/world/234-fog-pools.js", "find": "b[2] + evPoolDepth(s, L.mist)", "with": "b[2] + evPoolDepth(s, 10)", "why": "a fog pool deep whatever the mist (none with no mist, none moving with it)"}
-// plant: {"file": "src/world/234-fog-pools.js", "find": " || kitAt(x, z).wC >= 0.5", "with": "", "why": "a fog pool over the cloud sea, where the land it fills is hidden"}
-// plant: {"file": "src/world/280-ground-what-stands-ahead.js", "find": "return Math.max(yT, g0 + lc, fogTopAt(V, CS.x, CS.z) + 1 + MIST_OVER);", "with": "return Math.max(yT, g0 + lc);", "why": "the camera aimed down into a fog pool"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
-const FOGSEC = cut(WORLD, '  /* ---------------------------------------------------------------- the fog pools (delight-weather: AIR\'s events) */', '  function fogU(');
+const FOGSEC = cut(WORLD, '  var FOG_K = 9,', '  function fogU(');
 const GLSL = (f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
 
-// a fake page: one site, a probe that answers with a given land, the cloud sea's weight, AIR's depth (4x the mist, as
-// evPoolDepth) and its drain ring (twice r)
 function page(site, land, sea) {
   return vm.runInThisContext('(function (site, land, sea) {\n  var PI = Math.PI, CAM = { pos: site ? [site.x + 100, 50, site.z] : [0, 50, 0] }, jobs = [], EV_POOL = { catch: 2 };\n' +
     '  function eventsNear() { return site ? [site] : []; }\n  function kitAt(x, z) { return { wC: sea ? sea(x, z) : 0 }; }\n' +
@@ -25,8 +13,8 @@ function page(site, land, sea) {
     '  return { step: function (V, mist) { V.L = V.L || {}; V.L.mist = mist; fogStep(V, V.L); return V.L.fogPool; }, land: function () { jobs.forEach(land_); }, jobs: jobs, top: fogTopAt, SPILL: FOG_SPILL };\n})')(site, land, sea);
 }
 const SITE = { kind: 'fogpool', id: '0:1:2', x: 9000, z: -4000, r: 700, d: 100 };
-const HX = SITE.x + SITE.r, HZ = SITE.z;   // (the hollow: r east of the site, on the centres' grid)
-const bowl = (deep) => (x, z) => { const d = Math.min(Math.hypot(x - HX, z - HZ) / SITE.r, 1.6); return 100 - deep + deep * d * d; };   // (floor 100-deep, 100 at r, a plateau past 1.6 r)
+const HX = SITE.x + SITE.r, HZ = SITE.z;
+const bowl = (deep) => (x, z) => { const d = Math.min(Math.hypot(x - HX, z - HZ) / SITE.r, 1.6); return 100 - deep + deep * d * d; };
 
 test('fog: the pool takes the hollow the site drains and fills it to AIR\'s depth; none until the probe lands', () => {
   const P = page(SITE, bowl(60)), V = {};
@@ -44,7 +32,7 @@ test('fog: the pool takes the hollow the site drains and fills it to AIR\'s dept
 });
 
 test('fog: under the rim (never spilled), none with no mist, only within the radius, none without a hollow over land', () => {
-  const P = page(SITE, bowl(20)), V = {};   // (a shallow hollow: AIR's 40 m would spill over its rim at 100 m)
+  const P = page(SITE, bowl(20)), V = {};
   P.step(V, 10); P.land();
   const f = P.step(V, 10);
   assert.ok(f && Math.abs(f[3] - (100 - P.SPILL)) < 1e-6, `held under the rim, less the spill margin (got ${f && f[3]}, rim 100)`);
@@ -73,11 +61,8 @@ test('fog: drawn by the mist pools\' shading over the land and the stones, and t
   assert.match(WORLD, /var ceil = Math\.max\(groundAt\(V, CS\.x, CS\.z, false\) \+ cl\[2\], fogTopAt\(V, CS\.x, CS\.z\) \+ 1 \+ MIST_OVER\) \+ CEIL_OVER;/, 'the ceiling over the pool\'s least');
 });
 
-// a dive held across a basin's fog pool (40 m deep over a 60 m hollow, its top 20 m under the flats): heightTarget,
-// its fog terms and the spring cut from the world as it ships; the hard rule's floor 1 m over the pool's top never acts,
-// the camera eases over the top by the least, and the height's change of speed stays within the spring's limits
 test('fog: a dive held across a 40 m fog pool never meets the hard rule; it eases over the top by the spring', () => {
-  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  /* can the camera climb over a solid');
+  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15');
   const SPRING = cut(WORLD, '    var yT = heightTarget(V), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
   const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
   const fly = (fogAhead) => vm.runInThisContext('(function (fogAhead) {\n  \'use strict\';\n  var DEG = Math.PI / 180, CLIMB_LEAD = 2.2, SLIP_T = 90, SLIP_REACH = 1200;\n' +

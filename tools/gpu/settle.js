@@ -1,14 +1,4 @@
 'use strict';
-// settle.js (tools/gpu): the SETTLED TWIN of a build's world script, for T2 only (never deployed, never timed). A port of
-// the fast500 kit's gsettle.py, its hold anchored on today's frameBody.
-//   node tools/gpu/settle.js FILE     edit FILE (a readable world script, before minify) in place: two counted edits, each
-//                                     anchor found exactly once, else exit 1 naming it
-// Inert unless the harness puts window.__SETTLE on the page before its scripts run (gstep.js --settle): then the first
-// shown frame waits, after the boot's stage G and before stage H, until the world's build is idle about the camera, the
-// page's clock has reached __SETTLE.t, and __SETTLE.extra frames more. Every twin then shows the same settled world at
-// the same page time, so base and head compare frame for frame whatever their compile times were (the plain arms'
-// show frame varies with how fast programs compile). Held frames run only the build's own work (gpuJobs, cpuSlice).
-// window.__SETTLED() reports the hold; window.__GATE() reads LATE's counts.
 const fs = require('fs'), path = require('path');
 const EDITS = [
  [

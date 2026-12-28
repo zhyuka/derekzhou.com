@@ -1,0 +1,10 @@
+{
+  "test/unit/events.mjs": [
+    {"file": "src/world/216-events.js", "find": "if (ti === 0 || !evYields(seed, all[i])) out.push(all[i]);", "with": "out.push(all[i]);", "why": "two rare sites in reach at once"},
+    {"file": "src/world/216-events.js", "find": "var EV_JIT = 0.24,", "with": "var EV_JIT = 0.45,", "why": "a tier's sites jittered close enough to meet"},
+    {"file": "src/world/216-events.js", "find": "mist > 0 ? Math.min(EV_POOL.top, mist * EV_POOL.catch * EV_POOL.catch) : 0;", "with": "true ? 30 : 0;", "why": "a fog pool on a clock of its own (standing with no mist)"},
+    {"file": "src/world/216-events.js", "find": "Math.min(EV_POOL.top, mist * EV_POOL.catch * EV_POOL.catch)", "with": "mist * EV_POOL.catch * EV_POOL.catch * 40", "why": "a fog pool deeper than any basin holds"},
+    {"file": "src/world/216-events.js", "find": "s.r = EV_POOL.r[0] + (EV_POOL.r[1] - EV_POOL.r[0]) * hfl(ihash(h + 3));", "with": "s.r = EV_POOL.r[0] + (EV_POOL.r[1] - EV_POOL.r[0]) * Math.random();", "why": "a fog pool's basin a new size each time it is asked for"},
+    {"file": "src/world/216-events.js", "find": "function evSeed() { return AFTER ?", "with": "function evSeed() { return true ?", "why": "sites before the cut (the opening's frames would show the read's own sights)"}
+  ]
+}

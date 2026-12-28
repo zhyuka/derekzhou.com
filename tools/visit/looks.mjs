@@ -1,28 +1,3 @@
-// tools/visit/looks.mjs: how an opening's first frame looks on a given first heading, measured in the frames themselves
-// (the hub's review of #312: a heading the ruler likes can stand a cumulus over the night's Milky Way, a cloud mass
-// over the low sun, or a bright cloud right behind the name). Each heading is drawn as T1 draws (the gate's harness:
-// SwiftShader, the clock paused and stepped, the visit's entropy fixed) on three of T1's skies and windows: the
-// laptop at night, the laptop at sunset and the phone at dawn, each twice, with the cloud bodies and without them (a
-// local copy of the build, its world script patched: the land's heading in airHeading0's table, and the cloud
-// volumes not pushed). The two frames' difference is the cloud's own mask; the frame without clouds shows the sky's
-// feature (the Milky Way at night, the sun and its glow at dawn and sunset) as its light over the sky's floor.
-//   wordCloud  the share of the words' boxes (the page's own: the name, the line, the credit, the links) under cloud,
-//              the worst of the three frames; nameCloud the same for the name's box alone
-//   topCloud   the share of the top band (the frame's top 30%) under cloud, the worst of the three
-//   galaxy     at night: the share of the feature's light (the clear frame's, over its 20th percentile, in the top
-//              60%) that the clouds leave visible; galaxyIn its mean over the frame (how much of it is in frame)
-//   sun        the same for the low sun's light, the worse of sunset and dawn; sunIn its mean
-//   discs      at sunset and dawn: the low sun's disc in the clear frame (a small round spot well over its ring), and
-//              whether the clouds' mask or the words' boxes cover it (shown: neither)
-// The phone is drawn at 3x, as T1 draws it (the disc is a few pixels). --png DIR keeps each frame as the page shows it,
-// the words on (a screenshot). The record keeps look-rule.mjs's worldKey; a record of another world is started afresh.
-// The record is a working file (build/looks.json, never committed: the hub's ask of 02:09Z Nov 25), what headings.mjs
-// reads. The ruler itself is the gate's (gate.yml's looks job): --table --check measures the table's headings and each
-// land's own on the build it is given and fails on look-rule.mjs's rule(); --shard i/n takes every n-th land from i.
-//   node tools/visit/looks.mjs --build build/site --cands FILE.json [--out build/looks.json] [--jobs 2]
-//   node tools/visit/looks.mjs --build build/site --table [--check] [--shard i/n] [--from FILE]   (the table's headings and each land's own;
-//   --from: a record of this very world kept, only what it lacks measured)
-// FILE.json: { "<k>": [deg, ...] } (null: the land's own draw from its stream)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,25 +7,20 @@ import { worldKey, rule, viewsFor } from './look-rule.mjs';
 
 const arg = (f, d) => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : d; };
 const BUILD = path.resolve(arg('--build', 'build/site')), OUT = arg('--out', 'build/looks.json'), JOBS = +arg('--jobs', 2);
-// T1's skies and windows (its cases laptop-night, phone-dawn and laptop-sunset-split), the laptop at T1's 1440x900
 export const VIEWS = [
   { name: 'laptop-night', vp: [1440, 900, 1], at: '2026-11-05T22:30:00Z', feature: 'galaxy' },
   { name: 'laptop-sunset', vp: [1440, 900, 1], at: '2026-11-05T17:30:00Z', feature: 'sun' },
   { name: 'phone-dawn', vp: [393, 852, 3], mobile: true, at: '2026-11-05T06:30:00Z', feature: 'sun' },
 ];
-const MASK = 8, TOP = 0.3, SKY = 0.6, FLOOR = 0.2;   // (a cloud pixel: any channel 8 or more apart; the bands; the feature's floor, a percentile)
+const MASK = 8, TOP = 0.3, SKY = 0.6, FLOOR = 0.2;
 
 const WORLD = fs.readFileSync(path.join(BUILD, 'world.js'), 'utf8');
 const TABLE = /\[(?:-?\d+|null)(?:,(?:-?\d+|null)){15}\]/.exec(WORLD);
 const VOLS = WORLD.match(/\b\w+\.vols\.push\(\w+\)/g);
-// the solids (the hub's ruling on #528, 20:58Z Nov 25: a floating island under the name reads as the name hanging from it):
-// the landmarks and the sets (the cells' list the scene draws them from) and the scatter, taken out to see what they cover
 const CELLS = /(\w+\('surfaces'\);var \w+=)\w+\.cellList;/, SCAT = /(\w+\('landmarks'\);var \w+=)\w+\.G\.scatter;/;
 if (!CELLS.test(WORLD) || !SCAT.test(WORLD)) throw new Error('looks: the scene\'s landmarks or scatter (their prof marks) not found in ' + BUILD + '/world.js');
 if (!TABLE || !VOLS || VOLS.length !== 1) throw new Error('looks: the heading table (airHeading0) or the one cloud-volume push not found in ' + BUILD + '/world.js');
 const T0 = JSON.parse(TABLE[0]);
-// --table: only the table's 16 headings (the build's own table) and each land's own (no sweep): 30 headings, six frames
-// each, about 76 s a heading on a 4-core machine, however many run at once (the CPU is the limit). --shard i/n: the lands k with k % n == i (the gate's runners)
 const SHARD = arg('--shard', null), SH = SHARD && /^(\d+)\/(\d+)$/.exec(SHARD), CHECK = process.argv.includes('--check');
 if (SHARD && !(SH && +SH[1] < +SH[2])) throw new Error('looks: --shard i/n, i below n');
 const LANDS = [...Array(16).keys()].filter((k) => !SH || k % +SH[2] === +SH[1]);
@@ -58,7 +28,6 @@ const CANDS = process.argv.includes('--table') ? Object.fromEntries(LANDS.map((k
   : JSON.parse(fs.readFileSync(arg('--cands'), 'utf8'));
 if (CHECK && !process.argv.includes('--table')) throw new Error('looks: --check needs --table');
 
-// a copy of the build with its world script patched (the rest linked)
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'looks-'));
 function variant(k, deg, clouds, solids = true) {
   const dir = path.join(TMP, `k${k}-${deg}-${clouds ? 'on' : 'off'}${solids ? '' : '-nosolid'}`);
@@ -73,7 +42,6 @@ function variant(k, deg, clouds, solids = true) {
   return dir;
 }
 
-// one frame: its pixels (top row first) and the words' boxes in its pixels
 async function frame(dir, view, k) {
   const s = await serve(dir), b = await H.launch();
   try {
@@ -86,14 +54,12 @@ async function frame(dir, view, k) {
       return { boxes: out, w: innerWidth, h: innerHeight };
     });
     const raw = Buffer.from(r.rgba, 'base64'), W = r.w, Hh = r.h, px = Buffer.alloc(raw.length);
-    for (let y = 0; y < Hh; y++) raw.copy(px, y * W * 4, (Hh - 1 - y) * W * 4, (Hh - y) * W * 4);   // (readPixels: bottom row first)
+    for (let y = 0; y < Hh; y++) raw.copy(px, y * W * 4, (Hh - 1 - y) * W * 4, (Hh - y) * W * 4);
     const sx = W / boxes.w, sy = Hh / boxes.h;
     return { W, H: Hh, px, png: 'data:image/png;base64,' + shot, boxes: boxes.boxes.map(([a, b2, c, d]) => [Math.max(0, Math.floor(a * sx)), Math.max(0, Math.floor(b2 * sy)), Math.min(W, Math.ceil(c * sx)), Math.min(Hh, Math.ceil(d * sy))]) };
   } finally { await b.close(); s.server ? s.server.close() : s.close && s.close(); }
 }
 
-// the low sun's disc in the clear frame: a small round spot DISC_C over its ring (12 px off), as bright as DISC_L; the ink
-// birds' chevrons are wider than tall and are not taken. shown: in frame, not under the clouds' mask, outside the words
 const DISC_L = 150, DISC_C = 35, RING = 12;
 function sunDisc(off, m, boxes) {
   const { W, H: Hh, px } = off, L = (x, y) => lum(px, (y * W + x) * 4), seen = new Uint8Array(W * Hh);
@@ -114,7 +80,6 @@ function sunDisc(off, m, boxes) {
 }
 
 const lum = (p, i) => 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2];
-// the name's box covered by a solid: the frame against itself with the solids taken out (the clouds kept)
 function nameSolid(on, bare) {
   const { W } = on, [x0, y0, x1, y1] = on.boxes[0]; let c = 0, n = 0;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4; n++; if (Math.max(Math.abs(on.px[i] - bare.px[i]), Math.abs(on.px[i + 1] - bare.px[i + 1]), Math.abs(on.px[i + 2] - bare.px[i + 2])) >= MASK) c++; }
@@ -138,7 +103,7 @@ const r3 = (x) => +x.toFixed(3);
 const TABLE_MODE = process.argv.includes('--table');
 async function score(k, deg) {
   const views = [];
-  for (const v of TABLE_MODE ? viewsFor(VIEWS, deg, T0[k]) : VIEWS) {   // (the gate: an own heading that is not the table's on the sun's views only, look-rule.mjs viewsFor)
+  for (const v of TABLE_MODE ? viewsFor(VIEWS, deg, T0[k]) : VIEWS) {
     const on = await frame(variant(k, deg, true), v, k), off = await frame(variant(k, deg, false), v, k), bare = await frame(variant(k, deg, true, false), v, k);
     views.push({ view: v.name, ...measureView(on, off, v.feature), nameSolid: nameSolid(on, bare), png: on.png });
   }
@@ -152,12 +117,9 @@ async function score(k, deg) {
 }
 
 const jobs = []; for (const [k, list] of Object.entries(CANDS)) for (const d of list) jobs.push([+k, d]);
-// --from FILE (the gate's looks job: this shard's record cached by the head's looksKey, gate.yml): its entries of this
-// very world are kept and only the headings it lacks are measured; --check then weighs the whole as a fresh record
 const FROM = arg('--from', null), WORLD_KEY = await worldKey(), old = FROM ? (fs.existsSync(FROM) ? JSON.parse(fs.readFileSync(FROM, 'utf8')) : null) : !CHECK && fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : null;
-const prev = old && old.world === WORLD_KEY ? old : { world: WORLD_KEY, lands: {} };   // (a record of another world is dropped whole)
-// each entry keeps the world it was measured on too: a line-by-line merge of two records can mix worlds under one key
-for (const land of Object.values(prev.lands)) for (const [h, l] of Object.entries(land)) if (l.world !== WORLD_KEY || l.nameSolid === undefined) delete land[h];   // (an entry from before the solids were measured: again)
+const prev = old && old.world === WORLD_KEY ? old : { world: WORLD_KEY, lands: {} };
+for (const land of Object.values(prev.lands)) for (const [h, l] of Object.entries(land)) if (l.world !== WORLD_KEY || l.nameSolid === undefined) delete land[h];
 if (FROM) { const had = jobs.length; for (let i = jobs.length - 1; i >= 0; i--) { const [k, d] = jobs[i]; if (((prev.lands[k] || {})[d === null ? 'own' : String(d)] || {}).world === WORLD_KEY) jobs.splice(i, 1); } console.log(`looks: ${had - jobs.length} of ${had} heading(s) from ${FROM} (measured on this world, ${WORLD_KEY}); ${jobs.length} to measure`); }
 const PNG = arg('--png', null); if (PNG) fs.mkdirSync(PNG, { recursive: true });
 let next = 0; const t0 = Date.now();
@@ -172,16 +134,15 @@ async function worker() {
 }
 fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
 await Promise.all(Array.from({ length: JOBS }, worker));
-fs.writeFileSync(OUT, JSON.stringify(prev, null, 1) + '\n');   // (the whole record, a cached one too: the gate keeps it)
+fs.writeFileSync(OUT, JSON.stringify(prev, null, 1) + '\n');
 fs.rmSync(TMP, { recursive: true, force: true });
 if (CHECK) {
-  // the ruler: the words and the name clear of cloud, the low sun's disc and glow kept, on each of these lands
   const bad = rule(prev, T0, LANDS), md = [`### The ruler (looks.mjs --table${SHARD ? ' --shard ' + SHARD : ''}): lands ${LANDS.join(', ')}, ${bad.length ? '**' + bad.length + ' failing**' : 'every first heading keeps the words clear'}`, '',
     ...LANDS.map((k) => { const l = prev.lands[k][String(T0[k] === null ? 'own' : T0[k])]; return l ? `- k${k} ${T0[k] === null ? 'own' : T0[k]}: words ${l.wordCloud}, name ${l.nameCloud}, solid ${l.nameSolid}, sun ${l.sunIn} (own ${prev.lands[k].own && prev.lands[k].own.sunIn})` : `- k${k}: not measured`; }),
     ...bad.map((b) => `- FAIL ${b}`)];
   console.log(md.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md.join('\n') + '\n');
-  await new Promise((r) => process.stdout.write('', r));   // (a busy runner's pipe holds 4 KB: flushed before the exit)
+  await new Promise((r) => process.stdout.write('', r));
   process.exit(bad.length ? 1 : 0);
 }
 process.exit(0);

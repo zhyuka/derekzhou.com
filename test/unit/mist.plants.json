@@ -1,0 +1,7 @@
+{
+  "test/unit/mist.mjs": [
+    {"file": "src/world/229-mist-pools.js", "find": "airWx(SIM.t).mist", "with": "airWx(SIM.t + SKY.dt).mist", "why": "the sky's offset added twice: the pools a change out of step with the sky"},
+    {"file": "src/world/glsl/world-glsl.glsl", "find": "max(uMist.y, 2.0 * px)", "with": "uMist.y", "why": "the rim's ramp not widened by the pixel: the far shorelines crawl"},
+    {"file": "src/world/270-flight.js", "find": "Math.max(cl[0] * 0.6, ((V.L && V.L.mist) || 0) + 1)", "with": "cl[0] * 0.6", "why": "the camera down into the pools"}
+  ]
+}

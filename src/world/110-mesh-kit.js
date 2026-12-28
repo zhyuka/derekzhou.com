@@ -1,22 +1,12 @@
-  /* ---------------------------------------------------------------- the mesh kit (landmarks, scatter) */
-  /* A builder takes triangles in local space (y up, the base at y = 0) through the current transform and colour,
-     straight into a growing vertex buffer (no array per vertex). Vertex, 24 bytes: position (3 floats, the world's),
-     normal (3 signed bytes), its emission (a byte: B.emit, 0 .. 16 in sixteenths: the surface's own light, its colour
-     times this, added after the shade: a lamp's window, a crystal, a flame), colour (3 bytes, half the value: 0..2) and
-     the realm's material code (a byte), the height over the item's seat (a float; 100 for a piece in the air). The
-     engine places each item (place: its point, its seat on the ground, its turn) before the realm's builder draws it;
-     the builder keeps each item's bounds. B.emit is 0 at each item's start: set it before the emissive parts, and back
-     to 0 after them. */
   var VSTRIDE = 24;
   function Builder(cap) {
     this.cap = cap || 2048; this.ab = new ArrayBuffer(this.cap * VSTRIDE);
     this.F = new Float32Array(this.ab); this.I8 = new Int8Array(this.ab); this.U8 = new Uint8Array(this.ab); this.n = 0;
     this.M = [1, 0, 0, 0, 1, 0, 0, 0, 1]; this.N = [1, 0, 0, 0, 1, 0, 0, 0, 1]; this.T = [0, 0, 0]; this.col = [0.2, 0.2, 0.25, 1]; this.stack = [];
-    this.seatY = 0; this.air = false; this.lod = 0; this.emit = 0;   // (lod 1: a far cell's coarse build: lathes and grids at about half their segments)
-    this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9];   // the current item's bounds
+    this.seatY = 0; this.air = false; this.lod = 0; this.emit = 0;
+    this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9];
   }
   Builder.prototype = {
-    /* an item's frame: at (x, y, z), turned yaw deg about the vertical; y is its seat (seated) or its height (air) */
     place: function (x, y, z, yaw, air) {
       var a = (yaw || 0) * DEG, c = Math.cos(a), s = Math.sin(a);
       this.M = [c, 0, s, 0, 1, 0, -s, 0, c]; this.T = [x, y, z]; this.stack.length = 0; this.normalMat();
@@ -26,11 +16,9 @@
     },
     push: function () { this.stack.push([this.M.slice(), this.T.slice()]); return this; },
     pop: function () { var s = this.stack.pop(); this.M = s[0]; this.T = s[1]; this.normalMat(); return this; },
-    // apply a local transform: translate (x, y, z), then yaw (deg, about y), pitch (about x), roll (about z), scale s (number or [sx, sy, sz])
     xf: function (x, y, z, yaw, pitch, roll, s) {
       var a = (yaw || 0) * DEG, b = (pitch || 0) * DEG, c = (roll || 0) * DEG;
       var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
-      // R = Ry(a) * Rx(b) * Rz(c), row-major 3x3
       var Ry = [ca, 0, sa, 0, 1, 0, -sa, 0, ca], Rx = [1, 0, 0, 0, cb, -sb, 0, sb, cb], Rz = [cc, -sc, 0, sc, cc, 0, 0, 0, 1];
       var R = mm3(mm3(Ry, Rx), Rz), S = s === undefined ? [1, 1, 1] : (typeof s === 'number' ? [s, s, s] : s);
       R = [R[0] * S[0], R[1] * S[1], R[2] * S[2], R[3] * S[0], R[4] * S[1], R[5] * S[2], R[6] * S[0], R[7] * S[1], R[8] * S[2]];
@@ -38,7 +26,7 @@
       this.M = mm3(this.M, R); this.T = t; this.normalMat();
       return this;
     },
-    normalMat: function () {   // normals by the inverse transpose (the cofactors; scale may be non-uniform)
+    normalMat: function () {
       var M = this.M, a = M[0], b = M[1], c = M[2], d = M[3], e = M[4], f = M[5], g = M[6], h = M[7], i = M[8], N = this.N;
       N[0] = e * i - f * h; N[1] = -(d * i - f * g); N[2] = d * h - e * g; N[3] = -(b * i - c * h); N[4] = a * i - c * g; N[5] = -(a * h - b * g); N[6] = b * f - c * e; N[7] = -(a * f - c * d); N[8] = a * e - b * d;
     },
@@ -46,7 +34,6 @@
       var cap = this.cap * 2, ab = new ArrayBuffer(cap * VSTRIDE); new Uint8Array(ab).set(this.U8.subarray(0, this.n * VSTRIDE));
       this.cap = cap; this.ab = ab; this.F = new Float32Array(ab); this.I8 = new Int8Array(ab); this.U8 = new Uint8Array(ab);
     },
-    /* one vertex: local position (px, py, pz), local normal (nx, ny, nz), colour (rgb + code) */
     v: function (px, py, pz, nx, ny, nz, col) {
       if (this.n >= this.cap) this.grow();
       var M = this.M, T = this.T, N = this.N, o = this.n * 6, ob = this.n * VSTRIDE;
@@ -84,30 +71,28 @@
     return C;
   }
   var KIT = {
-    /* a box from (x0,y0,z0) to (x1,y1,z1), its edges chamfered by bev */
     box: function (B, x0, y0, z0, x1, y1, z1, bev, col) {
       var c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2];
       bev = Math.min(bev || 0, h[0] * 0.45, h[1] * 0.45, h[2] * 0.45);
-      function P(ax, sx, sy, sz) {   // the corner (sx,sy,sz)'s point on the face of axis ax
+      function P(ax, sx, sy, sz) {
         return [c[0] + sx * (h[0] - (ax === 0 ? 0 : bev)), c[1] + sy * (h[1] - (ax === 1 ? 0 : bev)), c[2] + sz * (h[2] - (ax === 2 ? 0 : bev))];
       }
       var s = [-1, 1], a, b, k;
-      for (a = 0; a < 2; a++) {   // the six faces
+      for (a = 0; a < 2; a++) {
         var sg = s[a];
         B.quadOut(P(0, sg, -1, -1), P(0, sg, 1, -1), P(0, sg, 1, 1), P(0, sg, -1, 1), c, col);
         B.quadOut(P(1, -1, sg, -1), P(1, 1, sg, -1), P(1, 1, sg, 1), P(1, -1, sg, 1), c, col);
         B.quadOut(P(2, -1, -1, sg), P(2, 1, -1, sg), P(2, 1, 1, sg), P(2, -1, 1, sg), c, col);
       }
       if (bev <= 0) return;
-      for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) {   // the twelve chamfers
+      for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) {
         var sa = s[a], sb = s[b];
-        B.quadOut(P(0, sa, sb, -1), P(1, sa, sb, -1), P(1, sa, sb, 1), P(0, sa, sb, 1), c, col);   // x-y edges along z
-        B.quadOut(P(0, sa, -1, sb), P(2, sa, -1, sb), P(2, sa, 1, sb), P(0, sa, 1, sb), c, col);   // x-z edges along y
-        B.quadOut(P(1, -1, sa, sb), P(2, -1, sa, sb), P(2, 1, sa, sb), P(1, 1, sa, sb), c, col);   // y-z edges along x
+        B.quadOut(P(0, sa, sb, -1), P(1, sa, sb, -1), P(1, sa, sb, 1), P(0, sa, sb, 1), c, col);
+        B.quadOut(P(0, sa, -1, sb), P(2, sa, -1, sb), P(2, sa, 1, sb), P(0, sa, 1, sb), c, col);
+        B.quadOut(P(1, -1, sa, sb), P(2, -1, sa, sb), P(2, 1, sa, sb), P(1, 1, sa, sb), c, col);
       }
       for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) for (k = 0; k < 2; k++) B.triOut(P(0, s[a], s[b], s[k]), P(1, s[a], s[b], s[k]), P(2, s[a], s[b], s[k]), c, col);
     },
-    /* a prism: polygon (convex, [x,z] pairs) from y0 up to per-vertex tops (number or array), the top scaled and shifted */
     prism: function (B, poly, y0, tops, topScale, dx, dz, col, noBottom) {
       var n = poly.length, i, ctr = [0, 0, 0], top = [], bot = [];
       for (i = 0; i < n; i++) { ctr[0] += poly[i][0] / n; ctr[2] += poly[i][1] / n; }
@@ -123,7 +108,6 @@
       for (i = 0; i < n; i++) B.triOut(tc, top[i], top[(i + 1) % n], add(tc, [0, -10, 0]), col);
       if (!noBottom) { var bc = [ctr[0], y0, ctr[2]]; for (i = 0; i < n; i++) B.triOut(bc, bot[i], bot[(i + 1) % n], add(bc, [0, 10, 0]), col); }
     },
-    /* a surface of revolution: profile [[r, y], ...] from the bottom up, seg sides; flat (faceted) or smooth */
     lathe: function (B, prof, seg, flat, col, phase) {
       var i, j, ring = [], nrm = [];
       if (B.lod) seg = Math.max(5, Math.round(seg * 0.4));
@@ -139,13 +123,11 @@
         var mid = [0, (prof[i][1] + prof[i + 1][1]) / 2, 0];
         if (flat) { if (prof[i][0] > 1e-4) B.triOut(a0, a1, b1, mid, col); if (prof[i + 1][0] > 1e-4) B.triOut(a0, b1, b0, mid, col); }
         else {
-          // wind outward: ring order is counter-clockwise seen from above
           if (prof[i][0] > 1e-4) B.triN(a0, b1, a1, nrm[i][j], nrm[i + 1][j + 1], nrm[i][j + 1], col);
           if (prof[i + 1][0] > 1e-4) B.triN(a0, b0, b1, nrm[i][j], nrm[i + 1][j], nrm[i + 1][j + 1], col);
         }
       }
     },
-    /* a rough rock: a deformed octahedron subdivided once (for scatter and rubble) */
     rock: function (B, rng, r, flatten, col) {
       var V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], F = [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]];
       var mid = {}, i;

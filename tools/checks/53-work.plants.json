@@ -1,0 +1,10 @@
+{
+  "tools/checks/53-work.sh": [
+    {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"\",\n    \"", "why": "an empty paragraph"},
+    {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"<a href=x>", "why": "HTML in a paragraph (a link is [words](https://...), never <a>)"},
+    {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"[A link](http://example.com/) ", "why": "a link to an address that is not https"},
+    {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"A line\\nbreak ", "why": "a line break inside a paragraph"},
+    {"file": "src/work/projects.json", "find": "\"paragraphs\": [", "with": "\"projects\": [", "why": "the cards' old key in place of the paragraphs"},
+    {"file": "build/site/work.html", "find": "<div class=\"prose\">\n      <p>", "with": "<div class=\"prose\">\n      <p>By hand: ", "why": "a paragraph's words edited in the page by hand"}
+  ]
+}

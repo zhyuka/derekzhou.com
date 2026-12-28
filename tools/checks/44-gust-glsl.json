@@ -1,0 +1,6 @@
+{
+  "check": "The shaders' gust is the JS's, by value",
+  "enforces": [
+    "one-world-state"
+  ]
+}

@@ -1,13 +1,7 @@
-// world.mjs: the world running in headless Chromium, for the sound's tools (page.mjs --world, cpu.mjs). Not served.
-// On a CPU renderer the world keeps its still sky (src/world/520-start.js), so a headless press would hear the score
-// with nothing beside it; a phone has the world running. As the gate's harness does (.github/ci/harness.mjs): Chromium
-// on SwiftShader under a phone GPU's name, fences reported signalled and parallel compiles complete, in a 180x390
-// window (a phone's shape, few pixels: the world's own work on the main thread runs as on a phone, its governor
-// filling each frame, and its pixels, a phone GPU's work, cost SwiftShader little; at 390x844 they took the machine).
 export const WORLD_ARGS = ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 export const WORLD_VIEWPORT = { width: 180, height: 390 };
-export const WORLD_SHOWN = () => { const c = document.querySelector('canvas.sky'); return !!c && c.classList.contains('on'); };   // (its first frame shown: the gate harness's shown(); the press waits for it, page.waitForFunction(WORLD_SHOWN))
-export function worldStub() {   // (an init script: page.addInitScript(worldStub))
+export const WORLD_SHOWN = () => { const c = document.querySelector('canvas.sky'); return !!c && c.classList.contains('on'); };
+export function worldStub() {
   if (!window.WebGL2RenderingContext) return;
   const G = WebGL2RenderingContext.prototype, gp = G.getParameter, gpp = G.getProgramParameter, gsp = G.getShaderParameter, gsy = G.getSyncParameter, ge = G.getExtension, gse = G.getSupportedExtensions;
   G.getParameter = function (q) { if (q === 0x9246) return 'ANGLE (Qualcomm, Adreno (TM) 610, OpenGL ES 3.2)'; if (q === 0x9245) return 'Google Inc. (Qualcomm)'; return gp.call(this, q); };

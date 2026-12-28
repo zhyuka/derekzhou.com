@@ -1,18 +1,3 @@
-/* tools/android: the boot observer, injected by the lab's WebView app (LabActivity) as each page starts. It only watches:
-   the site is unchanged and calls nothing here. window.__dz holds, in ms from navigation:
-   - t: words (first contentful paint), still (the still's last byte), pre (canvas.sky takes "pre": the ink birds over
-     the still), shown (canvas.sky takes "on"), moving (the first frame after the show);
-   - gpu: per stage (boot = before PRE, or before the show without PRE; pre = PRE to the show; move = the show to the
-     first moving frame), the ms the page's thread waited in synchronous GL calls (read-backs to memory,
-     getBufferSubData, clientWaitSync with a timeout, finish): the GPU-side share, against the stage's length;
-   - fence: per stage, the ms the page's own fences took from being set to being seen signalled, overlaps merged: the
-     GPU-bound time a page waits out by polling, which blocks no call;
-   - jank: per stage, the ms over 50 of each frame gap; gmax: per stage, the longest frame gap (a bird held mid-air);
-   - n: before the show, programs linked, (program, target) pairs first drawn, synchronous read-backs;
-   - p: one entry a program, in link order: l (linkProgram called), c (first seen complete, by KHR_parallel_shader_compile's
-     COMPLETION_STATUS polled every 10 ms, only when the page itself enabled the extension, so no query can raise a GL
-     error the page would see), d (its first draw), v and f (vertex and fragment source lengths), h (an FNV-1a hash of
-     the fragment source, matched to a shader's name off the phone). */
 (function () {
   if (window.__dz) return;
   var P = performance, D = window.__dz = { v: 1, t: {}, gpu: { boot: 0, pre: 0, move: 0 }, fence: { boot: 0, pre: 0, move: 0 }, jank: { boot: 0, pre: 0, move: 0 }, gmax: { boot: 0, pre: 0, move: 0 }, n: { links: 0, pipes: 0, rb: 0 }, p: [], gl: '' };
@@ -47,7 +32,7 @@
   }
   [window.WebGL2RenderingContext, window.WebGLRenderingContext].forEach(function (C) {
     if (!C) return; var G = C.prototype;
-    wrap(G, 'readPixels', function (a) { return a.length >= 7 && typeof a[6] === 'object' && a[6] !== null; });   // (to memory; into a pixel-pack buffer it does not wait)
+    wrap(G, 'readPixels', function (a) { return a.length >= 7 && typeof a[6] === 'object' && a[6] !== null; });
     wrap(G, 'getBufferSubData', function () { return true; });
     wrap(G, 'clientWaitSync', function (a) { return a[2] > 0; });
     wrap(G, 'finish', function () { return true; });
@@ -62,7 +47,7 @@
     function id(x) { if (!x) return 0; if (!ids.has(x)) ids.set(x, ++k); return ids.get(x); }
     function fnv(t) { var h = 0x811c9dc5; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
     var src = new WeakMap(), att = new WeakMap(), rec = new WeakMap(), par = new WeakSet(), pend = [], gpp = G.getProgramParameter;
-    var typ = new WeakMap(), cs = G.createShader; G.createShader = function (t) { var sh = cs.apply(this, arguments); if (sh) typ.set(sh, t); return sh; };   // (the type from the page's own call: a query here would wait for the GPU process, and did, on the A15)
+    var typ = new WeakMap(), cs = G.createShader; G.createShader = function (t) { var sh = cs.apply(this, arguments); if (sh) typ.set(sh, t); return sh; };
     var ssrc = G.shaderSource; G.shaderSource = function (sh, t) { src.set(sh, { n: String(t).length, h: fnv(String(t)), f: typ.get(sh) === 0x8B30 }); return ssrc.apply(this, arguments); };
     var ats = G.attachShader; G.attachShader = function (p, sh) { var a = att.get(p) || []; a.push(sh); att.set(p, a); return ats.apply(this, arguments); };
     var gx = G.getExtension; G.getExtension = function (n) { var r = gx.apply(this, arguments); if (r && n === 'KHR_parallel_shader_compile') par.add(this); return r; };

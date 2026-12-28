@@ -1,0 +1,4 @@
+{
+  "check": "The site, built (what every check of a served file reads)",
+  "kind": "build"
+}

@@ -1,0 +1,6 @@
+{
+  "check": "Reduced motion is one still frame",
+  "enforces": [
+    "reduced-motion-still"
+  ]
+}

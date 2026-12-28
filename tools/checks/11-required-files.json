@@ -1,0 +1,6 @@
+{
+  "check": "Check required files exist",
+  "enforces": [
+    "served-only-site"
+  ]
+}

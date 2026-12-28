@@ -1,8 +1,3 @@
-// tools/android/summary.mjs DIR [LABEL]: the boot by stage per phone, as Markdown, from a Test Lab run's pulled files.
-// DIR holds one folder a phone (the model id), each with the WebView app's wv-cold.txt and wv-return.txt. Each file's
-// last "dz" line is assets/observe.js's readout (window.__dz). Prints a table: words, the still, PRE's first bird, the
-// world shown, the world moving (ms from navigation), and for each stage the GPU-side share (the thread's waits in
-// synchronous GL calls) and the jank (frame gaps over 50 ms), against the stage's length; then the counts before the show.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -12,7 +7,7 @@ const last = (file) => {
   if (!fs.existsSync(file)) return null;
   const lines = fs.readFileSync(file, 'utf8').split('\n').filter((l) => / dz "/.test(l));
   for (let i = lines.length - 1; i >= 0; i--) {
-    try { const v = JSON.parse(JSON.parse(lines[i].slice(lines[i].indexOf(' dz ') + 4))); if (v) return v; } catch (e) { /* a partial line */ }
+    try { const v = JSON.parse(JSON.parse(lines[i].slice(lines[i].indexOf(' dz ') + 4))); if (v) return v; } catch (e) { }
   }
   return null;
 };

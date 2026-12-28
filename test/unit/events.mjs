@@ -1,16 +1,6 @@
-// The events (src/world/216-events.js, physics: air/events): rare sights placed by where they are, on a hex lattice a
-// tier, from the read's own stream after the cut. Path-independent (a site is the same however it is asked for and
-// in whatever order), each tier's sites apart, at most one rare site in reach anywhere, none before the cut, none
-// near the landing, a tier's share of the ground in reach as its spacing says.
-// plant: {"file": "src/world/216-events.js", "find": "if (ti === 0 || !evYields(seed, all[i])) out.push(all[i]);", "with": "out.push(all[i]);", "why": "two rare sites in reach at once"}
-// plant: {"file": "src/world/216-events.js", "find": "var EV_JIT = 0.24,", "with": "var EV_JIT = 0.45,", "why": "a tier's sites jittered close enough to meet"}
-// plant: {"file": "src/world/216-events.js", "find": "mist > 0 ? Math.min(EV_POOL.top, mist * EV_POOL.catch * EV_POOL.catch) : 0;", "with": "true ? 30 : 0;", "why": "a fog pool on a clock of its own (standing with no mist)"}
-// plant: {"file": "src/world/216-events.js", "find": "Math.min(EV_POOL.top, mist * EV_POOL.catch * EV_POOL.catch)", "with": "mist * EV_POOL.catch * EV_POOL.catch * 40", "why": "a fog pool deeper than any basin holds"}
-// plant: {"file": "src/world/216-events.js", "find": "s.r = EV_POOL.r[0] + (EV_POOL.r[1] - EV_POOL.r[0]) * hfl(ihash(h + 3));", "with": "s.r = EV_POOL.r[0] + (EV_POOL.r[1] - EV_POOL.r[0]) * Math.random();", "why": "a fog pool's basin a new size each time it is asked for"}
-// plant: {"file": "src/world/216-events.js", "find": "function evSeed() { return AFTER ?", "with": "function evSeed() { return true ?", "why": "sites before the cut (the opening's frames would show the read's own sights)"}
 import { test, assert, vm, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
-const EV = cut(WORLD, '  /* ---------------------------------------------------------------- the events: rare sights, placed */', '  /* ---------------------------------------------------------------- ');
+const EV = cut(WORLD, '  var EV_TIERS =', '  var DEST_D = [7000');
 function page(read, after = true) {
   return vm.runInThisContext('(function () {\n  \'use strict\';\n  var PI = Math.PI, SEEDR = ' + (read >>> 0) + ', AFTER = ' + after + ';\n' + STREAMS + EV +
     '  return { eventsNear: eventsNear, evPoolDepth: evPoolDepth, EV_POOL: EV_POOL, EVAPI: EVAPI, EV_TIERS: EV_TIERS, EV_JIT: EV_JIT, EV_REACH: EV_REACH, EV_CLEAR: EV_CLEAR, evTier: evTier, evSeed: evSeed };\n})')();
@@ -62,7 +52,6 @@ test('events: each tier\'s sites apart, at most one rare site in reach anywhere,
   assert.equal(out.rare, 0, 'rare: no kind yet');
   assert.deepEqual(G.EVAPI.TIERS.map((t) => t.kinds), [['fogpool'], ['murmuration'], []], 'the first kinds: fog pools, a dusk murmuration');
   assert.match(WORLD, /events: EVAPI,/, 'the realms and the birds read it as WORLD.events');
-  // the rare tier given a kind (as it will be): still at most one rare site in reach (a rare site yields to a rarer one)
   const H = page(0xdeadbeef); H.EV_TIERS[2].kinds.push('a rare sight'); let both = 0, yielded = 0;
   for (let x = 8000; x < 400000; x += 1500) for (let z = 8000; z < 400000; z += 1500) {
     const e = H.eventsNear(x, z, R).filter((s) => s.tier > 0); if (e.length > 1) both++;

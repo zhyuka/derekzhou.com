@@ -26,13 +26,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.regex.Pattern;
 
-/**
- * A bare WebView, standing in for an app's in-app browser. It loads the URL it is given and, every second for the
- * first 30 s and every 5 s after, reads the probe's on-screen readout (the last pre in the body) by
- * evaluateJavascript. Each reading goes to logcat (tag DZLAB) and to wv-TAG.txt in the app's external files folder.
- * Extras: url, tag (cold or return), secs (how long to keep reading). It also injects assets/observe.js as each page
- * starts, and logs its readout (window.__dz: the boot by stage, the GPU-side waits, the counts) as a "dz" line.
- */
 public class LabActivity extends Activity {
   static final String TAG = "DZLAB";
   static final String READ = "(function(){var p=document.querySelectorAll('body>pre');"
@@ -44,10 +37,6 @@ public class LabActivity extends Activity {
   static final String DZ = "JSON.stringify(window.__dz||null)";
   String observe = "";
   final Handler h = new Handler(Looper.getMainLooper());
-  /* (SPEED, 2026-12-23) an A/B of the world's script on the live page (its stills and sidecars, which a preview lacks):
-     the extra "world" is a world.js URL, fetched before the visit and served from memory in place of the page's own
-     world.<hash>.js (both arms of an A/B are served so, live's own as A). The extra "clear" deletes the WebView's data
-     and caches first (its HTTP and code caches and its GPU shader cache): a cold visit each time */
   static final Pattern WORLD = Pattern.compile("^/world\\.[0-9a-f]{8}\\.js$");
   byte[] world;
   String pageHost;
@@ -59,7 +48,7 @@ public class LabActivity extends Activity {
   void log(String s) {
     String line = (SystemClock.uptimeMillis() - t0) + " ms  " + s;
     Log.i(TAG, "webview " + line);
-    try { out.write(line + "\n"); out.flush(); } catch (IOException e) { /* logcat has it */ }
+    try { out.write(line + "\n"); out.flush(); } catch (IOException e) { }
   }
 
   @Override protected void onCreate(Bundle b) {
@@ -70,7 +59,7 @@ public class LabActivity extends Activity {
     secs = getIntent().getLongExtra("secs", 75);
     try { out = new FileWriter(new File(getExternalFilesDir(null), "wv-" + tag + ".txt"), true); }
     catch (IOException e) { throw new RuntimeException(e); }
-    try (InputStream in = getAssets().open("observe.js")) {   // (the boot observer: assets/observe.js)
+    try (InputStream in = getAssets().open("observe.js")) {
       ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n;
       while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
       observe = o.toString("UTF-8");
@@ -81,7 +70,7 @@ public class LabActivity extends Activity {
     if (wurl != null && !wurl.isEmpty()) {
       final String[] err = { null };
       Thread t = new Thread(() -> { try { world = fetch(wurl); } catch (IOException e) { err[0] = e.toString(); } });
-      t.start(); try { t.join(30000); } catch (InterruptedException e) { /* on */ }
+      t.start(); try { t.join(30000); } catch (InterruptedException e) { }
       log(world != null ? "world " + wurl + " (" + world.length + " B, served from memory)" : "world " + wurl + " not fetched: " + err[0]);
     }
     w = new WebView(this);
@@ -129,7 +118,7 @@ public class LabActivity extends Activity {
 
   @Override protected void onDestroy() {
     h.removeCallbacksAndMessages(null);
-    try { out.close(); } catch (IOException e) { /* closing */ }
+    try { out.close(); } catch (IOException e) { }
     super.onDestroy();
   }
 }

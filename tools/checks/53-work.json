@@ -1,0 +1,6 @@
+{
+  "check": "/work's paragraphs are whole, and the page is their render",
+  "enforces": [
+    "work-projects"
+  ]
+}

@@ -1,11 +1,7 @@
-// test/unit/held.mjs: the held world (the owner, 2026-11-12: "a, the still world"): which slow devices hold the world
-// and which keep the still sky
-// plant: {"file": "src/world/457-boot-stage-g.js", "find": "hold('stage G: the frame at scale 0.35 takes ' + GS.med[0] + ' ms (over 21.7)'); }", "with": "decline('stage G: the frame at scale 0.35 takes ' + GS.med[0] + ' ms (over 21.7)'); return false; }", "why": "a boot that misses the 0.35 floor declining to the still sky again"}
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
-// hold, giveUp and decline (450) and stage G's floor (455), cut from the world as it ships and run on stubs
 const HOLD = cut(WORLD, '  var HELD = false, HDRAW = false', '  function render() {');
-const FLOOR = cut(WORLD, '  function gFloor() {', '  /* (fast500 step 10, S10e) G pinned');
+const FLOOR = cut(WORLD, '  function gFloor() {', '  function hTrial() {');
 function world({ shown = false, lost = false } = {}) {
   return vm.runInThisContext('(function (shown, LOST) {\n  \'use strict\';\n' +
     '  var DEAD = false, GAVEUP = false, RUNG = 3, BOOT = {}, GS = { pick: -1, med: [null] }, running = true, marked = 0;\n' +
@@ -26,7 +22,7 @@ test('held: a boot that misses the 0.35 floor holds the world, never the still s
 test('held: a boot within the floor is not held', () => {
   const W = world(); W.GS.med[0] = 15;
   assert.equal(W.gFloor(), true); assert.equal(W.st().held, false);
-  const P = world(); P.GS.pick = 0; P.GS.med[0] = 40;   // (a scale was picked within the bar: the floor is not asked)
+  const P = world(); P.GS.pick = 0; P.GS.med[0] = 40;
   assert.equal(P.gFloor(), true); assert.equal(P.st().held, false);
 });
 test('held: a first frame doubted twice or a broken program still declines to the still sky', () => {
@@ -53,6 +49,6 @@ test('held: the GPU named too slow is held from the start; a CPU renderer keeps 
   assert.match(WORLD, /if \(GS\.hT \|\| !GS\.pinned \|\| BOOT\.restore \|\| reduced\(\) \|\| DEVMODE \|\| HELD\) return true;/, 'no trial once held');
 });
 test('held: reduced motion keeps its own still (its branch comes before the held one)', () => {
-  const i = WORLD.indexOf('    if (reduced() && !STILLMODE) {   // one still frame'), j = WORLD.indexOf('    if (HELD) {   // the world held');
+  const i = WORLD.indexOf('    if (reduced() && !STILLMODE) {\n'), j = WORLD.indexOf('    if (HELD) {\n');
   assert.ok(i > 0 && j > i, 'the reduced-motion still is decided first');
 });

@@ -1,0 +1,5 @@
+{
+  "test/unit/prune.mjs": [
+    {"file": "src/world/071-glsl-prune.js", "find": "var seen = pruneIds(rest + '\\n' + (extra || ''), {})", "with": "var seen = pruneIds(rest, {})", "why": "a function named only in the defines given before the text cut"}
+  ]
+}

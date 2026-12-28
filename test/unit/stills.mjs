@@ -1,15 +1,8 @@
-// test/unit/stills.mjs: the baked stills between the PC and the Cloudflare build (tools/stills.mjs, docs/deploy.md, "The stills")
-// plant: {"file": "tools/stills.mjs", "find": "export const PAGE_FILES = [/^style\\.css$/, ", "with": "export const PAGE_FILES = [/^style\\.css$/, /^world\\.js$/, ", "why": "the world taken for a page file: a world change would reuse the set"}
-// plant: {"file": "src/world/520-start.js", "find": "SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';", "with": "SKYMARK = SKYTOP[HOUR] ? HOUR : HOUR && 'day';", "why": "a new read of the hour in the world: --same's ground moved"}
-// plant: {"file": "tools/stills.mjs", "find": "  if (!lone.length && !bare.length) return null;\n", "with": "  return null;\n", "why": "a set with a still short of its sidecar taken as whole: the world fetches a sidecar the set does not have"}
-// plant: {"file": ".github/workflows/stills.yml", "find": "      max-parallel: 8\n", "with": "      max-parallel: 14\n", "why": "the bake back on 14 runners: PR gates queue behind it"}
-// plant: {"file": "tools/stills-release.mjs", "find": "for (const [name, b] of set) if (STILL.test(name)) {", "with": "for (const [name, b] of set) if (name) {", "why": "--fetch hands on the base's sidecars: the birds' old uniforms beside this world's"}
-// plant: {"file": ".github/workflows/stills.yml", "find": "[ \"$birds\" != none ]", "with": "[ \"$birds\" = '?' ]", "why": "a birds-only change puts the base's sidecars up again: PRE lit by the old birds' uniforms"}
 import { test, assert, fs, os, path, crypto } from '../unit-lib.mjs';
 
 const S = await import(new URL('../../tools/stills.mjs', import.meta.url));
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
-function bake(dir, stills) {   // a bake folder as bake-stills.js leaves one
+function bake(dir, stills) {
   fs.mkdirSync(dir, { recursive: true }); const man = {};
   for (const [n, b] of Object.entries(stills)) { fs.writeFileSync(path.join(dir, n), b); man[n] = { key: 'k', sha: sha(b) }; }
   fs.writeFileSync(path.join(dir, 'bake.json'), JSON.stringify(man));
@@ -17,7 +10,6 @@ function bake(dir, stills) {   // a bake folder as bake-stills.js leaves one
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
 const SET = { 'day-0-hi-1440x900.avif': Buffer.from('A'.repeat(50)), 'dawn-0-hi-1440x900.avif': Buffer.from('A'.repeat(50)), 'night-3-lo-393x852.avif': Buffer.from('night') };
 const KEY = 'a'.repeat(64);
-// a fetch stand-in: the release and its asset, or a status
 function gh(packBuf, { release = 200, asset = 200, repo = 200 } = {}) {
   const calls = [];
   const f = async (url, o) => {
@@ -61,7 +53,6 @@ test('stills: a set carries every still\'s sidecar or none: the pack, the merge 
   const SIDES = Object.fromEntries(Object.keys(SET).map((n) => [S.sideOf(n), Buffer.from('{"v":1,"of":"' + n + '"}')]));
   assert.deepEqual(Object.keys(SIDES).sort(), ['dawn-0-hi-1440x900.side.json', 'day-0-hi-1440x900.side.json', 'night-3-lo-393x852.side.json']);
   assert.ok(Object.keys(SIDES).every((n) => S.SIDE.test(n) && !S.STILL.test(n)), 'a sidecar is not a still');
-  // the pack: every still's sidecar, or none
   const d = tmp(); bake(d, { ...SET, ...SIDES });
   const back = S.unpack(S.pack(d, KEY), KEY);
   assert.equal(back.size, 6, 'three stills and their three sidecars');
@@ -70,7 +61,6 @@ test('stills: a set carries every still\'s sidecar or none: the pack, the merge 
   assert.throws(() => S.pack(part, KEY), /not the whole set's/, 'a still without its sidecar');
   const lone = tmp(); bake(lone, { 'day-0-hi-1440x900.avif': SET['day-0-hi-1440x900.avif'], ...SIDES });
   assert.throws(() => S.pack(lone, KEY), /not the whole set's/, 'sidecars without their stills');
-  // the merge: --want counts the stills; sidecars all go up, or (a shard's side pass failed) none
   const a = tmp(), b = tmp(), out = tmp(), out2 = tmp();
   bake(a, { 'day-0-hi-1440x900.avif': SET['day-0-hi-1440x900.avif'], 'day-0-hi-1440x900.side.json': SIDES['day-0-hi-1440x900.side.json'] });
   bake(b, { 'night-3-lo-393x852.avif': SET['night-3-lo-393x852.avif'] });
@@ -82,11 +72,10 @@ test('stills: a set carries every still\'s sidecar or none: the pack, the merge 
   r = await node(['tools/stills-merge.mjs', '--want', '2', out2, a, b]);
   assert.equal(r.code, 0, r.out); assert.match(r.out, /2 stills and 2 sidecars/, r.out);
   assert.equal((await node(['tools/stills-merge.mjs', '--want', '4', tmp(), a, b])).code, 1, '--want counts the stills, not their sidecars');
-  // the build: a local bake folder's sidecars beside its stills; a set without every still's refused
   const dist = tmp();
   r = await node(['tools/build.mjs', '--plain', path.join(dist, 's')], { STILLS_DIR: d, STILLS_TOKEN: '' });
   assert.equal(r.code, 0, r.out);
-  const sf = S.setFolder(new Map(Object.entries({ ...SET, ...SIDES }).map(([n, b]) => [n, Buffer.from(b)])));   // (the set's own folder: tools/build.mjs setFolders)
+  const sf = S.setFolder(new Map(Object.entries({ ...SET, ...SIDES }).map(([n, b]) => [n, Buffer.from(b)])));
   for (const n of Object.keys({ ...SET, ...SIDES })) assert.ok(fs.existsSync(path.join(dist, 's/assets/still', sf, n)), n + ' in the build, in its set\'s folder');
   r = await node(['tools/build.mjs', '--plain', path.join(dist, 'p')], { STILLS_DIR: part, STILLS_TOKEN: '' });
   assert.notEqual(r.code, 0, 'a set with a still short of its sidecar stops the build'); assert.match(r.out, /not the whole set's/);
@@ -117,7 +106,7 @@ test('stills: the build fetches its own world\'s set; anything else ships withou
 
 test('stills: the PC\'s release step and the live check, against a stand-in GitHub and site', async () => {
   const http = await import('node:http'), { execFile } = await import('node:child_process'), { promisify } = await import('node:util'), { fileURLToPath } = await import('node:url');
-  const run = promisify(execFile), ROOT = fileURLToPath(new URL('../..', import.meta.url));   // (fileURLToPath: on Windows a URL's pathname is /C:/...)
+  const run = promisify(execFile), ROOT = fileURLToPath(new URL('../..', import.meta.url));
   const site = tmp(); fs.writeFileSync(path.join(site, 'index.html'), '<p>w</p>');
   const key = S.worldKey(site), bk = tmp(); bake(bk, SET);
   const st = { releases: {}, assets: {}, statuses: [], served: null, uploads: 0, page: '<p>w</p>' };
@@ -132,7 +121,7 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
       if ((m = /\/statuses\/(\w+)$/.exec(u))) { st.statuses.push({ sha: m[1], ...JSON.parse(b) }); return J(201, {}); }
       if (u === '/') { r.writeHead(200); return r.end(st.page); }
       if (u === '/build.txt') { r.writeHead(200); return r.end('c'.repeat(40) + '\nstills: no STILLS_TOKEN: built without stills\n'); }
-      const sf = '/assets/still/' + S.setFolder(new Map(Object.entries(SET))) + '/';   // (the set's own folder, as the build places it: tools/build.mjs setFolders)
+      const sf = '/assets/still/' + S.setFolder(new Map(Object.entries(SET))) + '/';
       if (u.startsWith(sf)) { const n = u.slice(sf.length); if (!st.served || !st.served[n]) { r.writeHead(404); return r.end(); } r.writeHead(200); return r.end(st.served[n]); }
       J(500, { u });
     });
@@ -168,10 +157,9 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
     assert.equal((await node([REL, '--fail', SHA, '--why', 'the bake failed'])).code, 0);
     assert.deepEqual(st.statuses.at(-1).state, 'failure');
     const was = tmp(); fs.cpSync(site, was, { recursive: true });
-    fs.writeFileSync(path.join(site, 'sound.js'), '1');   // (a served change that is not the world's still makes a new key: main's stills job puts its set up)
+    fs.writeFileSync(path.join(site, 'sound.js'), '1');
     assert.equal((await node([REL, '--site', site, '--have'])).code, 3, 'a new served build: no set until the PC puts one up');
     assert.ok(key !== S.worldKey(site));
-    // --reuse (2026-11-30): the base build's set, every blob checked, up again as this build's (stills-same.mjs found the same first frames)
     x = await node([REL, '--site', site, '--reuse', was, '--status', SHA]);
     assert.equal(x.code, 0, x.out); assert.match(x.out, /reuse: stills-[0-9a-f]{64}, 3 stills, for [0-9a-f]{64}/);
     const k2 = S.worldKey(site), got = S.unpack(st.assets[9], k2);
@@ -181,8 +169,6 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
     const other = tmp(); fs.writeFileSync(path.join(other, 'index.html'), '<p>another</p>');
     assert.equal((await node([REL, '--site', site, '--reuse', other])).code, 3, 'a base with no set up: 3 (stills.yml bakes)');
     assert.equal((await node([REL, '--site', site, '--reuse', site])).code, 2, 'the base is this very build: refused');
-    // --fetch (CI lane, 2026-12-10): a build's set's stills, without its sidecars, as a bake folder (stills.yml, when the
-    // first frames are the same but the ink birds' files differ: the bake draws the sidecars alone, the up job merges)
     const fd = tmp(); x = await node([REL, '--site', site, '--fetch', fd]);
     assert.equal(x.code, 0, x.out); assert.match(x.out, /fetch: stills-[0-9a-f]{64}, 3 stills, in /);
     const fm = JSON.parse(fs.readFileSync(path.join(fd, 'bake.json'), 'utf8'));
@@ -215,7 +201,7 @@ test('stills: the twin the PC bakes gets the still\'s preload back (the build ta
   assert.ok(!/class="still"/.test(stripped), 'taken out, the page asks for no still');
   assert.equal(S.withPreload(src, stripped), src, 'put back: the page as written');
   assert.equal(S.withPreload(src, src), src, 'there already: unchanged');
-  const other = stripped.replace('<title>', '<title data-x="1">');   // (a built page that is not byte for byte the source)
+  const other = stripped.replace('<title>', '<title data-x="1">');
   assert.match(S.withPreload(src, other), /<link rel="preload" as="image" class="still" fetchpriority="high">/);
   assert.ok(S.withPreload(src, other).indexOf('class="still"') < S.withPreload(src, other).indexOf('src="/hour.js"'), 'before hour.js reads it');
   assert.throws(() => S.withPreload('<p>no block</p>', stripped), /no still preload/);
@@ -223,7 +209,6 @@ test('stills: the twin the PC bakes gets the still\'s preload back (the build ta
 
 test('stills: the twin a bake renders gets the still\'s preload back (tools/stills-twin.mjs)', async () => {
   const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
-  // the twin as the PC gets it: a plain build with no stills (the preload taken out), the preload then put back
   const src = fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8'), d = tmp();
   fs.writeFileSync(path.join(d, 'index.html'), src.replace(S.PRELOAD, ''));
   const k = S.worldKey(d);
@@ -237,7 +222,7 @@ test('stills: the twin a bake renders gets the still\'s preload back (tools/stil
 test('stills: build.txt says what the stills fetch did, on its second line, and never the token', async () => {
   const http = await import('node:http'), { execFile } = await import('node:child_process'), { promisify } = await import('node:util'), { fileURLToPath } = await import('node:url');
   const ROOT = fileURLToPath(new URL('../..', import.meta.url)), out = tmp();
-  const srv = http.createServer((q, r) => { r.writeHead(/^\/repos\/[^/]+\/[^/]+$/.test(q.url) ? 200 : 404, { 'content-type': 'application/json' }); r.end('{}'); });   // (the repository visible, no release)
+  const srv = http.createServer((q, r) => { r.writeHead(/^\/repos\/[^/]+\/[^/]+$/.test(q.url) ? 200 : 404, { 'content-type': 'application/json' }); r.end('{}'); });
   await new Promise((f) => srv.listen(0, '127.0.0.1', f));
   try {
     const TOKEN = 'github_pat_SECRETSECRETSECRET';
@@ -251,9 +236,7 @@ test('stills: build.txt says what the stills fetch did, on its second line, and 
 
 test('stills: only main\'s tip is looked up, on a hosted runner, and the newest tip wins (stills.yml)', async () => {
   const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
-  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8').replace(/\r\n/g, '\n');   // (a Windows checkout's CRLF: the patterns below match \n)
-  // the bake's share of the account's 20 hosted runners (the hub, 2026-11-28: at 14 a PR gate queued behind it), and
-  // each job's cap over the longest job seen (46.0 min of 100, five bakes)
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8').replace(/\r\n/g, '\n');
   const mp = +(/\n    strategy:\n      fail-fast: false\n      max-parallel: (\d+)\n/.exec(y) || [])[1], to = +(/\n    timeout-minutes: (\d+)\n    strategy:\n      fail-fast: false\n      max-parallel:/.exec(y) || [])[1];
   assert.ok(mp >= 1 && mp <= 8, `the bake takes at most 8 runners at once, leaving 12 of 20 for gates (max-parallel ${mp})`);
   assert.ok(to >= 60, `a bake job's timeout ${to} min stays well over its longest seen (46 min)`);
@@ -264,8 +247,6 @@ test('stills: only main\'s tip is looked up, on a hosted runner, and the newest 
   assert.match(y, /need:\n(?:.*\n)*?\s+runs-on: ubuntu-latest\n/, 'the look-up runs on a hosted runner');
 });
 
-// plant: {"file": ".github/workflows/stills.yml", "find": "        if: steps.need.outputs.bake == 'true' && inputs.measure != 'true'\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          api()", "with": "        if: false\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          api()", "why": "the bake made while a main Gate's validate is queued: GitHub starts queued jobs in the order made, and main waits behind it (the hub's ruling (b))"}
-// plant: {"file": ".github/workflows/stills.yml", "find": "if [ \"$st\" = queued ]; then q=$((q + 1)); continue; fi", "with": "if [ \"$st\" = queued ]; then continue; fi", "why": "a main Gate run itself queued, its jobs not made yet, not waited for"}
 test('stills: the bake is made only once no validate job of a main Gate is queued; if main moves on meanwhile, nothing bakes (the hub\'s ruling (b), 2026-12-11)', async () => {
   const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -273,8 +254,6 @@ test('stills: the bake is made only once no validate job of a main Gate is queue
   const step = /\n      - name: The bake waits while a main Gate's validate is queued\n        id: yield\n        if: steps\.need\.outputs\.bake == 'true' && inputs\.measure != 'true'\n        env:\n          GITHUB_TOKEN: \$\{\{ github\.token \}\}\n        run: \|\n((?:          .*\n|\n)+)/.exec(y);
   assert.ok(step, 'the yield step, in the look-up job, before the bake is made');
   assert.ok(y.indexOf('id: yield') < y.indexOf('\n  bake:\n'), 'in the need job, ahead of the bake');
-  // the step's script run against a stand-in GitHub: no main gate; one with a validate job queued, then none; and main
-  // moving on while it waits
   const sh = step[1].split('\n').map((l) => l.replace(/^          /, '')).join('\n');
   const os = await import('node:os'), { spawnSync } = await import('node:child_process'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'yield-'));
   fs.writeFileSync(path.join(d, 'sleep'), '#!/bin/sh\nn=$(cat "$YD/tick" 2>/dev/null || echo 0); echo $((n + 1)) > "$YD/tick"\n', { mode: 0o755 });
@@ -305,11 +284,6 @@ test('stills: the bake is made only once no validate job of a main Gate is queue
   fs.rmSync(d, { recursive: true, force: true });
 });
 
-// bake-stills.js --same draws each opening once for the hours whose probes are the same bytes. That stands on the hour
-// reaching the canvas only through its opening: the world reads the band (data-sky) as HOUR, once (000), uses it for
-// the skies that land on it (222: SKY.land[HOUR]) and otherwise only for the still under the canvas (DOM: 450, 520)
-// and its own caches' keys (213, 224), and never reads the wall clock. A new read of any of them is a change this pin
-// makes someone look at (and --same with it).
 test('stills: the hour reaches the canvas only through its opening (bake-stills.js --same)', async () => {
   const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
   const dirs = ['src/world', 'src', 'src/birds/inkbirds'], want = { 'src/world/000-head.js': [2, 1], 'src/world/213-virga.js': [0, 1], 'src/world/222-sky-order-cycle.js': [0, 4],
@@ -321,14 +295,11 @@ test('stills: the hour reaches the canvas only through its opening (bake-stills.
   }
   assert.deepEqual(got, want, 'the reads of data-sky and HOUR, file by file');
   const sky = fs.readFileSync(path.join(ROOT, 'src/world/222-sky-order-cycle.js'), 'utf8');
-  assert.match(sky, /var g = \/\*\* @type \{any\} \*\/ \(SKY\.land\[HOUR\] \? HOUR : 'day'\)/, 'the band picks only the skies that land on it');
+  assert.match(sky, /var g = \(SKY\.land\[HOUR\] \? HOUR : 'day'\)/, 'the band picks only the skies that land on it');
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8');
   assert.match(y, /bake-stills\.js --soft --mesa --same --procs 3 --shard "\$I\/16"/, 'the bake: llvmpipe, the hours that open alike drawn once, three browsers, whole openings a job');
 });
 
-// What a still can see (2026-11-30, the hub: a change the stills cannot see reaches live minutes after its gate):
-// seenDiff sorts two builds' differing files; stills.yml reuses the base's set when no canvas file differs and
-// tools/stills-same.mjs finds the DOM the world reads the same; the bake never loads the ink birds.
 test('stills: a style.css-only and an inkbirds.js-only change keep the set; a world change, or a file not named, bakes', async () => {
   const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
   const mk = (o) => { const d = tmp(); for (const [f, t] of Object.entries(o)) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); } return d; };
@@ -341,7 +312,6 @@ test('stills: a style.css-only and an inkbirds.js-only change keep the set; a wo
   assert.deepEqual(at({ 'world.js': 'w2' }).canvas, ['world.js'], 'the world');
   for (const f of ['realm-kit.js', 'plan.js', 'hour.js', 'index.html']) assert.deepEqual(at({ [f]: 'x' }).canvas, [f], f + ': the canvas\'s own');
   assert.deepEqual(at({ 'new-thing.js': 'n' }).canvas, ['new-thing.js'], 'a file not named: the canvas\'s own, until someone says otherwise');
-  // the bake holds back exactly the ink birds' files; stills.yml asks stills-same.mjs before a bake and reuses the base's set
   const BS = fs.readFileSync(path.join(ROOT, 'tools/gpu/bake-stills.js'), 'utf8'), m = /const NOBIRDS = new RegExp\('\/\(' \+ \[([^\]]*)\]/.exec(BS);
   assert.ok(m, 'bake-stills.js holds the ink birds back');
   assert.deepEqual(m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '') + '.js').sort(), S.BIRD_FILES.slice().sort(), 'the files it holds back are BIRD_FILES');
@@ -352,10 +322,9 @@ test('stills: a style.css-only and an inkbirds.js-only change keep the set; a wo
   assert.match(same[2], /if grep -q -- "--side" tools\/gpu\/twin\.js && \[ "\$birds" != none \] && [^\n]*\n\s+echo "sides=true" >> "\$GITHUB_OUTPUT"\n[^\n]*\n\s+else\n\s+said=\$\(node tools\/stills-release\.mjs --site served\/head --reuse served\/base --status "\$SHA" \|\| true\)/, 'stills.yml: the base\'s set again when the first frames and the birds are the same; else (the birds differ) the sidecars alone baked');
   assert.match(y, /if: needs\.need\.outputs\.sides != 'true'/, 'the sidecars alone: no stills drawn');
   assert.match(y, /if \[ "\$\{\{ needs\.need\.outputs\.sides \}\}" = true \]; then node tools\/stills-release\.mjs --site served\/base --fetch "\$RUNNER_TEMP\/base"; more="\$RUNNER_TEMP\/base"; fi\n\s+node tools\/stills-merge\.mjs --want [^\n]* "\$RUNNER_TEMP\/set" \$\{more:\+"\$more"\} /, 'and the up job merges them with the base\'s stills');
-  // every layout read the world and realms make is one stills-same.mjs measures: a new one is a change this pin makes someone look at
   const want = { 'src/world/000-head.js': 3, 'src/world/226-moonlit-stay.js': 2, 'src/world/228-browser-bars.js': 2, 'src/world/345-input-each-step.js': 1, 'src/world/380-targets-for-window.js': 1,
-    'src/world/386-frustum-resize.js': 2, 'src/world/390-words.js': 11,   // (the 11th, the line's own boxes as the page wraps it (WLINES, 2026-12-26): the ink birds' ledges alone, HW.lines, never a still's)
-    'src/world/456-clip-cut.js': 2,   // (the clip's video and --clip: never in a first frame, as every bake runs with Save-Data: bake-page.js)
+    'src/world/386-frustum-resize.js': 2, 'src/world/390-words.js': 11,
+    'src/world/456-clip-cut.js': 2,
     'src/world/470-reduced-motion-one-still-frame.js': 2, 'src/world/520-start.js': 4 }, got = {};
   for (const d of ['src/world', 'src']) for (const f of fs.readdirSync(path.join(ROOT, d)).filter((x) => x.endsWith('.js') && (d !== 'src' || x.startsWith('realm-')))) {
     const n = (fs.readFileSync(path.join(ROOT, d, f), 'utf8').match(/getBoundingClientRect|getClientRects|getComputedStyle|getBBox|offset(Width|Height|Top|Left)\b|client(Width|Height)\b|scroll(Top|Height|Width)\b|querySelector(All)?\(/g) || []).length;

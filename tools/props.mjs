@@ -1,14 +1,3 @@
-// props.mjs: the ink birds' renamed properties (tools/minify.mjs renames the ink birds' own; the hub's bird bytes, PR B,
-// 2026-11-25), listed and checked against everything else that is served (tools/checks/50-props.sh). It builds the
-// shipped scripts itself (tools/parts.mjs assemble --ship, then tools/minify.mjs --build) into a scratch folder, so a
-// change to either is seen, and reads the renamed list from the two texts alone, not from the minifier: a property of
-// the input inkbirds.js (a member read or written, an object key) that the output never has is one renamed. Each
-// renamed name must be in no other file the page or the build serves as a word (the other minified scripts, site/'s
-// pages and scripts, the wing model: src/birds/model), in no string or template literal of the ink birds' input (a key
-// read by string, a JSON key, a kind's name), and no property of a DOM or built-in object (terser's DOM list and the
-// JS built-ins'). One that is crosses a script boundary under a new name: exit 1, naming it.
-//   node tools/props.mjs            the check; the renamed names listed
-//   node tools/props.mjs --json     the same, as JSON
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -26,7 +15,6 @@ fs.mkdirSync(site);
 execFileSync(process.execPath, [path.join(ROOT, 'tools/parts.mjs'), 'assemble', '--ship', '--min-glsl', path.join(ROOT, 'src'), ship], { stdio: 'pipe' });
 execFileSync(process.execPath, [path.join(ROOT, 'tools/minify.mjs'), '--build', ship, site], { stdio: 'pipe' });
 
-// the properties of a script: every non-computed member name and every non-computed object key (a quoted key too)
 function propsOf(code) {
   const out = new Set(), ast = acorn.parse(code, { ecmaVersion: 'latest' });
   (function go(n) {
@@ -40,9 +28,7 @@ function propsOf(code) {
 const inkIn = fs.readFileSync(path.join(ship, 'inkbirds.js'), 'utf8'), inkOut = fs.readFileSync(path.join(site, 'inkbirds.js'), 'utf8');
 const after = propsOf(inkOut), renamed = [...propsOf(inkIn)].filter((p) => !after.has(p)).sort();
 
-// what each renamed name must not be: in another script, a property (a member, a key), a global's name or a string's
-// word (a local's name, mangled, reaches no one else's object); in a page, a stylesheet or JSON, any word
-const words = new Map();   // word -> the first file it is in
+const words = new Map();
 const add = (ws, where) => { for (const w of ws) if (!words.has(w)) words.set(w, where); };
 function reach(code) {
   const w = new Set(propsOf(code));

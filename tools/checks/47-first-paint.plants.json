@@ -1,0 +1,6 @@
+{
+  "tools/checks/47-first-paint.sh": [
+    {"file": "build/site/style.css", "find": ".sky.on {", "with": ".sky.on { transition: opacity 0.4s;", "why": "the world fades in instead of cutting in"},
+    {"file": "build/site/index.html", "find": "</head>", "with": "<link rel=\"preload\" as=\"image\" class=\"still\" href=\"/assets/still/day-1-hi-393x852.avif\"></head>", "why": "a still preload left in a build with no set (a stale still)"}
+  ]
+}

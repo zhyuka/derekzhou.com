@@ -1,0 +1,5 @@
+{
+  "tools/checks/13-rules-data.sh": [
+    {"file": "RULES.json", "find": "\"id\": \"script-order\"", "with": "\"id\": \"script order\"", "why": "a rule id that is not kebab-case"}
+  ]
+}

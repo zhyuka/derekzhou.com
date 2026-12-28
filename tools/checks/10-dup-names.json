@@ -1,0 +1,7 @@
+{
+  "check": "No name declared twice in one scope",
+  "kind": "fast",
+  "enforces": [
+    "no-duplicate-names"
+  ]
+}

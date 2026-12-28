@@ -1,0 +1,6 @@
+{
+  "check": "Every shader compiles",
+  "enforces": [
+    "same-shaders"
+  ]
+}

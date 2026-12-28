@@ -1,0 +1,5 @@
+{
+  "test/unit/perch-ink.mjs": [
+    {"file": "src/birds/inkbirds/260-perches.js", "find": "return (p[i] || 0) + +d;", "with": "return +d;", "why": "the name's columns read as they are written, not added to the column before (the perches all wrong)"}
+  ]
+}

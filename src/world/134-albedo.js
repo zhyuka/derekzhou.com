@@ -1,5 +1,3 @@
-  // ---- albedo per cover (linear RGB), from OKLab (L, C, hue) at the x2.5 reflectance scale (spec 2.3 / 3.6); v2 hues
-  // and chroma toward the reference's colour script (teal greens, warm sand)
   function oklabToLin(Lk, a, b) {
     var l_ = Lk + 0.3963377774 * a + 0.2158037573 * b, m_ = Lk - 0.1055613458 * a - 0.0638541728 * b, s_ = Lk - 0.0894841775 * a - 1.2914855480 * b;
     var l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_;

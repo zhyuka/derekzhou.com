@@ -1,31 +1,3 @@
-// handoff.mjs: the gate's jobs hand each other their files as a folder with a sha256 manifest under HANDOFF_ROOT, which
-// the workflows carry between jobs as the run's own artifacts (gate-served, gate-t1: 2026-11-23, once the repository was
-// public and its jobs moved to GitHub-hosted runners). From 2026-11-16 to then the folder was the PC's own disk (the
-// private repository's artifact quota was hit on 2026-11-15), shared by the WSL runners and the Windows GPU runner;
-// HANDOFF_ROOT still defaults to it (/mnt/c/ci-handoff in WSL, C:\ci-handoff on Windows), and every job now sets its own.
-//   node .github/ci/handoff.mjs put SRC NAME [--run R] [--as KEY]
-//                                                        copy the folder SRC to ROOT/gate/R/NAME, with a sha256 manifest;
-//                                                        the manifest's own sha256 goes to the step's outputs (sha=..., or
-//                                                        KEY=...: a matrix leg's own output, T1's sha_<N>)
-//   node .github/ci/handoff.mjs get NAME DEST [--run R]  copy ROOT/gate/R/NAME to DEST (R's newest attempt that has it),
-//                                                        every file checked against its manifest: a missing folder, file
-//                                                        or byte fails, loudly. --pinned: HANDOFF_SHA (the putting job's
-//                                                        output) must be the manifest's sha256 (below)
-//   node .github/ci/handoff.mjs has NAME [--run R]       exit 0 when ROOT/gate/R/NAME is there (an optional hand-off)
-//   node .github/ci/handoff.mjs drop [--run R]           delete every attempt of R's run (a green verdict, off main: a
-//                                                        red one keeps its builds for a re-run, swept after 24 h)
-//   node .github/ci/handoff.mjs sweep [--hours 24]       delete every ROOT/gate/* older than that (each gate's start)
-//   node .github/ci/handoff.mjs selftest NAME [--run R]  the check proved on the real hand-off: a copy with one byte
-//                                                        changed must be caught (every gate's plan job runs it)
-//   node .github/ci/handoff.mjs verdict-put FILE         keep FILE as ROOT/verdict/<run id>-<attempt>.json (30 days): a
-//                                                        record for people, which nothing reads or trusts (below)
-// The trust line: a reader of the builds or of T1's shards pins the manifest's sha256 to the putting job's output (GitHub
-// keeps job outputs per run), so files and manifest rewritten together still fail. The Stills job, a workflow_run that
-// cannot see the gate's job outputs, pins to the served_sha in the Gate run's gate-verdict artifact. The verdict the merge
-// bot and T2's probe trust is that artifact. (sweep, drop and verdict-put served the PC's shared folder; no workflow
-// runs them now.)
-// R: <run id>-<attempt>, from GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT. A job writes its own attempt's folder; a reader takes
-// the newest attempt at or below its own that has the name (a re-run of failed jobs keeps the earlier attempt's plan).
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
 
 export function root(env = process.env, platform = process.platform) {
@@ -43,8 +15,6 @@ function walk(dir, rel = '', out = []) {
   }
   return out;
 }
-// a plain copy, a folder and its files' bytes: Node's fs.cpSync (native since 22) and fs.copyFileSync carry modes over, and on the PC's
-// /mnt/c (drvfs) that failed with EPERM on the first folder (2026-11-16, #321's first gate)
 export function copy(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
@@ -62,10 +32,9 @@ export function put(src, name, base) {
   copy(src, tmp);
   const m = manifest(tmp);
   fs.writeFileSync(tmp + '.manifest.json', JSON.stringify(m));
-  fs.renameSync(tmp, dst); fs.renameSync(tmp + '.manifest.json', dst + '.manifest.json');   // (a reader never sees half a hand-off)
+  fs.renameSync(tmp, dst); fs.renameSync(tmp + '.manifest.json', dst + '.manifest.json');
   return Object.keys(m).length;
 }
-// every file of the manifest there, byte for byte, and nothing else: then the copy; else an Error naming the first misses
 export function check(dir, m) {
   const bad = [], have = new Set(walk(dir));
   for (const [f, h] of Object.entries(m)) { if (!have.has(f)) bad.push('missing ' + f); else if (sha(path.join(dir, f)) !== h) bad.push('changed ' + f); }
@@ -101,8 +70,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const as = opt('--as') || 'sha';
   const run = opt('--run'), hours = +(opt('--hours') || 24), [cmd, x, y] = a, r = root();
   const base = () => path.join(r, 'gate', run || runKey());
-  // a reader takes the newest attempt of this run that handed NAME off: a re-run of only the failed jobs (attempt 2)
-  // keeps attempt 1's plan, whose hand-off is attempt 1's
   const from = (name) => {
     const [id, at] = (run || runKey()).split('-');
     for (let k = +at || 1; k >= 1; k--) { const b = path.join(r, 'gate', `${id}-${k}`); if (fs.existsSync(path.join(b, name + '.manifest.json'))) return b; }
@@ -117,7 +84,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }
     else if (cmd === 'get') console.log(`handoff: ${get(x, y, from(x), pinned ? (process.env.HANDOFF_SHA || '') : undefined)} files of ${x} checked against their manifest${pinned ? ', pinned to its job\'s output' : ''}, in ${y}`);
     else if (cmd === 'has') process.exitCode = fs.existsSync(path.join(from(x), x + '.manifest.json')) ? 0 : 1;
-    else if (cmd === 'drop') {   // (every attempt of the run)
+    else if (cmd === 'drop') {
       const id = (run || runKey()).split('-')[0], g = path.join(r, 'gate'); let n = 0;
       if (fs.existsSync(g)) for (const e of fs.readdirSync(g)) if (e.split('-')[0] === id) { fs.rmSync(path.join(g, e), { recursive: true, force: true }); n++; }
       console.log(`handoff: dropped run ${id}'s hand-off (${n} attempt folder(s))`);

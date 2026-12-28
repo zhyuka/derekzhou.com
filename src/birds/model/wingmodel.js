@@ -1,38 +1,3 @@
-// wingmodel.js, the ink birds' wing model (src/birds/model/, served as written). Written by hand. Its comments keep the
-// tags and file names of the development record it came from (rounds, labs, judges), outside this repository.
-/* wingmodel.js (physics/model): the measured wingbeat (MODEL.md) driving the faceted M's rig (facetpose.js).
-   No DOM, no clock, no entropy; allocation-free per call.
-
-     var W = WINGMODEL(MODEL, FACETPOSE(FACETFORM));     MODEL: data/model.json (the per-kind harmonic channels)
-     W.anatomy(kind, ph, o, A)     the anatomical channels at phase ph (A: Float64Array(W.NA), indices W.IX)
-     W.flap(kind, ph, o, pose, body)  the rig's 22 floats (symmetric) and the body's offset (body[0] surge, body[2]
-                                   heave, spans) at phase ph; o: { k: the beat's amplitude (1), D: this beat's downstroke
-                                   share (the kind's measured D), curl: deg (CURL), twt: deg (TWT) } or null
-     W.mean(kind, pose)            the flapping pose's mean over a beat (what a burst swings about)
-     W.rate(kind, spanM)           the beat frequency (Hz) of this kind drawn at spanM metres (dynamic similarity:
-                                   f = f_real (b_real / b)^(1/2), doi:10.1242/jeb.204.19.3283 eq. 2 at constant shape)
-     W.kinds                       the model's kinds
-
-   PHASE ph in cycles: 0 = the top of the arm's stroke (its elevation's maximum), the downstroke the first D.
-   TWO PATHS to the rig's 22 floats (MODEL.md 4):
-   (1) the SOLVED rig (gull, goose, stork, heron, ibis: model.kinds[k].rig): each of the 11 per-side angles a harmonic (cosine and sine)
-       series solved on that kind's faceted form (tools/solve.js) so the posed bird, measured as the source measured
-       its birds, shows the measured curves: the arm's and the hand's front-view angles, the wing's front-projected
-       extension, the arm's and the outer section's pitch. The fast path: 11 series, one cos/sin a bird.
-   (2) the PLAIN mapping (crow, swallow, finch; o.plain forces it anywhere), per side, onto the glide's set G (the
-       tattoo's M) and its tip set TG:
-     arm dih  = arm_elev(ph)                       (the shoulder-wrist line above the horizontal)
-     arm swp  = G1 + arm_sweep(ph)
-     arm twi  = G2 + pitch_arm(ph)
-     ext      = ext(ph); small birds 1 - fold_ext fold_coord_wrist(ph)
-     hand dih = hand_bend(ph)                      (relative to the arm's line)
-     hand swp = G5 + hand_fold_sweep(ph) + hand_lag(ph); small birds G5 - fold_sweep_deg fold_coord(ph)
-     hand twi = G6 + pitch_hand(ph) - pitch_arm(ph)
-     tip dih  = TG0 + CURL tip_load(ph)            (the primaries bend up under the downstroke's load, down 1/2.2 of it)
-     tip swp  = TG1                                (P10 turns with the carpometacarpus: the gull's markers)
-     tip twi  = TG2 - TWT tip_load(ph)             (washout under load)
-     spread   = TG3 + fan_change(ph)               (the fan closes with the wrist: the trailing pleats come forward)
-   (the solved rig's tip angles are these same rules). Oscillations scale by o.k about each angle's mean. */
 (function (root) {
   'use strict';
   var TAU = Math.PI * 2;
@@ -50,15 +15,13 @@
         ks.a0[i] = s.a0; ks.A.push(Float64Array.from(s.a)); ks.B.push(Float64Array.from(s.b)); ks.N[i] = s.a.length;
       }
       ks.small = !!c.fold_coord; ks.foldS = m.meta && m.meta.fold_sweep_deg || 0; ks.foldX = m.meta && m.meta.fold_ext || 0;
-      if (m.rig) {   // the rig's angles solved on this kind's form (tools/solve.js): the fast, exact path
+      if (m.rig) {
         ks.rig = { a0: new Float64Array(RIGN.length), A: [], B: [] };
         for (i = 0; i < RIGN.length; i++) { var r = m.rig.channels[RIGN[i]]; ks.rig.a0[i] = r.a0; ks.rig.A.push(Float64Array.from(r.a)); ks.rig.B.push(Float64Array.from(r.b)); }
       }
       K[kind] = ks;
     }
     function fr(x) { return x - Math.floor(x); }
-    /* the phase of this beat in the source's phase: a smooth, monotone warp that moves the bottom from D to the
-       kind's measured share (frequency changes are made in the upstroke: doi:10.1371/journal.pbio.3000299) */
     function warp(ph, D, Ds) {
       ph = fr(ph); if (!D || Math.abs(D - Ds) < 1e-6) return ph;
       var s = Math.sin(Math.PI * D), w = Math.sin(Math.PI * ph);
@@ -79,7 +42,7 @@
     function flap(kind, ph, o, pose, body) {
       var F = P.kinds[kind], G = F.glide, TG = F.tipg, ks = K[kind], curl = o && o.curl !== undefined ? o.curl : CURL, twt = o && o.twt !== undefined ? o.twt : TWT;
       var k = o && o.k !== undefined ? o.k : 1;
-      if (ks.rig && !(o && o.plain)) {   // the solved rig angles (the posed form shows the measured observables)
+      if (ks.rig && !(o && o.plain)) {
         var p = warp(ph, o && o.D, ks.D), R = ks.rig, c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p);
         for (var j = 0; j < 11; j++) {
           var A = R.A[j], B = R.B[j], y = 0, c = c1, s = s1, t;
@@ -91,8 +54,8 @@
         return pose;
       }
       anatomy(kind, ph, o, AN);
-      var ext = ks.small ? 1 - ks.foldX * AN[IX.fold_coord_wrist] : AN[IX.ext]; if (k !== 1) ext = 1 - k * (1 - ext);   // (the fold scales toward the spread wing)
-      var hfold = ks.small ? -ks.foldS * AN[IX.fold_coord] : AN[IX.hand_fold_sweep];   // (small birds: the measured fold timing, the solved depth)
+      var ext = ks.small ? 1 - ks.foldX * AN[IX.fold_coord_wrist] : AN[IX.ext]; if (k !== 1) ext = 1 - k * (1 - ext);
+      var hfold = ks.small ? -ks.foldS * AN[IX.fold_coord] : AN[IX.hand_fold_sweep];
       for (var sd = 0; sd < 2; sd++) {
         var b = sd * P.NP;
         pose[b] = AN[IX.arm_elev];

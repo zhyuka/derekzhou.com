@@ -1,6 +1,3 @@
-# (the build) src/ and site/ byte for byte as committed: tools/minify.mjs refuses a CR (a CRLF checkout would
-# change every template literal's text, the shaders')
 src/** -text
 site/** -text
-# test/unit.mjs's golden values, byte for byte
 test/golden/** -text

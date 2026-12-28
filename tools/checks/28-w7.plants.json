@@ -1,0 +1,5 @@
+{
+  "tools/checks/28-w7.sh": [
+    {"file": "tools/checks/lib/w7_unit.js", "find": "--mutate", "with": "--mutate", "why": "self-proved: the step runs W7 with each mutation and wants each caught", "self": true}
+  ]
+}

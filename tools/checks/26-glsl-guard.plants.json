@@ -1,0 +1,5 @@
+{
+  "tools/checks/26-glsl-guard.sh": [
+    {"file": "tools/checks/lib/glsl_guard.js", "find": "--selftest", "with": "--selftest", "why": "self-proved: --selftest plants its own failures first", "self": true}
+  ]
+}

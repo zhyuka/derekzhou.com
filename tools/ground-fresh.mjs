@@ -1,11 +1,3 @@
-// ground-fresh.mjs: is every recorded ground (test/golden/ground/<seed>.bin, the 4090's: tools/gpu/record-ground.mjs)
-// today's world's? (tools/checks/37-ground-fresh.sh)
-//   node tools/ground-fresh.mjs [--step 3]
-// Builds the page the recorder reads (tools/ground-site.mjs, from this checkout's sources), opens it under SwiftShader
-// as the 4090 opens it (the visit's entropy fixed by the seed, the split height's device), and reads the world's own
-// probe and kitAt at every step-th point of each recording's grid: a height off by more than TOL.h, or a sea weight by
-// more than TOL.w, fails, saying where and how to re-record. Nothing is listed: whatever the ground is made of (the
-// seed's opening, the kits, the probe's composition) is read where it lands.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import * as H from '../.github/ci/harness.mjs';
 import { serve } from '../.github/ci/serve.mjs';

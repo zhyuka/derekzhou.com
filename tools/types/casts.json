@@ -1,0 +1,47 @@
+{
+  "world.js": [
+    ["canvas = (", "canvas = /** @type {HTMLCanvasElement} */ ("],
+    [", EXT = ({", ", EXT = /** @type {Ext} */ ({"],
+    ["return (/probe$/.test(y.name)) - (", "return /** @type {any} */ (/probe$/.test(y.name)) - /** @type {any} */ ("],
+    ["  function target(w, h, kind, depthTex) {", "  /** @returns {RT} */ function target(w, h, kind, depthTex) {"],
+    ["airTable() { var o = (", "airTable() { var o = /** @type {{ [sky: string]: number[] }} */ ("],
+    ["function () { var o = (", "function () { var o = /** @type {{ [sky: string]: number }} */ ("],
+    ["= (SKY.land", "= /** @type {any} */ (SKY.land"],
+    ["PI, g = ([", "PI, g = /** @type {any} */ (["],
+    ["I2 = ({});", "I2 = /** @type {any} */ ({});"],
+    ["k, CL = ([", "k, CL = /** @type {[Cell, number][]} */ (["],
+    ["  function bodyPick(R, EL, side, F, D0, I, I2) {", "  /** @returns {[number, boolean]} */ function bodyPick(R, EL, side, F, D0, I, I2) {"],
+    ["GCT = ({ f", "GCT = /** @type {{ f: WebGLFramebuffer, t: WebGLTexture }} */ ({ f"],
+    ["var TG = (", "var TG = /** @type {Targets} */ ("],
+    ["    TG = (", "    TG = /** @type {Targets} */ ("],
+    [".pb, M = (", ".pb, M = /** @type {any} */ ("],
+    ["v = (document", "v = /** @type {HTMLVideoElement | null} */ (document"],
+    ["var BIRDS = (", "var BIRDS = /** @type {BirdsModule} */ ("],
+    ["var BIRDL = (", "var BIRDL = /** @type {BirdsModule} */ ("],
+    ["    var l = (", "    var l = /** @type {HTMLLinkElement} */ ("],
+    ["= (window.", "= /** @type {Screen | {width?: number, height?: number}} */ (window."]
+  ],
+  "inkbirds.js": [
+    [", BW = (BI", ", BW = /** @type {Array<[number, Array<Array<number>>]>} */ (BI"]
+  ],
+  "sound.js": [
+    ["var opt = (", "var opt = /** @type {AudioContextOptions} */ ("],
+    ["var got = (", "var got = /** @type {any} */ ("],
+    ["new Error((", "new Error(/** @type {any} */ ("],
+    ["parts = ([", "parts = /** @type {Uint8Array[]} */ (["]
+  ],
+  "score.js": [
+    ["return (ty.indexOf(b) >= 0) + (tx.indexOf(b) >= 0) - (ty.indexOf(a) >= 0) - (", "return /** @type {any} */ (ty.indexOf(b) >= 0) + /** @type {any} */ (tx.indexOf(b) >= 0) - /** @type {any} */ (ty.indexOf(a) >= 0) - /** @type {any} */ ("],
+    ["= (null), UPTO = 0, zero = 0, i, bank = (", "= /** @type {any} */ (null), UPTO = 0, zero = 0, i, bank = /** @type {any} */ ("],
+    ["= (null), sandPan = (", "= /** @type {any} */ (null), sandPan = /** @type {any} */ ("],
+    [": 1, h = (", ": 1, h = /** @type {any} */ ("],
+    ["v = (null)", "v = /** @type {any} */ (null)"]
+  ],
+  "hour.js": [
+    [", side = (", ", side = /** @type {HTMLLinkElement | null} */ ("],
+    ["'), cn = (", "'), cn = /** @type {any} */ ("]
+  ],
+  "site.js": [
+    ["= (window)", "= /** @type {any} */ (window)"]
+  ]
+}

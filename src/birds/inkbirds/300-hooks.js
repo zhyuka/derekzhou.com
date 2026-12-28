@@ -1,11 +1,8 @@
-  /* ---------------- the hooks ---------------- */
-
   weather();
-  window.WORLD.birds.feed = feed;   // (the score's read of the birds: 266, read only)
-  makeProgram();   // (asked for now: the engine links it while its still sky shows)
+  window.WORLD.birds.feed = feed;
+  makeProgram();
   return {
     step: step,
-    /* reduced motion: the still sky planned a share a call while the engine's still sky shows; true once done */
     prepare: function () { forcedCheck(); if (!HOST.reduced()) return true; return stillStep(STILL_Q); },
     draw: function () {
       forcedCheck();
@@ -16,9 +13,9 @@
       drawPaper();
     },
     visit: clearAll,
-    after: function (s) { afterCut(s >>> 0); },   // (the host, the frame after the cut: the visit's own read)
+    after: function (s) { afterCut(s >>> 0); },
     lost: function () { PROG = VAO = VBO = RING = BT = null; BROKEN = SAMPLERS = false; makeProgram(); },
-    boot: function () { makeProgram(); bootRing(); prebuild(); },   // the boot's stage B: the instance ring, its warm entry, the tables a landing needs
+    boot: function () { makeProgram(); bootRing(); prebuild(); },
     ahead: ahead
   };
   });

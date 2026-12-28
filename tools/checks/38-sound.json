@@ -1,0 +1,7 @@
+{
+  "check": "The sound is opt-in, a live score",
+  "alone": true,
+  "enforces": [
+    "sound-opt-in"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "test/unit/where.mjs": [
+    {"file": "tools/where.mjs", "find": "if (t instanceof T.AST_SymbolRef && t.thedef === def) assigns.add(t.start.pos);", "with": "if (false) assigns.add(t.start.pos);", "why": "assignments not seen"}
+  ]
+}
