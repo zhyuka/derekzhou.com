@@ -82,7 +82,7 @@ function expand(text, gdir, where) {
     return '`' + mm + '`';
   });
 }
-function readPart(f, gdir) { const t = readText(f); return expand(MIN ? minInline(t) : t, gdir, f); }   // (inline literals first: a .glsl file's text is minGlsl's or KEEP's own)
+function readPart(f, gdir) { const t = readText(f); return expand(MIN ? minInline(t, f) : t, gdir, f); }   // (inline literals first: a .glsl file's text is minGlsl's or KEEP's own)
 /* (load-perf, 2026-11-25) a GLSL template literal still in a part (one with ${...} in it, the shaders the world
    writes with its constants in, which no .glsl file can hold, or one that tests read where it stands) is minified too,
    with --min-glsl: each run of text between the substitutions by
@@ -114,7 +114,7 @@ function inlineLiterals(s) {   // [[start, end, [[a, b], ...the substitutions' s
   return out;
 }
 const INLINE = { minified: 0, kept: 0 };
-function minInline(s) {
+function minInline(s, where) {
   const lits = inlineLiterals(s);
   if (!lits) return s;   // (a template inside a substitution: left alone)
   let out = '', at = 0;

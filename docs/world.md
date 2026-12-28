@@ -100,7 +100,10 @@ rim whose top it stands above. On the world's coast the land's rim stands
 over the sea's top everywhere measured: on the recorded grounds of seeds 3
 and 11 (15.5 km of coast, 200 m landward of the coastline) the rim is
 7-32 m over the sea's top (p10-p90, median 18-22 m), and the sea clears it
-at 1 coast cell of 1,550, by 0.7 m. The physics that would lift it there is
+at 1 coast cell of 1,550, by 0.7 m. Seed 3's recording is no longer kept in
+test/golden/ground/ (nothing reads it); its data is in git's history, at
+main's commit 62400f7fa84c354d7316540bd1c2c4d974bdff66 (test/golden/ground/3.bin
+and 3.json there). The physics that would lift it there is
 an onshore wind piling the marine layer against the coast by U^2 / 2g'
 (g' = g dtheta / theta over an inversion of 5-10 K,
 https://doi.org/10.1175/MWR-D-11-00121.1; the reduced-gravity flow,
