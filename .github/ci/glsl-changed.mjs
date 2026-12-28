@@ -1,11 +1,3 @@
-// glsl-changed.mjs: whether any shader's text differs between the base's build and the head's (the plan job's shader
-// census, gate.yml). Each build runs once per device in glsl_guard.js's fake browser (node, no Chrome: an NVIDIA, an
-// Intel, an Adreno, an Apple and a Mali GPU, each with its own extensions), which keeps every source the page hands
-// shaderSource until the world shows; the two builds' sets of (device, source hash) are compared. Every visit of a
-// device compiles the same sources (validate.yml holds that), so one visit a device is the whole set.
-//   node .github/ci/glsl-changed.mjs BASE_BUILD HEAD_BUILD
-// Prints glsl_changed=true|false and the programs that differ (and appends glsl_changed to $GITHUB_OUTPUT). A build
-// the fake cannot bring to its show counts as changed (T2 then looks).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +9,7 @@ const GUARD = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '
 const sources = (site) => new Promise((ok) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'glsl-'));
   execFile(process.execPath, [GUARD, site, '--visits', '1', '--dump', d], { maxBuffer: 1 << 26 }, (e) => {
-    if (e && e.code === 3) return ok(null);   // (the fake could not bring the world to its show)
+    if (e && e.code === 3) return ok(null);
     const set = new Map();
     for (const f of fs.readdirSync(d)) {
       const dev = f.replace(/\d*_\d+_.*$/, ''), h = crypto.createHash('sha256').update(fs.readFileSync(path.join(d, f))).digest('hex').slice(0, 16);

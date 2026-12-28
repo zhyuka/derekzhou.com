@@ -1,12 +1,6 @@
-// nocomments.mjs FROM TO: a copy of the tree FROM at TO with every comment in its .js and .css files blanked (each
-// comment's characters turned to spaces, its line breaks kept), so a check that greps for code never reads prose and
-// every line and column stays where it was. A comment holding the world's INIT-END marker is kept (the absences read
-// it). Strings, template literals and regular expressions are left as they are. Every other file is copied as is.
-//   node tools/checks/nocomments.mjs --self-test   a stripped file must minify to the original's bytes (terser)
 import fs from 'node:fs'; import path from 'node:path';
 
 const KEEP = /---- INIT-END:/;
-// the token before a '/' that makes it start a regular expression, not a division
 const RE_BEFORE = /(^|[(,=:[!&|?{};+\-*%<>~^]|\breturn|\btypeof|\bcase|\bdo|\belse|\bin|\bof|\bnew|\bdelete|\bvoid|\bthrow|\byield|\bawait)\s*$/;
 export function strip(s, css) {
   let o = '', i = 0; const n = s.length;
@@ -38,9 +32,8 @@ function copy(from, to) {
     else fs.copyFileSync(a, b);
   }
 }
-const MAIN = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));   // (run, not imported: test/ground.mjs imports strip)
+const MAIN = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 if (MAIN && process.argv[2] === '--self-test') {
-  // the stripped text must be the same program: terser (no compress, no mangle, no comments) prints both alike
   const { minify } = await import('terser');
   const files = process.argv.slice(3); let bad = 0;
   for (const f of files) {

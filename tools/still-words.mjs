@@ -1,18 +1,3 @@
-// still-words.mjs: the words' boxes the opening's plans read (226's STILL_WORDS), measured again.
-//   node tools/still-words.mjs [SITE]           print what SITE (default build/site) measures
-//   node tools/still-words.mjs [SITE] --check   exit 1 when 226's table or test/golden/still-words.json is off by over TOL px
-//   node tools/still-words.mjs [SITE] --write   write both
-// The opening's plans (its moon and its evening star) are made in the still's own window (226's stillInputs: no hop at
-// the cut), against the words' boxes there. The words have a fixed CSS size, so on a window smaller than the bake's they
-// stand bigger and higher than the still's own boxes cropped to it (the hub's round-4 review: Venus on the name at
-// 1024x768): each still's table is the UNION, box by box, of the bake window's boxes and those of its band's smallest
-// window (226's STILL_MIN), the latter mapped into the still's frame as cover crops it. test/golden/still-words.json keeps
-// the smallest windows' own boxes for test/unit/sky.mjs (the plans walked in that window's live view).
-// The windows as tools/gpu/bake-stills.js sizes them (hi: the shape's own CSS size, 3x when tall; lo: 393 CSS px on its
-// short side, 3x, touch); the smallest windows at the same density and touch. A layout only: the page's scripts are not
-// run (the words are laid out by the stylesheet alone), no world, no clock. The boxes are 390-words.js's own arithmetic,
-// in CSS px: the lettered name's ink (its path's bounds where its svg stands), the line, the credit and the three links.
-// Needs playwright-core and a Chromium (PW_CORE, CHROME_PATH).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,8 +6,6 @@ import { loadPlaywright } from '../.github/ci/harness.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), SITE = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(ROOT, 'build', 'site'));
-// (the tolerance: Chromium builds shape the links' text up to 1.5 px apart (CI's playwright-core 1.49.1 against a newer one:
-// the second link's right edge), well inside the plan's 12 px keep; the live plan reads this same table, so it never hops)
 const TOL = 2;
 const SRC = path.join(ROOT, 'src', 'world', '226-moonlit-stay.js'), GOLD = path.join(ROOT, 'test', 'golden', 'still-words.json');
 const src = fs.readFileSync(SRC, 'utf8'), RE = /var STILL_WORDS = (\{.*?\});/, m = RE.exec(src), mm = /var STILL_MIN = (\{.*?\});/.exec(src);
@@ -33,7 +16,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 async function boxes(b, url, w, h, dpr, mobile) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile, javaScriptEnabled: false, locale: 'en-US' });
   const page = await ctx.newPage();
-  await ctx.route(/\.css(\?.*)?$/, async (route) => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replace(/font-display:\s*optional/g, 'font-display: block') + '\nnoscript{display:none}' }); });   // (the plans run only where scripts do: the noscript address is never there; 2026-11-30, the footer wraps)
+  await ctx.route(/\.css(\?.*)?$/, async (route) => { const r = await route.fetch(); route.fulfill({ response: r, body: (await r.text()).replace(/font-display:\s*optional/g, 'font-display: block') + '\nnoscript{display:none}' }); });
   await page.goto(url, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const out = await page.evaluate(() => {
@@ -49,7 +32,7 @@ async function boxes(b, url, w, h, dpr, mobile) {
   return out;
 }
 
-function union(key, A, S, min) {   // box by box, the bake window's and the smallest window's mapped into the still's frame as cover crops it
+function union(key, A, S, min) {
   const [tier, sh] = key.split('-'), [w, h] = sh.split('x').map(Number), s = tier === 'lo' ? 393 / Math.min(w, h) : 1, bw = Math.round(w * s), bh = Math.round(h * s), [sw, sh2] = min;
   const c = Math.max(sw / bw, sh2 / bh), ox = (sw - bw * c) / 2, oy = (sh2 - bh * c) / 2;
   return A.map((B, i) => { const q = S[i], M = [(q[0] - ox) / c, (q[1] - oy) / c, (q[2] - ox) / c, (q[3] - oy) / c]; return [Math.min(B[0], M[0]), Math.min(B[1], M[1]), Math.max(B[2], M[2]), Math.max(B[3], M[3])].map(r1); });
@@ -75,9 +58,6 @@ if (args.includes('--write')) {
   fs.writeFileSync(GOLD, JSON.stringify(GG, null, 1) + '\n');
   console.log('still-words: the table and ' + path.relative(ROOT, GOLD) + ' written (' + Object.keys(TT).length + ' bake windows)');
 } else if (args.includes('--check')) {
-  // (each window's boxes against the golden file in that window's own CSS px, within TOL: a small window's values are
-  // scaled up by the cover mapping in the union, which would scale a browser's 1.5 px shaping by up to 1.7; then 226's
-  // table must be exactly the union the golden file makes)
   const have = JSON.parse(m[1]), gold = fs.existsSync(GOLD) ? JSON.parse(fs.readFileSync(GOLD, 'utf8')) : {}, bad = [];
   const cmp = (name, a, z, tol) => { for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const x = a && a[i] ? a[i][j] : NaN; if (!(Math.abs(x - z[i][j]) <= tol)) bad.push(`${name} box ${i}[${j}]: ${x} kept, ${z[i][j]} measured`); } };
   for (const k of Object.keys(TT)) {

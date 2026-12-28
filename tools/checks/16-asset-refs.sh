@@ -1,24 +1,17 @@
 #!/usr/bin/env bash
-# (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
-# Changed bytes require renamed files; this catches a rename that
-# missed a reference. Every local href/src in the HTML and every
-# path in _headers Link/cache rules must exist in the site.
 fail=0
 refs=$(grep -ohE '(href|src)="/[^"#]+"' index.html 404.html work.html | sed -E 's/^(href|src)="//; s/"$//')
 refs="$refs $(grep -oE 'Link: <[^>]+>' _headers | sed -E 's/Link: <//; s/>//')"
 refs="$refs $(grep -oE '^/[A-Za-z0-9._-]+\.(css|js|woff2|svg|png)$' _headers)"
 for ref in $refs; do
-  if [ ! -f ".${ref}" ] && ! { [[ "$ref" =~ ^/[a-z0-9-]+$ ]] && [ -f ".${ref}.html" ]; }; then   # (a page by its pretty URL: /work is work.html)
+  if [ ! -f ".${ref}" ] && ! { [[ "$ref" =~ ^/[a-z0-9-]+$ ]] && [ -f ".${ref}.html" ]; }; then
     echo "::error::Reference $ref does not exist as a file"
     fail=1
   else
     echo "OK: $ref"
   fi
 done
-# And the reverse: the css/js the page loads by name must be the
-# ones index.html loads, each with its immutable cache block (a
-# leftover old version, kept by a copy rather than a git mv, fails).
 for f in style.css hour.js sound.js score.js world.js realm-*.js facetform.js facetpose.js wingmodel.js model.js labbird.js birdwing.js inkbirds.js; do
   if [ -f "$f" ] && ! grep -q "\"/$f\"" index.html; then
     echo "::error::$f exists but index.html does not reference it"
@@ -29,12 +22,8 @@ for f in style.css hour.js sound.js score.js world.js realm-*.js facetform.js fa
     fail=1
   fi
 done
-# Every script and stylesheet anywhere in the site is one the pages
-# load (nothing left over from the world's development build: no
-# diagnostics, no lab, no test realm). (Their names need no version:
-# the deploy build serves each under its content's hash, tools/build.mjs.)
 for f in $(find . -type f \( -name '*.js' -o -name '*.css' \) | sed 's|^\./||' | sort); do
-  if ! grep -qE "(src|href)=\"/$f\"" index.html 404.html work.html && ! { case "$f" in plan.js) grep -q "new Worker(./$f.)" world.js;; *) false;; esac; }; then   # (fast500 step 11: the plan's worker is loaded by the world, by name)
+  if ! grep -qE "(src|href)=\"/$f\"" index.html 404.html work.html && ! { case "$f" in plan.js) grep -q "new Worker(./$f.)" world.js;; *) false;; esac; }; then
     echo "::error::$f is shipped but no page loads it"
     fail=1
   fi

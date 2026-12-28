@@ -1,7 +1,3 @@
-// test/unit/paint.mjs: the first paint's trend, its loads on three runners pooled and judged (tools/paint-trend.mjs
-// --judge; CI lane, 2026-11-25, the hub's gate p90): a runner faster or slower than the others moves both arms alike and
-// adds nothing to the noise; a head slower on every runner fails; a runner whose load never showed fails; the gate runs
-// three runners and judges only when all three reported.
 import { test, assert } from '../unit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,7 +5,6 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = new URL('../../', import.meta.url).pathname, TREND = path.join(ROOT, 'tools/paint-trend.mjs');
-// one runner's three loads an arm: words and world at its own speed (off ms on words, 20 x off on world), the head dh slower
 const runner = (off, dh = 0, bad = [], pb = 8600, ph = 8650) => ({ runs: {
   base: [0, 1, 2].map((i) => ({ words: 80 + i * 5 + off, world: 9000 + i * 100 + off * 20, main: 5000 + i * 50, phone: pb + i * 200 + off * 20 })),
   head: [0, 1, 2].map((i) => ({ words: 82 + i * 5 + off + dh, world: 9050 + i * 100 + off * 20, main: 5050 + i * 50, phone: ph + i * 200 + off * 20 })) }, bad });

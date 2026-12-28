@@ -1,9 +1,3 @@
-// test/unit/lenticular.mjs: terrain-held clouds, the lenticulars over the far ridges (delight-weather 3)
-// The realm's own dHeld (realm-dunes.js) on a stub cell, with the world's streams and the air: a lens stands over a
-// far ridge only on a windy visit (the wind over the crest at least 7.7 m/s, within 30 deg of square to it), at the
-// ridge the land raises (dunes-glsl's ridges(): the same hashes); its envelope is held (a world cell's: its place a
-// constant of t) and only its billows flow, at the wind at its height (410's offset, within 5%). A census of the lenses
-// within the dunes' cloud reach of a 20 min flight, a minute at a time, on windy and calm visits.
 import { test, assert, fs, path, vm, ROOT, TMP, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
 const DUNES = fs.readFileSync(path.join(TMP, 'src', 'realm-dunes.js'), 'utf8');
@@ -11,20 +5,19 @@ const DGLSL = fs.readFileSync(path.join(ROOT, 'src', 'glsl', 'dunes-glsl.glsl'),
 const AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') +
   cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(') + cut(WORLD, '  function airDay(', '\n', true);
 const HELD = cut(DUNES, '  var HELD_H = ', '  function dSmall(C, R) {');
-// (AIR's orographic gate, its own lines: wx's mist inputs stubbed, the gate reads U10 alone)
 const WXSRC = cut(WORLD, '  function airEase(', '\n', true) + cut(WORLD, '  var AIR_MIST_RATE = ', '\n', true) + cut(WORLD, '  var AIR_WXO = ', '\n', true) + cut(WORLD, '  function airWx(', '  function airClock(') + '  function airMoist() { return 0; } function airMistAt() { return 0; }\n';
 const RSV = +/var DS = 1500, RS = (\d+)/.exec(DUNES)[1];
 const make = vm.runInThisContext('(function () { var PI = Math.PI, SIM = { V: null }, RS = ' + RSV + ';\n' + STREAMS + AIRSRC +
   WXSRC + ' var K = { cellHash: cellHash, ihash: ihash, hk: hk, hfl: hfl }, A = { day: airDay, wx: airWx };\n' + HELD + ' return { dHeld: dHeld, airBase: airBase, wx: airWx, cellHash: cellHash, ihash: ihash, hk: hk, hfl: hfl, HELD_H: HELD_H, HELD_N: AIR_WXK.N }; })');
 const H = make();
-function cell(ix, iz, salt, V, wc = 0.1) {   // a stub 1500 m cell: its clouds
+function cell(ix, iz, salt, V, wc = 0.1) {
   const C = { ix, iz, x0: ix * 1500, z0: iz * 1500, size: 1500, salt, V, clouds: [] };
   C.inside = (x, z) => x >= C.x0 && x < C.x0 + C.size && z >= C.z0 && z < C.z0 + C.size;
   C.weights = (x, z) => { const w = typeof wc === 'function' ? wc(x, z) : wc; return [1 - w, w]; }; C.cloud = (cl) => { C.clouds.push(cl); return cl; };
   H.dHeld(C); return C.clouds;
 }
 const visitV = (seed, u10) => { const a = ((seed * 2654435761) >>> 0) / 4294967296 * 2 * Math.PI; return { wind: [Math.sin(a), Math.cos(a)], u10 }; };
-function lensesNear(salt, V, x0, z0, r) {   // every lens whose cell lies within r of (x0, z0)
+function lensesNear(salt, V, x0, z0, r) {
   const out = [], i0 = Math.floor((x0 - r) / 1500), i1 = Math.floor((x0 + r) / 1500), j0 = Math.floor((z0 - r) / 1500), j1 = Math.floor((z0 + r) / 1500);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const cl of cell(i, j, salt, V)) if (Math.hypot(cl.x - x0, cl.z - z0) < r) out.push(cl);
   return out;
@@ -42,8 +35,6 @@ test('lenticular: the far ridges are the land\'s own (dunes-glsl\'s ridges(), th
   assert.equal(RSV, +/const float DS = 1500\.0, RS = ([\d.]+);/.exec(DGLSL)[1], 'the ridges\' cell is not the land\'s');
 });
 
-// AIR's orographic gate is the crest's own wind (the hub, 2026-11-23: gate on wx().oro): its ridge-top wind (1.28 U10) is
-// the day's wind 100 m up within 1%, so the gate opens where the crest's wind passes 7.7 m/s (eased over 7.2-8.2)
 test('lenticular: AIR\'s orographic gate reads the crest\'s own wind (the day\'s, 100 m up, within 1%)', () => {
   for (const u10 of [3, 5, 6, 7.5]) {
     const V = { wind: [0.6, 0.8], u10 }, a = { ...H.airBase(0, 0, H.HELD_H, V) }, r = H.wx(0, V).ridge;
@@ -52,8 +43,6 @@ test('lenticular: AIR\'s orographic gate reads the crest\'s own wind (the day\'s
   assert.ok(H.wx(0, { wind: [0, 1], u10: 5 }).oro < 0.5 && H.wx(0, { wind: [0, 1], u10: 6.5 }).oro >= 0.5, 'the gate does not open between U10 5 and 6.5');
 });
 
-// the gate pinned (the hub's ruling, 2026-11-25: main's gate kept, at the foot of the 25-40 km/h a lee wave wants:
-// https://www.meteoswiss.admin.ch/weather/weather-and-climate-from-a-to-z/mountain-and-lee-waves.html)
 test('lenticular: the gate at a crest wind of 7.7 m/s: no lens under it, lenses past it', () => {
   let opened = 0;
   for (let u10 = 3; u10 <= 7.5 + 1e-9; u10 += 0.05) {
@@ -73,18 +62,17 @@ test('lenticular: only on windy visits (the crest\'s wind >= 7.7 m/s, within 30 
   for (let seed = 1; seed <= 400; seed++) {
     const salt = (seed * 40503) >>> 0;
     for (const u10 of [3.2, 5.0, 6.2, 7.4]) {
-      const V = visitV(seed, u10), w = { ...H.airBase(0, 0, H.HELD_H, V) }, sp = Math.hypot(w.x, w.z);   // (a copy: airBase returns its one object)
+      const V = visitV(seed, u10), w = { ...H.airBase(0, 0, H.HELD_H, V) }, sp = Math.hypot(w.x, w.z);
       for (let iz = -6; iz < 6; iz++) for (let ix = -6; ix < 6; ix++) for (const cl of cell(ix, iz, salt, V)) {
         checked++;
         assert.ok(H.wx(0, V).oro >= 0.5, `a lens with AIR's orographic gate shut (${sp.toFixed(2)} m/s over the crest, U10 ${u10})`);
         const ax = Math.sin(cl.dir), az = Math.cos(cl.dir);
         assert.ok(Math.abs((w.x * ax + w.z * az) / sp) <= 0.5 + 1e-12, 'a lens with the wind along its ridge');
         assert.ok(cl.dy >= 1100 && cl.dy <= 1700 && cl.n >= 1 && cl.n <= 3 && cl.t >= 45 && cl.t <= 75 && cl.len >= 12 * cl.t, `a lens ${cl.dy} m up, ${cl.n} plates ${cl.t} m thick, ${cl.len} m long`);
-        const wf = { ...H.airBase(0, 0, cl.dy, V) };   // (the wind at its height, as a vector: x, y, z)
+        const wf = { ...H.airBase(0, 0, cl.dy, V) };
         assert.ok(cl.flow && Math.abs(cl.flow[0] - wf.x) < 1e-9 && cl.flow[1] === 0 && Math.abs(cl.flow[2] - wf.z) < 1e-9, `the flow ${cl.flow} is not the wind at its height (${wf.x}, ${wf.z})`);
         if (u10 >= 6.2) windy++; else calm++;
       }
-      // none where the cloud sea lies
       for (let iz = -2; iz < 2; iz++) for (let ix = -2; ix < 2; ix++) assert.equal(cell(ix, iz, salt, V, 0.8).length, 0, 'a lens over the cloud sea');
     }
   }
@@ -94,8 +82,6 @@ test('lenticular: only on windy visits (the crest\'s wind >= 7.7 m/s, within 30 
 });
 
 test('lenticular: the envelope is held (its place a constant of t); its billows flow at the wind at its height, within 5%', () => {
-  // laid out by the world cell alone: the realm's own dispatch (its air: and cell:) run with its pieces stubbed, a lens
-  // from the great cell (scale 0) and never from an air cell (whose pieces the air carries)
   const DISP = cut(DUNES, '    air: function (C, R) {', '    build: function (it, B, R) {');
   const calls = [], R = vm.runInThisContext('(function (calls) { var DS = 1500;' +
     ' function dAir() { calls.push("air"); } function dHeld() { calls.push("held"); } function dSite() { return { kind: 0, x: 0, z: 0 }; } function dGreat() {} function dForms() {} function dFirst() {} function dSmall() {} function dDetails() {}' +
@@ -106,13 +92,10 @@ test('lenticular: the envelope is held (its place a constant of t); its billows 
   assert.deepEqual(calls, ['air', 'held'], 'the great cell does not lay out the lenses');
   R.cell({ scale: 1, ix: 0, iz: 0, x0: 0, z0: 0, size: 375, salt: 1 }, {});
   assert.equal(calls.filter((c) => c === 'held').length, 1, 'a small cell lays out lenses');
-  // and resolved held: resolve's own lines, a world cell's body with no carry (w null, c0 its laid-out centre) and its
-  // flow; an air cell's body carried, with no flow
   const RES = cut(WORLD, '        if (PF.bodies[bi].flow && !C.air) vb.out.flow = PF.bodies[bi].flow;', '\n', true) + cut(WORLD, '        vb.out.c0 = Float64Array.from(vb.out.c);', '\n', true);
   const res = (air) => vm.runInThisContext('(function (C, PF, bi, vb, V) { function airW() { return [3, 4]; }\n' + RES + ' return vb.out; })')(
     { air, dL: [100, 200] }, { bodies: [{ flow: [7, 0, -2] }] }, 0, { out: { c: [5000, 1400, -900] } }, {});
   const hw = res(false), ha = res(true);
-  // and no flat base: resolve's own line, a lens's lobes and a free body's
   const BASE = cut(WORLD, '        var ycB = 1e9;', '\n', true);
   const base = (flow) => vm.runInThisContext('(function (PF, bi, bj0, bj1) { var j;' + BASE + ' return PF.bodies[bi].base; })')({ a: Float32Array.from([0, 1400, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1395, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), bodies: [{ flow }] }, 0, 0, 2);
   assert.equal(base([7, 0, -2]), undefined, 'a lens is given a flat base at its lowest lobes\' centres: the lower half of its plates cut away');
@@ -120,7 +103,6 @@ test('lenticular: the envelope is held (its place a constant of t); its billows 
   assert.ok(hw.w === null && Array.from(hw.c0).join() === '5000,1400,-900' && hw.flow && hw.flow.join() === '7,0,-2', 'a world cell\'s lens is not held with its flow');
   assert.ok(ha.w && !ha.flow, 'an air cell\'s body is given a flow, or is not carried');
   const o = { c0: Float64Array.from([4321.5, 1400, -987.25]) };
-  // 410's offset, run at two moments: the billows' offset moves by the flow over the noise's scale
   const SRC = cut(WORLD, '      var fl = B.flow, tf = fl ? cloudT() : 0;', '      gl.uniform3fv(P.u.uVO, B.nO);');
   const nO = (t, B) => vm.runInThisContext('(function (B, c0, nS, cloudT) {' + SRC + ' return Array.from(B.nO); })')(B, B.c0, 120, () => t);
   const V = visitV(7, 6.8), w = { ...H.airBase(0, 0, 1400, V) }, B = { c0: o.c0, nO: new Float32Array(3), flow: [w.x, 0, w.z] };
@@ -148,9 +130,6 @@ test('lenticular: a census, the lenses within the dunes\' cloud reach (5.2 km) o
   assert.ok(Math.max(...rows.windy) <= 4, 'more than four in reach (the phone\'s budget)');
 });
 
-// smooth and crisp (the spec): a held body's billows are the kit's size at half its depth on every look, never the
-// desktop's deep cauliflower (four times the size, five the depth: 20 m billows through 28-78 m plates, flowing at
-// 8-10 m/s, open holes that move through them). 410's own line run in Node on both looks
 test('lenticular: a lens keeps small billows on every look; a free body takes the desktop\'s deep ones', () => {
   const L410 = /\n {6}(B\.u4a\[0\] = VSIGMA;[^\n]*)/.exec(WORLD)[1].replace(/\/\/.*$/, '');
   const run = (CRISP, B) => vm.runInThisContext('(function (CRISP, B, VSIGMA, steps) {' + L410 + ' return Array.from(B.u4a); })')(CRISP, { u4a: [0, 0, 0, 0], det: [120, 4], ...B }, 7, 48);
@@ -162,24 +141,18 @@ test('lenticular: a lens keeps small billows on every look; a free body takes th
   assert.deepEqual(run(false, {}).slice(2), [120, 4]);
 });
 
-// the lens at the lee wave's first crest (the hub's round-3 review): half a wavelength downwind of its ridge,
-// lambda = 2 pi U / N, U the wind across the crest at the lens's height, N 0.01/s (a stable troposphere's buoyancy
-// frequency: https://www.eoas.ubc.ca/books/Practical_Meteorology/, mountain waves); and the cloud sea's gate read
-// where the lens stands, not at the crest
 test('lenticular: half a lee wavelength downwind of its crest (pi U / N); none where the lens would stand over the cloud sea', () => {
   assert.equal(H.HELD_N, 0.01);
   let n = 0, lo = Infinity, hi = 0;
   for (let seed = 1; seed <= 300; seed++) {
     const salt = (seed * 40503) >>> 0, V = visitV(seed, 7.2);
     for (let iz = -5; iz < 5; iz++) for (let ix = -5; ix < 5; ix++) for (const cl of cell(ix, iz, salt, V)) {
-      // the crest the lens was laid out for: the ridge's own hashes, as dunes-glsl's ridges()
       const RS = RSV, [cx, cz] = cl.crest, jx = Math.floor(cx / RS), jz = Math.floor(cz / RS), h = H.ihash(H.cellHash(jx, jz, salt) ^ 0x51ed27);
       assert.ok((H.hk(h, 2) >>> 24) < 115 && Math.abs((jx + 0.25 + 0.5 * H.hfl(h)) * RS - cx) < 1e-6 && Math.abs((jz + 0.25 + 0.5 * H.hfl(H.hk(h, 1))) * RS - cz) < 1e-6, 'a lens for a crest the land never raised');
       assert.ok(cl.x >= ix * 1500 && cl.x < ix * 1500 + 1500 && cl.z >= iz * 1500 && cl.z < iz * 1500 + 1500, 'a lens laid out by a cell it does not stand in (it fades with its own distance only in its own cell)');
       const ang = H.hfl(H.hk(h, 5)) * Math.PI;
       const w = { ...H.airBase(0, 0, H.HELD_H, V) }, hw = { ...H.airBase(0, 0, cl.dy, V) }, sp = Math.hypot(w.x, w.z);
       const U = Math.abs(-hw.x * Math.sin(ang) + hw.z * Math.cos(ang)), want = Math.PI * U / H.HELD_N;
-      // (on the crest's normal, downwind: the wave train runs across the crest)
       const nx = -Math.sin(ang), nz = Math.cos(ang), sg = w.x * nx + w.z * nz < 0 ? -1 : 1;
       const along = ((cl.x - cx) * nx + (cl.z - cz) * nz) * sg, across = Math.abs((cl.x - cx) * Math.cos(ang) + (cl.z - cz) * Math.sin(ang));
       assert.ok(Math.abs(along - want) < 1e-6 && across < 1e-6, `a lens ${along.toFixed(1)} m out on the crest's normal (want ${want.toFixed(1)}: pi U / N), ${across.toFixed(1)} m along the crest`);
@@ -190,7 +163,6 @@ test('lenticular: half a lee wavelength downwind of its crest (pi U / N); none w
   assert.ok(n > 20, `only ${n} lenses`);
   console.log(`lenticular: ${n} lenses, ${lo.toFixed(0)}-${hi.toFixed(0)} m downwind of their crests`);
   assert.ok(lo > 1500, `a lens ${lo.toFixed(0)} m behind its ridge: a cap cloud, not a lee-wave lens`);
-  // the gate where the lens stands: the dunes within 1 km of every crest, the cloud sea everywhere else
   let atCrest = 0, gated = 0;
   for (let seed = 1; seed <= 300; seed++) {
     const salt = (seed * 40503) >>> 0, V = visitV(seed, 7.2);
@@ -202,10 +174,6 @@ test('lenticular: half a lee wavelength downwind of its crest (pi U / N); none w
   assert.ok(atCrest > 20 && gated === 0, `${gated} of ${atCrest} lenses laid out over the cloud sea where they stand (the gate read at the crest)`);
 });
 
-// every lens is found (the hub's round 5: the cell's loop cut to its own ridge cell lost 53% of them and every test
-// passed): each ridge the land raises, gated and offset here on its own, its lens at pi U / N on its normal, must be
-// laid out exactly once, by the 1500 m cell it stands in; and the offset never reaches RS (at the visits' top U10,
-// 7.5 m/s, it stays under 3.2 km of 4.5), so the 3 x 3 ridge cells about a cell hold every lens that can stand in it
 test('lenticular: a census, every ridge\'s lens laid out once, by the cell it stands in, whatever the wind', () => {
   const RS = RSV;
   let want = 0, top = 0;
@@ -225,7 +193,7 @@ test('lenticular: a census, every ridge\'s lens laid out once, by the cell it st
       const dy = 1100 + 600 * H.hfl(H.hk(h, 22)), hw = { ...H.airBase(0, 0, dy, V) }, nx = -Math.sin(ang), nz = Math.cos(ang), sg = w.x * nx + w.z * nz < 0 ? -1 : 1;
       const off = Math.PI * Math.abs(hw.x * nx + hw.z * nz) / H.HELD_N, x = cx + sg * nx * off, z = cz + sg * nz * off;
       top = Math.max(top, off);
-      if (x < -6 * 1500 || x >= 6 * 1500 || z < -6 * 1500 || z >= 6 * 1500) continue;   // (stands outside the cells laid out)
+      if (x < -6 * 1500 || x >= 6 * 1500 || z < -6 * 1500 || z >= 6 * 1500) continue;
       const k = `${x.toFixed(3)},${z.toFixed(3)}`; expect.add(k);
       assert.ok(found.has(k), `the lens of the ridge at (${cx.toFixed(0)}, ${cz.toFixed(0)}) is never laid out: its cell's loop missed it`);
     }
@@ -237,9 +205,6 @@ test('lenticular: a census, every ridge\'s lens laid out once, by the cell it st
   console.log(`lenticular: census ${want} lenses, every one laid out once; the farthest ${top.toFixed(0)} m from its crest (RS ${RS})`);
 });
 
-// the lens's shape (the spec: smooth plates, long and thin): 120's own lens() on a recording PF, a plate's lobes no
-// thicker than the plate's T and the stack long along its crest, many times its thickness, each plate smaller than
-// the one below; plates made thicker or rounder fail
 test('lenticular: the plates are long thin lenses, tapered to their rims, each smaller than the one below', () => {
   const LENS = cut(WORLD, '  function lens(PF, rng, x, y0, z, dir, len, W, T, n, o) {', '\n    return b0;\n  }\n', true);
   const make2 = vm.runInThisContext('(function () { function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n' + LENS + ' return lens; })')();
@@ -262,7 +227,6 @@ test('lenticular: the plates are long thin lenses, tapered to their rims, each s
       assert.ok(wide(end) <= 0.6 * wide(mid), `plate ${k + 1} is ${wide(end).toFixed(0)} m wide near its ends against ${wide(mid).toFixed(0)} m at its centre: square ends`);
       const len2 = Math.max(...P.map((p) => along(p) + p[3])) - Math.min(...P.map((p) => along(p) - p[3]));
       assert.ok(len2 / thick(mid) >= 6, `plate ${k + 1} ${len2.toFixed(0)} m long and ${thick(mid).toFixed(0)} m thick: too round`);
-      // (PC GPU, 2026-11-23: the rim a ring of loose round blobs) every lobe overlaps its nearest neighbour in its plate
       for (const p of P) {
         let best = Infinity, rq = 0;
         for (const q of P) if (q !== p) { const d = Math.hypot(q[0] - p[0], q[2] - p[2]); if (d < best) { best = d; rq = q[3]; } }
@@ -274,10 +238,6 @@ test('lenticular: the plates are long thin lenses, tapered to their rims, each s
   }
 });
 
-// a lens-only change (the hub, 2026-11-23: "a lens-only change must leave every other cloud bit for bit"): the lens is laid
-// out after every other draw of the cell's stream and takes none (dHeld has no stream), it is the cell's last cloud (so
-// no other cloud's index, its seed's fallback, moves), every other cloud resolves from its own seed, and each of the
-// lens's lines in the shared code acts only on a held body (flow, which only a lens's plates carry)
 test('lenticular: the lens moves no other cloud: no draw of the cell\'s stream, laid out last, the shared lines held to flow', () => {
   assert.match(DUNES, /function dHeld\(C\) \{/, 'dHeld takes more than its cell');
   const HB = cut(DUNES, '  function dHeld(C) {', '\n  }\n', true);
@@ -289,10 +249,6 @@ test('lenticular: the lens moves no other cloud: no draw of the cell\'s stream, 
   assert.ok(flowLines.length >= 5, `only ${flowLines.length} of the lens's shared lines found`);
 });
 
-// one piece (the hub, 2026-11-23: "no connected lit component apart from the main body at the rim"): each plate's field as
-// the bake makes it, fs-vdens's own smooth union of its lobes (pinned below, line for line) with volPrep's blend (the
-// median lobe times b.blend), sampled on a grid a sixth of the plate thick across its box: the solid (s < 0) is one
-// connected piece, never a ring of beads or a bead apart at the rim
 test('lenticular: each plate bakes as one connected piece, no bead apart', async () => {
   const fs = await import('node:fs'), path = await import('node:path'), { ROOT } = await import('../unit-lib.mjs');
   const VD = fs.readFileSync(path.join(ROOT, 'src/world/glsl/fs-vdens.glsl'), 'utf8');
@@ -325,9 +281,6 @@ test('lenticular: each plate bakes as one connected piece, no bead apart', async
   }
 });
 
-// no pop (the hub's round-4 review): a lens is as large as 790 m about, so faded by its own distance it stood in view
-// when its cell was made (the camera 5950 m from the cell's centre: the reach plus half a cell). The world's own fades
-// (236) run in Node: from every bearing, at the cell's birth and at its freeing, every lens's fade is 0
 test('lenticular: no lens shows when its cell is made or freed, from any bearing', () => {
   const FADE = cut(WORLD, '  function fadeZ(V, sc) {', '  function lateBorn(');
   const NEAR = cut(WORLD, '  function nearDist(C, x, z) {', '\n', true);

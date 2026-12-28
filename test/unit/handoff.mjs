@@ -1,5 +1,3 @@
-// test/unit/handoff.mjs: the gate's hand-off on the PC's disk (.github/ci/handoff.mjs): what a job puts, the next gets
-// byte for byte or fails loudly; a re-run reads its run's newest attempt; drop and the sweep clear it.
 import { test, assert, fs, os, path, execFileSync, ROOT } from '../unit-lib.mjs';
 import crypto from 'node:crypto';
 
@@ -10,7 +8,7 @@ function scratch() {
   fs.mkdirSync(path.join(t, 'src/assets'), { recursive: true });
   fs.writeFileSync(path.join(t, 'src/index.html'), '<!doctype html>');
   fs.writeFileSync(path.join(t, 'src/assets/a.bin'), Buffer.from([0, 1, 2, 3]));
-  fs.writeFileSync(path.join(t, 'src/.well-known'), 'security');   // (a hidden file is served too)
+  fs.writeFileSync(path.join(t, 'src/.well-known'), 'security');
   return t;
 }
 
@@ -23,7 +21,7 @@ test('handoff: put, then get, byte for byte; a changed, missing or extra byte fa
     assert.deepEqual(fs.readFileSync(path.join(t, 'out/assets/a.bin')), Buffer.from([0, 1, 2, 3]));
     assert.ok(cli(env, 'selftest', 'served').ok, 'the plan job\'s own proof');
     const h = path.join(t, 'root/gate/11-1/served');
-    fs.writeFileSync(path.join(h, 'assets/a.bin'), Buffer.from([0, 1, 2, 4]));   // (the planted bad byte)
+    fs.writeFileSync(path.join(h, 'assets/a.bin'), Buffer.from([0, 1, 2, 4]));
     const bad = cli(env, 'get', 'served', path.join(t, 'out2'));
     assert.ok(!bad.ok); assert.match(bad.out, /::error::handoff get: served is not the bytes handed off .*changed assets\/a\.bin/);
     fs.writeFileSync(path.join(h, 'assets/a.bin'), Buffer.from([0, 1, 2, 3])); fs.rmSync(path.join(h, 'index.html'));
@@ -32,8 +30,6 @@ test('handoff: put, then get, byte for byte; a changed, missing or extra byte fa
     assert.match(cli(env, 'get', 'served', path.join(t, 'out4')).out, /not in the manifest extra/);
     assert.match(cli({ ...env, GITHUB_RUN_ID: '12' }, 'get', 'served', path.join(t, 'out5')).out, /::error::handoff get: .* is not there/, 'another run\'s folder: never a silent stale read');
     fs.rmSync(path.join(h, 'extra'));
-    // the pin: put's output is the manifest's sha256; a reader pinned to it fails when the files AND the manifest were
-    // rewritten together (another run's code, the folder being shared), and when the pin is missing
     const o = path.join(t, 'gh-out'); fs.writeFileSync(o, '');
     assert.ok(cli({ ...env, GITHUB_OUTPUT: o }, 'put', path.join(t, 'src'), 'served').ok);
     const pin = /^sha=([0-9a-f]{64})$/m.exec(fs.readFileSync(o, 'utf8'))?.[1];
@@ -90,11 +86,9 @@ test('handoff: the gate and the Stills job pass the builds and T1\'s shards as r
   assert.match(stills, /HANDOFF_SHA: \$\{\{ steps\.pin\.outputs\.served_sha \}\}/, 'the Stills look-up pins the builds to the Gate run\'s verdict');
   assert.match(rd('.github/ci/verdict.mjs'), /served_sha: c\.served_sha/, 'the verdict carries the pin');
   assert.ok(!/fs\.(cpSync|copyFileSync)\(/.test(rd('.github/ci/handoff.mjs')), 'handoff.mjs copies by bytes: cpSync and copyFileSync carry modes over, and the PC\'s /mnt/c refuses them (EPERM)');
-  // what decides is never read from the shared folder alone (the hub's review of #321): the bot and T2's probe read the
-  // gate-verdict artifact only, and every gate reader of the builds and T1's shards is pinned to its putting job's output
   assert.ok(!/handoff\.mjs|ci-handoff|localVerdict/.test(bot), 'the merge bot never reads the PC\'s verdict copy: any run\'s code can write it');
   assert.ok(!/\/verdict\/|handoff\.mjs.*root\(\)/.test(gate), 'T2\'s probe never takes a cached answer from the PC\'s verdict copy');
-  assert.match(gate, /served_sha: \$\{\{ steps\.handoff\.outputs\.sha \}\}/); for (let n = 0; n < 4; n++) {   // (T1 on four runners, 2026-11-24: each leg's own output, each read pinned to it)
+  assert.match(gate, /served_sha: \$\{\{ steps\.handoff\.outputs\.sha \}\}/); for (let n = 0; n < 4; n++) {
     assert.match(gate, new RegExp(`sha_${n}: \\$\\{\\{ steps\\.shards\\.outputs\\.sha_${n} \\}\\}`), `T1's job output sha_${n}`);
     assert.match(gate, new RegExp(`SHA_${n}: \\$\\{\\{ needs\\.t1\\.outputs\\.sha_${n} \\}\\}`), `the verdict reads shard ${n}'s pin`);
   }

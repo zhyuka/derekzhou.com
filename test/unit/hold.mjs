@@ -1,8 +1,3 @@
-// test/unit/hold.mjs: the first-paint hold's gates, by browser. hour.js takes the hold's link out before the body
-// for every browser but those whose world comes in time; of WebKit only Safari on a Mac keeps it (#320: the Apple
-// bench's film, the words and the world together at 0.4-0.6 s). Then the world's holdMs (520) gives the deadline:
-// Safari on a Mac HOLD_WK (1 s, a never-seen build's first visit at worst the words 1 s late), iOS and iPadOS none,
-// an 8-core Chromium 2 s. It fails when a gate lets the wrong browser hold, or a browser that should hold loses it.
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8');
@@ -16,7 +11,7 @@ const UA = {
   winEdge: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0', 0]
 };
 
-function hourKeeps([ua, touch]) {   // hour.js in a fake page, an 8-core desktop with nothing else taking the hold out
+function hourKeeps([ua, touch]) {
   const hold = { removed: false, remove() { this.removed = true; } }, root = { setAttribute() {}, style: { setProperty() {} } };
   const ctx = {
     Date: class { getHours() { return 12; } getMinutes() { return 0; } }, Uint32Array,
@@ -30,7 +25,6 @@ function hourKeeps([ua, touch]) {   // hour.js in a fake page, an 8-core desktop
   return !hold.removed;
 }
 
-// the world's own gates: 050's WebKit test (EXT.parAll, EXT.wkMac) and 520's holdMs, cut from the assembled world
 const WK = cut(WORLD, 'var wkUA = navigator.userAgent', 'EXT.issueAll');
 const HOLDMS = cut(WORLD, 'var HOLD_WK = 1000;', 'function holdRun()');
 function holdMs([ua, touch], renderer) {

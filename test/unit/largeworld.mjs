@@ -1,9 +1,3 @@
-// test/unit/largeworld.mjs: a long visit's far-out frames hold still (delight-visit 8 #2: a 2-hour visit is 86 km from the
-// origin). fp32 rounds a coordinate 86 km out to 8 mm. The camera rounded so (uCam) shook every vertex's clip position
-// as it moved: a 1.3 px judder at 3 m. Now every vertex stage's clip position goes through eyeRel (the camera's fp32
-// and what it drops, uCamL, from the JS's doubles), and the veils' wrap takes the camera modulo the box and its whole
-// boxes from the JS's doubles (uPm). (The particles' own wrap and its fp32 replay went with them: physics:
-// air/particles-seen.)
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 
 const F = Math.fround;
@@ -27,8 +21,8 @@ test('large world: every vertex stage\'s clip position goes through eyeRel; the 
 test('large world: 86 km out, a vertex\'s place before the eye to a tenth of a millimetre (was 4 mm)', () => {
   let worstOld = 0, worstNew = 0;
   for (let i = 0; i < 2000; i++) {
-    const cam = [86000 + i * 0.2003, 41.37 + 0.001 * i, -51234.5 - i * 0.1771];   // (the camera, flying: the JS's doubles)
-    const w = [F(cam[0] + 3.1), F(cam[1] - 1.2), F(cam[2] + 2.4)];   // (a vertex 3-4 m off: the buffer's fp32)
+    const cam = [86000 + i * 0.2003, 41.37 + 0.001 * i, -51234.5 - i * 0.1771];
+    const w = [F(cam[0] + 3.1), F(cam[1] - 1.2), F(cam[2] + 2.4)];
     const camH = cam.map(F), camL = cam.map((c, k) => F(c - camH[k]));
     for (let k = 0; k < 3; k++) {
       const exact = w[k] - cam[k];

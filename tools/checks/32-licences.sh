@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# (RULES.json licences, automated 2026-11-07) every package in package-lock.json under MIT, BSD, Apache, ISC, zlib,
-# Unlicense or CC0; every font beside its licence (site/assets/fonts/OFL.txt: Geist's SIL Open Font License)
 node - <<'JS'
 const fs = require('fs');
 const OK = /^(MIT|BSD-[23]-Clause|0BSD|Apache-2\.0|ISC|Zlib|Unlicense|CC0-1\.0)$/;

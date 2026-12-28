@@ -1,16 +1,3 @@
-# rules_check.py: RULES.json is valid, and every enforcement it claims exists. Run by tools/checks/13-rules-data.sh ("The rules are data,
-# and the hooks hold") from the repository's root: python3 tools/checks/lib/rules_check.py
-#   - each rule has a unique kebab-case id, an area, a rule, a source (a list of quote/date/via/doc, at least one of
-#     them) and enforced_by (a list, at least one entry)
-#   - ci-step: a `- name:` of exactly that text in some .github/workflows/*.yml, or a check of tools/checks/ (its
-#     `# check: NAME` line: tools/check.mjs runs every one of them in validate.yml)
-#   - a check's own `# enforces: <rule-id>` header line (split-shared-lists, 2026-11-07): the check enforces that rule,
-#     with no entry in RULES.json, so two PRs that add checks to one rule never edit the same lines; an id no rule has fails
-#   - world-rule: an id world_rules.py fails under (fail('ID', ...))
-#   - absence: a numbered block `# (N)` in the check "Absences are enforced"
-#   - hook: the file exists, settings.json runs it, and it cites the rule (RULES.json "<id>")
-#   - permission-deny: the entry is in .claude/settings.json's permissions.deny
-#   - prose: nothing to check (an optional note)
 import glob, json, os, re, sys
 
 fails = []

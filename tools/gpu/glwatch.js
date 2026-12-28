@@ -1,17 +1,4 @@
 'use strict';
-// glwatch.js (tools/gpu): a page-side watch on WebGL2, put on the page by the harness (addInitScript) before any of its
-// scripts: it instruments the exact bytes visitors get (no dev build, no record). It times, on the real clock:
-//   - every program's link (compileShader + linkProgram as called, and the first LINK_STATUS / COMPLETION_STATUS read
-//     that comes back true: where the page waits for a parallel compile);
-//   - the FIRST USE of every pipeline key, as ANGLE's D3D11 back end builds variants inside a draw (fast500 GUARD.md):
-//     the program; the draw framebuffer (the canvas, or each colour attachment's internal format and samples, drawBuffers,
-//     depth/stencil); each enabled vertex attribute's size, type, normalized, integer, divisor; the primitive class. The
-//     first draw of a key is followed by a getError (the GPU process has run the call: a variant compiled inside it is
-//     in its time) and the time from just before the draw to after the getError is the key's;
-//   - a trail of the boot: the last 200 events (links, first draws, context loss, the canvas's class changes) with times.
-// window.__glw() returns { keys: [[key, ms, at]], links: [[name, compileMs, linkMs, at]], trail, frames, lost, gl }.
-// Program names: 'p<n>:<vs8>/<fs8>' (link order, then each source's own 32-bit hash), so base and head name the same
-// program alike when its sources are the same.
 module.exports = `(() => {
   if (window.__glw) return;
   const now = () => performance.now(), W = { keys: new Map(), links: [], trail: [], frames: 0, lost: 0, gl: 0, at0: now() };

@@ -1,5 +1,3 @@
-// test/unit/virga.mjs: virga (physics: clouds/virga, 213-virga.js): the strands' share by sky from the body's own
-// seed, their lowest point, and their tilt by the air's shear against the body's wind, atan(dU / w), at every step.
 import { test, assert, vm, fs, path, ROOT, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
 const AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') +
@@ -46,9 +44,6 @@ test('virga: each step leans off the vertical by atan(dU / w), dU the air there 
   console.log(`# virga: the worst step ${worst.toFixed(2)} deg off atan(dU / w); ${bent} steps in shear`);
 });
 
-// (the hub, 2026-11-25: the program late, so the boot pays nothing: virga only on free clouds born after the world shows,
-// at the stream's front beyond sight; none at the cut, so the stills hold none; and a body in sight before the program is
-// made never gains its strand: no pop)
 test('virga: only on free clouds born after the show; never gained in sight; its program late and held to the show', () => {
   assert.match(WORLD, /if \(C\.air && SHOWNT >= 0 && clb && !PF\.bodies\[bi\]\.flow && clb\.seed !== undefined && virgaOn\(clb\.seed, virgaSky\(V\)\)\) vb\.out\.vg = virgaBody\(/, 'virga chosen on a body that is not a free cloud born after the show');
   const late = /LATE_ALWAYS = \[([^\]]*)\]/.exec(WORLD)[1], held = /LATE_HELD = \[([^\]]*)\]/.exec(WORLD)[1];
@@ -56,13 +51,11 @@ test('virga: only on free clouds born after the show; never gained in sight; its
   const L = WORLD.split('\n'), drop = L.findIndex((l) => l.includes('if (B.vg && !(EP.virga && EP.virga.ok) && B.fade > 0) B.vg = null;')), draw = L.findIndex((l) => l.includes('if (B.vg && EP.virga && EP.virga.ok) { drawVirga(B, EP.virga, V);'));
   assert.ok(drop >= 0 && draw === drop + 1, 'a body in sight without its program keeps its strand for later (a pop)');
   assert.equal((WORLD.match(/drawVirga\(/g) || []).length, 2, 'virga drawn somewhere else');
-  // (its draw hands the program its top, its path and its width: a strand with no path is a NaN strip, drawn nowhere)
   const dv = WORLD.slice(WORLD.indexOf('  function drawVirga('), WORLD.indexOf('\n  }\n', WORLD.indexOf('  function drawVirga(')));
   for (const u of ['uGA', 'uGP', 'uGW']) assert.ok(dv.replace(/\/\/[^\n]*/g, '').includes('P.u.' + u), `virga's draw never sets ${u}`);
   assert.ok(WORLD.includes("list = list.filter(function (l) { return l[0] !== 'virga' || lateCan(); });"), 'virga\'s program made where it cannot be late (its boot pays for it)');
 });
 
-// (the hub's look, 2026-11-25: a short strand reads as a glow, not falling rain; and a strand is never lighter than its base)
 test('virga: never shorter than 3 times its width, at layout and on screen; never lighter than the base over it', () => {
   let kept = 0, dropped = 0;
   for (const base of [300, 480, 600, 680, 1200]) for (const hx of [80, 200, 400, 900]) for (const s of SEEDS.slice(0, 80)) {
@@ -71,16 +64,13 @@ test('virga: never shorter than 3 times its width, at layout and on screen; neve
     kept++;
     const len = -g.p[g.p.length - 2];
     assert.ok(len >= G.VIRGA_LONG * 2 * g.hw - 1e-6, `a strand ${len.toFixed(0)} m long and ${(2 * g.hw).toFixed(0)} m wide`);
-    // on screen: side on and near, its own ratio; far (its width held at three pixels a side) or seen from under it, less
-    const B = { c: [0, base + 40, 0] }, side = G.virgaAspect(B, g, [0, base - len / 2, -800], 0.6, 480), far = G.virgaAspect(B, g, [0, base - len / 2, -60000], 0.6, 480), under = G.virgaAspect(B, g, [3 * g.p[g.p.length - 3], base + 3 * g.p[g.p.length - 2], 3 * g.p[g.p.length - 1]], 0.6, 480);   // (from under it, on its own line: end on)
-    const n = g.p.length, across = Math.hypot(g.p[n - 3], g.p[n - 2]) / (2 * g.hw);   // (seen along z: its path's extent in x and y, the lean below 300 m with it)
+    const B = { c: [0, base + 40, 0] }, side = G.virgaAspect(B, g, [0, base - len / 2, -800], 0.6, 480), far = G.virgaAspect(B, g, [0, base - len / 2, -60000], 0.6, 480), under = G.virgaAspect(B, g, [3 * g.p[g.p.length - 3], base + 3 * g.p[g.p.length - 2], 3 * g.p[g.p.length - 1]], 0.6, 480);
+    const n = g.p.length, across = Math.hypot(g.p[n - 3], g.p[n - 2]) / (2 * g.hw);
     assert.ok(Math.abs(side - across) < 0.08 * across, `side on ${side.toFixed(2)}, its own ${across.toFixed(2)}`);
     assert.ok(far < side && under < side, 'far, or from under it, not shorter on screen');
   }
   assert.ok(kept > 100 && dropped > 20, `kept ${kept}, dropped ${dropped}: the rule never cuts, or cuts all`);
   assert.ok(WORLD.includes('k = smooth(VIRGA_LONG, VIRGA_LONG + 1, virgaAspect(B, g, CAM.pos, FR.tanX, RES[0]));') && WORLD.includes('if (k <= 0) return;') && WORLD.includes('g.a * B.fade * k'), 'a strand under 3 widths on screen still drawn');
-  // its colour: the floor of the body's own light (mix(uClDeep, uClShade) rising toward uClLit), channel by channel, and
-  // nothing added to it
   const FS = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'fs-virga.glsl'), 'utf8').replace(/\/\/[^\n]*/g, '');
   assert.match(FS, /vec3 c = min\(uClDeep, uClShade\);/, 'the strand\'s colour is not the base\'s floor');
   assert.match(FS, /oC = vec4\(c \* a, a\);/, 'light added to the strand');

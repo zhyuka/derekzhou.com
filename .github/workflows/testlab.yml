@@ -1,13 +1,3 @@
-# The boot on real phones (the hub, 2026-12-18; the owner: "The world itself starts moving 9s - this needs to be instant").
-# Builds tools/android's two APKs, runs the WebView arm in Firebase Test Lab (the free Spark plan: 5 physical-device runs
-# a day), and posts the boot by stage per phone (tools/android/summary.mjs, from assets/observe.js's readout) as the
-# job's summary and, on a pull request, as a comment. The key is the repository secret GCP_TESTLAB_KEY (a service
-# account's JSON in the lab's project); it reaches google-github-actions/auth only and is never printed.
-#   workflow_dispatch: url (default live), phones (a15, mid, or a15+mid), pr (a pull request to comment on).
-#   pull_request labelled "testlab": an A/B on the A15 (Arms#ab, 2026-12-23): the live page, its stills and sidecars,
-#   with live's world.js (a) and the head's preview's (b: claude-<branch>.derekzhou.pages.dev), each served from memory
-#   by the lab app, cold, alternating, two pairs. Previews are built without stills, so the preview itself would show no
-#   still and no PRE: only its world.js is taken. A dispatch with preview set does the same against that preview.
 name: Test Lab
 on:
   workflow_dispatch:

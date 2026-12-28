@@ -1,10 +1,3 @@
-# The boot on a real iPhone (the hub, 2026-12-23: "iPhone before Android tomorrow ... a real iPhone in Test Lab").
-# tools/ios/device: a host app and a hosted XCTest (BootTests) that times the page in a WKWebView with tools/android's
-# observe.js, a cold visit then a return visit, printing its readings to the test's log. Each run first proves the test
-# on the iOS Simulator (free); with `device` set it also builds for iphoneos unsigned (ad hoc signed; Test Lab re-signs
-# with its own profile), runs it in Firebase Test Lab (one of Spark's 5 physical runs a day), lifts the readings from the
-# xcodebuild log in the results bucket (tools/ios/device/lift.mjs) and posts tools/android/summary.mjs's table.
-# The key is GCP_TESTLAB_KEY, as testlab.yml: it reaches google-github-actions/auth only and is never printed.
 name: iPhone lab
 on:
   workflow_dispatch:
@@ -21,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-15-intel   # (arm64 macOS runners had no capacity twice on 2026-12-23: ios-sim.yml)
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       HAS_KEY: ${{ secrets.GCP_TESTLAB_KEY != '' }}

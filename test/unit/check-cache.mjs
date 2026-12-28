@@ -1,6 +1,3 @@
-// test/unit/check-cache.mjs: a check that declares `# inputs:` reuses main's pass on those very inputs, and reads nothing
-// else (tools/check.mjs, tools/checks/lib/reads.mjs; CI lane, 2026-11-25, the hub's gate p90: 35-birds' three parts,
-// 160-200 s each, were the static pole on PRs that never touch a bird)
 import { test, assert } from '../unit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,7 +24,6 @@ test('check-cache: main\'s key restored, the check is not run; another key, it i
   fs.writeFileSync(path.join(d, '35-birds.2.key'), k['35-birds#2'] + '\n');
   const hit = node(['--no-build', '--only', '35-birds#2'], { CHECK_CACHE: d });
   assert.match(hit.stdout, /^ok\s+35-birds#2\s+0\.0 s\s+cached: main's gate passed it on these very inputs/m, hit.stdout);
-  // (another key: it runs; with no node on its PATH the check fails at once, which is all this needs to see)
   fs.writeFileSync(path.join(d, '35-birds.2.key'), 'f'.repeat(64) + '\n');
   const miss = spawnSync('bash', ['-c', `CHECK_CACHE=${d} PATH=/usr/bin:/bin "${process.execPath}" "${CHECK}" --no-build --only '35-birds#2'`], { cwd: ROOT, encoding: 'utf8' });
   assert.ok(!/cached:/.test(miss.stdout) && /35-birds#2/.test(miss.stdout), 'another key: run, not reused: ' + miss.stdout.slice(-300));

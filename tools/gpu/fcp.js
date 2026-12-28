@@ -1,12 +1,4 @@
 'use strict';
-// fcp.js (tools/gpu): first paint, arm against arm, under a network or CPU throttle (a report, for finding causes).
-//   node tools/gpu/fcp.js --out OUT --arm NAME=DIR [--arm NAME=DIR ...] [--runs 11] [--net cable|none] [--cpu 1|4]
-//        [--vp 393x852@3 --mobile] [--port 9750]
-// Each run a fresh Chrome profile, headless on the RTX 4090 (ANGLE D3D11), the arms alternated run by run. --net cable:
-// 5 Mbps down, 28 ms RTT (CDP Network.emulateNetworkConditions), as fast500's timing arms. --cpu 4: the page's CPU
-// slowed 4x (Emulation.setCPUThrottlingRate). Per run: first-contentful-paint, every resource's start and end and bytes
-// (which ones finished before the paint), the main thread's long tasks before the paint, the world's show (canvas.sky on).
-// Writes OUT/fcp.json and OUT/fcp.md.
 const fs = require('fs'), path = require('path'), net = require('net'), { spawn } = require('child_process');
 const PW = require('./pw.js');
 const A = { arm: [] }; for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''), v = process.argv[i + 1]; if (k === 'arm') { A.arm.push(v); i++; } else if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
@@ -24,8 +16,8 @@ async function visit(url, block) {
     const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p);
     if (A.net === 'cable') { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 28, downloadThroughput: 5e6 / 8, uploadThroughput: 1e6 / 8 }); }
     if (+A.cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +A.cpu });
-    if (block) { const re = new RegExp(block); await p.route((u) => re.test(u.pathname), (r) => r.abort()); }   // (an arm's blocked requests: the live site 'with no world')
-    await p.addInitScript(() => { window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([+e.startTime.toFixed(1), +e.duration.toFixed(1), (e.attribution && e.attribution[0] && e.attribution[0].containerSrc) || '']); }).observe({ type: 'longtask', buffered: true }); } catch (e) { /* none */ }
+    if (block) { const re = new RegExp(block); await p.route((u) => re.test(u.pathname), (r) => r.abort()); }
+    await p.addInitScript(() => { window.__lt = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lt.push([+e.startTime.toFixed(1), +e.duration.toFixed(1), (e.attribution && e.attribution[0] && e.attribution[0].containerSrc) || '']); }).observe({ type: 'longtask', buffered: true }); } catch (e) { }
       window.__shown = null; new MutationObserver(() => { if (window.__shown === null) { const c = document.querySelector('canvas.sky'); if (c && c.classList.contains('on')) window.__shown = performance.now(); } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); });
     await p.goto(url, { waitUntil: 'load', timeout: 120000 });
     await p.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length, null, { timeout: 60000 });
@@ -37,7 +29,6 @@ async function visit(url, block) {
 }
 (async () => {
   const arms = A.arm.map((s) => { const i = s.indexOf('='); return { name: s.slice(0, i), dir: s.slice(i + 1) }; });
-  // an arm is NAME=DIR (served here) or NAME=URL, optionally |BLOCK (a regular expression of paths aborted)
   let port = +(A.port || 9750); for (const a of arms) { const k = a.dir.indexOf('|'), d = k < 0 ? a.dir : a.dir.slice(0, k); a.block = k < 0 ? null : a.dir.slice(k + 1); if (/^https?:/.test(d)) a.srv = { url: d, p: { kill() {} } }; else { a.srv = await serve(d, port); port = +a.srv.url.split(':')[2].replace('/', '') + 1; } a.runs = []; }
   try {
     for (let r = 0; r < RUNS; r++) for (const a of arms) { const v = await visit(a.srv.url, a.block); a.runs.push(v); console.log(a.name + ' ' + (r + 1) + ': FCP ' + v.fcp.toFixed(0) + ' ms' + (v.shown ? ', shown ' + v.shown.toFixed(0) : '') + ', ' + v.res.filter((x) => x[2] <= v.fcp).length + ' resources done before it, long tasks before it ' + v.lt.map((x) => x[1]).join('+')); }

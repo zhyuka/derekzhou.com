@@ -1,9 +1,3 @@
-// test/unit/dest-isle.mjs: the horizon's destination over the cloud sea (realm-above.js aDest; 217 destKind's 'isle'):
-// one great isle, the isles' own form at about four times theirs, at destOf()'s point, laid out only by the cell that
-// holds it, from the destination's own seed (never the cell's stream), its keel over the cruise so the flight passes
-// under it, wide and flat (10-11 deg by about 6 at 7.5 km), its temple 0.44-0.48 r with spires 1.2 px or more, a clear field of
-// ordinary isles in front of it (10 deg either side of its bearing), its destination POI within FLIGHT's ruler (r at
-// most 800 m).
 import { test, assert, fs, path, vm, TMP, STREAMS } from '../unit-lib.mjs';
 
 const ABOVE = fs.readFileSync(path.join(TMP, 'src', 'realm-above.js'), 'utf8');
@@ -46,7 +40,7 @@ test('dest isle: its keel over the cruise (the flight passes under), wide and fl
 });
 
 test('dest isle: its temple 0.44-0.48 r, 33-45 px at 7.5 km on a laptop, its spires 1.2 px or more', () => {
-  const PXR = 720 / Math.tan(36 * Math.PI / 180);   // (the laptop's px per radian: 1440 px across a 72 deg view)
+  const PXR = 720 / Math.tan(36 * Math.PI / 180);
   for (const D of dests) {
     const it = cellOf(D, Math.floor(D.x / 16000) * 16000, Math.floor(D.z / 16000) * 16000).items[0];
     const px = it.size / 7500 * PXR, spire = 0.035 * it.size / 7500 * PXR;

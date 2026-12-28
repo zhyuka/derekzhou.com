@@ -1,5 +1,3 @@
-// test/unit/citations.mjs: the citation patterns (tools/checks/lib/citations.mjs) catch an author's credit in each of
-// its forms, a person's name in a citation even where it is an eponym, and pass the fonts' and the journals' words.
 import { test, assert } from '../unit-lib.mjs';
 import { citations } from '../../tools/checks/lib/citations.mjs';
 

@@ -1,5 +1,3 @@
-// test/unit/smoke.mjs: the post-deploy smoke tells Cloudflare's bot challenge from the site's own answer
-// (.github/ci/cf-challenge.mjs; b4615db, 2026-11-23: / answered 403 to GitHub's runner with Cloudflare's challenge page).
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 
 const { challenged, said } = await import(new URL('../../.github/ci/cf-challenge.mjs', import.meta.url));
@@ -11,11 +9,9 @@ test('smoke: Cloudflare\'s challenge is told from the site\'s answer', () => {
   const PAGE = '<!DOCTYPE html><title>Just a moment...</title><script src="/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1"></script>';
   assert.equal(challenged({ status: 403, headers: H({ server: 'cloudflare', 'cf-ray': '8f00-SJC' }), body: Buffer.from(PAGE) }, CSP), true, 'Cloudflare\'s challenge page with its marker missing');
   assert.equal(challenged({ status: 403, headers: { 'cf-mitigated': 'challenge' } }, CSP), true, 'a plain object of headers is read too');
-  // a visitor meets these too: real failures, never "can't tell"
   assert.equal(challenged({ status: 403, headers: H({ server: 'cloudflare' }), body: 'Sorry, you have been blocked' }, CSP), false, 'a WAF block');
   assert.equal(challenged({ status: 403, headers: H({ server: 'cloudflare', 'cf-mitigated': 'block' }) }, CSP), false, 'cf-mitigated has one challenge value, "challenge"');
   assert.equal(challenged({ status: 403, headers: H({ server: 'cloudflare' }), body: 'Forbidden. Access denied.' }, CSP), false, 'an Access denial or an edge 403');
-  // the site's own answers: held to the smoke's checks, never excused
   assert.equal(challenged({ status: 200, headers: H({ server: 'cloudflare', 'content-security-policy': CSP }) }, CSP), false, 'the page itself');
   assert.equal(challenged({ status: 200, headers: H({ server: 'cloudflare' }) }, CSP), false, 'a 200 with the CSP missing is the site\'s fault: it fails');
   assert.equal(challenged({ status: 403, headers: H({ server: 'cloudflare', 'content-security-policy': CSP }) }, CSP), false, 'a 403 carrying the site\'s CSP is the site\'s');
@@ -51,7 +47,7 @@ test('smoke: the stored Brotli is what is served, byte for byte, never re-encode
     fs.writeFileSync(path.join(dir, '_headers'), '/w.0123abcd.js\n  Cache-Control: public, max-age=31536000, immutable\n  Content-Encoding: br\n');
     fs.writeFileSync(path.join(dir, 'build.txt'), SHA + '\n');
     fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>t</title><script src="/w.0123abcd.js"></script><a href="/work">Work</a>');
-    fs.writeFileSync(path.join(dir, 'work'), '<!doctype html><title>work</title>');   // (a page route, served with no immutable header)
+    fs.writeFileSync(path.join(dir, 'work'), '<!doctype html><title>work</title>');
     fs.writeFileSync(path.join(dir, '404.html'), '<!doctype html><title>404</title><h1>404</h1>');
     fs.writeFileSync(path.join(dir, 'w.0123abcd.js'), bytes);
   };
@@ -62,14 +58,12 @@ test('smoke: the stored Brotli is what is served, byte for byte, never re-encode
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-br-')), stored = path.join(tmp, 'stored'), live = path.join(tmp, 'live');
   site(stored, br(JS, 11));
   try {
-    site(live, br(JS, 11));   // served as stored
+    site(live, br(JS, 11));
     let s = await serve(live); let out = await smoke(s.url, stored); await s.close();
     assert.match(out, /^ok {3}\/w\.0123abcd\.js: the stored Brotli served as stored \(200, br, \d+ B\)$/m, out);
-    // a page the home page links (the Work link's /work, 2026-12-03): 200 is enough, never held to immutable (14 deploys
-    // in a row opened an issue over it, #569-#591)
     assert.match(out, /^ok {3}\/work: 200, a page$/m, out);
     assert.match(out, /^ok {3}\/w\.0123abcd\.js: 200, immutable$/m, out);
-    site(live, br(JS, 1));   // the zone's re-encoding: the same text, other bytes
+    site(live, br(JS, 1));
     s = await serve(live); out = await smoke(s.url, stored); await s.close();
     assert.match(out, /^FAIL \/w\.0123abcd\.js: the stored Brotli served as stored \(200, br, \d+ B against \d+ B stored\)$/m, out);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
@@ -77,8 +71,6 @@ test('smoke: the stored Brotli is what is served, byte for byte, never re-encode
   assert.match(src, /'accept-encoding': ENC/, 'every request offers br, as a browser does');
 });
 
-// (SPEED, 2026-12-24; #716) live's hour.js and world.js carry its sets' folders and so other content names: the smoke
-// checks them by the names live's page loads, with the folders taken back out (.github/ci/smoke-sets.mjs)
 test('smoke: the set scripts, against a stand-in site: with sets, with none, a changed byte, a 404 that clears', async () => {
   const http = await import('node:http'), zlib = await import('node:zlib');
   const M = await import(new URL('../../.github/ci/smoke-sets.mjs', import.meta.url));

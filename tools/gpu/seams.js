@@ -1,40 +1,21 @@
 'use strict';
-// seams.js (tools/gpu): the land's clipmap rings meet without a crack far from the start, on a real GPU compiler.
-// The page's own land programs (the build's index.html in headless Chrome; every program whose VS declares
-// `uniform vec4 uLev;`, exactly as the page hands shaderSource) are linked again in the page with vW captured by
-// transform feedback (rasteriser off), and drawn over the edge vertices of each pair of rings: a finer ring's outer
-// edge, then the next ring's inner edge at the same points. Both rings must put each shared vertex at the same fp32
-// bits (vW.x, vW.z): a seam apart is the owner's one-pixel line across the land (2026-11-14). Cameras out to 2e6 m
-// (681 km: a tab open for hours). Both land paths: the one-program land (every Mac, iPhone, Android) and the split
-// land (HPSPLIT: ANGLE D3D11): the land VS carries both bodies on every device, so each is linked from the one
-// source the page gave, with its `#define HPSPLIT` taken out or put in after #version (the heights read from the
-// passes' unbound textures, 0: the placement alone is under test, and it is all in the VS).
-// The ring uniforms as the draw makes them (whole cells, 414/hpClip), or as main made them (origin metres) when the VS
-// still places from metres, so a base build can be read against a head.
-//   node tools/gpu/seams.js BUILD_DIR OUT.json            on the RTX 4090 through ANGLE D3D11 (pw.js)
-//   PW_CORE=<playwright-core> node tools/gpu/seams.js BUILD_DIR OUT.json --soft   SwiftShader (any machine)
-// Prints SEAMS OK or SEAMS APART (exit 0 / 1); exit 2 when no land program was read.
 const fs = require('fs'), path = require('path'), url = require('url');
 const [dir, outFile] = process.argv.slice(2);
 const SOFT = process.argv.includes('--soft');
 const PW = SOFT ? require(process.env.PW_CORE || 'playwright-core') : require('./pw.js');
 const GN = 96;
-// the rings each surface draws, as the world defines them (180's surfaces: `levels`); LEVELS rings meet at LEVELS - 1 seams
 const DEF = fs.readFileSync(path.join(__dirname, '../../src/world/180-world-definition-two-kits-by.js'), 'utf8');
 const LEV = { land: Number(/height: 'Hd'[^}]*levels: (\d+)/.exec(DEF)[1]), sea: Number(/height: 'HdSea'[^}]*levels: (\d+)/.exec(DEF)[1]) };
 let LEVELS = LEV.land;
-let G0 = 0.35;   // (the surface's finest cell: the land's 0.35 m, the sea's 2 m: 180-world-definition)
+let G0 = 0.35;
 const CAMS = [[0.1, 40, -0.2], [681043.7, 220, 3317.9], [-681043.7, 220, -3317.9], [123456.7, 90, -654321.3], [2e6 - 3.3, 90, -2e6 + 7.1]];
 
-// a fragment shader for a VS: its varyings read in, nothing else (the scene's FS is not under test; the land VS's two
-// bodies declare the same ones)
 function fsFor(vs) {
   const code = vs.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
   const ins = [...code.matchAll(/(?<=^|[;{}\s])((?:flat|centroid|smooth)\s+)*out\s+(?:highp\s+)?(float|vec[234])\s+([^;(){}]+);/g)].map((m) => (m[1] || '') + 'in highp ' + m[2] + ' ' + m[3] + ';');
   return '#version 300 es\nprecision highp float;\n' + [...new Set(ins)].join('\n') + '\nout vec4 oZ;\nvoid main() { oZ = vec4(0.0); }\n';
 }
 
-// in the page: one program, the pairs of every camera, vW read back
 function runInPage([vs, fsrc, jobs]) {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2');
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -43,7 +24,7 @@ function runInPage([vs, fsrc, jobs]) {
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
   gl.useProgram(p);
   const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); let unit = 0;
-  for (let i = 0; i < n; i++) {   // every sampler its own unit (nothing bound: texelFetch reads 0), the rest left 0
+  for (let i = 0; i < n; i++) {
     const u = gl.getActiveUniform(p, i);
     if (/SAMPLER/.test(Object.keys(WebGL2RenderingContext).find((k) => WebGL2RenderingContext[k] === u.type && /SAMPLER/.test(k)) || '')) gl.uniform1i(gl.getUniformLocation(p, u.name), unit++);
   }
@@ -68,14 +49,13 @@ function ringUniform(cam, l, metres) {
   const g = G0 * Math.pow(2, l), ix = Math.floor(cam[0] / (2 * g)) * 2 - GN / 2, iz = Math.floor(cam[2] / (2 * g)) * 2 - GN / 2;
   return metres ? [ix * g, iz * g, g, GN / 2] : [ix, iz, g, GN / 2];
 }
-function jobsFor(cam, metres) {   // each pair: the fine ring's edge vertices and, in doubles, the coarse vertex each lands on (odd ones pulled to their even neighbour)
+function jobsFor(cam, metres) {
   const J = [];
   for (let l = 0; l + 1 < LEVELS; l++) {
     const af = [], ac = [], seen = new Set(), o = (a, ll) => Math.floor(cam[a] / (2 * G0 * Math.pow(2, ll))) * 2 - GN / 2;
-    const fx = o(0, l), fz = o(2, l), cx = o(0, l + 1), cz = o(2, l + 1);   // (the rings' corners in their own cells: the fine one's even)
+    const fx = o(0, l), fz = o(2, l), cx = o(0, l + 1), cz = o(2, l + 1);
     for (let k = 0; k <= GN; k++) for (const [i, j] of [[k, 0], [k, GN], [0, k], [GN, k]]) {
       if (seen.has(i + ',' + j)) continue; seen.add(i + ',' + j);
-      // past the morph's end on the fine edge (m = 1) an odd index is pulled to the even one below: a coarse vertex
       af.push(i, j); ac.push((fx + i - (i & 1)) / 2 - cx, (fz + j - (j & 1)) / 2 - cz);
     }
     J.push({ l, cam, af, ac, lf: ringUniform(cam, l, metres), lc: ringUniform(cam, l + 1, metres) });
@@ -87,8 +67,6 @@ function jobsFor(cam, metres) {   // each pair: the fine ring's edge vertices an
   const { serve } = await import(url.pathToFileURL(path.join(__dirname, '../../.github/ci/serve.mjs')).href);
   const H = await import(url.pathToFileURL(path.join(__dirname, '../../.github/ci/harness.mjs')).href);
   const srv = await serve(dir);
-  // (the T1 harness's page: the clock paused and stepped, the visit's entropy fixed, the NVIDIA D3D11 persona; its
-  // census keeps every source the page hands shaderSource)
   const br = SOFT ? await H.launch() : await PW.chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
   const res = { soft: SOFT, paths: [] };
   try {

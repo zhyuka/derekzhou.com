@@ -1,19 +1,3 @@
-// plants.mjs: the checks' planted failures are data, each test's in the JSON beside it (tools/checks/NN-slug.plants.json
-// beside tools/checks/NN-slug.sh, test/unit/<area>.plants.json beside test/unit/<area>.mjs): one object keyed by the
-// test the plants prove, its plants one a line (tools/check.mjs --prove reads them). Until 2026-12-28 they were comment
-// lines in the tests themselves (`# plant: {json}`, `// plant: {json}`); this carries such lines over.
-//   node tools/plants.mjs carry [MAIN]   on a branch cut before the move (MAIN: default origin/main; the tree clean):
-//                                        MAIN merged in, each test merged against a base with its plant lines out too
-//                                        (no conflict on a plant line), and what the branch changed in its plants since
-//                                        the merge base (added, re-aimed, dropped) applied to MAIN's JSON, in the merge
-//                                        commit; a conflict of the code's own is left to resolve and commit, the plants
-//                                        carried already. On a branch past the move: any plant comment line still in a
-//                                        test moved into its JSON, left for you to commit.
-//   node tools/plants.mjs move           every plant comment line in the work tree moved into its JSON (carry, past the move)
-//   node tools/plants.mjs list [REV]      every plant, one a line: the test it proves, then the plant (REV: from git, in
-//                                        either form; the proof that the move kept every plant and its test)
-// Node's own modules alone, so a branch without this file runs main's copy:
-//   git fetch origin main && git show FETCH_HEAD:tools/plants.mjs > "${TMPDIR:-/tmp}/plants.mjs" && node "${TMPDIR:-/tmp}/plants.mjs" carry FETCH_HEAD
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 
 const ROOT = (() => { const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }); if (r.status !== 0) { console.error('plants: not in a git repository'); process.exit(2); } return r.stdout.trim(); })();
@@ -25,13 +9,10 @@ const jsonOf = (t) => t.replace(/\.[^./]+$/, '') + '.plants.json';
 const testOf = (j) => { const b = j.replace(/\.plants\.json$/, ''); return b + (b.startsWith('tools/checks/') ? '.sh' : '.mjs'); };
 const isJson = (f) => /^tools\/checks\/\d\d-[\w-]+\.plants\.json$/.test(f) || /^test\/unit\/[\w-]+\.plants\.json$/.test(f);
 
-// a plants file's text: one key, the test, its plants one a line as written (a plant's text is kept byte for byte: the
-// secrets check's plant spells its token with a \u escape, which a parse and a write would undo)
 function render(test, lines) {
   if (!lines.length) return null;
   return '{\n  ' + JSON.stringify(test) + ': [\n' + lines.map((l, i) => '    ' + l + (i < lines.length - 1 ? ',' : '')).join('\n') + '\n  ]\n}\n';
 }
-// its plants' lines back, as written; and each checked against the parse of the whole
 function linesOf(text, where) {
   const d = JSON.parse(text), keys = Object.keys(d);
   if (keys.length !== 1 || !Array.isArray(d[keys[0]])) throw new Error(where + ': not one key and its list of plants');
@@ -42,7 +23,6 @@ function linesOf(text, where) {
 const commentLines = (f, text) => { const m = MARK[path.extname(f)]; return text.split('\n').filter((l) => l.startsWith(m)).map((l) => l.slice(m.length).replace(/\s+$/, '')); };
 const strip = (f, text) => { const m = MARK[path.extname(f)]; return text.split('\n').filter((l) => !l.startsWith(m)).join('\n'); };
 
-// every test's plants at a tree, in either form: Map test -> [line] (the comment lines first, then the JSON's)
 function plantsAt(rev) {
   const files = rev ? must(['ls-tree', '-r', '--name-only', rev]).split('\n').filter(Boolean) : must(['ls-files', '--cached', '--others', '--exclude-standard']).split('\n').filter(Boolean).filter((f) => fs.existsSync(path.join(ROOT, f)));
   const read = (f) => (rev ? must(['show', `${rev}:${f}`]) : fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -53,8 +33,6 @@ function plantsAt(rev) {
 }
 const id = (l) => JSON.stringify(JSON.parse(l));
 
-// a branch's change to its plants since the merge base, applied to another tree's: dropped ones out, added ones in after
-// the plant before them on the branch (else before the one after them, else at the end)
 function delta(base, head) {
   const out = [];
   for (const t of new Set([...base.keys(), ...head.keys()])) {
@@ -81,13 +59,12 @@ function apply(d) {
   }
   return n;
 }
-// every plant comment line in the work tree moved into the JSON beside its test (appended, in order)
 function moveComments() {
   let n = 0;
   for (const f of must(['ls-files', '--cached', '--others', '--exclude-standard']).split('\n').filter(isTest).sort()) {
     const file = path.join(ROOT, f); if (!fs.existsSync(file)) continue;
     const text = fs.readFileSync(file, 'utf8'), ls = commentLines(f, text); if (!ls.length) continue;
-    for (const l of ls) JSON.parse(l);   // (a line that is not JSON stops here, nothing written)
+    for (const l of ls) JSON.parse(l);
     const j = jsonOf(f), had = fs.existsSync(path.join(ROOT, j)) ? linesOf(fs.readFileSync(path.join(ROOT, j), 'utf8'), j).lines : [];
     const ids = new Set(had.map(id));
     fs.writeFileSync(path.join(ROOT, j), render(f, had.concat(ls.filter((l) => !ids.has(id(l))))));
@@ -107,7 +84,7 @@ if (cmd === 'list') {
 } else if (cmd === 'carry') {
   const main = args[0] || 'origin/main';
   if (git(['status', '--porcelain', '--untracked-files=no']).stdout.trim()) { console.error('plants: commit or stash your changes first (carry merges)'); process.exit(1); }
-  if (must(['ls-tree', '-r', '--name-only', 'HEAD']).split('\n').some(isJson)) {   // (past the move: only comment lines left behind, by habit or a merge)
+  if (must(['ls-tree', '-r', '--name-only', 'HEAD']).split('\n').some(isJson)) {
     const n = moveComments();
     console.log(n ? `plants: ${n} plant comment line(s) moved into the JSON beside their tests: commit them` : 'plants: no plant comment line left: nothing to carry');
     process.exit(0);
@@ -119,9 +96,6 @@ if (cmd === 'list') {
   const inMb = tree(mb), inHead = tree('HEAD'), inMain = tree(main);
   git(['merge', '--no-commit', '--no-ff', main], { stdio: ['ignore', 'ignore', 'inherit'] });
   if (git(['rev-parse', '-q', '--verify', 'MERGE_HEAD']).status !== 0) { console.error('plants: the merge of ' + main + ' did not start'); process.exit(1); }
-  // each test both sides kept, merged again against its merge base with the plant lines out of it too: main took them
-  // out, the branch's are carried by the delta, so only the code's own changes meet (git's merge saw main's removal
-  // beside main's new code as one change, and the branch's removal as another)
   const tmp = fs.mkdtempSync(path.join(fs.realpathSync(path.join(ROOT, must(['rev-parse', '--git-dir']).trim())), 'plants-'));
   const left = [];
   for (const f of [...inHead].filter((x) => inMb.has(x) && inMain.has(x)).sort()) {
@@ -132,7 +106,7 @@ if (cmd === 'list') {
     fs.writeFileSync(path.join(ROOT, f), r.stdout);
     if (r.status === 0) must(['add', '--', f]); else left.push(f);
   }
-  for (const f of [...inHead].filter((x) => !inMb.has(x) || !inMain.has(x))) {   // (a test only the branch has, or one main dropped: its lines out)
+  for (const f of [...inHead].filter((x) => !inMb.has(x) || !inMain.has(x))) {
     const file = path.join(ROOT, f); if (fs.existsSync(file)) { const x = fs.readFileSync(file, 'utf8'); if (commentLines(f, x).length) { fs.writeFileSync(file, strip(f, x)); if (!git(['ls-files', '-u', '--', f]).stdout.trim()) must(['add', '--', f]); } }
   }
   fs.rmSync(tmp, { recursive: true, force: true });

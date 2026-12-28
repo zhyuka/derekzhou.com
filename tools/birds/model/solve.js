@@ -1,20 +1,3 @@
-/* solve.js (physics/model): solve the rig's angles on the faceted M so that the POSED form, measured the way the
-   source measured its birds, shows the measured observables at every phase; fit each rig angle with a harmonic (cosine and sine) series
-   and write them into the model (kinds[k].rig).
-     node solve.js <the wing model's folder: src/birds/model> <model.json in> <model.json out>   (tools/birds/model/make.py runs it)
-
-   Two observable sets, as the sources defined them:
-   'front' (gull, geese, swan, stork, heron, ibis; NTRS 20040075526 traced birds filmed head-on):
-       the arm's front-view angle (root -> wrist line, y-z plane: psi1), the hand's front-view angle less the arm's
-       (wrist -> tip: -psi2), the front-projected arc length root-wrist-knuckle-tip over its greatest (the extension);
-       and the arm section's and the outer (knuckle) section's chord pitch in the body frame (the barnacle goose's
-       measure: cycle means kept, the oscillation the model's).
-       Unknowns: arm dih, hand dih, arm twi, hand twi by the tangent (derivative) iteration; the hand's sweep nested (bisection on the back branch
-       for the extension). Geese and swans: no extension (they do not fold): the sweep stays the lag channel's.
-   'mocap' (crow, swallow, finch: the pigeon's motion-capture definitions, doi:10.3390/biomimetics9090555):
-       the shoulder-wrist line's 3D elevation above the horizontal plane, the wrist-tip line's less it, and the tip's
-       lateral reach (|y|) over its greatest; the reach's shape the pigeon's measured semi-span, its depth solved so the
-       tip's reach at mid-upstroke over mid-downstroke is the kind's measured span ratio. Pitch: the plain mapping. */
 'use strict';
 var fs = require('fs'), path = require('path');
 var SITE = process.argv[2], IN = process.argv[3], OUTF = process.argv[4];
@@ -63,18 +46,17 @@ Object.keys(MODEL.kinds).forEach(function (kind) {
   var mk = MODEL.kinds[kind], ch = mk.channels, NP = P.NP, F = P.kinds[kind], G5 = F.glide[5];
   var mocap = false, deepen = !!(mk.meta && mk.meta.span_ratio_target), obs = obsFront;
   var pose = P.pose(), o = new Float64Array(5), o2 = new Float64Array(5), i, j, EK = 1;
-  function spanRatio(rows) {   // the tip's lateral reach at mid-upstroke over mid-downstroke (as doi:10.1242/jeb.199.2.263 and doi:10.1242/jeb.204.15.2741 measured)
+  function spanRatio(rows) {
     var D = mk.D, iu = Math.round((D + (1 - D) / 2) * NPH) % NPH, id = Math.round(D / 2 * NPH) % NPH, q = P.pose();
     function reach(r) { for (var t = 0; t < NP; t++) { q[t] = r[t]; q[NP + t] = r[t]; } P.verts(kind, q, V); return Math.abs(V[49]); }
     return reach(rows[iu]) / reach(rows[id]);
   }
-  if (deepen) {   // crow, swallow, finch: the plain mapping; the fold's depth (the arm's shortening, the hand's sweep at the
-                  // deepest) solved on the form for the measured wrist-span and span ratios (mid-upstroke over mid-downstroke)
+  if (deepen) {
     var Dk = mk.D, q0 = P.pose(), tW = mk.meta.wristspan_ratio_target[1], tS = mk.meta.span_ratio_target[1];
     mk.meta.fold_depth_rule = 'the deepest fold\'s lateral reach over the spread reach = the measured ratio (tip: span; wrist: wrist span)';
-    function ratio(vi) {   // the deepest fold's lateral reach over the spread's (timing-free: the pigeon's timing, the kind's depth)
+    function ratio(vi) {
       var W2 = WINGMODEL(MODEL, P), mn = 1e9, mx = 0; for (var t = 0; t < 120; t++) { W2.flap(kind, t / 120, null, q0, null); P.verts(kind, q0, V); var u = Math.abs(V[vi]); mn = Math.min(mn, u); mx = Math.max(mx, u); } return mn / mx; }
-    if (mk.meta.tip_stroke_target_deg) {   // the swallow: the hand's swing scaled on the form so the shoulder-tip line sweeps the measured 99 deg
+    if (mk.meta.tip_stroke_target_deg) {
       var hb = ch.hand_bend, a0b = hb.a.slice(), b0b = hb.b.slice(), flo = 0.2, fhi = 2.0, tp = 0;
       var tipPP = function () { var W2 = WINGMODEL(MODEL, P), mn = 1e9, mx = -1e9; for (var t = 0; t < 120; t++) { W2.flap(kind, t / 120, null, q0, null); P.verts(kind, q0, V); var e = Math.atan2(V[50], Math.hypot(V[48], V[49])) * R2D; mn = Math.min(mn, e); mx = Math.max(mx, e); } return mx - mn; };
       mk.meta.fold_sweep_deg = 0; mk.meta.fold_ext = 0;
@@ -97,7 +79,7 @@ Object.keys(MODEL.kinds).forEach(function (kind) {
   for (i = 0; i < NPH; i++) { W.flap(kind, i / NPH, null, pose, null); obs(kind, pose, o); mA += o[3] / NPH; mH += o[4] / NPH; }
   function setSwp(v) { pose[5] = v; pose[NP + 5] = v; }
   function lenAt(v) { setSwp(v); return obs(kind, pose, o2)[2]; }
-  function fitSwp(Lt) {   // the hand's sweep on the back branch for a target extension or reach
+  function fitSwp(Lt) {
     var hi = G5, lo = G5 - 120;
     if (lenAt(hi) <= Lt) { setSwp(hi); return; }
     for (var b = 0; b < 40; b++) { var mid = 0.5 * (lo + hi); if (lenAt(mid) > Lt) hi = mid; else lo = mid; }
@@ -112,7 +94,7 @@ Object.keys(MODEL.kinds).forEach(function (kind) {
     for (i = 0; i < NPH; i++) {
       var ph = i / NPH;
       W.flap(kind, ph, { plain: true }, pose, null);
-      if (EK !== 1) { var ex = Math.max(0.3, 1 - EK * (1 - pose[3])); pose[3] = ex; pose[NP + 3] = ex; }   // the arm shortens with the deeper fold
+      if (EK !== 1) { var ex = Math.max(0.3, 1 - EK * (1 - pose[3])); pose[3] = ex; pose[NP + 3] = ex; }
       if (prev) for (j = 0; j < UA.length; j++) { pose[UA[j]] = prev[j]; pose[NP + UA[j]] = prev[j]; }
       var T = target(ph, Lmax, EK);
       var resid = function (out) { if (solveSwp) fitSwp(T[2]); obs(kind, pose, o2); for (var q = 0; q < TI.length; q++) out[q] = o2[TI[q]] - T[TI[q]]; return out; };
@@ -141,7 +123,6 @@ Object.keys(MODEL.kinds).forEach(function (kind) {
     }
     return worst;
   }
-  /* pass 1 finds the greatest extension (or reach) the unswept wing shows; pass 2 solves against it */
   var rows = [], L0s = [], Lmax = 1, worst;
   worst = pass(solveSwp ? 1e9 : 1, 1, rows, L0s);
   if (solveSwp) {

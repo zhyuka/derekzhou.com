@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# (the AIR lane, 2026-11-15) the veils read the air's gust field in GLSL (airGustGlsl), the birds in JS (gustAt): one
-# field. tools/checks/lib/gust-glsl.mjs renders the GLSL in headless Chrome (WebGL2, SwiftShader, playwright-core pinned
-# as W7's) at 4096 points a visit for four visits and holds each to gustAt: correlation over 0.9999, every point within
-# 0.02 sigma. Exit 2 (no WebGL2 context on the runner) warns.
 if [ -z "${PW_CORE:-}" ]; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1
   export PW_CORE="$RUNNER_TEMP/w7/node_modules/playwright-core"

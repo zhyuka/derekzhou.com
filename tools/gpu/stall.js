@@ -1,37 +1,18 @@
 'use strict';
-// stall.js (tools/gpu): T2's stall visits, the fast500 kit's first-draw guard (GUARD.md) on base and head.
-//   node tools/gpu/stall.js --base BASE --head HEAD --out OUT [--secs 11] [--par 3] [--known FILE] [--port 9640]
-// BASE / HEAD: the plain builds, the bytes visitors get (served.sh's OUT/base, OUT/head). Each visit:
-// a fresh Chrome profile (Chrome's shader cache cold), headless on the RTX 4090 through ANGLE D3D11, the REAL clock (only
-// the hour and the visit's entropy fixed), glwatch.js put on the page before its scripts (WebGL wrapped in the harness: no
-// dev build, no change to the site), the whole boot and SECS s after the show with three drags that turn the view, at
-// 2, 5 and 8 s, 3 s after each for what a turn brings (2026-11-12: on main every one of the 42 keys is first used within
-// 0.4 s of the show; the old 30 s with drags at 6, 14 and 22 s found nothing later, and cost ~19 s a visit) (a
-// mouse on the desktop, touch on the phone). glwatch times the first use of every pipeline key (program, output layout
-// with formats, input layout, primitive class) to a getError after the draw: a variant ANGLE compiles inside a draw
-// shows as that key's time.
-// 12 visits, PAR at once: cases d11 (1440x900 day), n23 (393x852 night, a phone), d11late (d11 with the ink birds'
-// script answered 4.5 s late: they register and draw after the show), each twice on head and twice on base.
-// STALL: a key over 30 ms in BOTH head visits of a case, not over 30 ms in either base visit, and not in the known list
-// (known keys fail over their maxMs). Running visits side by side slows them alike, so head is judged against base under
-// the same load. Also FAIL on head: the world never shown (its WebGL trail kept), a page error, a drag that did not
-// steer, no script held in d11late, the wrong renderer. Base's problems are reported, not judged.
-// Writes OUT/stall.json, OUT/stall.md (and GITHUB_STEP_SUMMARY), GITHUB_OUTPUT stall_ok=true|false. Exit 0 always but
-// on a harness failure (a visit with no result).
 const fs = require('fs'), path = require('path'), net = require('net'), { spawn } = require('child_process');
 const PW = require('./pw.js'), GLW = require('./glwatch.js');
 const A = {}; for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''), v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
 const HERE = __dirname, OUT = path.resolve(A.out || 'stallout'), SECS = +(A.secs || 11), PAR = +(A.par || 3), TH = 30;
 const KNOWN = JSON.parse(fs.readFileSync(A.known || path.join(HERE, 'stall_known.json'), 'utf8')).known.map((k) => Object.assign({}, k, { re: new RegExp(k.key) }));
 const CASES = { d11: ['1440x900@1', '2026-10-29T10:30:00Z', 11, false, null], n23: ['393x852@3', '2026-10-29T23:30:00Z', 23, true, null], d11late: ['1440x900@1', '2026-10-29T10:30:00Z', 11, false, 'inkbirds:4500'] };
-delete process.env.GPU_PROFILE_DIR;   // (fresh profiles: a kept GPU cache would hide a first-use compile)
+delete process.env.GPU_PROFILE_DIR;
 fs.mkdirSync(OUT, { recursive: true });
 const log = (s) => { console.log(s); fs.appendFileSync(path.join(OUT, 'stall.log'), s + '\n'); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 const free = (port) => new Promise((r) => { const s = net.createServer().once('error', () => r(false)).once('listening', () => s.close(() => r(true))).listen(port, '127.0.0.1'); });
 async function serve(dir, from) { for (let port = from; port < from + 40; port++) { if (!(await free(port))) continue; const p = spawn(process.execPath, [path.join(HERE, 'cfserve.js'), path.resolve(dir), String(port)], { stdio: 'ignore' }); await sleep(800); return { p, url: 'http://127.0.0.1:' + port + '/', port }; } throw new Error('no free port'); }
 
-async function visit(url, c) {   // one visit (the kit's gguard run, without its lock and re-time)
+async function visit(url, c) {
   const [vp, hour, seed, MOB, delay] = CASES[c], [W, H, DPR] = vp.split(/[x@]/).map(Number), EPOCH = Date.parse(hour), SEED = seed >>> 0;
   const out = { case: c, problems: [], drags: [] };
   const b = await PW.chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
@@ -83,15 +64,10 @@ async function visit(url, c) {   // one visit (the kit's gguard run, without its
 }
 async function pool(jobs, n) { const res = new Array(jobs.length); let next = 0; await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, async () => { while (next < jobs.length) { const i = next++; res[i] = await jobs[i](); } })); return res; }
 const bound = (key) => { const k = KNOWN.find((x) => x.re.test(key)); return k ? (k.maxMs || Infinity) : TH; };
-// Over the bound, and after the show (a key's `at` and shownMs are the page's performance.now): a first use before the
-// world shows is boot time (the warm table's draws, hidden behind the still), never a stall a visitor sees.
 const after = (V, e) => !(V.shownMs >= 0) || !(e[2] >= 0) || e[2] >= V.shownMs;
 const over = (V) => new Map((V.keys || []).filter((e) => e[1] > bound(e[0]) && after(V, e)).map((e) => [e[0], e[1]]));
 const boot = (V) => (V.keys || []).filter((e) => e[1] > bound(e[0]) && !after(V, e));
 const atOf = (V, k) => { const e = (V.keys || []).find((x) => x[0] === k); return e && e[2] >= 0 ? 'at ' + Math.round(e[2]) + ' ms, shown ' + V.shownMs + ' ms' : 'shown ' + V.shownMs + ' ms'; };
-// A key names its program by link order and its sources' hashes (glwatch: p3:<vs>/<fs>|...). Base and head are paired by
-// the program's place and the rest of the key, not by its sources: a change that only rewrites the text (#65 minified
-// every shader) would otherwise leave every head key with no base and call a stall base has too "new".
 const pair = (k) => k.replace(/^(p\d+):[0-9a-f]+\/[0-9a-f]+/, '$1');
 const paired = (m) => { const o = new Map(); for (const [k, ms] of m) o.set(pair(k), Math.max(ms, o.get(pair(k)) || 0)); return o; };
 

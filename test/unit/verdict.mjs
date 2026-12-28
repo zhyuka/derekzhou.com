@@ -1,5 +1,3 @@
-// test/unit/verdict.mjs: the gate's verdict on T2's read-backs, and the deploy gate
-// (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
 test('verdict: T2 read-backs, only a DIFFER stops a merge (the owner: "frames decide")', () => {
@@ -16,7 +14,6 @@ test('verdict: T2 read-backs, only a DIFFER stops a merge (the owner: "frames de
   assert.equal(run({ bits_identical: 'false', bits_differ: 'true' }).frames_identical, false, 'a read that differs goes to the owner');
   assert.equal(run({ bits_identical: 'false' }).frames_identical, false, 'an answer from before bits_differ: not identical counts as differ');
   assert.equal(run({ bits_identical: 'true', bits_differ: 'false', frames_identical: 'false' }).frames_identical, false, 'a changed frame goes to the owner');
-  // main after a fast-forward: the frames answer is the PR's (cached), the 4090 ran only the stall visits
   const pr = { frames_identical: 'true', glsl_changed: 'true', bits_identical: 'true', bits_differ: 'false', csp_ok: 'true' };
   const m = run(null, { frames_identical: '', glsl_changed: '', bits_identical: '', bits_differ: '', csp_ok: '', stall_ok: 'false' }, pr);
   assert.equal(m.frames_identical, true, "main keeps the PR's frames answer");
@@ -57,32 +54,25 @@ test('deploy gate: the 2026-11-15 stall: a cancelled tip nothing proves gets its
   const { botMergeHead, rerunAnswer, proofHeads } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
   const S = (c) => c.repeat(40);
   const run = (c, conclusion, attempt = 1, status = 'completed') => ({ head_sha: S(c), status, conclusion, html_url: 'u' + c, run_attempt: attempt, id: c });
-  // live 7ab73d1 (0); a9fab98 (a) green; 2715e19 (m: the bot's "Merge #258", main gate cancelled); then d, t (main's tip)
   const V = { [S('a')]: { gate_ok: true, frames_identical: true, base: S('0') }, [S('d')]: { gate_ok: true, frames_identical: true, base: S('m') },
     [S('t')]: { gate_ok: true, frames_identical: true, base: S('d') } };
   const seq = (m, t = run('t', 'success')) => [run('a', 'success'), m, run('d', 'success'), t];
   const asked = [];
   const d = (proved) => ({ verdict: async (r) => V[r.head_sha], ownerMerge: async () => false, branchIdentical: async () => proved, laterStallOk: async () => -1, say: () => {},
-    rerun: async (r, runs) => { const x = rerunAnswer(r, runs); if (x === 'rerun') asked.push(r.id); return x; } });   // (the bot's own rule: rerunTip is rerunAnswer, then the POST)
-  // nothing proves m: the walk stops at a, and m's gate is re-run (all of main's gates done)
+    rerun: async (r, runs) => { const x = rerunAnswer(r, runs); if (x === 'rerun') asked.push(r.id); return x; } });
   const w = await walk(S('0'), seq(run('m', 'cancelled')), d(false));
   assert.equal(w.to, S('a')); assert.deepEqual(asked, ['m']); assert.match(w.why, /re-ran its gate \(once\)/);
-  // a gate of main's still running (or the tip's, queued): no re-run yet (it would be the pending one, or cancel the tip's)
   for (const t of [run('t', null, 1, 'in_progress'), run('t', null, 1, 'queued')]) {
     const ww = await walk(S('0'), seq(run('m', 'cancelled'), t), d(false));
     assert.equal(ww.to, S('a')); assert.match(ww.why, /once main's gates are done the bot re-runs it/);
   }
   assert.deepEqual(asked, ['m'], 'never asked while a gate of main\'s runs');
-  // m's re-run cancelled again: never a second re-run, the owner looks
   const w2 = await walk(S('0'), seq(run('m', 'cancelled', 2)), d(false));
   assert.equal(w2.to, S('a')); assert.match(w2.why, /cancelled again on its re-run/); assert.deepEqual(asked, ['m']);
-  // the re-run green: on to main's tip
   V[S('m')] = { gate_ok: true, frames_identical: true, base: S('a') };
   assert.equal((await walk(S('0'), seq(run('m', 'success', 2)), d(false))).to, S('t'));
   delete V[S('m')];
-  // m proved by its PR's head: past it at once, no re-run
   assert.equal((await walk(S('0'), seq(run('m', 'cancelled')), d(true))).to, S('t')); assert.deepEqual(asked, ['m']);
-  // the rules themselves
   assert.equal(rerunAnswer({ run_attempt: 1 }, [{ status: 'completed' }]), 'rerun');
   assert.equal(rerunAnswer({ run_attempt: 2 }, [{ status: 'completed' }]), 'again');
   assert.equal(rerunAnswer({}, [{ status: 'completed' }, { status: 'queued' }]), 'wait');
@@ -91,7 +81,6 @@ test('deploy gate: the 2026-11-15 stall: a cancelled tip nothing proves gets its
   assert.deepEqual(proofHeads(S('m'), 'Merge #258: x', [S('a')]), [S('m')], 'one parent');
   assert.deepEqual(proofHeads(S('m'), 'CI: a plain commit', [S('a'), S('h')]), [S('m')]);
   assert.equal(botMergeHead('Merge #258: x', [S('a'), S('h')]), S('h'));
-  // and the bot runs them: rerunTip asks rerunAnswer first, branchIdentical proves every head proofHeads names
   const BOT = fs.readFileSync(path.join(ROOT, '.github/ci/merge-bot.mjs'), 'utf8');
   assert.match(BOT, /async function rerunTip\(r, runs\) \{\n  const a = rerunAnswer\(r, runs\);\n  if \(a !== 'rerun'\) return a;/);
   assert.match(BOT, /for \(const h of proofHeads\(sha, c\?\.commit\?\.message, \(c\?\.parents \|\| \[\]\)\.map\(\(p\) => p\.sha\)\)\.slice\(1\)\) if \(await proved\(h\)\) return true;/);
@@ -106,8 +95,6 @@ test('verdict: a push with no open PR (a preview) is not compared unless its bui
     try { execFileSync(process.execPath, [fileURLToPath(new URL('../../.github/ci/verdict.mjs', import.meta.url)), dir, out], { env: Object.assign({}, process.env, { NEEDS: JSON.stringify(needs), T2_CACHED: '', GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '' }), stdio: 'pipe' }); } catch {}
     return JSON.parse(fs.readFileSync(out, 'utf8'));
   };
-  // (the hub, 17:00Z Nov 25) the build byte for byte the base's decides first: a preview with the same build is identical by
-  // construction (#482, #506 waited for a review for it), unless the ruler's looks were due, which a preview skips
   const no = run({ has_pr: 'false' });
   assert.equal(no.frames_identical, true, 'no PR, the build byte for byte the base\'s: identical by construction');
   assert.equal(no.has_pr, false);
@@ -119,7 +106,6 @@ test('verdict: a push with no open PR (a preview) is not compared unless its bui
   assert.equal(run({ has_pr: 'true', looks_changed: 'true' }).frames_identical, true, 'a PR\'s push, the looks due: they ran in the gate (its verdict\'s gate_ok)');
   assert.equal(run({ has_pr: 'true' }).frames_identical, true, 'a PR\'s push with the same build: identical');
   assert.equal(run({}).frames_identical, true, 'an older plan with no has_pr output: as before');
-  // #504: an input file touched (340 split at its step seam), the build the same: input handling cannot have changed
   const input = run({ has_pr: 'true', input_changed: 'true', input_files: 'src/world/340-input-drag-anywhere.js' });
   assert.equal(input.frames_identical, true, '#504: input files touched, the build byte for byte the base\'s: identical');
   assert.match(input.reason, /input files touched, the build the same/);

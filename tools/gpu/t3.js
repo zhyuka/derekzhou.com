@@ -1,20 +1,11 @@
 'use strict';
-// t3.js (tools/gpu): the T3 timing report on the RTX 4090, base against head, A B A B ... (a report, not a gate).
-//   node tools/gpu/t3.js --base BASE_SITE --head HEAD_SITE --out OUT [--runs 5] [--cases d11,n23] [--port 9700]
-// Each visit: a fresh Chrome profile (never a kept one: Chrome's GPU program cache would skip the compiles a first visit
-// pays), headless on ANGLE D3D11, the real clock (nothing faked but the hour). It times navigation to the world's first
-// shown frame (the canvas gets its class 'on'; a MutationObserver from the first script) and records FCP. Runs
-// alternate base and head, RUNS each, per case. Reports each arm's median, min, max and the spread of base's own runs;
-// head is flagged SLOWER only when its median is beyond base's slowest run (outside base's own spread), FASTER when below
-// base's fastest. The driver's own shader cache (NVIDIA's) is not emptied: these are warm-driver first visits.
-// Writes OUT/t3.json and OUT/t3.md (and GITHUB_STEP_SUMMARY).
 const fs = require('fs'), path = require('path'), net = require('net'), { spawn } = require('child_process');
 const PW = require('./pw.js');
 const A = {}; for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''), v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
 const OUT = path.resolve(A.out || 't3out'), RUNS = +(A.runs || 5), HERE = __dirname;
 const CASES = { d11: ['1440x900@1', '2026-10-29T10:30:00Z', false], n23: ['393x852@3', '2026-10-29T23:30:00Z', true], w303: ['1440x900@1', '2026-10-29T06:30:00Z', false], d707: ['393x852@3', '2026-10-29T10:30:00Z', true] };
 const CS = String(A.cases || 'd11,n23').split(',');
-delete process.env.GPU_PROFILE_DIR;   // (never a kept profile here)
+delete process.env.GPU_PROFILE_DIR;
 fs.mkdirSync(OUT, { recursive: true });
 const free = (port) => new Promise((r) => { const s = net.createServer().once('error', () => r(false)).once('listening', () => s.close(() => r(true))).listen(port, '127.0.0.1'); });
 async function serve(dir, from) { for (let port = from; port < from + 40; port++) { if (!(await free(port))) continue; const p = spawn(process.execPath, [path.join(HERE, 'cfserve.js'), path.resolve(dir), String(port)], { stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800)); return { p, url: 'http://127.0.0.1:' + port + '/', port }; } throw new Error('no free port'); }

@@ -1,6 +1,3 @@
-// test/unit/check-shards.mjs: CI's validate job runs tools/check.mjs --shard i/n on n runners side by side (2026-11-24).
-// Every check runs on exactly one shard, and the matrix in validate.yml is the n its command names, so no check is
-// skipped and none runs twice.
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
@@ -10,8 +7,6 @@ const require = createRequire(import.meta.url);
 const CHECK = path.join(ROOT, 'tools/check.mjs');
 const meta = (slug) => { const j = path.join(ROOT, 'tools/checks', slug + '.json'); return fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : {}; };
 const list = (...a) => listAt(process.env.GITHUB_REF, ...a);
-// (the hub's ruling (a), 2026-12-11) the split reads GITHUB_REF: main's gate places the checks run alone apart from a
-// branch's, so the tests that pin the split pin both
 const REFS = ['refs/heads/main', 'refs/heads/claude/check-shards'];
 function listAt(ref, ...a) {
   const env = Object.assign({}, process.env); if (ref) env.GITHUB_REF = ref; else delete env.GITHUB_REF;
@@ -58,8 +53,6 @@ test('check-shards: every plant a change selects runs on exactly one shard, deal
   fs.writeFileSync(f, fs.readdirSync(path.join(ROOT, 'tools/checks')).filter((x) => /^\d\d-.*\.sh$/.test(x)).map((x) => 'tools/checks/' + x).join('\n') + '\n');
   const dry = (...a) => {
     const r = spawnSync(process.execPath, [CHECK, '--prove', '--changed', f, '--dry', ...a], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 << 20 });
-    // (main's gate 45405600566 once got this list without its end, the birds plants missing, and passed every run since:
-    // whatever it was, a list that is not whole says how it ended instead of failing on a missing line)
     const out = (r.stdout || '').split('\n'), tail = `status ${r.status}, signal ${r.signal}, ${(r.stdout || '').length} bytes out${r.error ? ', ' + r.error.code : ''}; stderr: ${(r.stderr || '').slice(-400)}`;
     assert.ok(r.status === 0 && !r.error, 'check.mjs --prove --dry ' + a.join(' ') + ' ran: ' + tail);
     const head = out.find((l) => l.startsWith('--changed: ')), w = out.filter((l) => l.startsWith('would  '));
@@ -71,9 +64,6 @@ test('check-shards: every plant a change selects runs on exactly one shard, deal
   assert.ok(all.some((l) => /^would  35-birds /.test(l)), 'the birds check has plants (a parted check)');
   assert.ok(all.some((l) => /^would  15-security-txt /.test(l)), 'a weekly check has plants (in no shard\'s split)');
   assert.deepEqual(shard.flat().sort(), [...all].sort(), 'each plant once over the shards');
-  // (CI lane, 2026-12-11, the hub's 15:09Z ask) dealt by cost, not in turn: the whole list's plants and costs dealt again
-  // here, longest first, each to the shard with the least so far (ties: the earlier plant, the lower shard), are each
-  // shard's list, and no shard ends more than one plant's cost over another
   const cost = (l) => { const m = /  \[(\d+(?:\.\d)?) s\]$/.exec(l); assert.ok(m, 'a plant listed with its cost: ' + l.slice(0, 120)); return +m[1]; };
   const order = all.map((l, i) => i).sort((a, b) => cost(all[b]) - cost(all[a]) || a - b), load = Array(n).fill(0), want = Array.from({ length: n }, () => []);
   for (const i of order) { const k = load.indexOf(Math.min(...load)); load[k] += cost(all[i]); want[k].push(i); }
@@ -108,22 +98,17 @@ test('check-shards: a change to the file a plant edits, or to the source of the 
     return r.stdout.split('\n').filter((l) => l.startsWith('would  '));
   };
   const has = (w, check, why) => w.some((l) => l.startsWith('would  ' + check.padEnd(20) + ' ' + why));
-  // a world section a unit plant edits (its plant in test/unit/virga.plants.json, not in the change)
   assert.ok(has(dry(['src/world/213-virga.js']), '24-unit', 'the strand blown by the wind itself'), 'a source a unit plant edits');
-  // a bird's script a 35-birds plant edits
   assert.ok(has(dry(['src/birds/inkbirds/262-approach.js']), '35-birds', 'a bird never gives up its way in'), "a bird's script a birds plant edits");
-  // served as written: site/hour.js, whose plants edit build/site/hour.js
   const hour = dry(['site/hour.js']);
   assert.ok(has(hour, '21-absences', 'a call to localStorage'), "site/hour.js: the plants on its built copy (build/site/hour.js)");
   assert.ok(hour.every((l) => !/^would  35-birds /.test(l)), 'and not every check\'s: ' + hour.length);
-  // an assembled script: a world section, whose built world.js some plants edit; the build's tools, every built file's
   const worldPlants = dry(['src/world/286-hard-rule.js']).length, tool = dry(['tools/minify.mjs']).length;
   assert.ok(worldPlants >= 1 && tool >= hour.length, `a section's plants (${worldPlants}), the minifier's every built file's (${tool})`);
   assert.equal(dry(['docs/world.md']).length, 0, 'a doc no plant edits runs none');
   fs.rmSync(d, { recursive: true, force: true });
 });
 test('check-shards: every plant on a source names a file that holds its find string (the hub\'s ruling (c), 2026-12-11)', () => {
-  // (a plant on a build output is read after the build, by prove; one that makes its file has no find)
   const stale = []; let n = 0;
   for (const h of plantFiles()) for (const p of Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, h), 'utf8'))).flat()) {
     if (!p.file || p.file.startsWith('build/') || p.find === undefined) continue;
@@ -135,11 +120,9 @@ test('check-shards: every plant on a source names a file that holds its find str
   assert.ok(n > 300, n + ' plants on a source');
   assert.deepEqual(stale, [], 'stale plants:\n' + stale.join('\n'));
 });
-// every plants file: tools/checks/NN-slug.plants.json, test/unit/<area>.plants.json
 const plantFiles = () => [...fs.readdirSync(path.join(ROOT, 'tools/checks')).filter((f) => f.endsWith('.plants.json')).map((f) => 'tools/checks/' + f),
   ...fs.readdirSync(path.join(ROOT, 'test/unit')).filter((f) => f.endsWith('.plants.json')).map((f) => 'test/unit/' + f)].sort();
 test('check-shards: every plant is data beside the test it proves, keyed by it, one a line; no plant is a comment line (2026-12-28)', () => {
-  // (a plant written as a comment line, as before the move, is read by nothing: prove would never run it)
   const left = [];
   for (const [dir, re, mark] of [['tools/checks', /^\d\d-[\w-]+\.sh$/, '# plant: '], ['test/unit', /\.mjs$/, '// plant: '], ['test', /\.mjs$/, '// plant: ']]) {
     for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((x) => re.test(x))) {
@@ -160,16 +143,11 @@ test('check-shards: every plant is data beside the test it proves, keyed by it, 
     for (const p of d[test]) assert.ok(typeof p.why === 'string' && p.why && (p.self || p.create || (typeof p.file === 'string' && typeof p.find === 'string' && typeof p.with === 'string')), `${j}: a plant with its why, and its file, find and with (or create, or self): ${JSON.stringify(p).slice(0, 100)}`);
     n += d[test].length;
   }
-  // prove reads exactly these: every one, once
   const r = spawnSync(process.execPath, [CHECK, '--prove', '--dry'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 << 20 });
   assert.equal(r.status, 0, r.stdout.slice(-400) + r.stderr);
   assert.equal(r.stdout.split('\n').filter((l) => l.startsWith('would  ')).length, n, `prove lists every plant of the ${files.length} files (${n})`);
 });
 test('check-shards: a 35-birds plant whose named test passes with it in is MISSED there, at once, never the whole suite (the hub\'s 15:09Z ask, 2026-12-11)', () => {
-  // a plant line naming a quick test and planting nothing that test sees: the named test passes, so the run ends,
-  // the check passing (prove: MISSED), in seconds; before, the whole suite (about an hour) looked for another catcher
-  // (a stand-in node on PATH runs the first `node --test`, the named test, and only counts any after it: the suite's
-  // hundred-odd tests are never run here, so a run that goes on into them is seen at once, and leaves nothing running)
   const os = require('node:os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'named-only-')), bin = path.join(tmp, 'bin'), mark = path.join(tmp, 'tests');
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, 'node'), `#!/bin/sh\nif [ "$1" = "--test" ]; then n=$(cat "${mark}" 2>/dev/null || echo 0); echo $((n + 1)) > "${mark}"; if [ "$n" -ge 1 ]; then echo "ok 1 - stand-in"; exit 0; fi; fi\nexec "${process.execPath}" "$@"\n`, { mode: 0o755 });
@@ -192,8 +170,6 @@ test('check-shards: a check marked `# apart:` shares no shard with the checks it
   }
   assert.ok(apart['24-unit'] && apart['24-unit'].includes('35-birds'), '24-unit keeps apart from 35-birds');
   assert.ok(apart['13-rules-data'] && apart['13-rules-data'].includes('35-birds'), '13-rules-data (it times a hook) keeps apart from 35-birds');
-  // (the gate's own n, and the birds' parts + 2: the fewest that leave 24-unit's two parts the shards the birds parts do
-  // not take, where the order of placing decides; five while 35-birds was three parts, eight at six)
   const gate = fs.readFileSync(path.join(ROOT, '.github/workflows/validate.yml'), 'utf8').match(/--shard \$\{\{ matrix\.shard \}\}\/(\d+)/)[1];
   const tight = String(Number(meta('35-birds').parts) + 2);
   const base = (s) => s.replace(/#\d+$/, '');
@@ -202,9 +178,9 @@ test('check-shards: a check marked `# apart:` shares no shard with the checks it
   assert.equal(r.status, 0, r.stderr);
   for (const line of r.stdout.split('\n').filter(Boolean)) {
     const raw = line.replace(/^shard \d+\/\d+\s+\d+ s\s+/, '').split(/\s+/), on = raw.map(base);
-    for (const p of raw.filter((x) => /#\d+$/.test(x))) assert.equal(on.filter((x) => x === base(p)).length, 1, `two parts of ${base(p)} share a shard: ${line}`);   // (a parted check's parts: one a shard)
+    for (const p of raw.filter((x) => /#\d+$/.test(x))) assert.equal(on.filter((x) => x === base(p)).length, 1, `two parts of ${base(p)} share a shard: ${line}`);
     for (const [c, names] of Object.entries(apart)) if (on.includes(c)) for (const d of names) {
-      if (d === c) assert.ok(on.filter((x) => x === c).length < 2, `two parts of ${c} share a shard: ${line}`);   // (a check naming itself: its parts apart)
+      if (d === c) assert.ok(on.filter((x) => x === c).length < 2, `two parts of ${c} share a shard: ${line}`);
       else assert.ok(!on.includes(d), `${c} shares a shard with ${d}: ${line}`);
     }
   }
@@ -221,7 +197,6 @@ test('check-shards: the plants run on their own runners beside the checks, one r
   assert.match(pr, /shard: \$\{\{ fromJSON\(needs\.plants\.outputs\.shards\) \}\}/);
   assert.match(pr, /node tools\/check\.mjs --prove --changed "\$RUNNER_TEMP\/changed\.txt" --base "\$base" --shard \$\{\{ matrix\.shard \}\}\/\$\{\{ needs\.plants\.outputs\.n \}\}\n/, 'each runner its share of the n');
   assert.match(pl, /if: github\.ref != 'refs\/heads\/main'/, 'not on main (the whole set weekly)');
-  // the count's arithmetic, as the step runs it: c plants, PLANTS_PER a runner, PROVE_MAX at most
   const per = +/PLANTS_PER: '(\d+)'/.exec(pl)[1], max = +/PROVE_MAX: '(\d+)'/.exec(pl)[1];
   const sh = /c=\$\(node[^\n]*\n\s*(n=[^\n]*)\n/.exec(pl)[1];
   for (const [c, want] of [[0, 0], [1, 1], [per, 1], [per + 1, 2], [1000, max]]) {
@@ -230,9 +205,6 @@ test('check-shards: the plants run on their own runners beside the checks, one r
   }
 });
 
-// (CI lane, 2026-12-10) 35-birds' tests dealt to its parts by their seconds (tools/checks/lib/birds-parts.mjs): every test
-// (but the clock test, part 0's alone) in exactly one part, the longest apart, and no part over the even share by more
-// than its longest test, so the gate's birds pole is about a part's share, not two long tests side by side
 test('35-birds: its tests dealt to its parts longest first, each in exactly one, the longest apart', async () => {
   const { deal, testsOf } = await import(new URL('../../tools/checks/lib/birds-parts.mjs', import.meta.url));
   const files = ['test/birds.mjs', 'test/birds-motion.mjs', 'test/birds-flock.mjs', 'test/birds-wind.mjs', 'test/birds-population.mjs'];
@@ -256,7 +228,6 @@ test('35-birds: its tests dealt to its parts longest first, each in exactly one,
 test('check-shards: 50-props\' parts run the property list once and every twin case once between them, and its whole run all of it (the hub\'s gate p90, 2026-12-10)', () => {
   const sh = path.join(ROOT, 'tools/checks/50-props.sh'), n = +meta('50-props').parts;
   assert.ok(n >= 2, '50-props is parted');
-  // the script's node calls, each echoed by a stand-in node, for a part (CHECK_PART=i/n) or the whole run (none)
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'props-parts-'));
   fs.writeFileSync(path.join(bin, 'node'), '#!/bin/sh\necho "$*"\n', { mode: 0o755 });
   const calls = (part) => { const r = spawnSync('bash', ['-eo', 'pipefail', sh], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: bin + ':' + process.env.PATH, CHECK_PART: part } }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim().split('\n'); };
@@ -289,7 +260,6 @@ test('check-shards: the checks run alone are placed last, longest first, each on
     const room = shards.map((on, i) => (on.some((s) => cached.includes(base(s))) ? i : -1)).filter((i) => i >= 0);
     const free = shards.map((_, i) => i).filter((i) => !room.includes(i)), want = main ? free : room;
     assert.ok(room.length >= 1 && free.length >= 1, `the birds shards ${room.join(', ')} of ${n}`);
-    // each shard's seconds before the checks run alone, then those checks replayed as the split places them
     const load = shards.map((on) => on.filter((s) => !alone.includes(s)).reduce((t, s) => t + of(s), 0));
     for (const a of [...alone].sort((p, q) => of(q) - of(p) || (p < q ? -1 : 1))) {
       let k = -1; for (const j of want) if (k < 0 || load[j] < load[k]) k = j;
@@ -299,7 +269,6 @@ test('check-shards: the checks run alone are placed last, longest first, each on
       load[k] += of(a);
     }
   }
-  // only the checks run alone move between main's split and a branch's
   const where = (shards) => new Map(shards.flatMap((on, i) => on.map((s) => [s, i])));
   const m = where(split[REFS[0]]), b = where(split[REFS[1]]);
   for (const [s, i] of m) if (!alone.includes(s)) assert.equal(b.get(s), i, `${s} on shard ${i} on main, ${b.get(s)} on a branch: only the checks run alone may move`);

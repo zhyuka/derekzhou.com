@@ -1,28 +1,3 @@
-// page.mjs: the sound icon, pressed in headless Chromium against a build (2026-11-07; the live score, 2026-11-12). Not
-// served; CI's "The sound is opt-in" (tools/checks/38-sound.sh) runs it on build/site.
-//
-//   node tools/sound/page.mjs SITE [--world] [--net MBPS,RTT] [--first MS]    exit 1 on a miss; about 25 s
-//
-// It prints the press to the first sound: when the score's first note begins (its scheduled start, the earliest of
-// the notes it starts), and when the output first passes -60 and -40 dBFS (an analyser on the way out), ms after the
-// press, cold (a fresh profile: nothing cached). --net throttles the page's network (Chromium's own emulation: MBPS
-// down, RTT ms; 10,70 the slow profile of docs/sound.md, 1.44,562.5 Chrome's Slow 4G); the checks below still hold,
-// timed from the first sound (heard over -40 dBFS, waited for up to a minute) where it comes after 4 s. --first MS: a
-// miss too when the first note begins later than MS after the press, or never (38-sound: 1200 on the slow profile).
-// --world: the world running beside it, as on a phone (tools/sound/world.mjs: SwiftShader under a GPU's name, a
-// 180x390 window); without it the world keeps its still sky, as on any CPU renderer. 38-sound presses with it.
-// The build is served from a local folder with its own _headers' Permissions-Policy, and opened with the autoplay
-// policy a visitor's browser has (a gesture first). It fails when:
-//   - before the press (2 s): an audio context is made, or anything audio is requested, or the audio session is touched,
-//     or the icon is hidden or pressed, or the score (score.js, loaded deferred) has not registered;
-//   - the press: it does not set the audio session to playback (Safari's navigator.audioSession, stood in for here: the
-//     owner's "yes switch it to playback", heard with the ringer off), or makes other than one context, or requests
-//     other than one sheet of notes, once, from this site under /assets/sound/; the icon is not pressed and the context not running; the score starts no notes (buffer
-//     sources from the one sheet, sustained ones looping), or the page throws;
-//   - the score stops planning: no new notes started between 4 s and 16 s after the press (it plans ten seconds ahead);
-//   - a second press: the icon not unpressed and the context not suspended (after the 1.5 s ramp);
-//   - a third press: the icon not pressed and the context not running again, and nothing fetched or made again.
-// The browser: playwright-core (PW_CORE names its folder, else node's resolution of playwright; CHROME_PATH a Chrome).
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -69,8 +44,8 @@ page.on('request', (q) => {
 if (NET.length === 2) { const c = await page.context().newCDPSession(page); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: NET[1], downloadThroughput: NET[0] * 125000, uploadThroughput: 5 * 125000 }); }
 await page.addInitScript(() => {
   const A = window.AudioContext, T = (window.__T = {}), ms = () => performance.now(); window.__made = 0; window.__srcs = [];
-  document.addEventListener('click', () => { if (!T.press) T.press = ms(); }, true);   // (the first press, before the icon's own handler)
-  Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });   // (Safari's; Chromium has none)
+  document.addEventListener('click', () => { if (!T.press) T.press = ms(); }, true);
+  Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
   window.AudioContext = function (o) {
     window.__made++; const c = (window.__ctx = new A(o)), an = (window.__an = c.createAnalyser()), buf = new Float32Array((an.fftSize = 512));
     const iv = setInterval(() => { an.getFloatTimeDomainData(buf); let e = 0; for (const v of buf) e += v * v; const db = 10 * Math.log10(e / buf.length + 1e-20);
@@ -78,11 +53,11 @@ await page.addInitScript(() => {
     return c;
   };
   window.AudioContext.prototype = A.prototype;
-  const con = AudioNode.prototype.connect;   // (whatever reaches the speakers, the analyser hears too)
+  const con = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (n) { if (window.__ctx && n === window.__ctx.destination && this !== window.__an) con.call(this, window.__an); return con.apply(this, arguments); };
-  const dec = BaseAudioContext.prototype.decodeAudioData;   // (the sheet's first decode: a part as it arrives, or (the sheet read whole) once all of it has come)
+  const dec = BaseAudioContext.prototype.decodeAudioData;
   BaseAudioContext.prototype.decodeAudioData = function () { if (!T.dec) T.dec = ms(); return dec.apply(this, arguments); };
-  const go = AudioBufferSourceNode.prototype.start;   // (a note: a source on the sheet, whole or a first part; its start in ms on the page's clock)
+  const go = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function (w) { const c = window.__ctx; if (c && this.buffer && this.buffer.duration > 20) { const t = ms() + Math.max(0, ((w || 0) - c.currentTime) * 1000); if (!(T.note <= t)) T.note = t; } return go.apply(this, arguments); };
   const make = A.prototype.createBufferSource;
   A.prototype.createBufferSource = function () {
@@ -92,7 +67,7 @@ await page.addInitScript(() => {
   };
 });
 const state = () => page.evaluate(() => {
-  const b = document.getElementById('sound'), c = window.__ctx, s = window.__srcs, sheet = s.filter((r) => r.n.buffer && r.n.buffer.duration > 20);   // (a decode of the sheet, whole or its first part (29 s and more), never the air's own noise (13.7 and 17.9 s))
+  const b = document.getElementById('sound'), c = window.__ctx, s = window.__srcs, sheet = s.filter((r) => r.n.buffer && r.n.buffer.duration > 20);
   return { session: navigator.audioSession.type, made: window.__made, shown: !!b && !b.hidden, pressed: b && b.getAttribute('aria-pressed'), state: c && c.state, t: c ? c.currentTime : 0, rate: c ? c.sampleRate : 0,
     score: !!(window.SCORE && typeof window.SCORE.play === 'function'), notes: sheet.length, playing: sheet.filter((r) => !r.ended).length, looping: sheet.filter((r) => r.n.loop && !r.ended).length };
 });
@@ -107,13 +82,6 @@ if (!before.shown) bad.push('the sound icon is not shown');
 if (before.pressed !== 'false') bad.push(`the icon is ${before.pressed} before the press (want false)`);
 if (!before.score) bad.push('the score (score.js) has not registered');
 
-// The runner's pace, in the same page just before the press (--first with --world): the fill's own work timed, 9 steps of
-// its inner loop (a 524,288-sample noise fill, as the air's) each behind a timer, as the score's are behind the world's
-// frames; the middle of 3. The first-note bar is MS scaled by it against the reference runner's (the hub, 2026-11-26: a
-// wall-clock bar cannot be both a guard and stable; on fresh runners 5% passed 1,200 ms on speed alone). CAL_REF, from
-// 50 fresh runners (probe claude/sound-ci-probe, 2026-11-26): the head's first note 744-1403 ms at a pace of 259-2658
-// ms, all under the scaled bar for any reference up to 417 ms; the fill before #532 (42 steps) 1199-38207 ms, all over
-// it for any reference above 300; 354, their middle (18% from each).
 const CAL_REF = 354;
 const cal = FIRST && WORLD ? await page.evaluate(async () => {
   const one = () => new Promise((ok) => { const x = new Float32Array(524288), t0 = performance.now(); let k = 0, s = 1;
@@ -122,14 +90,14 @@ const cal = FIRST && WORLD ? await page.evaluate(async () => {
 }) : 0;
 const factor = cal ? cal / CAL_REF : 1, BAR = Math.round(FIRST * factor);
 await page.click('#sound');
-const pressed = Date.now();   // (throttled, the checks below wait for the first sound, up to a minute: a slow sheet's)
+const pressed = Date.now();
 await page.waitForFunction(() => window.__T['heard-40'], null, { timeout: NET.length ? 60000 : 4000 }).catch(() => {});
 const when = await page.evaluate(() => { const T = window.__T, o = {}; for (const k of ['note', 'heard-60', 'heard-40', 'dec']) o[k] = T[k] ? Math.round(T[k] - T.press) : null; return o; });
 await page.waitForTimeout(Math.max(0, 4000 - (Date.now() - pressed)));
 const on = await state();
 await page.waitForTimeout(12000);
 const later = await state();
-when.last = await page.evaluate(() => { const e = performance.getEntriesByType('resource').filter((r) => /\/assets\/sound\//.test(r.name))[0]; return e && e.responseEnd ? Math.round(e.responseEnd - window.__T.press) : null; });   // (the sheet's last byte: by now (16 s on) it has come, 4.5 MB at 10 Mbps)
+when.last = await page.evaluate(() => { const e = performance.getEntriesByType('resource').filter((r) => /\/assets\/sound\//.test(r.name))[0]; return e && e.responseEnd ? Math.round(e.responseEnd - window.__T.press) : null; });
 if (on.made !== 1) bad.push(`the press made ${on.made} audio contexts (want 1)`);
 if (on.session !== 'playback') bad.push(`the press set the audio session to ${on.session} (want playback: heard with the ringer off)`);
 if (audio.length !== 1) bad.push(`the press requested ${audio.length} files (want 1, the sheet of notes): ${audio.join(', ')}`);
@@ -138,10 +106,6 @@ if (on.pressed !== 'true' || on.state !== 'running') bad.push(`after the press t
 if (!(on.notes >= 3 && on.looping >= 3)) bad.push(`the score started ${on.notes} notes, ${on.looping} sustained and playing (want 3 or more: the first voices and the deep end)`);
 if (!(later.notes > on.notes)) bad.push(`no new notes between 4 s and 16 s after the press (${on.notes}, then ${later.notes}): the score stopped planning`);
 if (FIRST && !(when.note <= BAR)) bad.push(`the first note began ${when.note ?? 'never'}${when.note ? ' ms' : ''} after the press (want ${BAR} ms or sooner: ${FIRST} x ${factor.toFixed(2)}, this runner's pace${NET.length === 2 ? ` at ${NET[0]} Mbps, ${NET[1]} ms` : ''})`);
-/* (SPEED, 2026-12-10, from #646's proof) the sheet read as it arrives, timed on the network alone: its first decode begins
-   before its last byte has come (clean, about 2.5 s before it at 10 Mbps: the first part's bytes, then the rest of 4.5 MB),
-   and read whole it can begin only after. The runner's pace does not enter it; the first-note bar above, scaled by the
-   pace, stretched to 30-53 times on two loaded runners, and the late decode hid under it */
 if (FIRST && NET.length === 2 && !(when.dec !== null && when.last !== null && when.dec < when.last)) bad.push(`the sheet's first decode began at ${when.dec ?? 'never'}${when.dec !== null ? ' ms' : ''}, its last byte at ${when.last ?? '-'} ms after the press (want the decode first: the sheet read as it arrives)`);
 if (errs.length) bad.push('the page threw: ' + errs.join(' | '));
 

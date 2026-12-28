@@ -1,15 +1,10 @@
-// test/unit/framing.mjs: the camera's framing, per window shape
-// (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
-// ------------------------------------------------------------------ the camera's framing, per window shape
-// (dev-speed item 5b) frustumFor, setFrustum and basePitchT cut from the world as it ships; the field of view, the frame and the
-// wide windows' tilt read from the world too (FOV_LONG, CAMUP, the world's frame: [wide, tall])
 const FRUSTUM = cut(WORLD, '  function frustumFor(aspect, out) {', '  function easeFrustum(');
 const PITCH = cut(WORLD, '  function basePitchT(V) {', '\n', true);
 const num = (re) => { const m = re.exec(WORLD); assert.ok(m, 'not found in world.js: ' + re); return m.slice(1).map(Number); };
 const [FOV] = num(/var FOV_LONG = (\d+(?:\.\d+)?);/), [UP] = num(/var CAMUP = (\d+(?:\.\d+)?);/), FRAME = num(/frame: \[([\d.]+), ([\d.]+)\]/);
-function framing(w, h) {   // the frustum and the base pitch for a window w x h; the horizon's place, 0 the top, 1 the bottom
+function framing(w, h) {
   const F = vm.runInThisContext('(function (W, H, FOV_LONG, CAMUP, FRAME) {\n  \'use strict\';\n  var DEG = Math.PI / 180, OUT = { w: W, h: H }, FRT = {}, FR = {}, TALLK = 0, WIDEK = 1, WIDEKT = 1;\n' +
     '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }\n' +
     '  function lerp(a, b, t) { return a + (b - a) * t; }\n  function wideWin() { return W * 5 >= H * 6; }\n' + FRUSTUM + PITCH +

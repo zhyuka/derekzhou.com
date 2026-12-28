@@ -1,7 +1,3 @@
-// The events (src/world/216-events.js, physics: air/events): rare sights placed by where they are, on a hex lattice a
-// tier, from the read's own stream after the cut. Path-independent (a site is the same however it is asked for and
-// in whatever order), each tier's sites apart, at most one rare site in reach anywhere, none before the cut, none
-// near the landing, a tier's share of the ground in reach as its spacing says.
 import { test, assert, vm, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
 const EV = cut(WORLD, '  var EV_TIERS = [{ name: \'common\', D: 8000, kinds: [\'fogpool\'] }, { name: \'uncommon\', D: 19000, kinds: [\'murmuration\'] }, { name: \'rare\', D: 43000, kinds: [] }];', '  var DEST_D = [7000, 8000], DEST_S = -260, DEST = null;');
@@ -56,7 +52,6 @@ test('events: each tier\'s sites apart, at most one rare site in reach anywhere,
   assert.equal(out.rare, 0, 'rare: no kind yet');
   assert.deepEqual(G.EVAPI.TIERS.map((t) => t.kinds), [['fogpool'], ['murmuration'], []], 'the first kinds: fog pools, a dusk murmuration');
   assert.match(WORLD, /events: EVAPI,/, 'the realms and the birds read it as WORLD.events');
-  // the rare tier given a kind (as it will be): still at most one rare site in reach (a rare site yields to a rarer one)
   const H = page(0xdeadbeef); H.EV_TIERS[2].kinds.push('a rare sight'); let both = 0, yielded = 0;
   for (let x = 8000; x < 400000; x += 1500) for (let z = 8000; z < 400000; z += 1500) {
     const e = H.eventsNear(x, z, R).filter((s) => s.tier > 0); if (e.length > 1) both++;

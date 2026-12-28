@@ -1,9 +1,3 @@
-// cfserve.js ROOT PORT [--br Q] [--gz L]: ROOT served as Cloudflare Pages serves it (ship1/verify/tools/cfserve.py's rules:
-// _headers combined per matching rule, _redirects first match, pretty URLs, nearest 404.html), with the text types
-// compressed as Cloudflare compressed the live files on 2026-11-03 (brotli quality 4 matched every file within 0.2%:
-// world.v1.js 252,995 B here against 252,627 B from derekzhou.com; gzip level 6 for clients without br). Each file
-// compressed once and kept; a file the deploy build stored compressed (Content-Encoding in its _headers block) passed
-// through, or decoded for a client without that encoding, as Cloudflare does. Logs one JSON line a request.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = fs.realpathSync(process.argv[2]), PORT = +process.argv[3];
@@ -21,8 +15,6 @@ function hdrs(p) { const h = {}; for (const [rx, lst] of HEAD) if (rx.test(p)) f
 function send(req, res, code, body, ctype, p, extra) {
   const h = Object.assign(hdrs(p), extra || {}); h['content-type'] = ctype;
   const ae = req.headers['accept-encoding'] || '';
-  // a file stored compressed (its _headers block says Content-Encoding: the deploy build's Brotli 11), as Cloudflare
-  // serves it: as it is to a client that accepts that encoding, else decoded first (and then compressed as any other)
   if (h['content-encoding'] && body.length) {
     if (new RegExp('\\b' + h['content-encoding'] + '\\b').test(ae)) { h['content-length'] = body.length; res.writeHead(code, h); res.end(req.method === 'HEAD' ? undefined : body); console.log(JSON.stringify({ t: Date.now(), m: req.method, p: req.url, code, len: body.length, enc: h['content-encoding'], stored: true })); return; }
     body = h['content-encoding'] === 'br' ? zlib.brotliDecompressSync(body) : h['content-encoding'] === 'gzip' ? zlib.gunzipSync(body) : body; delete h['content-encoding'];
@@ -36,7 +28,6 @@ function send(req, res, code, body, ctype, p, extra) {
 }
 function serveFile(req, res, fsP, p, code) {
   const ctype = MIME[path.extname(fsP).toLowerCase()] || 'application/octet-stream', body = fs.readFileSync(fsP);
-  // (2026-12-23) a video's byte range, as derekzhou.com answers (206; Safari plays a video only from ranged answers)
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
   if (m && /^video\//.test(ctype) && !code) {
     const a = m[1] === '' ? Math.max(0, body.length - +m[2]) : +m[1], b = m[1] === '' || m[2] === '' ? body.length - 1 : Math.min(+m[2], body.length - 1);

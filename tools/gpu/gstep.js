@@ -1,57 +1,3 @@
-// gstep.js (fast500, the look gates): one or more dev builds stepped alike, each arm to ITS OWN first shown frame (the
-// canvas 'on'), then frames on from it. The stepping is speedbuild/tools/showdiff.js's (and fast500/tools/bootlen.js's):
-// the visit's entropy fixed call by call, the hour's clock faked, requestAnimationFrame driven by the harness at a fixed
-// interval with performance.now frozen within a frame, fences reported signalled, parallel compiles reported complete,
-// the GPU's name faked (a CPU renderer would be declined by design), preserveDrawingBuffer on; the interval exact in
-// binary (68267/4096 ms, the step 0 rule: every frame's interval the same number whatever the absolute time).
-// The page's CSS animations and transitions run on the harness's clock too (each one, from the frame it starts, paused
-// and set to the harness's time since then, finished once past its end): the canvas's dissolve and today's SVG birds'
-// fades are then the same at every run, so the page can be compared exactly (--anim real: the browser's own clock).
-// No dev attribute and no hook of the page (unless --rec: the record switched on to read the flight's inputs' wait).
-// Headless, on the GPU (pw.js: --use-angle=d3d11 --ignore-gpu-blocklist and the three background flags); each browser's
-// real renderer (UNMASKED_RENDERER_WEBGL) read on a blank page before any faking and required to be the RTX 4090.
-//   node gstep.js --out DIR --tag NAME --vp 1440x900@1 [--mobile] --hour 2026-10-29T10:30:00Z --seeds 11 \
-//        --ks 1,60,300,600 [--save K,K..] [--hash N] [--hashevery E] --arm base=URL [--arm cand=URL] \
-//        [--settle T_MS [--settle-extra N] [--settle-quiet Q] [--settle-boot]] [--dt MS] [--maxf 4000] [--rec] \
-//        [--yield raf|mc] [--anim harness|real] [--drag K0:N:DX:DY] [--noink] \
-//        [--hold birds,inkbirds [--hold-at R] [--hold-max M]] [--fadewatch]
-//   --mobile         isMobile and hasTouch (a phone: the world takes the phone's memory tier), with the viewport's DPR
-//   --ks / --save    the frames after the show whose canvas is saved as PNG (toDataURL: the drawing buffer, lossless)
-//                    with the page's state in full
-//   --hash N         every frame +1..+N (every E-th with --hashevery E): the canvas's exact bytes as shown (readPixels of
-//                    the drawing buffer, RGBA8, hashed in the page: two 32-bit lanes over the words), each channel's sum
-//                    over the frame, and each channel's sum over every 16x16 tile (TILES: uint16, the drawing buffer's
-//                    rows from the bottom, written to DIR/NAME_ARM.tiles, a frame a block; the noise rule's local test),
-//                    and the page's state (the root's attributes and custom properties, the words' blocks' inks,
-//                    theme-color, the canvas's class, computed opacity, visibility, display and animations, every 2D
-//                    bird's class, style, viewBox, size, polyline and computed opacity/visibility/display). The ink
-//                    birds are drawn in the canvas: their state is in its bytes. The show frame itself (k 0) is recorded
-//                    too (not compared: the no-fades assertions read it)
-//   --settle T       window.__SETTLE = { t: T, extra, quiet, boot } before the page's scripts: a settled twin
-//                    (tools/gsettle.py) holds its first shown frame until its build is idle and the page clock is T ms
-//   --drag K0:N:DX:DY  a scripted drag, the same in every run: at frame +K0 after the show a press at (0.5, 0.55) of the
-//                    window, then N frames of moves (DX, DY of the window's width and height in all, in equal steps),
-//                    the release at +K0+N+1; synthetic PointerEvents dispatched in the page before that frame's
-//                    callbacks (a mouse; with --mobile a touch), so no browser input queue's timing enters
-//   --noink          the ink birds' draws onto the canvas skipped (the world compared without them; the draws still
-//                    counted). Their instances drawn onto the canvas are counted every frame either way (res.ink)
-//   --hold LIST      the scripts named (birds, inkbirds: by stem, any version) held back by the harness: the page is
-//                    navigated to 'commit' and stepped once parsed; held until frame +R after the show (--hold-at, 30)
-//                    or, never shown, until frame M (--hold-max, 120); then released together, and the stepping waits
-//                    (the page frozen) until each has run (a marker the harness appends) and the load event is past, so
-//                    the frame they land in is the same every run
-//   --fadewatch      (kit round k0fin; gates.py --no-fades) every frame from the first, BEFORE the show too: each CSS
-//                    animation or transition on the canvas or on a 2D bird (by name: the first frame it ran, how many
-//                    frames before the show and after it), and every frame a shown canvas ('on') or a shown 2D bird
-//                    stands at a computed opacity strictly between 0 and 1 (a ramp driven some other way); res.fades.
-//                    The recorded page states start at the show frame; a 2D bird's appear before the show (the still
-//                    sky's birds, while the world boots) is seen only here
-// Also recorded: every shader source compiled (its type, length, two 32-bit hashes, and a hash of its skeleton: the text
-// with every run of digits as one '#'; res.glsl: the GLSL stability check) and, per arm, the ink birds' canvas instances (res.ink: total, first frame with any after the show).
-// Writes DIR/NAME.json (show frames, per K per arm: shown, canvas size, page time, frame count, the root's attributes
-// and inks, the 2D birds on, the page's state; per arm the hashes: frames[k] = [canvas, page index, sums, tile block,
-// ink instances that frame, LATE.n then (a twin's window.__GATE; -1 without)], pages = the distinct page states, tiles = the tile file and its grid; the settled twin's
-// hold; with --rec the record's flight wait, marks and first keys) and DIR/NAME_kK_ARM.png.
 'use strict';
 const fs = require('fs'), path = require('path');
 const PW = require('./pw.js');
@@ -69,7 +15,7 @@ const HASHN = +(A.hash || 0), HEVERY = Math.max(1, +(A.hashevery || 1));
 const TAG = A.tag || (A.vp.replace('@', '_') + '_' + SEEDS.join('-')), YIELD = A.yield || 'raf', REC = !!A.rec, ANIM = A.anim || 'harness';
 const SETTLE = A.settle !== undefined && A.settle !== true ? { t: +A.settle, extra: +(A['settle-extra'] || 0), quiet: +(A['settle-quiet'] || 8), boot: A['settle-boot'] ? 1 : 0 } : null;
 const MOBILE = !!A.mobile, NOINK = !!A.noink, FADEWATCH = !!A.fadewatch;
-const WALLWAIT = +(A.wallwait || 0);   // (seconds of wall time waited, the page frozen, after the show and before the frames after it)
+const WALLWAIT = +(A.wallwait || 0);
 const ARMS = A.arm.map((s) => { const i = s.indexOf('='); return { name: s.slice(0, i), url: s.slice(i + 1) }; });
 const HOLD = A.hold && A.hold !== true ? String(A.hold).split(',').filter(Boolean) : [];
 const HOLD_AT = +(A['hold-at'] || 30), HOLD_MAX = +(A['hold-max'] || 120);
@@ -79,7 +25,6 @@ fs.mkdirSync(OUT, { recursive: true });
 const PNGK = Array.from(new Set(KS.concat(SAVE).concat(HOLD.length ? [HOLD_AT] : []))).sort((a, b) => a - b);
 const LASTK = Math.max(HASHN, PNGK.length ? PNGK[PNGK.length - 1] : 0);
 
-// the drag's events, by frame after the show (the window's CSS px)
 const DRAGEV = {};
 if (DRAG) {
   const x0 = Math.round(0.5 * W), y0 = Math.round(0.55 * H);
@@ -276,11 +221,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p0.close();
     if (!/RTX 4090/.test(ren) || !/D3D11/.test(ren)) { console.error('FAIL renderer: ' + ren); process.exit(2); }
     const p = await ctx.newPage(); const logs = [];
-    if (+process.env.GSTEP_CPU > 1) await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.GSTEP_CPU });   // (GSTEP_CPU=4: the page's CPU throttled, as DevTools does; the frames are on the harness's clock, so they must not change)
+    if (+process.env.GSTEP_CPU > 1) await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.GSTEP_CPU });
     p.on('console', (m) => { if (m.type() === 'error') logs.push(m.text().slice(0, 300)); });
     p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
     await p.addInitScript(INIT);
-    if (A.watch) await p.addInitScript(require('./glwatch.js'));   // (tools/gpu: --watch, WebGL watched in the harness: a never-shown visit's trail)
+    if (A.watch) await p.addInitScript(require('./glwatch.js'));
     if (REC) await p.route(/^http:\/\/127\.0\.0\.1:\d+\/(index\.html)?(\?.*)?$/, async (r) => {
       const res = await r.fetch(); let body = await res.text();
       if (!/<html lang="en">/.test(body)) throw new Error('no <html lang="en"> to mark');
@@ -292,7 +237,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     o.tf = tf; o.tfd = fs.openSync(tf, 'w'); o.tn = 0; o.tw = 0; o.th = 0;
     P.push(o);
   }
-  // the held scripts let go together; the page frozen until each has run and the load event is past
   async function release(o) {
     o.hold.released = { f: o.f, k: o.k === undefined ? null : o.k };
     const n = o.held.length;
@@ -326,7 +270,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (!HOLD.length) {
       while (o.f < MAXF) { const n = await o.p.evaluate(([m, dt]) => window.__H.untilShown(m, dt), [Math.min(200, MAXF - o.f), DT]); if (n >= 0) { o.f += n; break; } o.f += Math.min(200, MAXF - o.f); }
     } else {
-      // frame by frame: let go at HOLD_MAX if the world has not shown by then (a page whose world waits on a held script)
       let on = false;
       while (o.f < MAXF) {
         if (o.held.length && o.f >= HOLD_MAX) await release(o);

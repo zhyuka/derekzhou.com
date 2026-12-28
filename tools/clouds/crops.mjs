@@ -1,27 +1,3 @@
-// tools/clouds/crops.mjs: base|head crops of the world in a cloud session (headless SwiftShader on T1's harness), for a
-// visible PR's review branch (claude/review-<N>-crops), with no GPU and no one's own machine.
-//   node tools/clouds/crops.mjs --base REF --head REF --out DIR [--seed N] [--aim KIND | --cam X,Z,PSI] [--dist M]
-//        [--vp 960x600] [--frames 600] [--epoch ISO] [--crop X0,Y0,X1,Y1] [--walk 16] [--shots 1 --every 1250] [--stepvp 160x100]
-// Each REF (a commit, branch or tag) is checked out in a temporary worktree of this repository (node_modules linked from
-// here), built plain (tools/build.mjs --plain), and its world script remade as a SCRATCH TWIN: the shipped assembly
-// (tools/parts.mjs assemble --ship), one line after `window.WORLD = {...}` handing the harness the camera, the clock and
-// the air (window.__D), then minified by the ref's own tools/minify.mjs --build, as tools/gpu/twin.js remakes one. The
-// twin is never deployed: it lives in the temporary folders only. Both twins are served as Pages serves them
-// (.github/ci/serve.mjs) and driven by T1's own harness (.github/ci/harness.mjs: openPage's paused clock and fakes, the
-// opening fixed by --seed through the one entropy read, stepToShow, step: one frame a 16 ms step).
-// The camera: --cam holds it at X, Z, heading PSI (radians); base is held at the head's settled height too; --aim KIND walks the HEAD's camera along the opening's
-// heading, 3 km a hop (--walk hops at most), until a streamed cell holds a cloud of that kind (lens, range, tower,
-// cumulus, ...), then holds it --dist m (3000) short of that cloud, facing it. Base is held at the same place and heading.
-// Each arm then steps --frames frames (600) and its canvas is saved. Out: base.png, head.png, crop.png (base left, head
-// right, --crop's box or the whole frame), diff.png (the largest channel difference x8) and crops.json (the camera, the
-// aimed cloud, the changed pixels by row band). --shots N saves N in time, --every F frames apart (1250: 20 s), each arm
-// held where it is: shot k > 0 as base.k.png, head.k.png, crop.k.png and diff.k.png.
-// The arms' page clocks differ by the head's walk, so a cloud the wind carries sits a little apart between them; the
-// diff says so by band. Slow on SwiftShader: about 1.95 s a frame at 960x600 (2026-11-26, 400 frames on main and before
-// #489: heap and GL objects flat, so no leak), 20 min an arm at --frames 600. It says its pace after its first frames,
-// and the time each arm's frames will take: a caller's time cap that closes the browser under it ("Target page, context
-// or browser has been closed") is the run being too long for that cap, not the tool; use --stepvp, fewer --frames, or
-// run it in the background.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,7 +8,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 export const TWIN_ANCHOR = /\n([ \t]*)window\.WORLD = \{ realm[^\n]*\n/;
 export const TWIN_LINE = 'window.__D = { CS: CS, CSP: CSP, SIM: SIM, AIR: AIRAPI };   // (crops.mjs scratch twin: the harness reads the camera; never deployed)';
 
-// the time --frames frames take an arm at a pace (ms a frame), in minutes, and the message a run killed under it gets
 export function plan(msFrame, frames, shots = 1, every = 1250) { return msFrame * (frames + (shots - 1) * every) / 60000; }
 export function closedWhy(msg, msFrame, frames, shots, every) {
   if (!/Target page, context or browser has been closed/.test(msg || '')) return msg;
@@ -40,7 +15,6 @@ export function closedWhy(msg, msFrame, frames, shots, every) {
   return `crops: the browser was closed under the run (${msg.trim().split('\n')[0]}).${m} That is a caller's time cap or a kill, not a leak: use --stepvp 160x100, fewer --frames, or run it in the background.`;
 }
 
-// the twin's one edit: the line after window.WORLD's, found exactly once (else throw, naming the anchor)
 export function twinEdit(src) {
   const all = src.match(new RegExp(TWIN_ANCHOR.source, 'g')) || [];
   if (all.length !== 1) throw new Error(`crops: window.WORLD's line found ${all.length} times in the world script (want 1)`);
@@ -55,7 +29,6 @@ function args(argv) {
   return A;
 }
 
-// a ref's served build with its world script as the scratch twin, in a new temporary folder
 function twinOf(ref, tmp) {
   const run = (cwd, cmd, a) => execFileSync(cmd, a, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
   const wt = path.join(tmp, 'wt'), site = path.join(tmp, 'site'), ship = path.join(tmp, 'ship'), min = path.join(tmp, 'min');
@@ -80,7 +53,6 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crops-')), tb = path.join(tmp, 'base'), th = path.join(tmp, 'head');
   fs.mkdirSync(tb); fs.mkdirSync(th);
   const B = twinOf(A.base, tb), H = twinOf(A.head, th);
-  // (y: the height too, when given; base takes the head's, which its own flight had settled over the walk)
   const hold = (arm, x, z, psi, y) => arm.page.evaluate(([x, z, psi, y]) => {
     const D = window.__D; D.hold = { x, z, psi, y };
     if (!D.holding) { D.holding = true; const f = () => { const h = D.hold; for (const S of [D.CS, D.CSP]) { S.x = h.x; S.z = h.z; S.psi = h.psi; if ('yawV' in S) S.yawV = h.psi; if (h.y !== null) S.y = h.y; } requestAnimationFrame(f); }; requestAnimationFrame(f); }
@@ -92,7 +64,7 @@ async function main() {
   }, kind);
   const png = (arm) => arm.page.evaluate(() => document.querySelector('canvas.sky').toDataURL('image/png'));
   const T0 = Date.now(), say = (m) => { if (A.verbose) console.error(`crops: ${((Date.now() - T0) / 1000).toFixed(0)} s ${m}`); };
-  let msFrame = 0;   // (the pace, from the first 30 frames stepped at once: said always, so a long run says how long before it is cut)
+  let msFrame = 0;
   const step = async (arm, n) => {
     if (msFrame || n < 30) return step0(arm, n);
     const t = Date.now(); await step0(arm, 30); msFrame = (Date.now() - t) / 30;
@@ -119,17 +91,16 @@ async function main() {
       cam = [c.x - ux * +A.dist, c.z - uz * +A.dist, Math.atan2(ux, uz)]; rec.aimed = { kind: A.aim, ...c, laidOut: L.length };
     } else cam = [st.x, st.z, st.psi];
     const shots = Math.max(1, +(A.shots || 1)), every = +(A.every || 1250), small = SV, size = (arm, wh) => arm.page.setViewportSize({ width: wh[0], height: wh[1] }),
-      settle = async (arm, wh) => { for (let i = 0; i < 120; i++) { if (await arm.page.evaluate(([w, h]) => { const c = document.querySelector('canvas.sky'); return c.width === w && c.height === h; }, wh)) { await step(arm, 3); return; } await step(arm, 1); } throw new Error(`crops: the canvas never took ${wh.join('x')}`); },   // (the world sizes its canvas on its own frames)
+      settle = async (arm, wh) => { for (let i = 0; i < 120; i++) { if (await arm.page.evaluate(([w, h]) => { const c = document.querySelector('canvas.sky'); return c.width === w && c.height === h; }, wh)) { await step(arm, 3); return; } await step(arm, 1); } throw new Error(`crops: the canvas never took ${wh.join('x')}`); },
       shoot = async (arm) => { if (small) { await size(arm, [vw, vh]); await settle(arm, [vw, vh]); } const u = await png(arm); if (small) { await size(arm, small); await settle(arm, small); } return u; },
-      series = async (arm) => { const o = [await shoot(arm)]; say('shot 0'); for (let k = 1; k < shots; k++) { await step(arm, every); o.push(await shoot(arm)); say(`shot ${k}`); } return o; };   // (--stepvp WxH: the clock stepped at a small viewport, each shot at --vp: the frames between cost little)
+      series = async (arm) => { const o = [await shoot(arm)]; say('shot 0'); for (let k = 1; k < shots; k++) { await step(arm, every); o.push(await shoot(arm)); say(`shot ${k}`); } return o; };
     await hold(h, cam[0], cam[1], cam[2]); await step(h, +A.frames);
-    say('aimed and settled'); cam[3] = await h.page.evaluate(() => window.__D.CS.y); rec.cam = cam;   // (the head's settled height: base is held at it)
+    say('aimed and settled'); cam[3] = await h.page.evaluate(() => window.__D.CS.y); rec.cam = cam;
     const HP = await series(h); rec.headErrors = h.logs; await h.ctx.close();
     const b = await openPage(browser, sb.url, { vp: VP, epoch: EPOCH, seeds: [seed] });
     say('base opening'); if ((await stepToShow(b)) < 0) throw new Error('crops: the base never showed'); say('base shown');
     await hold(b, cam[0], cam[1], cam[2], cam[3]); await step(b, +A.frames);
     const BP = await series(b); rec.baseErrors = b.logs; await b.ctx.close();
-    // the crop and the diff, composed in a blank page (canvas 2D: no image library)
     const page = await (await browser.newContext()).newPage();
     const box = A.crop ? A.crop.split(',').map(Number) : [0, 0, vw, vh];
     rec.shots = shots; rec.every = every; rec.changedByRowTenth = [];
@@ -161,7 +132,7 @@ async function main() {
   } catch (e) {
     throw new Error(closedWhy(e && e.message, msFrame, +A.frames, +(A.shots || 1), +(A.every || 1250)));
   } finally {
-    await sb.close().catch(() => {}); await sh.close().catch(() => {}); await browser.close().catch(() => {});   // (a browser already closed under the run must not hide why)
+    await sb.close().catch(() => {}); await sh.close().catch(() => {}); await browser.close().catch(() => {});
     for (const T of [B, H]) execFileSync('git', ['worktree', 'remove', '--force', T.wt], { cwd: ROOT, stdio: 'ignore' });
     fs.rmSync(tmp, { recursive: true, force: true });
   }

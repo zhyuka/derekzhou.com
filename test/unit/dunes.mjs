@@ -1,10 +1,3 @@
-// test/unit/dunes.mjs: the main dunes follow the sand physics spec (physics: sand/S1).
-// A transverse dune is a gentle windward slope (7-15 deg), a brink, and a slip face at sand's angle of repose (32-34
-// deg) down to a toe; sand steeper than 34 deg slides. The shipped dunes() must build its main wave with duneS1 (the
-// slip face a 32 deg plane in the surface's own steepest direction, H at most 0.13 of the local wavelength, the brink a
-// smooth min over 2 m, the toe a smooth max over 0.15 of the face, the near family x0.6 and kept off the face), and the
-// census of that model (tools/physics/dune-census.mjs, a port of dunes() in doubles) must meet the spec: at most 0.1%
-// of the sand over 34 deg, the lee's mode 32 +- 1 deg, the stoss's 90th percentile at most 15 deg, in four winds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -49,9 +42,6 @@ test('dunes: the census meets the spec in four winds (lee mode 32 +- 1, <= 0.1% 
   }
 });
 
-// (the hub's review of #271: the census above reads the gradient the code carries; the surface itself is measured here,
-// by central differences of the heights over 0.5 m on a 1 m grid. The face once solved for G0 + dH, a gradient its
-// height does not have, made walls of 48-62 deg where fl changed fast across the wind: 0.10-0.24% over 34 deg)
 test('dunes: the surface itself, by finite differences, in four winds: at most 0.1% over 34 deg, none over 40', async () => {
   const { census } = await import(pathToFileURL(path.join(ROOT, 'tools/physics/dune-census.mjs')).href);
   for (const wind of [0, 0.6, 1.7, 2.9]) {
@@ -84,16 +74,10 @@ test('dunes: the main wave has no step and no crease (walked along the wind ever
       }
     }
   }
-  // (a hard cap on H switched its slope, and with it the face's width: a 1.0 m step; the cubic stoss behind the toe a 1.9 m one)
   assert.ok(worst < 0.05, 'a step of ' + worst.toFixed(3) + ' m in 0.1 m');
-  assert.ok(crease < 0.1, 'a crease of ' + crease.toFixed(3) + ' in the slope in 0.1 m');   // (the brink's own turn over 2 m reaches 0.052; the steps' creases were 0.56)
+  assert.ok(crease < 0.1, 'a crease of ' + crease.toFixed(3) + ' in the slope in 0.1 m');
 });
 
-// (physics: sand/S2, a crisp brink) the land's fragments rebuild the main dune's slope at their own phase (s1Slope, from
-// the 11 varyings: dH and the faces' dQ in) in place of the vertices' whole: walked along the wind across a cell of the land's grid (0.7-5.6 m), the
-// fragment's slope (the vertices' interpolated, less their own rebuilt slope interpolated, plus the rebuilt slope at the
-// fragment's phase) is the dune's own within 1 deg away from the brink and the toe, and at the brink it turns from the
-// stoss to the face within max(2 m, 1.5 px), where the vertices' alone took the whole cell.
 test('dunes: the brink rebuilt per fragment (physics: sand/S2): within 1 deg of the slope away from it, crisp at it', async () => {
   const { mainAt, s1Slope, s1Rb } = await import(pathToFileURL(path.join(ROOT, 'tools/physics/dune-census.mjs')).href);
   const fsSrc = fs.readFileSync(path.join(ROOT, 'src/world/350-shaders-scene.js'), 'utf8');
@@ -110,7 +94,7 @@ test('dunes: the brink rebuilt per fragment (physics: sand/S2): within 1 deg of 
       for (let i = 0; i < 300 / c; i++) {
         const p0 = [ox + wx * i * c, oy + wy * i * c], p1 = [p0[0] + wx * c, p0[1] + wy * c];
         const v0 = mainAt(p0[0], p0[1], wind), v1 = mainAt(p1[0], p1[1], wind), s0 = sv(v0), s1 = sv(v1);
-        left = Math.max(left, Math.hypot(v0.h[1] - s0[0], v0.h[2] - s0[1]));   // (what the vertex keeps of the main dune: nothing)
+        left = Math.max(left, Math.hypot(v0.h[1] - s0[0], v0.h[2] - s0[1]));
         for (let t = 0.0625; t < 1; t += 0.125) {
           const m = (x, y) => x + (y - x) * t, a = mainAt(m(p0[0], p1[0]), m(p0[1], p1[1]), wind);
           const ph = m(v0.ph, v1.ph), g = [m(v0.gph[0], v1.gph[0]), m(v0.gph[1], v1.gph[1])], H = m(v0.H, v1.H), fl = m(v0.fl, v1.fl), k = Math.hypot(g[0], g[1]), dH = [m(v0.dH[0], v1.dH[0]), m(v0.dH[1], v1.dH[1])], dQ = [m(v0.dQ[0], v1.dQ[0]), m(v0.dQ[1], v1.dQ[1])];
@@ -122,7 +106,6 @@ test('dunes: the brink rebuilt per fragment (physics: sand/S2): within 1 deg of 
         }
       }
       if (c !== 5.6) continue;
-      // (at each brink: the run from 10% to 90% of the way from the stoss's slope to the face's, along the wind)
       for (let j = 1; j < run.length; j++) {
         const q = run[j], b = 1 - q.fl;
         if (!(run[j - 1].f < b && q.f >= b)) continue;
@@ -138,14 +121,12 @@ test('dunes: the brink rebuilt per fragment (physics: sand/S2): within 1 deg of 
   assert.ok(turnOld >= 4.0, 'where the vertices\' alone took ' + turnOld.toFixed(1) + ' m (the test can tell)');
 });
 
-// (the hub's round 2 on #271: the slope the code carries on the slip face is the surface's own, (1 - f) d(H / fl)
-// included: the swell's second derivatives and the crests' wander, analytic. Was p99 0.074, max 0.12: shading only)
 test('dunes: on the slip face the carried slope is the surface\'s (central differences): p99 <= 0.002, max <= 0.01', async () => {
   const { mainAt } = await import(pathToFileURL(path.join(ROOT, 'tools/physics/dune-census.mjs')).href);
   const e = 0.05, err = [];
   for (const wind of [0, 0.6, 1.7, 2.9]) for (let i = 0; i < 12000; i++) {
     const x = -3000 + i * 0.577, y = 1500 - i * 0.303, r = mainAt(x, y, wind);
-    if (r.f < 1 - r.fl + 0.02 || r.f > 0.98) continue;   // (the face, off the brink's and the toe's blends)
+    if (r.f < 1 - r.fl + 0.02 || r.f > 0.98) continue;
     const hx = (mainAt(x + e, y, wind).h[0] - mainAt(x - e, y, wind).h[0]) / (2 * e), hy = (mainAt(x, y + e, wind).h[0] - mainAt(x, y - e, wind).h[0]) / (2 * e);
     err.push(Math.hypot(r.h[1] - hx, r.h[2] - hy));
   }

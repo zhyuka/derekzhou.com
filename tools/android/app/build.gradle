@@ -1,4 +1,3 @@
-// The WebView app: a bare WebView, standing in for an app's in-app browser.
 plugins { id 'com.android.application' }
 android {
   namespace 'com.derekzhou.lab'

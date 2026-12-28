@@ -1,17 +1,3 @@
-// clips-carry.mjs (tools): a clip set carried over to a new clip key when the world's change leaves the clips' frames the
-// same (SPEED, 2026-12-24; the hub: "yes to carrying the clip set over when a world change leaves the frames identical,
-// but the sample must include lands 4, 11 and 15"). The clip key is what a clip can see (tools/clips.mjs: the canvas's
-// scripts), so a change the bake never runs (the clip's catch-up, the cut, a path only a shown world takes) still makes a
-// new key and would throw away about 6 h of baking. clips.yml's carry job bakes a few sample clips under the new key
-// (bake-clips.js, as the bake would) and runs this: if every sample is byte for byte the base set's clip of the same
-// name, every clip of the base set the new release lacks is copied to it (its asset name carries its sha256, so it is the
-// same bytes); the bake then bakes only what is still missing. Any sample different or missing in the base: nothing is
-// carried, and the bake bakes the whole set as before.
-// The base: the fullest other clips-* release, the newest where two hold as many (a chain of world changes carries from set
-// to set). Not simply the newest that holds clips: a head's set left part baked when its PR moved on (234 of 576,
-// 2026-12-26) stood before the whole one, lacked a sample, and the next key was baked from nothing though not a frame had changed.
-// --check: the samples against this key's own set, nothing copied (is the bake byte for byte reproducible?).
-//   node tools/clips-carry.mjs --key KEY --samples DIR [--check]     (GITHUB_TOKEN, GITHUB_REPOSITORY)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -29,7 +15,6 @@ async function assetsOf(api, h, id, fetch) {
   return out.filter((x) => ASSET.test(x.name));
 }
 
-// samples: Map name (<sky>-<k>-<shape>.mp4) -> bytes. Returns { carried, why, base }
 export async function carry({ key, samples, repo, token, check = false, fetch = globalThis.fetch, api: base = 'https://api.github.com', uploads = 'https://uploads.github.com', log = () => {} }) {
   const api = base + '/repos/' + repo, h = { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-clips-carry' };
   if (!samples.size) return { carried: 0, why: 'no samples' };
@@ -43,10 +28,10 @@ export async function carry({ key, samples, repo, token, check = false, fetch = 
   if (!mine) throw new Error('no release ' + TAG(key) + ' (the prep job makes it)');
   const cands = check ? [mine] : rels.filter((x) => /^clips-[0-9a-f]{64}$/.test(x.tag_name) && x.tag_name !== TAG(key)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   let from = null, fromA = null;
-  for (const c of cands) { const a = await assetsOf(api, h, c.id, fetch); if (a.length > (fromA ? fromA.length : 0)) { from = c; fromA = a; } }   // (cands newest first, so of two as full the newer stays)
+  for (const c of cands) { const a = await assetsOf(api, h, c.id, fetch); if (a.length > (fromA ? fromA.length : 0)) { from = c; fromA = a; } }
   if (!from) return { carried: 0, why: 'no other clip set to carry over' };
   const byName = new Map(fromA.map((x) => { const m = ASSET.exec(x.name); return [m[1] + '.mp4', { a: x, sha: m[2] }]; }));
-  if (check) {   // (reproducible? each sample against this key's own clip of that name)
+  if (check) {
     const res = [...samples].map(([n, b]) => { const o = byName.get(n); return [n, !o ? 'not in the set' : o.sha === sha(b) ? 'the same bytes' : 'DIFFERS (' + sha(b).slice(0, 12) + ', the set ' + o.sha.slice(0, 12) + ')']; });
     for (const [n, w] of res) log(n + ': ' + w);
     const same = res.filter(([, w]) => w === 'the same bytes').length;
@@ -66,7 +51,7 @@ export async function carry({ key, samples, repo, token, check = false, fetch = 
     const b = Buffer.from(await d.arrayBuffer());
     if (sha(b) !== o.sha) throw new Error(o.a.name + ': its bytes are not the sha256 its name carries');
     const u = await fetch(uploads + '/repos/' + repo + '/releases/' + mine.id + '/assets?name=' + encodeURIComponent(o.a.name), { method: 'POST', headers: { ...h, 'content-type': 'video/mp4' }, body: b });
-    if (!u.ok && u.status !== 422) throw new Error(o.a.name + ': the upload answered ' + u.status);   // (422: up already, a racing job's)
+    if (!u.ok && u.status !== 422) throw new Error(o.a.name + ': the upload answered ' + u.status);
     n++; if (n % 50 === 0) log(n + ' carried');
   }
   return { carried: n, base: from.tag_name, why: samples.size + ' samples the same bytes as ' + from.tag_name.slice(0, 18) + "'s: " + n + ' clips carried over (' + have.size + ' were up)' };

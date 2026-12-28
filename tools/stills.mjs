@@ -1,26 +1,11 @@
-// stills.mjs: the openings' baked stills (A2's first frames, baked on the 4090 by tools/gpu/bake-stills.js), between
-// the PC that bakes them and the Cloudflare build that serves them (docs/deploy.md, "The stills"). Node built-ins only.
-//
-// The key: worldKey(dir), a sha256 of a plain build's files (tools/build.mjs --plain, the bytes a visitor gets) but the
-// stills themselves (assets/still/) and build.txt. The PC computes it on the gate's served/head, the build on its own
-// plain output, so a set is found only for the world it was baked from.
-// The set: one release of this repository per key, tagged stills-<key>, its one asset stills.pack: a header line
-// (STILLS1 and the header's length), the header (JSON: the key, each still's name -> its bytes' sha256, the blobs in
-// order), then each distinct blob once (dawn and day, rain and sunset share most of theirs). unpack() checks every
-// blob's sha256 and every name.
-// fetchSet() never throws and, without a token, never touches the network: no STILLS_TOKEN, no release, a wrong
-// world's set or a bad byte all return no stills, and the build ships without them (today's first paint).
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
-export const STILL = /^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.avif$/;   // (bake-stills.js's names)
-// (CI lane, 2026-12-10) each still's sidecar (bake-stills.js --side: its first frame's camera and land, which the world
-// fetches once before the show: the owner's one fetch, #619), named for its still; a set carries one for every still or
-// none (sidesWhole), and the pack, the merge and the build take them with the stills
+export const STILL = /^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.avif$/;
 export const SIDE = /^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.side\.json$/;
 export const sideOf = (still) => still.replace(/\.avif$/, '.side.json');
-export function sidesWhole(names) {   // names of a set: null if its sidecars are every still's or none, else why not
+export function sidesWhole(names) {
   const all = new Set(names), stills = names.filter((n) => STILL.test(n)), sides = names.filter((n) => SIDE.test(n));
   if (!sides.length) return null;
   const lone = sides.filter((n) => !all.has(n.replace(/\.side\.json$/, '.avif'))), bare = stills.filter((n) => !all.has(sideOf(n)));
@@ -49,23 +34,9 @@ export function worldKey(dir) {
   return h.digest('hex');
 }
 
-// What a still can see (2026-11-30, the hub: a change the stills cannot see should reach live minutes after its gate).
-// A still is the world's canvas, read back at its first shown frame (bake-stills.js: canvas.sky's drawing buffer), so
-// the page's own words and footer are never in it. Of a plain build's files:
-//   BIRD_FILES   the ink birds (drawn on the canvas, but never in a first frame: their flights begin from beyond an
-//                edge once the world shows, 495-birds-host-loading); the bake never loads them (bake-stills.js), so a
-//                still cannot depend on them;
-//   PAGE_FILES   the page around the canvas (the stylesheet, its fonts, the sound's and the email's scripts): they reach
-//                a still only through the DOM the world reads (the canvas's box, the words' boxes the moon's plan keeps
-//                clear of, the name's drawing, --svh, --still, <html>'s attributes), which tools/stills-same.mjs measures
-//                in every window the bake draws;
-//   UNSEEN_FILES never loaded by the page the bake draws (the 404, robots, the sound's notes, the icons, licences);
-//   anything else (world.js, the realms, plan.js, hour.js, index.html, _headers, a file not named here) is the
-//   canvas's own: a byte of it changed and the stills are baked again.
 export const BIRD_FILES = ['inkbirds.js', 'facetform.js', 'facetpose.js', 'wingmodel.js', 'model.js', 'labbird.js', 'birdwing.js'];
 export const PAGE_FILES = [/^style\.css$/, /^assets\/fonts\/[^/]+\.woff2$/, /^(sound|score|site)\.js$/];
 export const UNSEEN_FILES = [/^404\.html$/, /^robots\.txt$/, /^\.well-known\//, /^assets\/sound\//, /^assets\/(favicon\.(png|svg)|apple-touch-icon\.png)$/, /^assets\/fonts\/OFL\.txt$/];
-// two plain builds' files that differ, by what a still can see of them: { canvas, page, birds, unseen } (each a list)
 export function seenDiff(baseDir, headDir) {
   const a = new Set(files(baseDir)), b = new Set(files(headDir)), out = { canvas: [], page: [], birds: [], unseen: [] };
   for (const r of [...new Set([...a, ...b])].sort()) {
@@ -76,8 +47,6 @@ export function seenDiff(baseDir, headDir) {
   return out;
 }
 
-// a bake folder (bake.json and its stills) as one pack for the key; only the bake's own stills (and their sidecars, every
-// still's or none), each its recorded sha256
 export function pack(bakeDir, key) {
   const man = JSON.parse(fs.readFileSync(path.join(bakeDir, 'bake.json'), 'utf8')), names = {}, blobs = new Map();
   for (const n of Object.keys(man).sort()) {
@@ -92,7 +61,6 @@ export function pack(bakeDir, key) {
   return Buffer.concat([Buffer.from(MAGIC + ' ' + head.length + '\n'), head, ...order.map((s) => blobs.get(s))]);
 }
 
-// a pack back to name -> bytes; throws unless every byte is the one its header names
 export function unpack(buf, key) {
   const nl = buf.indexOf(10), first = buf.subarray(0, nl).toString('latin1').split(' ');
   if (nl < 0 || first[0] !== MAGIC || !/^\d+$/.test(first[1] || '')) throw new Error('not a stills pack');
@@ -110,13 +78,12 @@ export function unpack(buf, key) {
   return out;
 }
 
-// the set for key, from the release stills-<key>: { stills: Map | null, why }
 export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetch = globalThis.fetch, timeoutMs = 120000, api: base = 'https://api.github.com' }) {
   if (!token) return { stills: null, why: 'no STILLS_TOKEN: built without stills' };
   try {
     const h = { authorization: 'Bearer ' + token, 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-build' }, api = base + '/repos/' + repo;
     const rel = await fetch(api + '/releases/tags/' + TAG(key), { headers: { ...h, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(timeoutMs) });
-    if (rel.status === 404) {   // (GitHub answers 404 too for a repository the token cannot see: ask which)
+    if (rel.status === 404) {
       const repoR = await fetch(api, { headers: { ...h, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(timeoutMs) });
       if (!repoR.ok) return { stills: null, why: 'the token cannot see ' + repo + ' (' + repoR.status + '): its repository access, its Contents permission or its expiry' };
       return { stills: null, why: 'no set baked for this world yet (' + key.slice(0, 12) + ')' };
@@ -134,27 +101,21 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
   }
 }
 
-// a set's own folder (SPEED, 2026-12-24; the hub): /assets/* is cached a year, immutable, so a set never reuses an
-// address. 8 hex of the set's names and bytes (stills and sidecars), so the same frames under a new world key keep theirs
 export function setFolder(stills) {
   return sha(JSON.stringify([...stills.keys()].sort().map((n) => [n, sha(stills.get(n))]))).slice(0, 8);
 }
-export function place(out, stills) {   // the set into a build, at assets/still/<name>, in name order
+export function place(out, stills) {
   const d = path.join(out, STILL_DIR); fs.mkdirSync(d, { recursive: true });
   for (const n of [...stills.keys()].sort()) fs.writeFileSync(path.join(d, n), stills.get(n));
 }
 
-// The still's preload in index.html (hour.js's cue: it sets its address, and the page then asks for that still).
-// tools/build.mjs takes it out of a build with no stills, before the world key is read; the bake must render the page
-// WITH it (bake-stills.js checks the page asked for each still by name), so the PC's stills job puts it back in the
-// twin it bakes (tools/stills-twin.mjs). One pattern for both.
-export const PRELOAD = /\n[ \t]*<!-- The opening's still[\s\S]*?-->\n[ \t]*<link rel="preload" as="image" class="still" fetchpriority="high">(?:\n[ \t]*<link rel="preload" as="fetch" class="side" crossorigin="anonymous">)?/;   // (and its sidecar's, 2026-12-10)
-export function withPreload(src, built) {   // built's index.html with src's (site/index.html's) preload block back in
+export const PRELOAD = /\n[ \t]*<!-- The opening's still[\s\S]*?-->\n[ \t]*<link rel="preload" as="image" class="still" fetchpriority="high">(?:\n[ \t]*<link rel="preload" as="fetch" class="side" crossorigin="anonymous">)?/;
+export function withPreload(src, built) {
   if (/<link rel="preload" as="image" class="still"/.test(built)) return built;
   const m = PRELOAD.exec(src);
   if (!m) throw new Error('site/index.html has no still preload to put back');
   if (built === src.slice(0, m.index) + src.slice(m.index + m[0].length)) return src;
-  const before = src.slice(0, m.index), cut = before.lastIndexOf('\n'), anchor = before.slice(cut + 1);   // (the line the block follows)
+  const before = src.slice(0, m.index), cut = before.lastIndexOf('\n'), anchor = before.slice(cut + 1);
   const at = built.indexOf(anchor);
   if (!anchor.trim() || at < 0 || built.indexOf(anchor, at + 1) >= 0) throw new Error('the built index.html has no single line to put the still preload after');
   const end = at + anchor.length;

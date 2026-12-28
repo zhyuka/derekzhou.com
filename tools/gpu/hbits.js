@@ -1,13 +1,4 @@
 'use strict';
-// hbits.js (fast500 lane D): two checks of a GLSL rewrite in headless Chrome on the RTX 4090 through ANGLE D3D11.
-//   node hbits.js translate GLSL_DIR OUT_DIR [program ...]   ANGLE's HLSL (COMPILER INPUT HLSL) of each program's pair
-//        <program>.vs.glsl + <program>.fs.glsl, linked as the page links them; written as <program>.<vs|fs>.txt
-//   node hbits.js bits OLD_DIR NEW_DIR OUT.json             the land's height, old against new, bit for bit:
-//        (a) the land VS's Hd(w) and HdGap(w, Hd(w).x) (world.surface0.vs.glsl, its main swapped for one that reads a
-//            grid of points by gl_VertexID and writes vec4(Hd, HdGap) as a point into an RGBA32F target), and
-//        (b) the probe FS (world.probe.fs.glsl as it is) in its grid modes uPm 2 (Hd) and 3 (the camera's ground),
-//        over grids far and near, several salts and winds, with random weight grids (uKW: the same data both sides).
-// Needs PW_CORE (playwright-core) and S2 (for stage2/pctools/pw.js: Chrome on the GPU, renderer checked).
 const fs = require('fs'), path = require('path');
 const PW = require('./pw.js');
 const mode = process.argv[2];
@@ -47,7 +38,6 @@ async function translate(dir, out, names) {
   } finally { await br.close(); }
 }
 
-// the land VS's main for the check: a point per grid node, its value exact (a point's varyings are its vertex's)
 const VS_MAIN = `uniform vec4 uTG;   // the grid: origin x, z; spacing (m); nodes across
 out vec4 vT;
 void main() {
@@ -63,8 +53,6 @@ precision highp float; in vec4 vT; out vec4 o; void main() { o = vT; }`;
 
 async function bits(oldDir, newDir, outFile) {
   const rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
-  // the land VS without its main: cut at its last main, or, where its mains sit in a preprocessor block (#ifdef HPSPLIT
-  // ... #else ... #endif: a split's path and the plain one), at that block's #if
   const swapMain = (s) => {
     const first = s.indexOf('void main()'); if (first < 0) throw new Error('no main');
     let cut = s.lastIndexOf('void main()');
@@ -73,14 +61,13 @@ async function bits(oldDir, newDir, outFile) {
   };
   const src = {};
   for (const [tag, d] of [['old', oldDir], ['new', newDir]]) src[tag] = { land: swapMain(rd(d, 'world.surface0.vs.glsl')), probeV: rd(d, 'world.probe.vs.glsl'), probeF: rd(d, 'world.probe.fs.glsl') };
-  // the cases: [salt, wind angle, camera x, z, grid x0, z0, spacing, nodes]
   const cases = [];
   const salts = [0x9e3779b9, 12345, 0x51ed27aa, 777, 0xdeadbeef];
   salts.forEach((s, k) => {
     const a = k * 1.1, cx = (k - 2) * 2300.0, cz = (k * 3 - 5) * 1700.0;
-    cases.push([s, a, cx, cz, cx - 6000, cz - 6000, 12000 / 512, 512]);   // far: across both weight grids' blends
-    cases.push([s, a, cx, cz, cx - 512, cz - 512, 2.0, 512]);              // near: every tap on (gLodD small)
-    cases.push([s, a, cx, cz, cx - 1600 + 37.3, cz - 1600 - 11.7, 6.25, 512]);   // between
+    cases.push([s, a, cx, cz, cx - 6000, cz - 6000, 12000 / 512, 512]);
+    cases.push([s, a, cx, cz, cx - 512, cz - 512, 2.0, 512]);
+    cases.push([s, a, cx, cz, cx - 1600 + 37.3, cz - 1600 - 11.7, 6.25, 512]);
   });
   const { br, page } = await browser();
   let res;
@@ -92,7 +79,6 @@ async function bits(oldDir, newDir, outFile) {
       const prog = (v, f) => { const p = g.createProgram(); g.attachShader(p, mk(g.VERTEX_SHADER, v)); g.attachShader(p, mk(g.FRAGMENT_SHADER, f)); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p)); return p; };
       const FS_PT = '#version 300 es\nprecision highp float; in vec4 vT; out vec4 o; void main() { o = vT; }';
       const P = {}; for (const t of ['old', 'new']) P[t] = { land: prog(src[t].land, FS_PT), probe: prog(src[t].probeV, src[t].probeF) };
-      // the weights' grids (the same data both sides): KW 128 across (40 m), KF 64 across (400 m) in 32 rows under it
       let seed = 1; const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
       const TW = 128, TH = 128 + 32, kw = new Float32Array(TW * TH * 4);
       for (let i = 0; i < TW * TH; i++) { kw[i * 4] = rnd(); kw[i * 4 + 1] = rnd() * rnd(); kw[i * 4 + 2] = -65 + 120 * rnd(); kw[i * 4 + 3] = 30 * rnd(); }

@@ -1,23 +1,3 @@
-// work.mjs: /work's words, from one source. src/work/projects.json holds them; this writes them into site/work.html as
-// plain HTML (no script makes them: absence-js-dom), and the checks read the same source. Its history, the owner's:
-// "Will have Projects I'll send" and "Client names ok pls remove that assumption from root completely" (2026-12-02); cards
-// (2026-12-11), their popovers gone ("Remove all the popover crap"), their titles renamed twice; then (2026-12-12): "No
-// cards. Research what these projects are/could be and make like this", a page of large prose. So /work is now
-// paragraphs: one column of plain <p>, the projects told in sentences (no list). (2026-12-13, the owner: "And hyperlink
-// stuff too") A paragraph may link words to a page about the work: [words](https://...) in the source, a plain
-// <a href> in the page (same tab, no target, no script).
-//   npm run work                       check the source, write its paragraphs into site/work.html, and when the page
-//                                      now shows a letter a served font lacks, re-cut the fonts (tools/fonts.mjs)
-//   node tools/work.mjs --check [DIR]  exit 1 unless the source is whole and DIR/work.html (default site; CI reads the
-//                                      plain build, build/site) is exactly its render (tools/checks/53-work.sh)
-//   node tools/work.mjs --source FILE --out FILE   render another source's paragraphs (a test fixture's) into a copy of
-//                                      site/work.html written to FILE: never into site/
-// The source: {"paragraphs": ["...", ...]}, each one paragraph of plain text (the page escapes it), in the page's order;
-// a link is marked in it as [words](https://...), the words the page shows and the https address they go to.
-// With none the page has no prose and no comment (the render of [] is site/work.html's frame). Every letter must be in
-// Geist, the paragraphs' face, so nothing draws in another font. The render keeps a one-letter word (I, a) on the line
-// of the word after it, and a paragraph's last two words on one line when they are short, by no-break spaces (the hub,
-// 2026-12-12: no line ends on "I", and no paragraph on one word); the source keeps plain spaces.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,16 +7,12 @@ import { FONTS, letters, cmap } from './fontglyphs.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SOURCE = 'src/work/projects.json';
 export const PAGE = 'site/work.html';
-export const MAX = 400;   // characters a paragraph (budgets: tools/checks/36-load-budget.sh)
+export const MAX = 400;
 const NOTE = '    <!-- the projects: src/work/projects.json, written here by npm run work (tools/work.mjs); never edited by hand -->';
 const END = '\n  </main>';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// a paragraph's text with no-break spaces (U+00A0) where a line must not break: after each one-letter word (a letter
-// alone: I, a), so no line ends on one; and between its last two words when together they are at most TAIL characters,
-// so its last line is never one word (text-wrap: pretty alone left "rewards." alone at 2560 wide), while a long pair
-// still wraps on the narrowest phone (15 characters of the prose at 28 px are about 230 px; its column is 272 at 320)
 export const TAIL = 15;
 const NB = ' ';
 export function bind(s) {
@@ -46,9 +22,6 @@ export function bind(s) {
 }
 const hex = (c) => 'U+' + c.toString(16).toUpperCase().padStart(4, '0');
 
-// a link in a paragraph (2026-12-13, the owner: "And hyperlink stuff too"): [words](address), the words as the page
-// shows them; validate() holds the address to https and the words to plain text. parts() is the paragraph in runs,
-// {text} or {text, href}; plain() its words alone, as the page says them (what every check of the words reads)
 const LINK = /\[([^[\]]*)\]\(([^()\s]*)\)/g;
 export const URL_OK = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#][^\s"'<>\\`^{}|]*)?$/i;
 export function parts(s) {
@@ -64,10 +37,6 @@ export function parts(s) {
 }
 export const plain = (s) => s.replace(LINK, '$1');
 
-// one paragraph as the page's HTML: bound (bind() swaps a space for a no-break space, one for one, so the runs keep
-// their places), escaped, each link a plain <a href>
-// (2026-12-23) a hyphenated word stands whole on its line, in a bare <span> (style.css: white-space: nowrap): "AI-powered"
-// broke after its hyphen on a phone, "high-performing" on a laptop too. The word itself is unchanged, for find and copy
 const HYPHENED = /[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
 export function markup(s) {
   const runs = parts(s), b = bind(runs.map((r) => r.text).join(''));
@@ -78,13 +47,11 @@ export function markup(s) {
   }).join('');
 }
 
-// the paragraphs' face's letters, for the check that every letter is in it
 export function faces(site = path.join(ROOT, 'site')) {
   const by = (role) => cmap(path.join(site, FONTS.find((f) => f.role === role).full));
   return { sans: by('sans'), mono: by('mono') };
 }
 
-// every problem with the source, as sentences (empty: it is whole). data: the parsed JSON; face: faces() or none
 export function validate(data, face) {
   const err = [];
   if (!data || typeof data !== 'object' || Array.isArray(data)) return [`${SOURCE} must be an object with a "paragraphs" list`];
@@ -101,7 +68,6 @@ export function validate(data, face) {
     if (v !== v.trim()) err.push(`${at}: starts or ends with a space`);
     if (/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|[^\S ]/u.test(v)) err.push(`${at}: holds a line break, a tab or an unusual space (one paragraph is one string, plain spaces)`);
     if (/ {2}/.test(v)) err.push(`${at}: has two spaces in a row`);
-    // the links: each [words](https://...), its words plain and trimmed; no other [ or ]; then the words alone are read
     for (const { text, href } of parts(v).filter((r) => r.href !== undefined)) {
       const l = `[${text}](${href})`;
       if (!text.trim()) err.push(`${at}: a link with no words: ${l}`);
@@ -122,20 +88,16 @@ export function validate(data, face) {
   return err;
 }
 
-// html (work.html) with its prose made from the paragraphs: put in before </main>, or taken out for none
 export function render(html, paragraphs) {
   if (html.split(END).length !== 2) throw new Error(`${PAGE}: "${END.trim()}" is not there exactly once (the page's frame changed: tools/work.mjs follows it)`);
   const at = html.search(/\n(?: {4}<!-- the projects: [^\n]*-->\n)? {4}<div class="prose">/);
   const frame = at < 0 ? html : html.slice(0, at) + html.slice(html.indexOf(END));
   if (!paragraphs.length) return frame;
-  // the first paragraph alone, then the rest in one <div class="rest"> (2026-12-13, the sweep's front: one mask runs
-  // through every paragraph after the first, in order, and the first is never swept; docs/css.md). No words change.
   const p = (x, i) => `${i ? '        ' : '      '}<p>${markup(x)}</p>`, rest = paragraphs.slice(1).map((x) => p(x, 1));
   const block = [NOTE, '    <div class="prose">', p(paragraphs[0], 0), ...(rest.length ? ['      <div class="rest">', ...rest, '      </div>'] : []), '    </div>'].join('\n');
   return frame.replace(END, '\n' + block + END);
 }
 
-// the words the paragraphs add to the page, in its order (what "The page says what it says" reads)
 export function words(paragraphs) {
   return paragraphs.map(plain).join(' ');
 }
@@ -180,7 +142,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (opt('--source')) fail(['--source needs --out FILE (a copy of the page; site/work.html is only ever src/work/projects.json\'s)'], 'work: refused');
   if (want !== page) fs.writeFileSync(path.join(ROOT, PAGE), want);
   console.log(`work: ${data.paragraphs.length} paragraph(s) whole; ${PAGE} ${want !== page ? 'written' : 'already their render'}`);
-  // the fonts: a letter the page now shows that its cut font lacks (and its full face has) needs a re-cut and a new name
   const lack = FONTS.map((f) => {
     const full = cmap(path.join(ROOT, 'site', f.full)), cut = cmap(path.join(ROOT, 'site', f.cut));
     return [f, letters(f.role).filter((c) => full.has(c) && !cut.has(c))];

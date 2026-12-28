@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
-# The words on the page and in its search and share text, exactly:
-# the line under the name (in its own span), the credit,
-# the three links (Work, Email, LinkedIn, in that order) and the noscript address; the JSON-LD's role. /work (2026-11-30)
-# says exactly its words: the lettered name (its home link), Work (its h1, for readers), its paragraphs and the
-# footer's three links. (2026-12-12) The paragraphs are src/work/projects.json's, in the source's order (tools/work.mjs
-# writes them; the words come from the source, not here), each link's mark, [words](https://...), read as its words
-# (2026-12-13, the owner: "And hyperlink stuff too"). The footer: Home, Email, LinkedIn.
 python3 - <<'PY'
 import html as H, json, re, sys
 src = open('index.html', encoding='utf-8').read()
@@ -33,7 +25,6 @@ for p in ['og:description', 'twitter:description']:
     need(re.search(r'<meta (?:property|name)="%s" content="%s">' % (p, re.escape(LINE)), src), p + ' must be the line')
 ld = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', src, re.S).group(1))
 need(ld.get('jobTitle') == 'Team Lead' and ld.get('sameAs') == ['https://www.linkedin.com/in/derek-z'], 'the JSON-LD role or sameAs changed')
-# /work: the lettered name (the home link), the h1, its paragraphs, the footer's three links; nothing else
 w = open('work.html', encoding='utf-8').read()
 body = re.sub(r'<svg\b.*?</svg>', '', w.split('<body>', 1)[1], flags=re.S)
 body = re.sub(r'<noscript>.*?</noscript>', '', re.sub(r'<!--.*?-->', '', body, flags=re.S), flags=re.S)

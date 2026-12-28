@@ -1,21 +1,10 @@
 'use strict';
-// vsbits.js (tools/gpu): a vertex shader's outputs, old against new, bit for bit, on the RTX 4090 through ANGLE D3D11
-// (headless Chrome), by transform feedback: the program's own vertex shader (GLSL as the page gives it:
-// <program>.vs.glsl of each dir) run over points (rasteriser off) with every attribute from a seeded generator (each
-// vertex its own values; float and integer attributes alike), gl_VertexID and gl_InstanceID as drawn (a VS that reads
-// gl_InstanceID is drawn instanced), every active uniform and sampler given as fsbits.js gives them (by name, seeded,
-// the same both sides; uDbg, uZ and the like 0), and every varying it declares at global scope captured with
-// gl_Position, interleaved. The two sides must declare the same varyings (else no result: unread).
-//   node vsbits.js PROGRAM OLD_DIR NEW_DIR OUT.json [--sets 6]
-// Prints IDENTICAL or DIFFER (and exits 0), or fails (exit 1: read nothing, so T2 counts the shader unread).
 const fs = require('fs'), path = require('path');
 const PW = require('./pw.js');
 const [prog, oldDir, newDir, outFile] = process.argv.slice(2);
 const SETS = +(process.argv.includes('--sets') ? process.argv[process.argv.indexOf('--sets') + 1] : 9);
-const NV = 4096, NI = 16;   // vertices a draw; instances where the VS reads gl_InstanceID
+const NV = 4096, NI = 16;
 
-// the varyings a VS declares at global scope: `[flat|centroid|smooth] out TYPE a, b;` as a statement of its own (a
-// function's `out` parameter is inside its parentheses and never matches: the statement may not hold '(' or ')')
 function outsOf(src) {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
   const out = [];
@@ -51,7 +40,6 @@ const COMPS = { float: 1, vec2: 2, vec3: 3, vec4: 4, int: 1, ivec2: 2, ivec3: 3,
       const words = OUTS.reduce((s, o) => s + COMPS[o.t], 0) + 4, nOut = NV * (INST ? NI : 1);
       let seed = 1; const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
       const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
-      // textures, by kind (one set for the run: the same both sides), as fsbits.js's
       const T3 = g.createTexture(); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_3D, T3);
       { const n = 32, d = new Uint8Array(n * n * n * 4); for (let i = 0; i < d.length; i++) d[i] = (rnd() * 256) | 0;
         g.texImage3D(g.TEXTURE_3D, 0, g.RGBA8, n, n, n, 0, g.RGBA, g.UNSIGNED_BYTE, d);
@@ -66,11 +54,8 @@ const COMPS = { float: 1, vec2: 2, vec3: 3, vec4: 4, int: 1, ivec2: 2, ivec3: 3,
         const R = { uKWc: [0, 0, 40, 128], uKFc: [0, 0, 400, 64], uGC: [-320, -320, 4, 160], uRes: [1440, 900], uProj: [1.6, 1.0, 0.1, 0.0], uOut: [1440, 900] };
         if (R[nm]) return R[nm].slice(0, n);
         if (nm === 'uSun' || nm === 'uSkyS') { const y = 0.05 + 0.9 * a[1], r = Math.sqrt(1 - y * y), th = 6.283 * a[0]; return [r * Math.cos(th), y, r * Math.sin(th)]; }
-        if (nm === 'uVP') return [1.2, 0, 0, 0, 0, 1.6, 0, 0, 0, 0, -1.0002, 1, 0, 0, -0.2, 0];   // (a camera looking down +z: half the points before it)
-        // the rest by the set: [-2, 2]; small whole numbers (a mode a shader switches on: 0 .. 4); [0, 1]
+        if (nm === 'uVP') return [1.2, 0, 0, 0, 0, 1.6, 0, 0, 0, 0, -1.0002, 1, 0, 0, -0.2, 0];
         return set % 3 === 0 ? a.map((x) => 4 * x - 2) : set % 3 === 1 ? a.map((x) => Math.floor(5 * x)) : a; };
-      // coverage: the share of points whose outputs are not the most common one (a vertex shader that sent every point
-      // down one path, its hidden one, proves nothing: that read is unread)
       const live = (A) => { const m = new Map(); let best = 0; for (let i = 0; i < nOut; i++) { const k = Array.prototype.join.call(A.subarray(i * words, i * words + words), ','); const c = (m.get(k) || 0) + 1; m.set(k, c); if (c > best) best = c; } return 1 - best / nOut; };
       const cmp = (A, B) => { const ua = new Uint32Array(A.buffer), ub = new Uint32Array(B.buffer); let n = 0, nan = 0, maxd = 0;
         for (let i = 0; i < A.length; i++) { if (A[i] !== A[i]) nan++; if (ua[i] !== ub[i]) { n++; const d = Math.abs(A[i] - B[i]); if (d > maxd) maxd = d; } }
@@ -81,7 +66,6 @@ const COMPS = { float: 1, vec2: 2, vec3: 3, vec4: 4, int: 1, ivec2: 2, ivec3: 3,
         const R = [];
         for (const p of P) {
           g.useProgram(p);
-          // attributes: every active one, each vertex its own values (float or integer by its type)
           const vao = g.createVertexArray(); g.bindVertexArray(vao); const bufs = [];
           const na = g.getProgramParameter(p, g.ACTIVE_ATTRIBUTES);
           for (let i = 0; i < na; i++) {
@@ -97,7 +81,6 @@ const COMPS = { float: 1, vec2: 2, vec3: 3, vec4: 4, int: 1, ivec2: 2, ivec3: 3,
             g.enableVertexAttribArray(loc);
             if (isI || isU) g.vertexAttribIPointer(loc, n, isI ? g.INT : g.UNSIGNED_INT, 0, 0); else g.vertexAttribPointer(loc, n, g.FLOAT, false, 0, 0);
           }
-          // uniforms and samplers, as fsbits.js gives them
           const nu = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); let unit = 1;
           for (let i = 0; i < nu; i++) {
             const info = g.getActiveUniform(p, i), L = g.getUniformLocation(p, info.name), base = info.name.replace(/\[0\]$/, '');
@@ -131,8 +114,6 @@ const COMPS = { float: 1, vec2: 2, vec3: 3, vec4: 4, int: 1, ivec2: 2, ivec3: 3,
   let bad = 0, tot = 0;
   let liveSets = 0;
   for (const r of res) { bad += r.differ; tot += r.of; if (r.live >= 0.05) liveSets++; console.log('set ' + r.set + ': ' + r.differ + '/' + r.of + (r.differ ? ' max ' + r.maxAbs.toExponential(2) : '') + (r.nan ? ' nan ' + r.nan : '') + ' (live ' + (100 * r.live).toFixed(1) + '%)'); }
-  // IDENTICAL only where the read ran the shader's work: at least a third of the sets with 5% or more of the points
-  // off its most common output; else nothing is claimed (exit 1: T2 counts the shader unread, the safe side)
   if (!bad && liveSets * 3 < res.length) { console.log('UNREAD: the outputs were constant (' + liveSets + ' of ' + res.length + ' sets live)'); process.exit(1); }
   console.log((bad ? 'DIFFER: ' : 'IDENTICAL: ') + bad + ' of ' + tot + ' words (' + liveSets + ' of ' + res.length + ' sets live)');
 })().catch((e) => { console.error(e.stack || e); process.exit(1); });

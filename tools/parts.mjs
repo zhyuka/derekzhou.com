@@ -1,30 +1,9 @@
-// parts.mjs: the world's long scripts kept as small section files, put back together byte for byte (restructure step 1).
-//
-//   node tools/parts.mjs split FILE DIR        cut FILE at its section dividers into DIR/NNN-slug.js + DIR/parts.json
-//   node tools/parts.mjs assemble SRC OUT      write OUT/ = SRC/'s readable scripts whole (the dev build): each
-//                                              SRC/<dir>/parts.json's parts joined (into OUT/<its out name>), with the
-//                                              dev parts of SRC/dev/<dir>/; every plain SRC/*.js copied
-//   node tools/parts.mjs assemble --ship SRC OUT   the same, the shipped build: each dev part's stub in its place
-//   ... assemble [--ship] --min-glsl SRC OUT   each .glsl file's text put back minified (tools/glslmin.mjs: no comment,
-//                                              no spare whitespace, the same tokens; checked, else exit 1): what
-//                                              tools/build.mjs ships. Without it the text exactly, as written
-//   node tools/parts.mjs check [--ship] SRC OUT    exit 1 naming each OUT/ file that is not what assemble makes
-//   node tools/parts.mjs glsl SRC              move every plain GLSL literal into its folder's glsl/NAME.glsl (step 3)
-//
-// A part dir holds parts.json ({"out": "world.js", "divider": "<regex source>"}) and its parts, named NNN-slug.js:
-// the parts are joined in the order of their names (plain byte order), with nothing between them, so the joined text is
-// the file split, exactly. NNN counts in tens from 000 (000 is what comes before the first divider), so a new section
-// goes in between two without renaming any other. Split cuts at the divider lines (whole lines); a part may also be cut
-// anywhere at a line's start by hand (the dev parts below).
-// Split is re-runnable on any later version of the same file (DIR must be empty or absent: `git rm -r DIR` first).
-// No CR anywhere (a CRLF checkout would change every template literal's text, the shaders'). Deterministic: no paths,
-// no time; the same SRC gives the same OUT on any OS.
 import fs from 'fs';
 import path from 'path';
 import { minGlsl, checkGlsl, shipGlsl, protectedNames } from './glslmin.mjs';
 import { fillStamp } from './plan.mjs';
 
-const DIVIDERS = {   // (the section dividers each long script already uses)
+const DIVIDERS = {
   world: '^  /\\* -{20,}',
   inkbirds: '^  /\\* (?:-{10,}|={10,})',
 };
@@ -60,12 +39,6 @@ function split(file, dir) {
   if (back !== text) die('the parts do not join back to ' + base);
   console.log(`split ${base} into ${names.length} parts in ${dir}`);
 }
-/* (restructure step 3) the shaders' text as .glsl files: a plain GLSL template literal (one with no ${...}) in a part
-   or a whole script is kept in its folder's glsl/ as NAME.glsl, the literal itself replaced by `@glsl NAME` (the
-   backticks kept). Every read of a part or a script puts the text back: `@glsl NAME` becomes the backtick, the file's
-   text exactly, the backtick. A .glsl file has no backtick, no ${ and no CR; every one is used. node tools/parts.mjs
-   glsl SRC moves every plain GLSL literal out (re-runnable: what is moved is a marker, not GLSL; it fails unless both
-   builds assemble to what they did). */
 let PROT = null, SRC_ROOT = 'src'; const protect = () => PROT || (PROT = protectedNames(SRC_ROOT));
 const MARK = /`@glsl ([a-z0-9-]+)`/g, USED = new Map(), MIN = process.argv.includes('--min-glsl');
 function expand(text, gdir, where) {
@@ -77,19 +50,12 @@ function expand(text, gdir, where) {
     if (!USED.has(gdir)) USED.set(gdir, new Set());
     USED.get(gdir).add(name + '.glsl');
     if (!MIN) return '`' + t + '`';
-    // minified, and its local names shortened, never one a script can find by its text (glslmin.mjs shipGlsl, checked)
     let mm; try { mm = shipGlsl(name, t, protect()); } catch (x) { die(f + ': ' + x.message); }
     return '`' + mm + '`';
   });
 }
-function readPart(f, gdir) { const t = readText(f); return expand(MIN ? minInline(t, f) : t, gdir, f); }   // (inline literals first: a .glsl file's text is minGlsl's or KEEP's own)
-/* (load-perf, 2026-11-25) a GLSL template literal still in a part (one with ${...} in it, the shaders the world
-   writes with its constants in, which no .glsl file can hold, or one that tests read where it stands) is minified too,
-   with --min-glsl: each run of text between the substitutions by
-   minGlsl, the substitutions as written. It is checked as one program: the text with each substitution standing as a
-   word (__SUBn__) must have the same tokens and preprocessor lines before and after (checkGlsl). A literal that fails
-   (a comment or a preprocessor line across a substitution, say) ships as written. GLSL by the same words as moveGlsl. */
-function inlineLiterals(s) {   // [[start, end, [[a, b], ...the substitutions' spans]], ...] of the template literals with ${}
+function readPart(f, gdir) { const t = readText(f); return expand(MIN ? minInline(t, f) : t, gdir, f); }
+function inlineLiterals(s) {
   const out = []; let i = 0, inS = null, inC = null;
   while (i < s.length) {
     const c = s[i], d = s[i + 1];
@@ -116,7 +82,7 @@ function inlineLiterals(s) {   // [[start, end, [[a, b], ...the substitutions' s
 const INLINE = { minified: 0, kept: 0 };
 function minInline(s, where) {
   const lits = inlineLiterals(s);
-  if (!lits) return s;   // (a template inside a substitution: left alone)
+  if (!lits) return s;
   let out = '', at = 0;
   for (const [a, b, subs] of lits) {
     const runs = [], exprs = []; let k = a + 1;
@@ -134,11 +100,6 @@ function minInline(s, where) {
 }
 const PART = /^(\d{3})-[a-z0-9-]+\.js$/, STUB = /^(\d{3})-[a-z0-9-]+\.ship\.js$/;
 function listParts(d, re) { return fs.existsSync(d) ? fs.readdirSync(d).filter((n) => re.test(n)) : []; }
-/* (restructure step 2) the dev-only parts: a part folder src/<rel> may have a twin src/dev/<rel> holding parts that are
-   only in the dev build (the record, the harness). Each dev part NNN-slug.js has, in src/<rel>, a stub NNN-slug.ship.js
-   (what the shipped build has in its place: the no-ops the rest calls; it may be empty), and no plain part of the same
-   NNN. assemble (the dev build) joins src/<rel>'s plain parts and src/dev/<rel>'s, by NNN; assemble --ship joins the
-   plain parts and the stubs: the dev parts are left out by file. */
 function join(dir, devDir, ship) {
   const meta = JSON.parse(readText(path.join(dir, 'parts.json')));
   const plain = listParts(dir, PART), stubs = listParts(dir, STUB), dev = listParts(devDir, PART);
@@ -161,41 +122,38 @@ function join(dir, devDir, ship) {
   });
   return { out: meta.out, text };
 }
-function assemble(src, ship) {   // -> [[name, text]] in name order: SRC's plain scripts, and every part dir at any depth
-  SRC_ROOT = src; PROT = null;   // (PROTECT is read from this src: glslmin.mjs protectedNames)
+function assemble(src, ship) {
+  SRC_ROOT = src; PROT = null;
   const out = new Map(), DEV = path.join(src, 'dev');
   const put = (n, t) => { if (out.has(n)) die(n + ' made twice (a whole file beside its parts?)'); out.set(n, t); };
   const walk = (d, top) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const p = path.join(d, e.name);
-      if (p === DEV || (top && e.name === 'glsl')) continue;   // (src/dev/: the dev twins of part folders, read by join; src/glsl/: the whole scripts' shaders)
+      if (p === DEV || (top && e.name === 'glsl')) continue;
       if (e.isDirectory()) { if (fs.existsSync(path.join(p, 'parts.json'))) { const j = join(p, path.join(DEV, path.relative(src, p)), ship); put(j.out, j.text); } else walk(p, false); }
       else if (top && e.isFile() && e.name.endsWith('.js')) put(e.name, readPart(p, path.join(src, 'glsl')));
     }
   };
   walk(src, true);
-  if (fs.existsSync(DEV)) (function orphans(d) {   // (a dev folder whose part folder is gone)
+  if (fs.existsSync(DEV)) (function orphans(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) orphans(p);
       else if (!fs.existsSync(path.join(src, path.relative(DEV, d), 'parts.json'))) die(p + ': in src/dev/ with no part folder ' + path.join(src, path.relative(DEV, d)));
     }
   })(DEV);
-  for (const g of [path.join(src, 'glsl')].concat(partDirs(src).map((d) => path.join(d, 'glsl')))) {   // (every .glsl file used)
+  for (const g of [path.join(src, 'glsl')].concat(partDirs(src).map((d) => path.join(d, 'glsl')))) {
     if (!fs.existsSync(g)) continue;
     const unused = fs.readdirSync(g).filter((n) => !(USED.get(g) || new Set()).has(n));
     if (unused.length) die(g + ': not used by any part (or not a .glsl file): ' + unused.join(', '));
   }
-  // (2026-11-15) the plan's stamp: the world's part holds var PW_V = ''; each assembly writes in its spans' stamp
   return [...out.entries()].map(([n, t]) => { try { return [n, fillStamp(t)]; } catch (e) { die(n + ': ' + e.message); } }).sort((x, y) => (x[0] < y[0] ? -1 : 1));
 }
-function partDirs(src) {   // every part folder under SRC (not src/dev/)
+function partDirs(src) {
   const out = [], DEV = path.join(src, 'dev');
   (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (!e.isDirectory() || p === DEV) continue; if (fs.existsSync(path.join(p, 'parts.json'))) out.push(p); else walk(p); } })(src);
   return out.sort();
 }
-/* the plain GLSL template literals in a script's text: [start, end] of each (the backticks included), skipping comments
-   and quoted strings; GLSL by its words (#version, void main, vecN, uniform) */
 function glslLiterals(s) {
   const out = []; let i = 0, inS = null, inC = null;
   while (i < s.length) {
@@ -221,9 +179,9 @@ function glslLiterals(s) {
   }
   return out;
 }
-function glslName(s, at, taken) {   // the name the literal is assigned to (var NAME = ... or function NAME()), as a file name
+function glslName(s, at, taken) {
   const before = s.slice(Math.max(0, at - 3000), at), re = /(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=|function\s+([A-Za-z_$][\w$]*)\s*\(/g;
-  let m, name = 'glsl';   // (none within 3000 characters: name it by hand)
+  let m, name = 'glsl';
   while ((m = re.exec(before))) name = m[1] || m[2];
   name = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'glsl';
   let n = name, k = 2;
@@ -248,7 +206,7 @@ function moveGlsl(src) {
     let s = readText(f);
     const lits = glslLiterals(s).filter(([a, b]) => !s.slice(a, b).startsWith('`@glsl '));
     if (!lits.length) continue;
-    const names = lits.map(([a]) => glslName(s, a, taken.get(g)));   // (named in source order)
+    const names = lits.map(([a]) => glslName(s, a, taken.get(g)));
     for (let k = lits.length - 1; k >= 0; k--) {
       const [a, b] = lits[k];
       writes.push([path.join(g, names[k] + '.glsl'), s.slice(a + 1, b - 1)]);

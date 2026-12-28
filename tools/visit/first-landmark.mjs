@@ -1,13 +1,3 @@
-// tools/visit/first-landmark.mjs: the numbers for one landmark per land within the first minute's line (the hub's bar: a
-// first near pass by 90 s on every land, with the words clear and half the low sun's glow kept). For each land: its
-// landing heading, the land under the first minute (the maps' cloud weight wC along it: the dune sea, a coast or the
-// cloud sea, so the kit that raises the landmark), today's first near pass (tools/visit/ruler.mjs), and where the
-// landmark goes: D m down the line, S m to one side, so its centre bears atan(S / D) off the heading in the first frame.
-// The words' boxes in the first frame (measured in T1's frames, the day opening): the laptop's text spans +-11.4 deg of
-// the centre (half its frame, 36 deg), the phone's +-18.5 deg (half its frame, 21 deg); the name sits over them. So a
-// form W m wide clears every box on both when atan(S / D) - atan(W / 2 / D) is over 18.5 deg plus a margin, and the
-// near pass (its centre within 150 m of the way) comes at D / 12 s.
-//   node tools/visit/first-landmark.mjs [--d 290] [--s 145] [--w 60] [--k 0,1,2,11,13]
 import { flyLand, NEAR } from './ruler.mjs';
 const A = { d: 290, s: 145, w: 60, k: '0,1,2,11,13' };
 for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];

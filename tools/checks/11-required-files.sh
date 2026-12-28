@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
-# The site is built from the folder site/ (tools/build.mjs; Cloudflare Pages serves the build): every file
-# it serves is in the build (build/site/), and nothing of the repository's own (CLAUDE.md, .github/, the
-# font scripts) is in site/.
 cd site
 files=(
   index.html
@@ -45,10 +41,6 @@ for f in "${files[@]}"; do
     echo "OK: $f"
   fi
 done
-# site/ holds only the kinds of file the site serves (pages, styles, scripts, fonts, images, robots.txt,
-# security.txt, the fonts' licence, Pages' _headers, _redirects, _routes.json), at any depth; the
-# repository's root holds only its own (.github/, .gitignore, CLAUDE.md, the font scripts, site/, and a
-# functions/ folder, where Pages looks for one). A new kind of file is a deliberate change to these lists.
 while IFS= read -r f; do
   case "$f" in
     */.git/*|*/.github/*|./.git|./.gitignore) echo "::error::site/${f#./} is the repository's own: it would be served"; missing=1; continue ;;
@@ -63,7 +55,7 @@ for f in ../* ../.[!.]*; do
   case "${f#../}" in
     .git|.github|.gitignore|CLAUDE.md|download-fonts.sh|subset-fonts.sh|site|functions) ;;
     .gitattributes|package.json|package-lock.json|node_modules|src|tools|build|test) ;;
-    RULES.json|.claude|docs) ;;   # (docs/: the full record, one file per area, CLAUDE.md the short version)   # (the standing rules as data, and the project's hooks: never served)   # (the build: src/ the readable scripts, in parts; build/ src/ assembled (tools/parts.mjs); tools/minify.mjs, terser pinned; node_modules only after npm ci)
+    RULES.json|.claude|docs) ;;
     *) echo "::error::${f#../} is at the repository's root: what the site serves goes in site/ (or add it to the root's list here)"; missing=1 ;;
   esac
 done

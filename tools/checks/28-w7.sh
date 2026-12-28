@@ -1,17 +1,5 @@
 #!/usr/bin/env bash
-# (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
-# The owner's rule ("Don't darken the background anywhere ever"): the
-# composite's tail (FS_COMP between W7-TAIL-BEGIN and W7-TAIL-END in
-# the world's script), cut out of the shipped file and run in headless WebGL2
-# over random grounds, pixels and clocks, is the encode and the dither
-# and nothing else: every 8-bit code the reference's, never lower (a
-# darkening) and never higher (a lift or a panel). Then the test's own
-# proof: a planted lift, darkening and panel must each make it fail.
-# The runner's Chrome, driven by playwright-core (pinned, installed for
-# this step only, never part of the site; PW_CORE and CHROME_PATH name
-# others where they are set). Exit 2 (no WebGL2 context on the runner)
-# warns; any lower or higher code fails.
-W=build/src/world.js   # (as written: site/'s is its minified build, the same shader text)
+W=build/src/world.js
 [ -n "$W" ] && [ -f "$W" ] || { echo "::error::no build/src/world.js for W7's unit test"; exit 1; }
 if [ -z "${PW_CORE:-}" ]; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1

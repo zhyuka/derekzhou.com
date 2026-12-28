@@ -1,6 +1,3 @@
-// test/unit/ios-lift.mjs: tools/ios/device/lift.mjs, the iPhone lab's reader of BootTests' "DZLAB <visit> <ms> <text>"
-// lines, reads a log whatever its line ends. Test Lab's xcodebuild_output.log ends them CRLF, and the first real-iPhone
-// run (51471075487, 2026-12-24) lost all 286 to a \r its (.*)$ would not cross.
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';

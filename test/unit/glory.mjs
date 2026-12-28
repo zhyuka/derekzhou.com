@@ -1,15 +1,10 @@
-// test/unit/glory.mjs: the glory and the fogbow on the moonlit cloud sea (delight-weather 4)
-// The shader's own ring function (above-glsl's A_glory), run in Node a colour channel at a time (every vec3 in it is a
-// constructor of scalars, a scalar times one or a sum: each channel is the same code on its own numbers), swept over
-// the angle from the point opposite the moon: the glory's first red ring at 3.9 +- 0.3 deg (the corona's 2.6 deg ring
-// is droplets of about 6 um), the fogbow broad and white at 37 +- 3 deg; and nothing of it reaches the sky.
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const ABOVE = fs.readFileSync(path.join(ROOT, 'src/glsl/above-glsl.glsl'), 'utf8');
 const SKYB = fs.readFileSync(path.join(ROOT, 'src/world/glsl/sky-body.glsl'), 'utf8');
 const consts = Object.fromEntries([...cut(ABOVE, 'const float GLORY_R', '\n', true).matchAll(/(\w+) = ([\d.]+)/g)].map((m) => [m[1], +m[2]]));
 
-function args(s, i) {   // the comma-separated arguments of the call whose '(' is at s[i]; returns [list, index after ')']
+function args(s, i) {
   const out = []; let d = 0, a = i + 1;
   for (let j = i; j < s.length; j++) {
     if (s[j] === '(') d++;
@@ -18,7 +13,7 @@ function args(s, i) {   // the comma-separated arguments of the call whose '(' i
   }
   throw new Error('unbalanced');
 }
-function channel(src, ch) {   // every vec3(...) to its channel's own scalar
+function channel(src, ch) {
   let out = '', i = 0;
   for (;;) {
     const k = src.indexOf('vec3(', i); if (k < 0) return out + src.slice(i);
@@ -41,10 +36,8 @@ const sweep = (a0, a1, f) => { let best = -1, arg = a0; for (let a = a0; a <= a1
 test('glory: the first red ring at 3.9 +- 0.3 deg (6 um, the corona\'s droplets), a bright centre, fainter rings outside', () => {
   const corona = /exp\(-pow\(\(ma - ([\d.]+)\) \/ 0\.3, 2\.0\)\)/.exec(SKYB);
   assert.ok(corona, 'the corona\'s first ring is not where sky-body draws it');
-  // (both go as 1/r: the corona's first red ring 2.6 deg at about 6 um, a glory's 2.4 deg at 10 um)
   const rum = 2.6 * 6 / +corona[1], ring = 2.4 * 10 / rum;
   assert.ok(rum > 4 && rum < 25, `the corona's droplets (${rum.toFixed(1)} um) are not a glory's (4-25 um)`);
-  // the red excess (red over blue) peaks on the first ring
   const [rA] = sweep(2.5, 5.5, (a) => { const c = at(a); return c[0] - c[2]; });
   console.log(`glory: the first red ring at ${rA.toFixed(2)} deg (the corona's droplets: ${ring.toFixed(2)} deg)`);
   assert.ok(Math.abs(rA - 3.9) <= 0.3, `the first red ring at ${rA.toFixed(2)} deg`);
@@ -52,7 +45,6 @@ test('glory: the first red ring at 3.9 +- 0.3 deg (6 um, the corona\'s droplets)
   const centre = at(0), r1 = at(rA), r2 = at(sweep(5.5, 8.5, (a) => at(a)[0] - at(a)[2])[0]);
   assert.ok(centre[1] > r1[1], 'the centre is not the brightest');
   assert.ok(r2[0] - r2[2] < r1[0] - r1[2], 'the second ring is not fainter than the first');
-  // inside each ring blue, outside red
   const [bA] = sweep(2.0, rA, (a) => { const c = at(a); return c[2] - c[0]; });
   assert.ok(bA < rA, 'the ring\'s blue is not inside its red');
 });
@@ -64,12 +56,10 @@ test('glory: the fogbow broad and white at 37 +- 3 deg, red outside, blue inside
   assert.ok(Math.abs(bA - 37) <= 3, `the bow at ${bA.toFixed(2)} deg`);
   const c = at(bA), sat = (Math.max(...c) - Math.min(...c)) / Math.max(...c);
   assert.ok(sat < 0.15, `the bow is not white (saturation ${sat.toFixed(3)})`);
-  // broad: its half width at least 2 deg each side
   let w = 0; while (lum(at(bA + w)) > bL / 2) w += 0.05;
   assert.ok(w >= 2, `the bow is ${w.toFixed(2)} deg wide (half width): a thin rainbow, not a fogbow`);
   const out = at(bA + 3), inn = at(bA - 3);
   assert.ok(out[0] - out[2] > inn[0] - inn[2], 'the bow is not red outside and blue inside');
-  // the rings stop: beyond the bow's reach, nothing
   assert.deepEqual(at(consts.BOW_R + 4 * consts.BOW_W + 0.5).map((v) => +v.toFixed(12)), at(90).map((v) => +v.toFixed(12)));
   assert.match(BODY, /if \(a > BOW_R \+ 4\.0 \* BOW_W\) return vec3\(0\.0\);/, 'the rings are worked out over the whole sea');
 });
@@ -83,9 +73,7 @@ test('glory: light added to the sea\'s own (its brightness), on the cloud sea\'s
     const t = fs.readFileSync(path.join(ROOT, 'src/world/glsl', f), 'utf8');
     assert.ok(!/A_glory|uGlory/.test(t), `${f} reads the glory`);
   }
-  // the sky's programs are built without the realm's glsl (where A_glory lives)
   assert.match(WORLD, /var FS_SKY = HEAD \+ FRAME_U \+ LIB \+ SKY_BODY;/, 'the sky\'s program takes more than its own');
-  // every term of the rings is light added: a sum of exps with positive weights, times a positive amount
   for (const a of [0, 1, 2, 3.9, 6, 9, 20, 30, 37, 45, 60, 120, 180]) for (const v of at(a)) assert.ok(v >= 0, `a negative light at ${a} deg`);
 });
 
@@ -99,7 +87,6 @@ test('glory: its uniform is the air\'s moon, at the sky\'s drawn time; nought wi
   assert.equal(run({ d: [0, -0.1, 1], w: 0.6, el: -5 }, {})[3], 0, 'a moon under the horizon has a glory');
   assert.equal(run({ d: [0, 0.5, 0.8], w: 0, el: 30 }, {})[3], 0, 'a sky with no moon has a glory');
   assert.equal(run({ d: [0, 0.5, 0.8], w: 1, el: 30 }, null)[3], 0, 'no visit, a glory');
-  // a re-plan at the same moment (a resize in reduced motion's still: the clock stands) moves the glory with the moon
   const re = vm.runInThisContext('(function () { var M = { d: [0.5, 0.4, 0.7], w: 1, el: 23 }, SIM = { V: {}, t: 100, alpha: 1 }, SIM_DT = 1 / 60, SKY = { dt: 0 }, DEVMODE = false, MOONF = {}, MOON = { plans: 0 };' +
     ' function airMoon(t) { return M; } function mrSmooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }\n' + SRC +
     ' var a = Array.from(gloryUniform()); M = { d: [-0.6, 0.3, 0.74], w: 1, el: 17 }; MOON.plans++; var b = Array.from(gloryUniform()); return [a, b]; })')();

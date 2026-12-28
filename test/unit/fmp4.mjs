@@ -1,6 +1,3 @@
-// tools/clips.mjs fragment(): a clip as a fragmented MP4 (SPEED, 2026-12-26): an init segment with empty sample tables and mvex, then
-// moof + mdat pairs carrying the same samples, byte for byte, in the same order, with their decode times continuous.
-// (Decoded frames were compared with ffmpeg's framemd5 when it was written: 481 of 481 identical.)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +12,6 @@ test('fmp4: the init segment, a segment index, then fragments of the same sample
   assert.deepEqual(top.slice(0, 3).map((x) => x[0]), ['ftyp', 'moov', 'sidx']);
   const moov = top[1];
   assert.ok(find(out, moov, 'mvex'), 'the moov carries mvex');
-  // (Safari played a remux that kept the moov's durations as twice its length) the length is the fragments' alone
   const trak = find(out, moov, 'trak'), mdhd = find(out, find(out, trak, 'mdia'), 'mdhd');
   assert.equal(out.readUInt32BE(find(out, moov, 'mvhd')[1] + 24), 0, 'mvhd duration 0');
   assert.equal(out.readUInt32BE(find(out, trak, 'tkhd')[1] + 28), 0, 'tkhd duration 0');
@@ -24,7 +20,6 @@ test('fmp4: the init segment, a segment index, then fragments of the same sample
   const stbl = find(out, find(out, find(out, find(out, moov, 'trak'), 'mdia'), 'minf'), 'stbl');
   for (const t of ['stts', 'stsc', 'stco']) assert.equal(out.readUInt32BE(find(out, stbl, t)[1] + 12), 0, t + ' is empty');
   assert.equal(out.readUInt32BE(find(out, stbl, 'stsz')[1] + 16), 0, 'stsz is empty');
-  // the original's samples, by its own tables
   const sb = boxes(src, 0, src.length), smoov = sb.find((x) => x[0] === 'moov');
   const sstbl = find(src, find(src, find(src, find(src, smoov, 'trak'), 'mdia'), 'minf'), 'stbl');
   const sz = find(src, sstbl, 'stsz'), n = src.readUInt32BE(sz[1] + 16);
@@ -40,7 +35,6 @@ test('fmp4: the init segment, a segment index, then fragments of the same sample
     samples += k; got.push(out.subarray(top[i + 1][1] + 8, top[i + 1][2]));
   }
   assert.equal(samples, n, 'every sample');
-  // the segment index: one reference over every fragment, its bytes and its whole duration (in the track's timescale)
   const sidx = top[2], fragBytes = out.length - top[3][1];
   assert.equal(out.readUInt32BE(sidx[1] + 40) & 0x7fffffff, fragBytes, 'sidx: the fragments\' bytes');
   assert.equal(out.readUInt32BE(sidx[1] + 44), t, 'sidx: the whole duration');

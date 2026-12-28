@@ -1,5 +1,3 @@
-// test/unit/prune.mjs: the shaders' text without the functions their main never reaches (071-glsl-prune.js; load-perf,
-// 2026-11-15: the serial-GPU boot). Only dead top-level definitions go; everything kept is the text byte for byte
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const PRUNE = cut(WORLD, '  var PRUNE_ID = ', '  var LATEP = { on: false, decided: false, sand: -1, R: 0, names: [], done: [], warmed: [], miss: 0, misses: [], birdWait: 0, birdsAt: -1, ready: -1 };');
@@ -23,7 +21,6 @@ test('prune: a dead function goes, a live chain from main stays, the rest byte f
   const out = P.prune(SRC, '');
   assert.deepEqual(names(out), ['used', 'deeper', 'main']);
   assert.ok(!out.includes('dead(') && !out.includes('deadToo('));
-  // what is kept is the input with whole definitions cut out, nothing else
   const kept = SRC.replace('float dead(float x) { return x + uK; }', '').replace('vec3 deadToo(vec3 p) { if (p.x > 0.0) { return p; } return -p; }', '');
   assert.equal(out, kept);
 });

@@ -1,8 +1,5 @@
-// test/unit/streams.mjs: splitmix32, mix32, subseed, RNG and the integer hashes: their values (golden), their ranges and their spread
-// (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
-// ------------------------------------------------------------------ streams and hashes
 const S = vm.runInThisContext('(function () {\n  \'use strict\';\n' + STREAMS +
   '\n  return { mix32: mix32, splitmix32: splitmix32, subseed: subseed, RNG: RNG, ihash: ihash, ihash2: ihash2, cellHash: cellHash, hfl: hfl, hk: hk };\n})')();
 

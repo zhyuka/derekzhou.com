@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# (moved verbatim from validate.yml; run from the repository root by tools/check.mjs, in bash -eo pipefail)
 cd build/site
-# The h1 is drawn (one SVG path in the words' colour) but must still
-# read "Derek Zhou" to every reader: its words in a visually hidden
-# span, the drawing hidden from assistive tech and inert (no text,
-# script, style, link or paint server inside it), the stylesheet
-# holding both rules and reserving the drawing's box (no layout shift).
 CSS=style.css
 python3 - "$CSS" <<'PY'
 import re, sys

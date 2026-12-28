@@ -1,23 +1,9 @@
 #!/usr/bin/env python3
-"""make.py: makes the ink birds' measured wingbeat, src/birds/model/model.js, from the data in tools/birds/model/data/.
-
-  python3 -I tools/birds/model/make.py           write src/birds/model/model.js and tools/birds/model/model_full.json
-  python3 -I tools/birds/model/make.py --check   write nothing; exit 1 unless both files are what this makes, byte for byte
-
-Three steps: build_model.py turns the measured data into a per-kind model (harmonic channels, with the settings in
-settings.json); solve.js solves the rig's angles on the faceted M (src/birds/model/facetform.js, facetpose.js and
-wingmodel.js) so the posed form shows the measured observables; then the served copy is written.
-
-The full model, every number with its source, basis, licence and notes, is model_full.json, kept here and never
-served. The served copy keeps every number exactly as the full model has it and drops every note (each string
-property, and the text label at the end of a list of numbers), with one credits comment at its top
-(the owner's choice, 2026-11-06: "Strip notes, keep 1 credit line"). Needs numpy (BSD) and node.
-"""
 import json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-REPO = os.path.dirname(REPO)   # (tools/birds/model/ -> the repository)
+REPO = os.path.dirname(REPO)
 FORM = os.path.join(REPO, 'src', 'birds', 'model')
 SERVED = os.path.join(FORM, 'model.js')
 FULL = os.path.join(HERE, 'model_full.json')
@@ -45,13 +31,12 @@ def run(cmd, env=None):
 
 
 def strip(o):
-    """the served copy: every number kept, every note dropped"""
     if isinstance(o, dict):
         return {k: strip(v) for k, v in o.items() if not isinstance(v, str)}
     if isinstance(o, list):
         if any(isinstance(x, str) for x in o) and any(not isinstance(x, str) for x in o):
-            return [strip(x) for x in o if not isinstance(x, str)]   # (numbers with a text label: the label dropped)
-        return [strip(x) for x in o]   # (a list of names, such as a rig's solved channels, is data: kept)
+            return [strip(x) for x in o if not isinstance(x, str)]
+        return [strip(x) for x in o]
     return o
 
 

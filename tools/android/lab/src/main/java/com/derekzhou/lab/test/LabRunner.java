@@ -28,20 +28,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The lab's runner: an Instrumentation with no test libraries, speaking am instrument's status protocol so Firebase
- * Test Lab reads it as two tests, Arms#chrome and Arms#webview. Each arm makes a cold visit, then a return visit after
- * the browser's process ended (its disk caches kept).
- *
- * While the page boots the runner uses UiAutomation without accessibility (shell commands and screenshots only), so
- * Chrome does not build its accessibility tree during the boot. At 20 s, 60 s and the end it turns accessibility on
- * for a moment to read the probe's on-screen readout, then off again. The WebView arm reads the readout by
- * evaluateJavascript instead (LabActivity).
- *
- * Arguments (gcloud --environment-variables): url, cold (seconds, default 75), hold (the return visit's seconds,
- * default 600). Everything lands in /sdcard/Android/data/com.derekzhou.lab/files (pull it with
- * --directories-to-pull) and in logcat under the tag DZLAB.
- */
 public class LabRunner extends Instrumentation {
   static final String TAG = "DZLAB", CLS = "com.derekzhou.lab.test.Arms", CHROME = "com.android.chrome",
       APP = "com.derekzhou.lab";
@@ -98,8 +84,6 @@ public class LabRunner extends Instrumentation {
     finish(Activity.RESULT_OK, r);
   }
 
-  // ---- the two arms
-
   void chrome() throws Exception {
     open("chrome.txt");
     String url = arg("url", "https://claude-wk-probe-new.derekzhou.pages.dev/");
@@ -108,7 +92,6 @@ public class LabRunner extends Instrumentation {
     sh("pm clear " + CHROME);
     shIn("tee /data/local/tmp/chrome-command-line", "_ --disable-fre --no-default-browser-check --no-first-run\n");
     sh("am set-debug-app --persistent " + CHROME);
-    // a first launch on the new-tab page, to get any first-run screens out of the way before the cold visit
     sh("am start -n " + CHROME + "/com.google.android.apps.chrome.Main");
     for (int i = 0; i < 15; i++) { SystemClock.sleep(1000); dismiss(); }
     sh("am force-stop " + CHROME);
@@ -145,12 +128,6 @@ public class LabRunner extends Instrumentation {
     }
   }
 
-  /**
-   * (SPEED, 2026-12-23) Arms#ab: the live page with two world scripts, worlda and worldb (URLs; gcloud refused a one-letter name: live's own world.<hash>.js and a
-   * preview's), each served from memory by LabActivity in place of the page's own; pairs visits, a then b, each cold
-   * (LabActivity's "clear": the WebView's data and caches deleted first), cold seconds each. Readouts in wv-a1.txt,
-   * wv-b1.txt, wv-a2.txt and so on.
-   */
   void ab() throws Exception {
     open("ab.txt");
     String url = arg("url", "https://derekzhou.com/"), a = arg("worlda", ""), b = arg("worldb", "");
@@ -173,17 +150,6 @@ public class LabRunner extends Instrumentation {
     }
   }
 
-  /**
-   * Several visits in one run (Arms#plan). The argument plan is visits split by '|', each
-   * BROWSER~URL~KIND~SECS[~FLAGS[~OPTIONS]] (FLAGS may be empty; OPTIONS, ',' between them: rec=START-SECS[-WxH] a
-   * screen recording, see record(); png=FROM-TO lossless screenshots between those seconds):
-   * BROWSER chrome (com.android.chrome) or chromium (org.chromium.chrome, installed with --additional-apks); KIND
-   * cold (the browser's data cleared, first-run screens passed, then the visit) or return (the browser's process
-   * ended, its disk caches kept); FLAGS extra browser command-line switches, '+' between them (for example
-   * --force-device-scale-factor=1). Screenshots every 250 ms for the first 20 s (the live site has no readout: its
-   * first paint and world show are read from them), then at 30, 45, 60 s and the end; the readout, where the page
-   * has one, at 20 s and the end.
-   */
   void plan() throws Exception {
     open("plan.txt");
     device();
@@ -213,15 +179,12 @@ public class LabRunner extends Instrumentation {
       String[] am = new String[1];
       Thread t = new Thread(() -> am[0] = sh("am start -W -a android.intent.action.VIEW -d " + url + " -p " + pkg));
       t.start();
-      // (options, ',' between them: rec=START-SECS[-WxH] a screen recording; png=FROM-TO the screenshots taken from FROM
-      // to TO seconds kept as PNG, lossless, for measuring small differences; each takes longer, so fewer are taken)
       Thread rec = null;
       double pngFrom = -1, pngTo = -1;
       for (String o : f.length > 5 ? f[5].split(",") : new String[0]) {
         if (o.startsWith("rec=")) rec = record(tag, s, o.substring(4));
         else if (o.startsWith("png=")) { String[] q = o.substring(4).split("-"); pngFrom = Double.parseDouble(q[0]); pngTo = Double.parseDouble(q[1]); }
       }
-      // (named by the time the screenshot was taken, from just before am start)
       for (long at = 0; at <= 20000; at += 250) {
         until(s + at);
         long el = SystemClock.uptimeMillis() - s;
@@ -250,7 +213,6 @@ public class LabRunner extends Instrumentation {
     sh("am set-debug-app --persistent " + pkg);
   }
 
-  /** The probe's readout from the screen (accessibility on for a moment); the page's text where it has none. */
   void readout(String tag) {
     mode(true);
     String text = "";
@@ -269,7 +231,6 @@ public class LabRunner extends Instrumentation {
 
   interface Step { void run() throws Exception; }
 
-  /** One visit: launch, screenshots through the boot, readouts at 20 s, 60 s, 2 min, 5 min and the end. */
   void visit(String tag, long secs, Step launch, Step readout) throws Exception {
     log("==== " + tag + " for " + secs + " s");
     resolve(arg("url", "https://claude-wk-probe-new.derekzhou.pages.dev/"));
@@ -289,7 +250,6 @@ public class LabRunner extends Instrumentation {
     if (readout != null) readout.run();
   }
 
-  /** Reads Chrome's page text through accessibility (on for a moment), then turns it off again. */
   void chromeReadout() {
     mode(true);
     String text = "";
@@ -305,13 +265,6 @@ public class LabRunner extends Instrumentation {
     mode(false);
   }
 
-  // ---- helpers
-
-  /**
-   * Waits (up to 90 s) until the device's DNS resolves the URL's host. On Test Lab's phones a new pages.dev name can
-   * fail (NXDOMAIN) for the first seconds, and the browser's error page and reload would count in first paint. A
-   * lookup touches no browser cache, so the visit stays cold.
-   */
   void resolve(String url) {
     String host = android.net.Uri.parse(url).getHost();
     long s = SystemClock.uptimeMillis();
@@ -338,8 +291,6 @@ public class LabRunner extends Instrumentation {
     log("gpu " + grep(sh("dumpsys SurfaceFlinger"), "GLES"));
     log("cpus " + Runtime.getRuntime().availableProcessors() + ", "
         + grep(sh("cat /proc/meminfo"), "MemTotal"));
-    // Test Lab turns the animation scales off, which the browser reports as prefers-reduced-motion (the site's still
-    // frame); a visitor's phone has them on.
     for (String k : new String[] { "animator_duration_scale", "transition_animation_scale", "window_animation_scale" }) {
       String was = sh("settings get global " + k).trim();
       sh("settings put global " + k + " 1");
@@ -367,13 +318,6 @@ public class LabRunner extends Instrumentation {
     }
   }
 
-  /**
-   * A screen recording beside the screenshots: spec START-SECS[-WxH] (seconds after am start, seconds long, START may
-   * be fractional; WxH a smaller recording size). screenrecord runs as the shell into /data/local/tmp, and the file is
-   * then copied into the results folder as TAG-rec.mp4. The log gives when it started, from am start, to line its
-   * frames up with the screenshots. screenrecord writes a frame only when the screen changes, so a still page gives few
-   * frames and each frame is a real change.
-   */
   Thread record(String tag, long s, String spec) {
     String[] p = spec.split("-");
     long at = Math.round(Double.parseDouble(p[0]) * 1000);
@@ -381,8 +325,6 @@ public class LabRunner extends Instrumentation {
     Thread r = new Thread(() -> {
       until(s + at);
       log(tag + " screenrecord from " + (SystemClock.uptimeMillis() - s) + " ms, " + len + " s");
-      // (an optional third part, WxH, records at that size: some encoders write nothing at the panel's full size,
-      // as the Nord CE 3 Lite did at 1080x2400)
       String size = p.length > 2 ? " --size " + p[2] + " --bit-rate 8000000" : " --bit-rate 12000000";
       sh("screenrecord --time-limit " + len + size + " /data/local/tmp/rec.mp4");
       try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(ua().executeShellCommand("cat /data/local/tmp/rec.mp4"));
@@ -451,11 +393,11 @@ public class LabRunner extends Instrumentation {
     t0 = SystemClock.uptimeMillis();
   }
 
-  void close() { try { if (out != null) out.close(); } catch (IOException e) { /* closing */ } out = null; }
+  void close() { try { if (out != null) out.close(); } catch (IOException e) { } out = null; }
 
   void log(String s) {
     String line = (SystemClock.uptimeMillis() - t0) + " ms  " + s;
     Log.i(TAG, line);
-    try { if (out != null) { out.write(line + "\n"); out.flush(); } } catch (IOException e) { /* logcat has it */ }
+    try { if (out != null) { out.write(line + "\n"); out.flush(); } } catch (IOException e) { }
   }
 }

@@ -1,5 +1,3 @@
-// The lab's host app: a window and an empty view, nothing else. BootTests (hosted in this process) adds its WKWebView
-// to the window, so the page draws on screen as in a browser.
 import UIKit
 
 @main

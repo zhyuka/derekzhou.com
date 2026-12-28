@@ -1,4 +1,3 @@
-// test/unit/where.mjs: tools/where.mjs, a name's declaration and the sections that read, assign and write its members
 import { test, assert, ROOT } from '../unit-lib.mjs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';

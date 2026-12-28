@@ -1,16 +1,4 @@
 #!/usr/bin/env bash
-# (2026-11-07, the owner: "bring it back, opt-in. using an icon that fits with the rest of the design"; 2026-11-12,
-# "ship it", of the live score that follows the sky) The build (build/site) served on 127.0.0.1 with its own
-# Permissions-Policy and opened in headless Chromium, the autoplay policy a visitor's (tools/sound/page.mjs, about
-# 25 s): no audio context and no audio request before the press, the score registered; the press makes one context
-# and fetches one sheet of notes, once, from /assets/sound/, and the score plays notes from it and keeps planning; a
-# second press suspends the context, a third resumes it, fetching nothing again. On the slow profile (10 Mbps, 70 ms:
-# docs/sound.md), with the world running beside it as on a phone (--world: tools/sound/world.mjs), the first note
-# begins within 1.2 s of the press, scaled by the runner's pace (page.mjs: the fill's own work timed before it), and the sheet's first decode
-# begins before its last byte has come (read as it arrives; timed on the network alone, so no runner's pace can hide a
-# sheet read whole: #646's proof, 2026-12-10) (the hub's mark, 2026-11-25: under 1 s; 0.74-0.82 s measured; 4.9 s before the
-# sheet came in parts, and 1.35-1.63 s with the world running before the room and the air were filled in 9 steps). The runner's Chrome, driven by
-# playwright-core (pinned as W7's; PW_CORE and CHROME_PATH name others where set).
 if [ -z "${PW_CORE:-}" ] && ! node -e "require.resolve('playwright')" 2>/dev/null; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1 >/dev/null
   export PW_CORE="$RUNNER_TEMP/w7/node_modules/playwright-core"

@@ -1,11 +1,3 @@
-// where.mjs: where a name of the world (or the ink birds) is declared, and which sections read it, assign it and write
-// its members, by terser's scope analysis of the sections joined as tools/parts.mjs joins them (the dev build: each
-// src/dev/<dir> part in its stub's place; @glsl markers left, so every position maps back to its section file).
-//   node tools/where.mjs NAME            the world's NAME (src/world/), else the ink birds' (src/birds/inkbirds/)
-//   node tools/where.mjs NAME --birds    the ink birds' only
-//   node tools/where.mjs NAME --json     the same as JSON
-// Only the one top-level function scope's names (each section's shared names); a name declared inside a function is
-// that function's, not a section's. Exit 1 when NAME is not one of them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -14,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const AREAS = { world: ['src/world', 'src/dev/world'], birds: ['src/birds/inkbirds', null] };
 
-async function terser() {   // the AST classes and figure_out_scope (terser's own modules: main.js exports neither)
+async function terser() {
   const dir = process.env.TERSER || path.dirname(createRequire(import.meta.url).resolve('terser/package.json'));
   const lib = (f) => import(pathToFileURL(path.join(dir, 'lib', f)).href);
   const T = { ...(await lib('ast.js')), ...(await lib('parse.js')) };
@@ -22,7 +14,6 @@ async function terser() {   // the AST classes and figure_out_scope (terser's ow
   return T;
 }
 
-// the area's section files in join order, a dev part in its stub's place
 export function sections(root, area) {
   const [dir, dev] = AREAS[area].map((d) => d && path.join(root, d));
   const devs = dev && fs.existsSync(dev) ? fs.readdirSync(dev) : [];
@@ -32,8 +23,6 @@ export function sections(root, area) {
   });
 }
 
-// files: [[label, text], ...] joined in order. Returns null when name is not a top-level name, else
-// { name, kind, decl: {file, line}, reads: {file: [lines]}, assigns: {file: [lines]}, members: {file: [lines]} }
 export function whereIn(T, files, name) {
   let text = '';
   const offs = [];
@@ -44,7 +33,7 @@ export function whereIn(T, files, name) {
   };
   const ast = T.parse(text, {});
   ast.figure_out_scope({});
-  let top = null;   // the one function holding the sections' shared names: the scope with the most of them
+  let top = null;
   ast.walk(new T.TreeWalker((n) => { if (n instanceof T.AST_Lambda && (!top || n.variables.size > top.variables.size)) top = n; }));
   const def = top && top.variables.get(name);
   if (!def) return null;
@@ -63,7 +52,7 @@ export function whereIn(T, files, name) {
   const group = (ps) => {
     const g = {};
     for (const p of [...ps].sort((a, b) => a - b)) { const w = at(p), l = (g[w.file] = g[w.file] || []); if (l[l.length - 1] !== w.line) l.push(w.line); }
-    return g;   // (each line once)
+    return g;
   };
   const o = def.orig[0], reads = def.references.map((r) => r.start.pos).filter((p) => !assigns.has(p));
   const isFn = o instanceof T.AST_SymbolDefun;

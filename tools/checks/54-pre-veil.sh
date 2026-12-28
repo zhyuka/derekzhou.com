@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# (SPEED, 2026-12-10; the hub's ask at 00:36Z and 03:40Z) PRE (src/world/497-pre-birds.js: until the world shows, the ink
-# birds fly over the opening's still). A --side twin of this build (tools/gpu/twin.js --side: the world made from src/, as
-# the stills job makes it), its still's preload put back (tools/stills-twin.mjs); one opening's sidecar baked on
-# SwiftShader (tools/gpu/bake-stills.js --side: dusk-9-hi-393x861, the gates' phone at dusk under the harness's
-# entropy); then tools/pre-veil.mjs on the gates' phone: with the boot held (the GPU's fences unsignalled) PRE draws for
-# 3 s; no page pixel off a bird or its halo more than a step from the still's, no two 96 ms frames the same, the show
-# once the fences are let go. playwright-core pinned as W7's.
 set -e
 if [ -z "${PW_CORE:-}" ]; then
   npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/w7" playwright-core@1.49.1 > /dev/null
