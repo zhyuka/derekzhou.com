@@ -1222,13 +1222,13 @@ function settledAt(kind, size, where, yaws, f) {
     f(b, sim);
   }
 }
-const HUB_20 = [0.105, 0.14, 0.172, 0.217, 0.258, 0.285, 0.302, 0.315, 0.313, 0.313, 0.3, 0.278, 0.25, 0.217, 0.19, 0.145, 0.12, 0.1, 0.083, 0.068], HEAD_W = 0.19;
+const HUB_20 = [0.105, 0.133, 0.17, 0.22, 0.258, 0.285, 0.302, 0.315, 0.313, 0.313, 0.3, 0.28, 0.258, 0.233, 0.205, 0.16, 0.13, 0.11, 0.092, 0.077], HEAD_W = 0.19;
 /* (the hub's review of #727, 2026-12-26 05:16Z: "one bird. The perched bird is OUR flying bird with its wings folded ...
    Seen from behind it is nearly all wings, with the head above them; from before, the breast between the two wings'
    edges") the share of its outline its wings draw, seen from behind (the eye within 45 deg of its back, about its long
    axis) and from before (within 45 deg of its breast) */
 const BEHIND_WINGS = 0.375, BEFORE_BODY = 0.7;
-const PROFILE_OFF = { gull: 0.015, crow: 0.017, swallow: 0.019, finch: 0.016 }, WIDEST = [0.3, 0.55], TAIL_STEP = 0.007;
+const PROFILE_OFF = { gull: 0.017, crow: 0.017, swallow: 0.02, finch: 0.016 }, WIDEST = [0.3, 0.55], TAIL_STEP = 0.007;
 /* (11:33Z) its tail's notch at most TAIL_NOTCH, the hub's (measured 0.0116 at the most, a swallow from behind: its hands' tips drawn together and
    its breast's root past them, square, 235 WRAP.tq, tz and BODY.tk; on 3fd80e4c 0.13, a gull or a finch from before or behind; the owner's
    photos' shape (2026-12-26) with its pen laid on the outline, 0.027, a swallow from before: 235 PEN_IN); side on, its

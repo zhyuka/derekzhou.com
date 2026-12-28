@@ -4,8 +4,8 @@
      .96) and the breast as broad as deep (kapB 1, 0.8 before), so it rounds the outline between the wings' points */
   var BODY = { xc: 0.125, xt: -0.37, zax: -0.035, kap: 0.96, kapB: 1.0,
     head: [0.066, 0.05, 0.066],
-    st: [[0.12, 0.044, 0.076], [0.17, 0.034, 0.094], [0.225, 0.022, 0.118], [0.3, 0.008, 0.144], [0.385, 0, 0.158], [0.49, -0.002, 0.155], [0.59, -0.006, 0.13], [0.68, -0.01, 0.1]],
-    tail: [[0.69, -0.01, 0.097], [0.85, -0.012, 0.06], [1.0, -0.012, 0.034]],
+    st: [[0.12, 0.046, 0.071], [0.17, 0.036, 0.092], [0.225, 0.022, 0.12], [0.3, 0.008, 0.144], [0.385, 0, 0.158], [0.49, -0.002, 0.155], [0.59, -0.006, 0.134], [0.68, -0.01, 0.108]],
+    tail: [[0.69, -0.01, 0.105], [0.85, -0.012, 0.068], [1.0, -0.012, 0.04]],
     tk: [[0, 1], [0.9, 0.6], [0.05, 1]],
     kinds: { crow: { k: 1.06 }, swallow: { slim: 0.94, tail: 0.07 } } };   // (the crow larger; the swallow slimmer, its hands longer)
   /* the folded wings laid over it (wingWrap): each wing point at its own share of its chord, from the leading edge (le, deg
@@ -31,8 +31,8 @@
      gull's not (the hub, 2026-12-26 21:33Z: "the wrists stand out as small corners at the shoulders. Lay them flush as the
      gull's"; drawn without the pen, the finch's outline the gull's) */
   var PEN_IN = 0, PEN_MIN = 0.6;
-  var ROOST = { xc: 0.1, kap: 0.97, head: [0.075, 0.03, 0.075],
-    st: [[0.12, 0.024, 0.098], [0.165, 0.016, 0.125], [0.22, 0.008, 0.152], [0.3, 0, 0.172], [0.4, 0, 0.178], [0.5, 0, 0.17], [0.59, -0.003, 0.14], [0.68, -0.008, 0.104]] };
+  var ROOST = { xc: 0.1, kap: 0.97, head: [0.075, 0.033, 0.073],
+    st: [[0.12, 0.026, 0.086], [0.165, 0.016, 0.121], [0.22, 0.008, 0.152], [0.3, 0, 0.172], [0.4, 0, 0.178], [0.5, 0, 0.17], [0.59, -0.003, 0.144], [0.68, -0.008, 0.112]] };
   /* a kind's body in its own frame (spans): its nine spheres (x, z, radius: the head first), the tail's three stations
      (x, z, half width), its length; and each
      wing point's side (+1 left, -1 right, 0 the body's own) and share of its chord in the fold (0 its leading edge) */
