@@ -22,7 +22,7 @@ on:
         default: https://derekzhou.com/
         required: false
       phones:
-        description: a15 (the default), mid, or a15+mid (each phone is one of the day's 5 physical runs)
+        description: a15 (the default), mid, or a15+mid (each phone is one of the day's 5 physical runs); virtual (a virtual phone, SwiftShader, the free quota) to prove a plan first
         default: a15
         required: false
       preview:
@@ -84,7 +84,7 @@ jobs:
             echo "A/B: a $wa (live), b $wb ($preview)"
           fi
           case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
-          case "$phones" in a15|mid|a15+mid) ;; *) echo "::error::phones: a15, mid or a15+mid, not $phones"; exit 1 ;; esac
+          case "$phones" in a15|mid|a15+mid|virtual) ;; *) echo "::error::phones: a15, mid, a15+mid or virtual, not $phones"; exit 1 ;; esac
           if [ -n "$IN_PLAN" ]; then   # (each visit: a known browser, the site or a preview, cold or return, its seconds)
             printf '%s\n' "$IN_PLAN" | tr '|' '\n' | while IFS='~' read -r br u kind secs rest; do
               case "$br" in chrome|chromium|samsung|webview) ;; *) echo "::error::plan: browser $br"; exit 1 ;; esac
@@ -158,7 +158,7 @@ jobs:
           A=tools/android/app/build/outputs/apk/debug/app-debug.apk; T=tools/android/lab/build/outputs/apk/debug/lab-debug.apk
           extra=(); [ -f tools/android/ChromePublic.apk ] && extra=(--additional-apks tools/android/ChromePublic.apk)
           for ph in $(echo "$PHONES" | tr '+' ' '); do
-            case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; esac
+            case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; virtual) dev="model=MediumPhone.arm,version=34" ;; esac
             tmo=10m
             if [ -n "$WB" ]; then arm=ab; envs="url=$URL,worlda=$WA,worldb=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
             if [ -n "$PLAN" ]; then arm=plan; envs="^;^plan=$PLAN"; tmo=30m; fi   # (';' between gcloud's variables, so the URLs' ':' and ',' pass)

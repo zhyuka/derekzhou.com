@@ -232,20 +232,23 @@ public class LabRunner extends Instrumentation {
       // to TO seconds kept as PNG, lossless, for measuring small differences; each takes longer, so fewer are taken)
       Thread rec = null;
       double pngFrom = -1, pngTo = -1;
+      boolean few = false;
       for (String o : f.length > 5 ? f[5].split(",") : new String[0]) {
         if (o.startsWith("rec=")) rec = record(tag, s, o.substring(4));
         else if (o.startsWith("png=")) { String[] q = o.substring(4).split("-"); pngFrom = Double.parseDouble(q[0]); pngTo = Double.parseDouble(q[1]); }
+        else if (o.equals("few")) few = true;   // (no screenshot every 250 ms and no readout at 20 s: a page that reads itself, its GPU not shared with the screenshots while it boots)
       }
       // (named by the time the screenshot was taken, from just before am start)
       for (long at = 0; at <= 20000; at += 250) {
         until(s + at);
+        if (few) continue;
         long el = SystemClock.uptimeMillis() - s;
         shot(tag + "-" + String.format("%05d", el), el >= pngFrom * 1000 && el <= pngTo * 1000);
       }
       t.join(30000);
       if (rec != null) rec.join(60000);
       log(tag + " am start: " + grep(am[0] == null ? "" : am[0], "Time"));
-      readout(tag);
+      if (!few) readout(tag);
       for (long at : new long[] { 30, 45, 60, 120, 300 }) {
         if (at >= secs) break;
         until(s + at * 1000);
