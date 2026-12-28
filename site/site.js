@@ -124,7 +124,7 @@
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(cb);
   else (function look() { var ct = v.currentTime; if (ct !== lastM || first < 0 && ct > 0) cb(performance.now(), { mediaTime: ct, presentedFrames: n + 1 }); requestAnimationFrame(look); })();   // (no rVFC: the clip's time read each frame, main-thread bound)
   var raf = { last: 0, max: 0, at: 0, n100: 0 };
-  (function tick(t) { if (raf.last && shown < 0) { var d = t - raf.last; if (d > raf.max) { raf.max = d; raf.at = raf.last; } if (d > 100) raf.n100++; } raf.last = t; if (shown < 0) requestAnimationFrame(tick); })(0);
+  (function tick(t) { if (raf.last && (shown < 0 || raf.last < shown)) { /* (the gap the show ends counts too: the show's own long task, 52276245290) */ var d = t - raf.last; if (d > raf.max) { raf.max = d; raf.at = raf.last; } if (d > 100) raf.n100++; } raf.last = t; if (shown < 0) requestAnimationFrame(tick); })(0);
   try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (shown >= 0 && e.startTime > shown) return; lt.n++; lt.sum += e.duration; if (e.duration > lt.max) { lt.max = e.duration; lt.at = e.startTime; } }); }).observe({ type: 'longtask', buffered: true }); } catch (e) { lt.n = -1; }
   if (c) new MutationObserver(function () { if (shown < 0 && c.classList.contains('on')) { shown = performance.now(); draw(); } }).observe(c, { attributes: true, attributeFilter: ['class'] });
   var R = Math.round;
