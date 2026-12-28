@@ -4,6 +4,11 @@
     {"file": "src/world/glsl/fs-comp.glsl", "find": "  oC = vec4(s, 1.0);", "with": "  oC = vec4(s, 1.0);   // a note", "why": "a comment in a shader"},
     {"file": "site/style.css", "find": ":root {", "with": "/* a note */\n:root {", "why": "a comment in the stylesheet"},
     {"file": "site/index.html", "find": "<head>\n", "with": "<head>\n<!-- a note -->\n", "why": "a comment in a page"},
-    {"file": "site/_headers", "find": "  X-Frame-Options: DENY\n", "with": "  # a note\n  X-Frame-Options: DENY\n", "why": "a comment in _headers"}
+    {"file": "site/_headers", "find": "  X-Frame-Options: DENY\n", "with": "  # a note\n  X-Frame-Options: DENY\n", "why": "a comment in _headers"},
+    {"file": "test/unit-lib.mjs", "find": "import assert from 'node:assert/strict';\n", "with": "import assert from 'node:assert/strict';   // a note\n", "why": "a comment in a test"},
+    {"file": "tools/checks/32-licences.sh", "find": "#!/usr/bin/env bash\nnode - <<'JS'\n", "with": "#!/usr/bin/env bash\n# a note\nnode - <<'JS'\n", "why": "a comment in a check's script"},
+    {"file": "tools/checks/32-licences.sh", "find": "const fs = require('fs');\n", "with": "const fs = require('fs');   // a note\n", "why": "a comment in the JavaScript a check feeds to node"},
+    {"file": ".github/workflows/merge.yml", "find": "    - cron: '*/10 * * * *'\n", "with": "    - cron: '*/10 * * * *'   # a note\n", "why": "a comment in a workflow"},
+    {"file": "tools/checks/lib/rules_check.py", "find": "fails = []\n", "with": "fails = []  # a note\n", "why": "a comment in a Python tool"}
   ]
 }
