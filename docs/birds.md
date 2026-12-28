@@ -260,10 +260,11 @@ sides together, the same bits (the cold means of gull and crow 7.5 to 6.1 ms in 
 Some of that is done before the cut instead (FLIGHT, 2026-12-28; the hub, 12:59Z): ahead() (250), called by the
 world at the end of a boot frame while the clip or the still is up, with what is left of its 8 ms (BOOT_MS) and
 never in a frame already past it (birdsAhead, 490), makes each kind's beat mean in slices of 45 poses (W.mean's
-third argument: the same sums in the same order) and the name's ledges in slices of four columns (nameLedgesTo),
-a slice a call while its estimate of the slice's cost fits. The name's ledges were the boot's (prebuild, in the
-birds' boot block: 23 ms cold on a phone at 1x); whatever the boot frames leave undone is finished where it is
-first wanted, the same ledges. The words' ledges stay the first step's: one pass of 5-30 ms cold, larger than a
+third argument: the same sums in the same order) and the name's ledges a column at a time (nameLedgesTo), a slice
+a call while more is left than the most a slice of its kind has cost (from 1.5 ms, at most 4: cold in a fresh V8 a
+column took up to 3 ms and a beat mean's slice 1.3). The name's ledges were the boot's (prebuild, in the birds'
+boot block: 13-15 ms in a fresh V8, 23 in Chromium on a phone at 1x); whatever the boot frames leave undone is
+finished where it is first wanted, the same ledges and means. The words' ledges stay the first step's: one pass of 5-30 ms cold, larger than a
 slice. The visit's seed is then
 spread over the first steps after the show: seed() makes the two near flocks and the visit's first arrival at once
 and queues the rest (SEEDQ),

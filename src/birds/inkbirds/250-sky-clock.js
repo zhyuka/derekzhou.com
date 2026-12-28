@@ -27,7 +27,7 @@
   function remeasure() { measure(); if (FORCED) forcedCam(); }
   /* the sky begins again (a visit, a reset) */
   function clearAll() { birdsClear(); STILL.done = false; STILL.t = 0; }
-  var AHU = null, AHI = 0, AHE = { m: 2, n: 1.5 }, AHN_C = 4, AHM_N = 45, AHM = null;
+  var AHU = null, AHI = 0, AHE = { m: 1.5, n: 1.5 }, AHE_MAX = 4, AHN_C = 1, AHM_N = 45, AHM = null;
   function ahead() {
     forcedCheck(); if (FORCED || HOST.reduced() || !HOST.budget) return;
     if (!AHU) { AHU = []; for (var k in KINDS) if (FP.kinds[k] && LB.W.kinds[k]) AHU.push(k); AHM = new Float64Array(2 * NP); }
@@ -36,7 +36,7 @@
       var b0 = HOST.budget(); if (b0 <= AHE[u]) return;
       if (u === 'm') { if (LB.W.mean(AHU[AHI], AHM, AHM_N)) AHI++; }
       else nameLedgesTo(AHN_C);
-      AHE[u] = Math.max(0.3, b0 - HOST.budget(), AHE[u] / 2);
+      AHE[u] = Math.min(AHE_MAX, Math.max(AHE[u], b0 - HOST.budget()));
     }
   }
   /* reduced motion: one still frame, the world's own birds as they are a little way into the visit: the same visit
