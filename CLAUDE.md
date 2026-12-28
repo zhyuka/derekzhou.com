@@ -40,7 +40,9 @@ change it. The standing rules are data in RULES.json, checked in CI.
 - The page says exactly its words (page-words, lettered-name).
 - No comments in the code (the owner, 2026-12-28: "removing literally all
   comments E2E across all files"): `node tools/checks/nocomments.mjs --strip`
-  takes them out, `--check` fails on one (no-comments).
+  (src/, site/) and `python3 tools/strip-comments.py` (the rest) take them
+  out, 57-no-comments fails on one, and `python3 tools/strip-comments.py
+  --merge` brings a branch cut before them over (no-comments).
 - Licences: MIT, BSD, Apache, ISC, zlib, Unlicense or CC0 only (licences).
 - Never name, in the repository, a commit or a PR, the reference game, its
   studio, a painter or any person but the owner (naming; hooks enforce it).
@@ -153,7 +155,6 @@ bumps a version for a change; fonts and images are renamed by hand
 .claude/rules/ loads the short rules for an area when its files are read
 or edited (src/world/, src/birds/, site/, .github/).
 
-The comments git's history keeps (and tools/ and test/ until their lane
-lands) cite the world's development record (design-v5, rounds, fixes,
+The comments git's history keeps cite the world's development record (design-v5, rounds, fixes,
 notes.md and the like), which lives outside this repository: a file they
 name is not missing here.

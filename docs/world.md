@@ -7,10 +7,10 @@ generated in code from the visit's seed (no model file; its only pictures
 are its own first frames and first seconds, the openings' stills and clips,
 made by the same code at build time and shown until the live world cuts in: see
 THE OPENINGS and THE CLIP). Each
-file's header comment (src/'s copy: the served one is minified) is its
-full design as of the build it came from (stage 2's changes are tagged
-inline: stage2, speed, quality; fast500's: fast500; where a header and
-its code differ, the code and this file are right); this is the outline.
+file's header comment, its full design as of the build it came from, is
+in git's history (no file has a comment since 2026-12-28: no-comments);
+where one and the code differ, the code and this file are right. This is
+the outline.
 
 ## THE WORLD
 

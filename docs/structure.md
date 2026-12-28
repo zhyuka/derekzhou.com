@@ -129,8 +129,9 @@ tools/plants.mjs             The plants as data: move (a plant comment line left
                              cut before the move: its plant lines out, main merged, its own plants into main's JSON), list
 tools/strip-comments.py      Every comment out of test/, tools/, .github/, .claude/ and the root files, each language by
                              a real tokenizer (tree-sitter, Python's tokenize), each file checked to keep its code tokens;
-                             first the checks' headers into tools/checks/NN-slug.json (--headers alone); --check; --merge
-                             MAIN (a branch cut before the strip: each side's comments out, then a three-way merge)
+                             first the checks' headers into tools/checks/NN-slug.json (--headers alone); --check (for
+                             57-no-comments); --merge MAIN, for any branch: its tree, MAIN's and their merge base's each
+                             stripped (src/ and site/ by nocomments.mjs --strip), then each file merged three ways
 tools/checks/prove-seconds.json  Each 35-birds test's seconds as a plant's run (alone, at 60 visits): check.mjs --prove deals the plants to its shards by them
 tools/check-quick.mjs        The checks that take seconds (npm run check:quick; the Stop hook)
 tools/dup-names.mjs          No name declared twice in one scope of a served script
@@ -260,7 +261,7 @@ tools/checks/NN-slug.sh      One static check each, its header in tools/checks/N
                              tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
                              tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
                              tools/checks/56-soak.sh (the world back whole from every interruption, and a long visit holding its GL objects, calls and heap: test/sims/soak.mjs)
-                             tools/checks/57-no-comments.sh (no comment in the code: tools/checks/nocomments.mjs --check)
+                             tools/checks/57-no-comments.sh (no comment in the code: nocomments.mjs --check, strip-comments.py --check)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  Every comment of the code taken out (--strip [PATH ...], default src site: in place, a tokenizer
                              for each language) or named (--check: the quick check and 57-no-comments.sh); --merge REF, REF
@@ -357,7 +358,7 @@ served as written. The stylesheet is served without its comments
 one dropped, every line trimmed, blank lines dropped, a rule still on its
 own line; the build fails unless only comments and white space went): it
 is render-blocking, and its notes were 8 KB of its 19 (4,995 B at Brotli
-11 before, 2,151 B after). Its notes stay in site/style.css.
+11 before, 2,151 B after). Since 2026-12-28 it has no comments to drop (no-comments).
 
 No Functions, no private pages. A private /studio/ needs an origin guard
 first (a Pages Function that checks the Cloudflare Access token again, in

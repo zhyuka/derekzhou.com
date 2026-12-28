@@ -6,8 +6,9 @@ Code and data the site uses or keeps: MIT, BSD, Apache, ISC, zlib,
 Unlicense or CC0, and (the owner, 2026-11-06: "Allow CC BY with credit")
 CC BY for research data, credited where it is used: the wing model's
 data (tools/birds/model/data/, its LICENSES.md files) carries each
-source's licence, and the served model.js one credits comment naming the
-CC BY sources (the owner: "Strip notes, keep 1 credit line"). Every
+source's licence, and the served model.js names the CC BY sources in its
+data's "credits" field (the owner: "Strip notes, keep 1 credit line"; a
+line of data since no file has a comment, 2026-12-28). Every
 credit names its source by the licence and a DOI or a stable URL, never
 by a person's name (CC BY 4.0 section 3(a)(2) allows the attribution to
 be a URI to a resource that carries it; the owner: no person is named in
@@ -38,6 +39,6 @@ organ set is not used: its notes file does not plainly state CC0.
 sky-body.glsl's MOONA, a 32 x 32 orthographic map of the moon's near side at 4 bits a cell, is resampled
 (tools/night/moonmap.py) from the 1k colour map of NASA's Scientific Visualization Studio CGI Moon Kit,
 https://svs.gsfc.nasa.gov/4720/ (the LROC WAC colour mosaic). The studio states its content is in the public domain unless
-otherwise noted, and asks for credit to NASA's Scientific Visualization Studio, given in the shader's comment and here.
+otherwise noted, and asks for credit to NASA's Scientific Visualization Studio, given here.
 A US federal work in the public domain is no more restrictive than CC0. Only the derived 1,024 cells are kept; the map
 itself is not in the repository.
