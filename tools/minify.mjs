@@ -142,8 +142,9 @@ function literalWords(code) {
   for (const tk of acorn.tokenizer(code, { ecmaVersion: 'latest' })) if (tk.type.label === 'string' || tk.type.label === 'template') for (const x of String(tk.value).match(WORD) || []) w.add(x);
   return w;
 }
+const PROPS_ONCE_IN_COMMENTS = ['AS', 'At', 'BW', 'CI', 'CV', 'E0', 'G1', 'G2', 'G5', 'G6', 'GB', 'IN', 'It', 'KB', 'L9', 'No', 'OF', 'OS', 'Ok', 'On', 'P1', 'P9', 'Rx', 'Ry', 'Rz', 'SD', 'So', 'We', 'X', 'age', 'an', 'be', 'burst', 'cm', 'come', 'd4', 'eq', 'fold', 'folds', 'gate', 'i0', 'leave', 'm9', 'md', 'or', 'pairs', 'poses', 'seeded', 'so', 'stay', 'turned', 'v2', 'v5'];
 async function propsCtx(T, dir, files) {   // the names the ink birds' properties must keep: every word of what else is served
-  const keep = new Set();
+  const keep = new Set(PROPS_ONCE_IN_COMMENTS);
   for (const n of files) {
     if (n.match(NAME)[1] === PROPS_STEM) continue;
     for (const x of (await globalsOf(T, read(path.join(dir, n)))).code.match(WORD) || []) keep.add(x);

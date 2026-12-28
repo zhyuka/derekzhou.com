@@ -186,8 +186,6 @@ for f in world + kit + realms + wing + ink:
         for ln, t in lines(c, r'addEventListener\('): fail('4 absences', f'{f}:{ln} a listener outside world*.v*.js')
 for f in world:
     s = src[f] or ''; c = strip_comments(s)
-    m = re.search(r'---- INIT-END:', s)
-    if not m: fail('4 absences', f'{f}: INIT-END marker missing')
     pn = c.count('performance.now(')
     if pn != 1: fail('4 absences', f'{f}: performance.now( {pn} times (exactly once, in clockNow)')
     elif not re.search(r'function clockNow\(\)\s*\{\s*return performance\.now\(\);\s*\}', c): fail('4 absences', f'{f}: performance.now( is not inside function clockNow')
@@ -261,7 +259,7 @@ for f in world:
             for v in d.split(','): un.add(v.strip().split('[')[0])
         extra = sorted(un - COMP_UNIFORMS)
         if extra: fail('7 never-darker', f'{f}: FS_COMP has uniforms beyond its fixed list: {extra} (a words input? if not, add it to COMP_UNIFORMS deliberately)')
-        if '// W7-TAIL-BEGIN' not in cm.group(1) or '// W7-TAIL-END' not in cm.group(1): fail('7 never-darker', f'{f}: FS_COMP lacks its W7-TAIL markers (the unit test runs what lies between them)')
+        if '  vec3 s = enc(clamp(c, 0.0, 1.0));' not in cm.group(1) or '  oC = vec4(s, 1.0);' not in cm.group(1): fail('7 never-darker', f'{f}: FS_COMP lacks its tail (the unit test runs from "vec3 s = enc(clamp(c, 0.0, 1.0));" to "oC = vec4(s, 1.0);")')
     elif 'FS_COMP' in (src[f] or ''): fail('7 never-darker', f'{f}: FS_COMP not found as one template (rule 7 cannot read it)')
 
 # 7b nothing drawn onto the canvas after the composite but what is named

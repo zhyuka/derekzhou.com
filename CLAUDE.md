@@ -38,6 +38,9 @@ change it. The standing rules are data in RULES.json, checked in CI.
   sky (read only), about -23 LUFS, never steering the world (sound-opt-in:
   docs/sound.md).
 - The page says exactly its words (page-words, lettered-name).
+- No comments in the code (the owner, 2026-12-28: "removing literally all
+  comments E2E across all files"): `node tools/checks/nocomments.mjs --strip`
+  takes them out, `--check` fails on one (no-comments).
 - Licences: MIT, BSD, Apache, ISC, zlib, Unlicense or CC0 only (licences).
 - Never name, in the repository, a commit or a PR, the reference game, its
   studio, a painter or any person but the owner (naming; hooks enforce it).
@@ -84,8 +87,8 @@ one is committed to site/ (built-files-uncommitted).
 2. Check it:
    - `npm ci --no-audit --no-fund --ignore-scripts` once.
    - `npm run check:quick`: a few seconds (assembles src/, the plan's stamp,
-     syntax, no name declared twice in one scope, RULES.json, no built file
-     in site/). The Stop hook runs it when
+     syntax, no name declared twice in one scope, no comment, RULES.json, no
+     built file in site/). The Stop hook runs it when
      sources changed.
    - `node tools/build.mjs --plain build/site`: the build CI checks.
    - `node --test 'test/unit/*.mjs'` (a few seconds, a process an area); after
@@ -150,6 +153,7 @@ bumps a version for a change; fonts and images are renamed by hand
 .claude/rules/ loads the short rules for an area when its files are read
 or edited (src/world/, src/birds/, site/, .github/).
 
-The comments in src/ cite the world's development record (design-v5,
-rounds, fixes, notes.md and the like), which lives outside this
-repository: a file they name is not missing here.
+The comments git's history keeps (and tools/ and test/ until their lane
+lands) cite the world's development record (design-v5, rounds, fixes,
+notes.md and the like), which lives outside this repository: a file they
+name is not missing here.

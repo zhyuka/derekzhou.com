@@ -896,6 +896,19 @@
       "enforced_by": []
     },
     {
+      "id": "no-comments",
+      "area": "code",
+      "rule": "The code carries no comments: every code file under src/ and site/ (JavaScript, GLSL, CSS, HTML, _headers, _redirects, robots.txt, security.txt; the other trees as their lanes land). tools/checks/nocomments.mjs --check fails on one (the quick check, and CI's check of the same name); --strip takes them all out, each language read by its own tokenizer. What a comment did lives elsewhere: a type cast in tools/types/casts.json, a licence's credit in docs/licences.md or the licence file beside its asset, a rule's reason here or in its area's doc; the rest is git's history. A shebang line is not a comment.",
+      "source": [
+        {
+          "quote": "Also start sessions to max cleanup codebase removing literally all comments E2E across all files.",
+          "date": "2026-12-28",
+          "via": "the hub, relaying the owner word for word"
+        }
+      ],
+      "enforced_by": []
+    },
+    {
       "id": "load-budget",
       "area": "performance",
       "rule": "The page loads near-instantly and stays so: each file it loads within its byte budget as sent, the bytes the first paint waits for (the document, the stylesheet, the hour, both fonts) and the total within theirs, nothing loaded without a budget or from another origin, and the first paint under Lighthouse's mobile profile waiting for nothing but its own (only the stylesheet and the hour render-blocking, and the first-paint hold out on a phone) and within 4,000 ms of a cold load (tools/checks/36-load-budget.sh holds the budgets: a deliberate growth raises its line in the PR that grows it, with the reason). /work: work.html at most 6 KB as sent (Brotli) and 100 B a paragraph, the cold first paint's bytes at most 20 KB, its largest contentful paint by 1,000 ms on the same profile. The fonts' lines grow with the letters the pages show (Geist 6.5 KB at 47 letters and 120 B a letter more, Geist Mono 5.5 KB at 23 and 80 B more), and the first paint's and total's budgets, the home page's and /work's, by as much: sized so twelve paragraphs fit (test/fixtures/work-projects.json) and a full face never does.",

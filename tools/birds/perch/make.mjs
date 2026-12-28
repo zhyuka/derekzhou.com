@@ -98,14 +98,7 @@ const credT = R.credit.map((g, i) => (g && /[A-Za-z0-9]/.test(credit[i]) ? r3(g[
 const credB = R.credit.map((g) => (g ? r3(g[3]) : 0));
 /* the line's words: [its advance, [its glyphs' [left, right, top, bottom, 1 if a bird stands on it]]] (em), its words' text alongside (a check's) */
 const bioT = R.bio.w.map((w, i) => '[' + r3(w.adv) + ', [' + w.g.map((g, j) => (g ? '[' + r3(g[0] * w.adv) + ', ' + r3(g[1] * w.adv) + ', ' + r3(g[2]) + ', ' + r3(g[3]) + ', ' + (/[A-Za-z0-9]/.test(R.bio.t[i][j]) ? 1 : 0) + ']' : '0')).join(', ') + ']]');
-const text = `  /* ---------------- the perches' ink (the words' letters, measured) ---------------- */
-
-  /* where a bird can stand on the words. Made by tools/birds/perch/make.mjs from what is served (do not edit by hand):
-     the lettered name's ink (its drawing on its ${VW} x ${VH} viewBox, read down the middle of each column of ${COL} units:
-     the runs of sky, top to bottom, each column as differences from the one before: 260's nameInk()), each link word's glyphs (their ink's left and right over the word's advance, their
-     top over the baseline and bottom under it in em: ${links.join(', ')}), the credit's characters (their ink's top in em, 0 for none; their bottoms)
-     and the line under the name (its content area's ascent and descent, its space, its tallest letter's top, each word's advance and glyphs: left, right, top, bottom in em, 1 where a bird stands; 0 a space: ${R.bio.t.length} words) */
-  var PERCH_INK = {
+const text = `  var PERCH_INK = {
     h: ${VH}, col: ${COL}, room: ${ROOM}, flat: ${FLAT}, span: ${SPAN},
     name: '${encodeName(R.cols)}',
     links: [${linkT.join(',\n      ')}],

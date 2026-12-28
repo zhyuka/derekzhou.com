@@ -46,7 +46,7 @@ fail=0
 # owner's own words about his work (src/work/projects.json, the paragraphs tools/work.mjs writes): a project may be an
 # analytics platform, so the vocabulary is read on /work without that section; arrows and nav roles everywhere
 # (tools/work.mjs refuses an arrow in a paragraph)
-sed '/<!-- the projects: /,/^    <\/div>$/d' work.html > "$RUNNER_TEMP/work-frame.html"
+sed '/^    <div class="prose">$/,/^    <\/div>$/d' work.html > "$RUNNER_TEMP/work-frame.html"
 if grep -nE '&rarr;|→|role="navigation"' index.html 404.html work.html \
   || grep -nE 'cookie|analytics|gtag|Loading' index.html 404.html "$RUNNER_TEMP/work-frame.html"; then
   echo "::error::internet body language found in the HTML"
@@ -99,16 +99,6 @@ for f in $WORLD; do
   fi
   if grep -nE 'Math\.random|\bDate\b|randomUUID' $f; then
     echo "::error::Math.random or a clock read in $f — the only randomness is the visit seed"
-    fail=1
-  fi
-  if ! grep -q -- '---- INIT-END:' $f; then
-    echo "::error::INIT-END marker missing from $f"
-    fail=1
-  fi
-  bad=$(awk '/---- INIT-END:/{p=1;next} p && /getRandomValues|Math\.random|Date|randomUUID|performance\.now/{print NR": "$0}' $f)
-  if [ -n "$bad" ]; then
-    echo "$bad"
-    echo "::error::an entropy or clock read below the INIT-END marker in $f"
     fail=1
   fi
 done

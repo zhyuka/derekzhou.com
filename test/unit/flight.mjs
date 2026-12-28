@@ -10,9 +10,9 @@ import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 // stops. The camera drawn from those steps (camPose, cut too) never leans: its right stays level to the bit, turning or
 // not, looking up or down (the owner, 2026-12-26: "make the world stop tilting when I turn"; before, a flyer's bank
 // rolled the picture up to 2 deg into each turn).
-const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  /* the page\'s touch: one finger steers');
+const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  var TOUCHMODE = null;');
 const CONSTS = cut(WORLD, '  var HEAD_T = ', '\n', true) + '\n' + cut(WORLD, '  function damped2(', '\n  }\n', true);
-const FOLLOW = cut(WORLD, '    var want = CS.yawV, ', '    // (world6 step B) one framing');
+const FOLLOW = cut(WORLD, '    var want = CS.yawV, ', '    cruiseStep(CS');
 const POSE = cut(WORLD, '  function camPose(', '\n  }\n', true);
 const DEG = Math.PI / 180, STEPS = 300;
 function ease(a, b, x) { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); }

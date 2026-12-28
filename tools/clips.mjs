@@ -28,10 +28,10 @@ export function clipKey(dir) {
 
 // The page's video (index.html), taken out of every build before the stills' world key is read and put back only
 // where a set is placed: one pattern for both
-export const VIDEO = /\n[ \t]*<!-- The world's own first seconds[^\n]*-->\n[ \t]*<video class="clip"[^>]*><\/video>/;
+export const VIDEO = /\n[ \t]*<video class="clip"[^>]*><\/video>/;
 export function withoutVideo(html) {
   const t = html.replace(VIDEO, '');
-  if (t === html) throw new Error('index.html: the clip\'s video (and its comment) not found to take out');
+  if (t === html) throw new Error('index.html: the clip\'s video not found to take out');
   return t;
 }
 export function withVideo(src, built) {   // built's index.html with src's video back in, and the still's preload marked

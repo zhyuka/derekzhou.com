@@ -3,7 +3,7 @@
 // plant: {"file": "src/world/071-glsl-prune.js", "find": "var seen = pruneIds(rest + '\\n' + (extra || ''), {})", "with": "var seen = pruneIds(rest, {})", "why": "a function named only in the defines given before the text cut"}
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
-const PRUNE = cut(WORLD, '  var PRUNE_ID = ', '  /* (fast500 step 9, the owner');
+const PRUNE = cut(WORLD, '  var PRUNE_ID = ', '  var LATEP = { on:');
 const P = vm.runInThisContext('(function () {\n  \'use strict\';\n' + PRUNE + '\n  return { prune: glslPrune, defs: pruneDefs };\n})')();
 const names = (src) => P.defs(src).map((d) => d.name);
 

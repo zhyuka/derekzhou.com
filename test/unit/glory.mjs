@@ -5,7 +5,7 @@
 // is droplets of about 6 um), the fogbow broad and white at 37 +- 3 deg; and nothing of it reaches the sky.
 // plant: {"file": "src/glsl/above-glsl.glsl", "find": "const float GLORY_R = 3.9,", "with": "const float GLORY_R = 2.4,", "why": "the glory's ring for 10 um droplets: it no longer matches the corona's 6 um"}
 // plant: {"file": "src/glsl/above-glsl.glsl", "find": "float a = degrees(acos(clamp(-dot(rd, uGlory.xyz), -1.0, 1.0)));", "with": "float a = degrees(acos(clamp(dot(rd, uGlory.xyz), -1.0, 1.0)));", "why": "the rings about the moon, not the point opposite it"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  if (uMoon.w > 0.0) {   // the moon:", "with": "  if (uGlory.w > 0.0) c += c * A_glory(rd);\n  if (uMoon.w > 0.0) {   // the moon:", "why": "the glory drawn on the sky"}
+// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  if (uMoon.w > 0.0) {", "with": "  if (uGlory.w > 0.0) c += c * A_glory(rd);\n  if (uMoon.w > 0.0) {", "why": "the glory drawn on the sky"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "if (tD === GLORYT && MOON.plans === GLORYP) return GLORYU;", "with": "if (tD === GLORYT) return GLORYU;", "why": "a resize in the still re-plans the moon, the glory left opposite the old one"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 

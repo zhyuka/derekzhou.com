@@ -1,5 +1,3 @@
-  /* dev: GL objects counted as made and freed (the harness checks they stay bounded); wrapped once the context is made
-     (devGL, boot stage A) */
   var GLN = { Buffer: 0, Texture: 0, VertexArray: 0, Framebuffer: 0, Program: 0, Renderbuffer: 0, Sync: 0 };
   function devGL() {
     if (DEVMODE) Object.keys(GLN).forEach(function (k) {
@@ -11,37 +9,25 @@
     });
     if (SW.wrap) WRAPF = devWrapFull();
   }
-  function finishCellsNear() {   // the harness's frame: every cell about the camera whole (meshes, clouds)
+  function finishCellsNear() {
     var V = SIM.V; if (!V) return;
     streamCells(V, CS.x, CS.z, Math.sin(CS.psi), Math.cos(CS.psi), true);
     cellWork(V, true, 9);
     groundCache(V, CS.x, CS.z, true);
-    // the cells' births as the live loop's: the harness's first frame is the boot's (bornNow: nothing yet shown,
-    // everything simply there); a cloud or a cell made for a later frame comes in out of the haze from that frame on, as
-    // in flight (a birth set to long ago would show a cloud baked between two frames of a film at once, a pop)
   }
-  var DEVLIN = null;   // (dev: sRGB codes to linear, for the pair's block means)
-  var DEVSNAP = null;   // (dev: targets read back under a tag)
-  function devB64(px) {   // (dev: bytes to base64, in chunks: no giant argument lists)
+  var DEVLIN = null;
+  var DEVSNAP = null;
+  function devB64(px) {
     var s = '', i, CH = 0x8000;
     for (i = 0; i < px.length; i += CH) s += String.fromCharCode.apply(null, px.subarray(i, Math.min(px.length, i + CH)));
     return btoa(s);
   }
-  /* the full wrapped context: every call counted by kind and frame; the synchronous ones timed; GL objects made and
-     freed (the fence ring exempt); links; every draw's pipeline key (ANGLE-Metal's: program, vertex layout, topology,
-     attachment formats, write mask, blend, depth attachment, samples; and the full key: with depth func, test, write
-     and cull, 8.2), each first use's time and whether the world showed; each buffer's and texture's last draw and the
-     writes into one used in the last 3 frames (S5); texture uploads by source (S9). On in development with data-wrap,
-     and in a structural record (data-dev-switch wrap=1): never in a pacing record, which wraps only the synchronous
-     calls (3.2). */
   var WRAPF = null;
   function devWrapFull() {
     var P = {}, W = { calls: {}, frameCalls: [], frameSync: [], keys: {}, mkeys: {}, first: [], objs: {}, links: 0, linksAfter: 0, s5buf: 0, s5tex: 0, s5ev: [], up: { client: 0, pbo: 0, dom: 0, clientAfter: 0, pboAfter: 0, domAfter: 0 }, fr: -1, fc: 0, fs: 0 };
     var S = { prog: null, fb: null, vao: null, blend: false, bf: '', cmask: '1111', dt: false, df: 0x201, dm: true, cull: false, cm: 0x405, tex: new Map(), rb: new Map(), fbAtt: new Map(), vaoAtt: new Map(), vaoBuf: new Map(), arr: null, unit: 0, units: [], lastDrawBuf: new Map(), lastDrawTex: new Map(), boundTex: new Map(), pack: null, unpack: null };
     var pid = 0, pname = new Map();
     var SYNC = { fenceSync: 1, clientWaitSync: 1, getBufferSubData: 1, readPixels: 1, finish: 1, getError: 1, getParameter: 1, getProgramParameter: 1, getShaderParameter: 1, checkFramebufferStatus: 1, getUniformLocation: 1, getActiveUniform: 1, getSyncParameter: 1, getShaderInfoLog: 1, getProgramInfoLog: 1 };
-    // (each frame's calls and synchronous calls, and whether the world was shown when the frame began; after it shows,
-    // each synchronous call's largest count in one frame, by kind)
     W.frameShown = []; W.sh = 0; W.fsk = {}; W.syncKMax = {};
     function roll() {
       if (W.fr !== FRAMEN) {
@@ -100,8 +86,8 @@
     P.vertexAttribDivisor = function (i, d) { var m = S.vaoAtt.get(S.vao) || {}; m[i] = (m[i] || '') + '/d' + d; S.vaoAtt.set(S.vao, m); };
     P.enable = function (c) { if (c === 0x0BE2) S.blend = true; if (c === 0x0B71) S.dt = true; if (c === 0x0B44) S.cull = true; };
     P.disable = function (c) { if (c === 0x0BE2) S.blend = false; if (c === 0x0B71) S.dt = false; if (c === 0x0B44) S.cull = false; };
-    P.blendFunc = function (a, b) { S.bf = [a, b, a, b].join(','); };   // (one notation for one blend state, as the record's and the independent counter's keys)
-    P.blendFuncSeparate = function (a, b, c, d) { S.bf = [a, b, c, d].join(','); };   // (its own wrapper: a separate blend state is keyed as itself, not as the last blendFunc's)
+    P.blendFunc = function (a, b) { S.bf = [a, b, a, b].join(','); };
+    P.blendFuncSeparate = function (a, b, c, d) { S.bf = [a, b, c, d].join(','); };
     P.colorMask = function (r, g, b, a) { S.cmask = '' + (+r) + (+g) + (+b) + (+a); };
     P.depthFunc = function (f) { S.df = f; }; P.depthMask = function (m) { S.dm = !!m; }; P.cullFace = function (m) { S.cm = m; };
     function bufWrite(n) { var b = S.arr; if (!b) return; var ld = S.lastDrawBuf.get(b); if (ld !== undefined && FRAMEN - ld < 3) { W.s5buf++; if (W.s5ev.length < 200) W.s5ev.push(['buf', n, FRAMEN - ld, shown ? 1 : 0]); } }
@@ -124,8 +110,6 @@
     W.reset = function () { W.frameCalls = []; W.frameSync = []; W.frameShown = []; W.syncKMax = {}; W.calls = {}; };
     return W;
   }
-  /* dev: the clearance about the camera: to the nearest landmark vertex (cells kept with set({ keep: true })), and to
-     every solid and cloud core (signed: < 0 inside) */
   var DEVWORST = { vert: 1e9, solid: 1e9, core: 1e9, n: 0 };
   function devClearance() {
       if (!DEVMODE || !SIM.V) return null;
@@ -141,7 +125,6 @@
       });
       return { vert: Math.sqrt(best), solid: bo, core: bc };
   }
-  /* dev: how deep the camera stands in the nearest cloud's visible lobes (m; > 0 inside) */
   function devInsideLobes() {
       if (!DEVMODE || !SIM.V) return null;
       var best = -1e9, x = CS.x, y = CS.y, z = CS.z;

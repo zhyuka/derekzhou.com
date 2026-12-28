@@ -78,6 +78,12 @@ try {
     if (r.status !== 0) fail('author-style citations (tools/checks/lib/citations.mjs): ' + out.split('\n').filter((l) => /::error::/.test(l)).map((l) => l.replace('::error::', '')).slice(0, 5).join(' | ') + ' (' + out.trim().split('\n').pop() + ')');
     else ok(out.trim().split('\n').pop());
   }
+  {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'checks', 'nocomments.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });
+    const out = ((r.stdout || '') + (r.stderr || '')).trim();
+    if (r.status !== 0) fail('a comment in the code (no-comments; node tools/checks/nocomments.mjs --strip takes them out): ' + out.split('\n').filter((l) => /::error/.test(l)).map((l) => l.replace(/^::error file=([^,]+),line=(\d+)::/, '$1:$2 ').replace(/^::error::/, '')).slice(0, 5).join(' | '));
+    else ok(out.split('\n').pop());
+  }
   // /work's projects whole, and site/work.html their render (tools/work.mjs --check: work-projects)
   {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'work.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });

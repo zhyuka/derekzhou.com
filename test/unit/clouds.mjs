@@ -176,7 +176,7 @@ test('clouds: a far bank keeps its colour and stays opaque to the last quarter o
   // clouds already lighter than it: the hub's round 3). The shader's own lines run in Node: those per channel (every
   // vec3 in them a constructor, a sum or a scalar product) a channel at a time, the lightness's on the three together,
   // atmos taken as the land's curve in miniature: a colour toward a haze colour by a share that grows with the range
-  const SRC = cut(VBODY, '  float tB = ', '  // a far body keeps its own colour').replace(/\/\/[^\n]*/g, '');
+  const SRC = cut(VBODY, '  float tB = ', '  oC = vec4(col *').replace(/\/\/[^\n]*/g, '');
   const PER = SRC.slice(0, SRC.indexOf(' float lC = ')), LIT = SRC.slice(SRC.indexOf(' float lC = '));
   const run = (c0, P0, P2, haze, tn, tf) => {
     const ch3 = [0, 1, 2].map((ch) => {
@@ -215,7 +215,7 @@ test('clouds: a far bank keeps its colour and stays opaque to the last quarter o
 // same on every tier. volPrep, run for the desktop and for a touch tier: the lobes, the box, the billows' tile and the
 // body's noise all the same (the field fs-vdens bakes is a function of these alone); only the voxels' count differs
 test('clouds: a body bakes the same field on the desktop and on a touch tier, only finer on the desktop', () => {
-  const PREP = cut(WORLD, '  function volPrep(', '  /* up to budget units');
+  const PREP = cut(WORLD, '  function volPrep(', '  function volTex(vb) {');
   const lobes = [[0, 300, 0, 60], [55, 330, 20, 48], [-40, 310, -30, 52], [10, 380, 5, 40]];
   const a = new Float32Array(lobes.length * 12); lobes.forEach((l, i) => a.set(l, i * 12));
   const PF = { a, bodies: [{ i0: 0, yaw: 0.4, billow: 0.8, noise: 3.6, erode: 0.75, seed: 0.41 }], count: () => lobes.length };

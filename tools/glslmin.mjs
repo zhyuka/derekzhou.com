@@ -219,8 +219,9 @@ export function shipGlsl(name, t, P) {
 }
 // PROTECT: every identifier in any string, template or regex literal of the scripts under src (but an @glsl mark), and in any
 // preprocessor line of any .glsl file there
+const NAMES_ONCE_IN_COMMENTS = ['across', 'along', 'basinOf', 'dN', 'gnd', 'lod', 'near', 'or', 'ring', 'so', 'texel'];
 export function protectedNames(src) {
-  const ids = new Set();
+  const ids = new Set(NAMES_ONCE_IN_COMMENTS);
   (function walk(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const f = path.join(d, e.name);

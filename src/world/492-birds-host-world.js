@@ -1,18 +1,14 @@
-    /* how much cloud stands between a point a and each of three points a + P[0..2], a + P[3..5] (the middle one),
-       a + P[6..8]: the length (m) of each segment inside the visible lobes of the clouds about the camera (each lobe a
-       sphere). The bodies' bounds are tested once, against the middle segment padded by the others' reach from it (so
-       every body either of them meets is kept), then each segment against those bodies' bounds and lobes only */
     cloudBetween3: function (ax, ay, az, P, out) {
       var V = SIM.V, L = V && V.cellList, i, k, q, h, n = 0;
       out[0] = out[1] = out[2] = 0;
       if (!L) return out;
       var pad = 0;
       for (q = 0; q < 9; q += 3) { var ex = P[q] - P[3], ey = P[q + 1] - P[4], ez = P[q + 2] - P[5]; pad = Math.max(pad, Math.sqrt(ex * ex + ey * ey + ez * ez)); }
-      pad = pad * 1.001 + 0.01;   // (a margin for rounding: a body kept too many is harmless)
+      pad = pad * 1.001 + 0.01;
       cbSet(ax, ay, az, ax + P[3], ay + P[4], az + P[5]);
       for (i = 0; i < L.length; i++) {
         var C = L[i]; if (C.st < 3 || !C.soft || !C.softB) continue;
-        var off = cellOff(C, cloudT(), CBO);   // (physics: clouds/drift: an air cell's lobes where the air has carried them)
+        var off = cellOff(C, cloudT(), CBO);
         for (k = 0; k < C.softB.length; k++) {
           var B = C.softB[k]; if (!cbChord(B[0] + off[0], B[1] + off[2], B[2] + off[1], B[3] + pad)) continue;
           if (n + 2 > CBH.length) { var G = new Int32Array(2 * CBH.length); G.set(CBH); CBH = G; }
@@ -31,20 +27,15 @@
       }
       return out;
     },
-    /* the cover over the view: the cloud about the eye (a passage), a passage's dark or light */
     cover: function () { return Math.max(CAM.inCloud || 0, CAM.cover || 0); },
     ground: function (x, z) { var V = SIM.V; return V ? groundAt(V, x, z, false) : 0; },
-    /* (one bird) the camera's ground grid's reach (m from its centre: groundAt is exact within it), and the cloud sea at
-       any point from the raw maps: o.w its weight (0 sand, 1 the sea of cloud), o.lv its raw level (the drawn sea's top
-       lies at or under it), so a bird can rise out of the sea or go down into it where no one can see it come or go */
     groundReach: function () { return GROUND.ok ? (GCN / 2 - 3) * GCCELL : 0; },
     seaAt: function (x, z, o) { if (!MAPS.w) { o.w = 0; o.lv = -1e9; return o; } var k = kitAt(x, z); o.w = k.wC; o.lv = SEA_LO + RISE * k.wC; return o; },
-    /* the realm's places with birds (its cells' bird flocks, within r of the camera): centre, height, orbit, wheel */
     places: function (r, out) {
       out.length = 0; var V = SIM.V, L = V && V.cellList; if (!L) return out;
       for (var i = 0; i < L.length; i++) {
         var C = L[i]; if (C.st < 2) continue;
-        var fo = cellOff(C, cloudT(), CBO);   // (an air cell's flocks ride with it)
+        var fo = cellOff(C, cloudT(), CBO);
         for (var k = 0; k < C.flocks.length; k++) {
           var f = C.flocks[k]; if (f.kind !== 'bird' || !f.at) continue;
           var dx = f.at[0] + fo[0] - CS.x, dz = f.at[2] + fo[1] - CS.z; if (dx * dx + dz * dz > r * r) continue;
@@ -53,16 +44,13 @@
       }
       return out;
     },
-    /* (birds3d) the night: 0 by day, 1 at night. The world has no night yet (the time of day's work will give it): the
-       zenith sky's luminance after the exposure, 1 - smooth(0.04, 0.12, Y) */
     night: function () {
-      var V = SIM.V, L = PRE.on ? PRE.side.light : V && (V.L || V.light), E = PRE.on ? PRE.side.grade : LASTE; if (!L) return 0;   // (PRE, 497: the sidecar's)
+      var V = SIM.V, L = PRE.on ? PRE.side.light : V && (V.L || V.light), E = PRE.on ? PRE.side.grade : LASTE; if (!L) return 0;
       var z = L.skyFlat || (L.sky && L.sky[0]), y = z && z.length >= 3 ? 0.2126 * z[0] + 0.7152 * z[1] + 0.0722 * z[2] : 1;
       y *= E ? E.exposure : 1;
       return 1 - smooth(0.04, 0.12, y);
     },
-    /* randomness: a stream from the visit's weather (the journey's seed and a salt): never any other */
-    rng: function (salt) { return splitmix32(subseed(AFTER ? SEEDR : J.seed, salt)); },   // (after the cut: the visit's own read)
+    rng: function (salt) { return splitmix32(subseed(AFTER ? SEEDR : J.seed, salt)); },
     reduced: function () { return reduced() && !STILLMODE; },
     dev: DEVMODE,
     count: function (draws, inst) { ST.draws += draws; ST.inst += inst; ST.tris += 2 * inst; }

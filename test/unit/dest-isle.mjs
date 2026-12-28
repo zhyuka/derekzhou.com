@@ -11,7 +11,7 @@
 // plant: {"file": "src/realm-above.js", "find": "size = r * Q.r(0.44, 0.48);", "with": "size = r * Q.r(0.27, 0.32);", "why": "the temple at round 3's size: a saucer with a nub, not the place"}
 // plant: {"file": "src/realm-above.js", "find": "    if (!destClear(x, z)) return;\n", "with": "", "why": "ordinary islands in front of the destination: one isle among isles"}
 // plant: {"file": "src/realm-above.js", "find": "return Math.abs(b) > DEST_CLEAR || Math.sqrt(x * x + z * z) > D.d;", "with": "return Math.abs(b) > DEST_CLEAR;", "why": "the field cleared behind the destination too, past it, where nothing stands in front of it"}
-// plant: {"file": "src/realm-above.js", "find": "    var yaw = R.r(0, 360), stu = R.f() < stupaP, sd = R.seed();   // (drawn whether kept or not: the cell's stream the same)\n    if (!destClear(x, z)) return;", "with": "    if (!destClear(x, z)) return;\n    var yaw = R.r(0, 360), stu = R.f() < stupaP, sd = R.seed();", "why": "a skipped island skips its draws: every later piece of its cell moves"}
+// plant: {"file": "src/realm-above.js", "find": "    var yaw = R.r(0, 360), stu = R.f() < stupaP, sd = R.seed();\n    if (!destClear(x, z)) return;", "with": "    if (!destClear(x, z)) return;\n    var yaw = R.r(0, 360), stu = R.f() < stupaP, sd = R.seed();", "why": "a skipped island skips its draws: every later piece of its cell moves"}
 // plant: {"file": "src/realm-above.js", "find": "r: r * 1.15, top:", "with": "r: r * 2.2, top:", "why": "the destination's reach past FLIGHT's 800 m"}
 import { test, assert, fs, path, vm, TMP, STREAMS } from '../unit-lib.mjs';
 

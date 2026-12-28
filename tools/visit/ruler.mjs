@@ -28,10 +28,10 @@ export const NEAR = 150, SIGHT = 600, FLOCK = 400, REF_STRETCH = [63, 98, 179];
 // ------------------------------------------------------------------ the world's code, cut
 const A1 = '  var CW = (function () {\n', A2 = '  var MAPS = {', A3 = '  var KN = 256, KSTEP = 64,';
 const E1 = '\n  })();\n', E2 = '    return w.kit(MAPS.mc, MAPS.pc, MAPS.kw);\n  }\n', E3 = '  var KFROWS = FN * FN / KN;';
-const DS0 = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE0 = '  /* ---------------------------------------------------------------- the weights\' grids';
+const DS0 = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE0 = '  var KN = 256, KSTEP';
 const PLAN = cut(WORLD, A1, E1, true) + cut(WORLD, A2, E2, true) + cut(WORLD, A3, E3) + cut(WORLD, DS0, DE0);
-const SKYDEF = cut(WORLD, '  var WSKY = {', '  /* ---- a sky\'s light on a kit');
-const SKYORD = cut(WORLD, '  /* ---- the order (the live\'s pushSky and nextSky, on the world\'s streams) */', '  /* ---- the cycle at t');
+const SKYDEF = cut(WORLD, '  var WSKY = {', '  function skyRaw(S, K, sunDir) {');
+const SKYORD = cut(WORLD, '  function skyInit(V) {', '  function skyAt(t) {');
 const HEAD0 = cut(WORLD, '  function airHeading0()', '\n', true)   // (and the air's equatorial axes and galactic pole and centre: the sky order places the galaxy by them)
   + cut(WORLD, '  var AIR_LAT = ', '\n', true) + cut(WORLD, '  function airEq(', '\n', true)
   + '  function keyAt(V) { return [0, 0.5, 0.866]; }\n';   // (a stub: the aurora's sheet faces the key; the ruler reads no light)
@@ -40,7 +40,7 @@ const VSEED = /var r = (RNG\(subseed\(J\.seed, \d+\)\));\n\s*J\.V = \{ k: 0, id:
 const VSALT = /V\.salt = (subseed\(V\.seed, \d+\) >>> 0);/.exec(WORLD);   // (200: the cells' salt)
 // (180) what a cell keeps: the kits' densities by the raw maps and the pieces' own hash, as the world has them, and the
 // salt each kit's pieces are picked with (kitApi's keep); the layout's order (the ABOVE kit's scale after the dunes')
-const DENS = cut(WORLD, '  function densD(x, z)', '  /* (world6 fix, the judges\' defect 4)');
+const DENS = cut(WORLD, '  function densD(x, z)', '  var GATE = { kept: 0, dropped: 0 };');
 const PICK = cut(WORLD, '  function pickOf(o, salt', '\n', true);
 const KSALT = /function keep\(o\) \{ return pickOf\(o, kit === 'above' \? (0x[0-9a-f]+) : (0x[0-9a-f]+)(?:, ox, oz)?\) < dens\(o\.x(?: - ox)?, o\.z(?: - oz)?\); \}/.exec(WORLD);   // (an air cell's keep takes its carry, ox and oz: a world cell's is 0)
 const LAYOUT = /layout: \{ scales: \[KD\.layout\.scales\[0\], KD\.layout\.scales\[1\], KA\.layout\.scales\[0\][\],]/.test(WORLD);   // (the world cells' three first; the air cells' scales, if any, after)
@@ -65,12 +65,12 @@ const DUNES = fs.readFileSync(path.join(TMP, 'src', 'realm-dunes.js'), 'utf8');
 const ABOVE = fs.readFileSync(path.join(TMP, 'src', 'realm-above.js'), 'utf8');
 // (the destination, delight-visit 5.3) where it stands (217 destOf: the seed's alone) and the kit's forms its dest measures by
 // (realm-kit outline and flutes: dDest reads the rock's reach, bornReach)
-const DESTSEC = cut(WORLD, '  /* ---------------------------------------------------------------- the destination (delight-visit 5) */', '\n  }\n', true);
+const DESTSEC = cut(WORLD, '  var DEST_D = [7000', '\n  }\n', true);
 // (the first landmark, 217 firstOf: on the five lands whose heading passes nothing near by 90 s; its side is the key sun's,
 // which the ruler does not read: either side is passed as near)
 const FIRSTSEC = cut(WORLD, "  var FIRST = { 0: 'isle'", '    return FIRSTP.kind ? FIRSTP : null;\n  }\n', true);
 const KITSRC = fs.readFileSync(path.join(TMP, 'src', 'realm-kit.js'), 'utf8');
-const FORMSRC = cut(KITSRC, '  function outline(R, n, rad, squash) {', '  // a cap over a ring');
+const FORMSRC = cut(KITSRC, '  function outline(R, n, rad, squash) {', '  function cap(B, ring, rise, col) {');
 const FORMS = vm.runInThisContext('(function () { var PI = Math.PI;\n' + FORMSRC + '\n  return { outline: outline, flutes: flutes }; })')();
 let DEST_NOW = null, FIRST_NOW = null;   // (the land's destination while its kit's dest runs: WORLD.dest)
 if (!SEED0OF || !OPENN || !VSEED || !VSALT) throw new Error('ruler: the visit\'s seed or the cells\' salt not found in world.js');

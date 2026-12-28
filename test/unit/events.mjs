@@ -10,7 +10,7 @@
 // plant: {"file": "src/world/216-events.js", "find": "function evSeed() { return AFTER ?", "with": "function evSeed() { return true ?", "why": "sites before the cut (the opening's frames would show the read's own sights)"}
 import { test, assert, vm, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
-const EV = cut(WORLD, '  /* ---------------------------------------------------------------- the events: rare sights, placed */', '  /* ---------------------------------------------------------------- ');
+const EV = cut(WORLD, '  var EV_TIERS =', '  var DEST_D = [7000');
 function page(read, after = true) {
   return vm.runInThisContext('(function () {\n  \'use strict\';\n  var PI = Math.PI, SEEDR = ' + (read >>> 0) + ', AFTER = ' + after + ';\n' + STREAMS + EV +
     '  return { eventsNear: eventsNear, evPoolDepth: evPoolDepth, EV_POOL: EV_POOL, EVAPI: EVAPI, EV_TIERS: EV_TIERS, EV_JIT: EV_JIT, EV_REACH: EV_REACH, EV_CLEAR: EV_CLEAR, evTier: evTier, evSeed: evSeed };\n})')();

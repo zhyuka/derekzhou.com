@@ -104,7 +104,7 @@ test('glslmin: dunes-glsl minified but for D_Hd, which the world\'s own land spl
   const { KEEP, minGlslKeeping, checkGlsl } = await import(new URL('../../tools/glslmin.mjs', import.meta.url));
   const src = fs.readFileSync(path.join(ROOT, 'src/glsl/dunes-glsl.glsl'), 'utf8'), min = minGlslKeeping(src, KEEP.get('dunes-glsl'));
   assert.equal(checkGlsl(src, min), null, 'the same program, token for token');
-  assert.ok(min.length < src.length * 0.75, 'minified: ' + min.length + ' of ' + src.length + ' bytes');
+  assert.ok(min.length < src.length * 0.8, 'minified: ' + min.length + ' of ' + src.length + ' bytes');
   const HP_SITES_FN = vm.runInThisContext('(function () {\n' + cut(WORLD, '  function HP_SITES_FN(g) {', '  function VS_TERRAIN_SPLIT(') + '  return HP_SITES_FN;\n})()');
   const a = HP_SITES_FN(src), b = HP_SITES_FN(min);
   assert.ok(a && b, 'D_Hd is of the split shape in the source and as shipped');

@@ -1,5 +1,3 @@
-  /* ---------------------------------------------------------------- the time of day: a sky's paint, its objects, its waypoints */
-  /* a prepared set's OKLab (as worldLights' are), and its sky's mean light (stops 0-58 deg) */
   function skyLabSet(A) {
     var o = {}, i; LKC.forEach(function (k) { o[k] = lin2lab(A[k]); });
     o.skyFlat = new Float32Array(18); o.mL = 0;
@@ -8,12 +6,7 @@
     o.fam = {}; for (var f in SKY_FAM) { var m = 0; for (i = 0; i < SKY_FAM[f].length; i++) m += o[SKY_FAM[f][i]][0] / SKY_FAM[f].length; o.fam[f] = m; }
     return o;
   }
-  /* the colour families whose contrast is structure: the cloud's lit, shade, deep and rim (a tower behind the name),
-     the haze toward the light and away, the ambient from above and below: each family's mean light rides the light
-     clock with the sky's, each colour's offset from it the structure clock (no change crosses the inks' band, and the
-     two clocks are one) */
   var SKY_FAM = { cl: ['clLit', 'clShade', 'clDeep', 'clRim'], amb: ['ambU', 'ambD'] }, SKY_FAMOF = { clLit: 'cl', clShade: 'cl', clDeep: 'cl', clRim: 'cl', ambU: 'amb', ambD: 'amb' };
-  /* the paint: a role's transform of an OKLab colour (L x kL, capped or floored; C x kC; the hue pulled toward h) */
   function trRole(p, l, out) {
     if (p[0] === 1 && p[1] === 1 && p[3] === 0 && p.length < 5) { out[0] = l[0]; out[1] = l[1]; out[2] = l[2]; return out; }
     var L = l[0] * p[0], C = Math.hypot(l[1], l[2]) * p[1], h = Math.atan2(l[2], l[1]) / DEG;
@@ -23,9 +16,6 @@
     return out;
   }
   var TRS = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  /* a creature's colour (a flock's lit or shade) or a particle's through a sky: creatures keep their own light but the
-     night's (x crK, at most crCap: the white birds pale and moonlit, the dunes' birds silhouettes), the lit role's
-     chroma and hue; particles take the lit role whole. A waypoint: the two skies' midpoint */
   function trCr(O, l, out, part) {
     if (O.wA) {
       var a = trCr(O.wA, l, TRS[0], part), b = trCr(O.wB, l, TRS[1], part);
@@ -41,7 +31,6 @@
     O.d = prepOne(cpRaw(O.rawD)); O.a = prepOne(cpRaw(O.rawA)); O.dl = skyLabSet(O.d); O.al = skyLabSet(O.a);
     O.mD = O.dl.mL; O.mA = O.al.mL; O.mR = (O.mD + O.mA) / 2;
   }
-  /* a sky's own: its two kits' sets, its paint (OKLab per slot, and the whole uP array as drawn in its hold), its amounts */
   function skyObj(id) {
     if (SKY.sets[id]) return SKY.sets[id];
     var S = WSKY[id], V = SKY.V, O = { id: id, w: S.w, sky: S, g: S.g }, s, j, o = [0, 0, 0];
@@ -52,26 +41,24 @@
       var r = ROLE_SLOT[s], B = SKY.baseLab[s];
       if (!r) continue;
       if (r === 'sea') { O.pLab[s * 3] = S.seaLit === undefined ? 1 : S.seaLit; O.pLin[s * 4] = O.pLin[s * 4 + 1] = O.pLin[s * 4 + 2] = O.pLab[s * 3]; continue; }
-      if (r === 'sheen') {   // (the sheen: lit's transform of its colour before its own x0.3, then the x0.3 again)
+      if (r === 'sheen') {
         var sb = SKY.sheenLab; trRole(S.paint.lit, sb, o); var sl = lab2linA(o[0], o[1], o[2]), sv = labA(scl(sl, 0.3));
         O.pLab[s * 3] = sv[0]; O.pLab[s * 3 + 1] = sv[1]; O.pLab[s * 3 + 2] = sv[2];
       } else { trRole(S.paint[r], B, o); O.pLab[s * 3] = o[0]; O.pLab[s * 3 + 1] = o[1]; O.pLab[s * 3 + 2] = o[2]; }
-      if (S.kit) continue;   // ('fair': the kits' own paint, bit for bit)
+      if (S.kit) continue;
       labTo(O.pLin, s * 4, O.pLab[s * 3], O.pLab[s * 3 + 1], O.pLab[s * 3 + 2]);
     }
-    O.crK = 0.5; O.crCap = 0.5;   // (a creature's light under the night's: x0.5, at most 0.5; every sky's words are light)
+    O.crK = 0.5; O.crCap = 0.5;
     O.ceil = S.ceil; O.seaLit = S.seaLit === undefined ? 1 : S.seaLit; O.sunVis = S.kit ? 1 : S.sunVis;
     O.skyEl = S.kit ? null : airSunEl(id);
     O.motes = S.post && S.post.motes !== undefined ? S.post.motes : 0;
-    O.ribK = 0.5;   // (the sand's veils at night, every sky's: x0.5 of the paint's colour, so a sheet near the eye is no lamp against the night sky)
+    O.ribK = 0.5;
     var fx = S.fx || {};
     O.fx = [fx.belt || 0, fx.nlc || 0, fx.galaxy || 0, fx.aurora || 0, fx.moon ? 1 : 0, fx.curtain || 0, 0, 0];
     O.dir = airSkySun(V, O.skyEl);
     SKY.sets[id] = O;
     return O;
   }
-  /* a change's waypoint (the live's way(A, B, far)): the two skies' midpoint, every event at a quarter;
-     through the mist where the two are not neighbours */
   function skyWay(a, b, far) {
     var key = a + '>' + b + (far ? '*' : '');
     if (SKY.sets[key]) return SKY.sets[key];

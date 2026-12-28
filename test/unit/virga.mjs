@@ -18,7 +18,7 @@ import { test, assert, vm, fs, path, ROOT, WORLD, cut, STREAMS } from '../unit-l
 
 const AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') +
   cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(');
-const VIRGA = cut(WORLD, '  var VIRGA_SHARE = ', '  /* ---------------------------------------------------------------- the air');
+const VIRGA = cut(WORLD, '  var VIRGA_SHARE = ', '  var SKY_RATE = 100;');
 const G = vm.runInThisContext('(function () { var PI = Math.PI, SIM = { V: null };\n' + STREAMS + AIRSRC + VIRGA +
   ' return { virgaOn: virgaOn, virgaPath: virgaPath, virgaBody: virgaBody, virgaAspect: virgaAspect, VIRGA_LONG: VIRGA_LONG, airBase: airBase, AIR_H: AIR_H, VIRGA_N: VIRGA_N }; })')();
 const visit = (u10, a = 0.7) => ({ wind: [Math.sin(a), Math.cos(a)], u10 });

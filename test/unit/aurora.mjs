@@ -188,7 +188,7 @@ test('physics: aurora/phases: a breakup brighter, its folds deeper, its fringe p
 // few vector lines by hand. A pixel's one sample against the mean of four at its quarter-pixel corners (the same
 // footprint), in display codes of the aurora's light alone: at most 3 apart anywhere, in a quiet stay and in a breakup
 // with its second arc, at the sheet's centre and seen along it, on a laptop's and a phone's pixel
-const NZ = cut(WORLD, '  var NOISE = { t: null', '  /* stage B: the texture');
+const NZ = cut(WORLD, '  var NOISE = { t: null', '  function noiseInit() {');
 const N3VOL = new Function(STREAMS + VEC + NZ + '\n NOISE.data = noiseData(); NOISE.d64 = new Float64Array(NOISE.data); NOISE.vol = new Uint8Array(NOISE_N * NOISE_N * NOISE_N * 4); for (var z = 0; z < NOISE_N; z++) noiseLayer(z); return NOISE.vol;')();
 const N3 = 32, wrap3 = (i) => ((i % N3) + N3) % N3;
 const n3a = (x, y, z) => {

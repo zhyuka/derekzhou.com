@@ -357,7 +357,7 @@ with them; the map's darkest level at MOON_DARK (0.32) of the highlands' light,
 the highlands at the disc's own colour, so nothing passes the light ceiling;
 lunar north toward the celestial pole (the sky's frame), so the face turns with
 the pole's tilt at 64 deg north; lit by the phase (its terminator crosses the
-features). At the disc's 36 px a cell is about a pixel: as the disc slides by
+features; its unlit sliver is the sky behind it, never darker: no-darkening). At the disc's 36 px a cell is about a pixel: as the disc slides by
 quarter pixels its mean light holds within 2% and no pixel jumps more than half
 its contrast (test/unit/sky.mjs).
 
@@ -629,7 +629,9 @@ with 8 GB or more) 2 and 1.4 Mpx (a 393x852 phone's 786x1704, it was
 Android 1.25 and 1.3 Mpx (every device's before); the canvas at the
 device's own px (at most 2 a CSS px and 2.5 Mpx, or the world's own size
 where that is larger), the world put up to it by one cubic interpolating spline clamped
-to the range of the 2x2 texels it lies between (it was bilinear). Every
+to the range of the 2x2 texels it lies between (it was bilinear). The scene's
+multisample count: the full phone and desktop tiers take the largest the
+context offers, over the design's memory caps (no-glitter outranks them). Every
 frame's time in a two-second ring, each second the median; three slow
 seconds (a median over 1.08 of the pace: under about 55 fps; the owner,
 2026-11-15, "Smooth, >=60 fps": at the old 1.35 a 90, 100, 144 or 165 Hz
@@ -1561,6 +1563,6 @@ of land seeded past the cut's far plane or a seam: "Keep 16 lands"
 (2026-11-13). The world, the realm and kit files, the wing model, the ink birds and the
 plan's worker draw nothing of their own (the worker is
 handed the visit's seed): the hour's is the page's one entropy read. The
-world's one clock is clockNow() (performance.now, above INIT-END), read
+world's one clock is clockNow() (performance.now, its one read), read
 for budgets only, never for what is drawn; time is requestAnimationFrame's
 own.

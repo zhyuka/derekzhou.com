@@ -10,7 +10,7 @@
 // plant: {"file": "src/world/280-ground-what-stands-ahead.js", "find": "return Math.max(yT, g0 + lc, fogTopAt(V, CS.x, CS.z) + 1 + MIST_OVER);", "with": "return Math.max(yT, g0 + lc);", "why": "the camera aimed down into a fog pool"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
-const FOGSEC = cut(WORLD, '  /* ---------------------------------------------------------------- the fog pools (delight-weather: AIR\'s events) */', '  function fogU(');
+const FOGSEC = cut(WORLD, '  var FOG_K = 9,', '  function fogU(');
 const GLSL = (f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
 
 // a fake page: one site, a probe that answers with a given land, the cloud sea's weight, AIR's depth (4x the mist, as
@@ -77,7 +77,7 @@ test('fog: drawn by the mist pools\' shading over the land and the stones, and t
 // its fog terms and the spring cut from the world as it ships; the hard rule's floor 1 m over the pool's top never acts,
 // the camera eases over the top by the least, and the height's change of speed stays within the spring's limits
 test('fog: a dive held across a 40 m fog pool never meets the hard rule; it eases over the top by the spring', () => {
-  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  /* can the camera climb over a solid');
+  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15');
   const SPRING = cut(WORLD, '    var yT = heightTarget(V, t), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
   const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
   const fly = (fogAhead) => vm.runInThisContext('(function (fogAhead) {\n  \'use strict\';\n  var DEG = Math.PI / 180, CLIMB_LEAD = 2.2, SLIP_T = 90, SLIP_REACH = 1200;\n' +

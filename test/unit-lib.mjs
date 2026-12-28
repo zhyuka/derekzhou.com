@@ -29,8 +29,8 @@ function cut(s, a, b, withEnd = false) {   // from anchor a (included) to anchor
   assert.ok(j >= 0, 'end anchor not found after ' + JSON.stringify(a) + ': ' + JSON.stringify(b));
   return s.slice(i, withEnd ? j + b.length : j);
 }
-const STREAMS = cut(WORLD, '  /* ---------------------------------------------------------------- streams */', '  /* ---------------------------------------------------------------- colour */');
-const VEC = cut(WORLD, '  /* ---------------------------------------------------------------- small vector maths (build time) */', '  var BUILD = ');
+const STREAMS = cut(WORLD, '  function mix32(a)', '  function s2l(c)');
+const VEC = cut(WORLD, '  function add(a', '  var BUILD = ');
 
 // ------------------------------------------------------------------ the golden values, one file an area (test/golden/unit/<area>.json)
 const GOLDS = {};

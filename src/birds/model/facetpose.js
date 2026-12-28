@@ -1,31 +1,3 @@
-// facetpose.js, the ink birds' wing model (src/birds/model/, served as written). Written by hand. Its comments keep the
-// tags and file names of the development record it came from (rounds, labs, judges), outside this repository.
-/* facetpose.js (majestic round, form): the faceted M posed. No DOM, no clock, no entropy; allocation-free per call.
-
-     var P = FACETPOSE(FACETFORM);
-     P.pose()                         a new pose (Float64Array(22), the glide's zeros)
-     P.glide(kind, k, pose)           the kind's glide (the arm's dihedral by k: each bird's own set) with its tip set
-     P.from14(p14, pose)              the last round's 14-angle pose (birdpose.js) into this one (the tips at rest)
-     P.from20(p20, pose, kind)        the motion designer's 20-angle pose (rig3.js: a tip joint more) into this one
-     P.verts(kind, pose, out)         every vertex posed (out: 3 x nv, body frame: x forward, y left, z up; spans)
-     P.facetNormals(kind, V, out)     each facet's normal (area-weighted over its triangles; unit), out: 3 x nf
-     P.paper16(kind, pose, out48)     the last round's 16 points (tips, wrists, shoulders, trailing edges; the body point)
-     P.chain(kind, V, out21)          the leading edge's M, tip to tip (7 points; the pen's floor runs along it)
-     P.bones(kind, pose, out156)      the 13 bones (R 9, t 3 each) for skinning the static mesh on the GPU
-     P.light(kind, N, eye, L, out, area)  each facet's light (option 5: white paper lit like cloud); returns the one tone
-     P.lodK(spanPx)                   the facets' share by the bird's ink span on the window (0 under 20 px, 1 from 64)
-     P.mix(a, b, w, pose)             a blend, angle by angle
-     P.flexBeat(kind, ph, pose)       a STAND-IN beat with the wing's flex (for the form's turntables only: the motion
-                                      designer's beat drives the rig in the build)
-
-   THE RIG (per side; the right mirrors the left in y): the shoulder at the body point turns the arm (dih + up, swp +
-   forward, twi + leading edge up; R = Rz(-swp) Rx(dih) Ry(-twi), as birdpose.js), ext (1 straight; less draws the
-   wrist in); the wrist turns the hand relative to the arm (dih, swp, twi); the wrist's FOLD LINE (the wrist section)
-   takes half the hand's turn (a crease bisects its fold); the tip's three pleats turn on their own joints at the
-   knuckle's leading edge: dih (curl: + up), swp (+ forward; the tips trailing -), twi (+ leading edge up: the trailing
-   edge down), spread (+ fans the trailing pleats back), each pleat taking its share (FACETFORM.primw). The pose (22
-   floats): left 0-10, right 11-21: arm dih, swp, twi, ext; hand dih, swp, twi; tip dih, swp, twi, spread (degrees; ext
-   a share). The first ten of a side are the motion designer's rig3.js (from20); the first seven the last round's. */
 (function (root) {
   'use strict';
   var DEG = Math.PI / 180;
@@ -37,13 +9,12 @@
     function ry(a, o) { var c = Math.cos(a), s = Math.sin(a); o[0] = c; o[1] = 0; o[2] = s; o[3] = 0; o[4] = 1; o[5] = 0; o[6] = -s; o[7] = 0; o[8] = c; return o; }
     function rz(a, o) { var c = Math.cos(a), s = Math.sin(a); o[0] = c; o[1] = -s; o[2] = 0; o[3] = s; o[4] = c; o[5] = 0; o[6] = 0; o[7] = 0; o[8] = 1; return o; }
     function joint(dih, swp, twi, o) { rz(-swp * DEG, M1); rx(dih * DEG, M2); mul(M1, M2, M3); ry(-twi * DEG, M1); return mul(M3, M1, o); }
-    /* the bones of one side (rotation R and origin t, body frame): 13 slots of 12 (R 9, t 3); 0 the body */
     var BN = new Float64Array(13 * 12), RA = new Float64Array(9), RH = new Float64Array(9), RJ = new Float64Array(9), RF = new Float64Array(9), TMP = new Float64Array(9);
     for (var bi = 0; bi < 13; bi++) { BN[12 * bi] = 1; BN[12 * bi + 4] = 1; BN[12 * bi + 8] = 1; }
     function setBone(k, R, tx, ty, tz, sg) {
       var o = 12 * k;
       for (var i = 0; i < 9; i++) BN[o + i] = R[i];
-      if (sg < 0) { BN[o + 1] = -BN[o + 1]; BN[o + 3] = -BN[o + 3]; BN[o + 5] = -BN[o + 5]; BN[o + 7] = -BN[o + 7]; ty = -ty; }   // (mirrored: M R M)
+      if (sg < 0) { BN[o + 1] = -BN[o + 1]; BN[o + 3] = -BN[o + 3]; BN[o + 5] = -BN[o + 5]; BN[o + 7] = -BN[o + 7]; ty = -ty; }
       BN[o + 9] = tx; BN[o + 10] = ty; BN[o + 11] = tz;
     }
     function bones(K, p) {
@@ -51,13 +22,12 @@
         var o = side * NP, sg = side ? -1 : 1, base = 1 + 6 * side, i, j;
         var ext = p[o + 3];
         joint(p[o], p[o + 1], p[o + 2], RA);
-        joint(p[o + 4], p[o + 5], p[o + 6], RJ); mul(RA, RJ, RH);                 // the hand
-        joint(0.5 * p[o + 4], 0.5 * p[o + 5], 0.5 * p[o + 6], RJ); mul(RA, RJ, RF);   // the fold line: half the hand's turn
-        var wx = RA[1] * K.A * ext, wy = RA[4] * K.A * ext, wz = RA[7] * K.A * ext;   // the wrist (left frame)
+        joint(p[o + 4], p[o + 5], p[o + 6], RJ); mul(RA, RJ, RH);
+        joint(0.5 * p[o + 4], 0.5 * p[o + 5], 0.5 * p[o + 6], RJ); mul(RA, RJ, RF);
+        var wx = RA[1] * K.A * ext, wy = RA[4] * K.A * ext, wz = RA[7] * K.A * ext;
         setBone(base, RA, 0, 0, 0, sg);
         setBone(base + 1, RF, wx, wy, wz, sg);
         setBone(base + 2, RH, wx, wy, wz, sg);
-        /* the pivot of the tip: the knuckle's leading edge, on the hand */
         var px = -K.dims.kx, py = K.yK;
         var tx = wx + RH[0] * px + RH[1] * py, ty = wy + RH[3] * px + RH[4] * py, tz = wz + RH[6] * px + RH[7] * py;
         for (i = 0; i < 9; i++) RHS[9 * side + i] = RH[i];
@@ -65,7 +35,6 @@
         tips(p, o, base, sg, RH, tx, ty, tz);
       }
     }
-    /* the three tip bones of a side, on its hand RH and pivot t */
     var RHS = new Float64Array(18), TS = new Float64Array(6), RHQ = new Float64Array(9);
     function tips(p, o, base, sg, R, tx, ty, tz) {
       for (var j = 0; j < 3; j++) {
@@ -74,8 +43,6 @@
         setBone(base + 3 + j, TMP, tx, ty, tz, sg);
       }
     }
-    /* the bones of a pose that differs from the last one made only in its tips' curl (p[7], p[18]): the arm, the hand
-       and the fold kept, the tips made again (the same sums as making them all) */
     function bonesTips(kind, p, out) {
       for (var side = 0; side < 2; side++) {
         for (var i = 0; i < 9; i++) RHQ[i] = RHS[9 * side + i];
@@ -95,8 +62,6 @@
       }
       return out;
     }
-    /* the 13 bones (R row-major 9, t 3: 12 floats each) for a pose, for skinning on the GPU (the static mesh: FORM.v in
-       its bones' frames, FORM.b the bone of each vertex): x_body = R x_local + t */
     function bonesOf(kind, p, out) { bones(KIND[kind], p); for (var i = 0; i < 156; i++) out[i] = BN[i]; return out; }
     function facetNormals(kind, V, out) {
       var K = KIND[kind], T = K.tri, tf = K.tf, nf = K.facets.length, i, a, b, c, f;
@@ -130,9 +95,6 @@
       }
       return o;
     }
-    /* the motion designer's 20 (birds3d/majestic/motion/proto/rig3.js: per side arm dih, swp, twi, ext, hand dih, swp,
-       twi, tip dih, swp, twi; left 0-9, right 10-19) into this pose: the same angles, the spread 0 (or the kind's glide
-       spread when kind is given) */
     function from20(q, o, kind) {
       var sp = kind && KIND[kind] ? KIND[kind].tipg[3] : 0;
       for (var s = 0; s < 2; s++) { for (var i = 0; i < 10; i++) o[s * NP + i] = q[10 * s + i]; o[s * NP + 10] = sp; }
@@ -141,19 +103,6 @@
     function from14(q, o) { for (var s = 0; s < 2; s++) { for (var i = 0; i < 7; i++) o[s * NP + i] = q[7 * s + i]; for (i = 7; i < NP; i++) o[s * NP + i] = 0; } return o; }
     function mix(a, b, w, o) { for (var i = 0; i < 2 * NP; i++) o[i] = a[i] + (b[i] - a[i]) * w; return o; }
 
-    /* THE LIGHT (the reference; option 5, "Birds of light": white paper lit like cloud, no gold, no head).
-       light(kind, N, eye, L, out, area) fills out (3 x nf, linear, before the grade) with each facet's own light and
-       returns the bird's ONE TONE (the last round's light: the same panels lit with its constants, area-weighted: the
-       bright white the hold and the true-size outline were tuned on). Each facet: its normal turned toward the eye;
-       the sun on the paper (SUN_K of the world's sun: lit facets near white, never all blown to one white), a share of
-       it through the paper from behind (TRANS: lit paper glows against the light), the sky's light from above and, as
-       thin paper passes it, a share of it under every facet (SKYT: the shade cool, the sky's blue), the lit cloud sea's
-       from below (BOUNCE x seaLit), and a soft rim where a facet turns edge-on to the eye (RIM, the more against the
-       light). L: { sunDir (unit, toward the sun), sunVis, sunC, ambU, ambD, clLit } as the world's HOST.light(); eye:
-       the unit vector from the bird to the eye; N: facet normals in the same frame; area: each facet's area on the
-       window (px), for the one tone. THE LEVEL OF DETAIL: the renderer shows, per facet, mix(graded one tone, graded
-       facet light, lodK(spanPx)): a bird of today's true size (under LOD[0] px of ink span) is its one bright tone, as
-       the last round's (the M's outline and its lightness against the sky kept), the facets coming in by LOD[1] px. */
     var LT = { PAPER: [0.94, 0.911, 0.853], SUN_K: 0.7, WRAP: 0, TRANS: 0.4, SKYT: 0.3, BOUNCE: 0.25, GAIN: 1.08, RIM: 0.22, RIM_P: 3,
                ONE: { SUN_K: 1, WRAP: 0.45, TRANS: 0.3, SKYT: 0, BOUNCE: 0.45, RIM: 0 }, LOD: [20, 64] };
     var ONE = new Float64Array(3);
@@ -181,14 +130,9 @@
     }
     function lodK(spanPx) { var x = Math.min(1, Math.max(0, (spanPx - LT.LOD[0]) / (LT.LOD[1] - LT.LOD[0]))); return x * x * (3 - 2 * x); }
 
-    /* A STAND-IN BEAT with the wing's flex, for the form's turntables (the motion designer's beat drives the rig in the
-       build): the arm sweeps its stroke; the hand lags it (HAND_LAG of a beat) and straightens on the downstroke; on the
-       upstroke the wrist folds (ext down, the hand swept back and drooped) and opens again at the top; the pleats lag
-       the hand (TIP_LAG more), curl up under the downstroke's load and trail on the upstroke; the trailing edge twists
-       (the hand pronated on the downstroke, supinated on the upstroke). ph: 0 the top of the stroke. */
     var FB = { DOWN: 0.55, HAND_LAG: 0.09, TIP_LAG: 0.07, AMP: 30, EXT_UP: 0.84, HSWP_UP: -16, HDROOP_UP: -14, CURL: 12, TLAG: 10, PRON: 7, SUP: 9 };
     function fr(x) { x = x % 1; return x < 0 ? x + 1 : x; }
-    function strokeS(ph) { ph = fr(ph); return ph < FB.DOWN ? Math.cos(Math.PI * ph / FB.DOWN) : -Math.cos(Math.PI * (ph - FB.DOWN) / (1 - FB.DOWN)); }   // +1 top, -1 bottom
+    function strokeS(ph) { ph = fr(ph); return ph < FB.DOWN ? Math.cos(Math.PI * ph / FB.DOWN) : -Math.cos(Math.PI * (ph - FB.DOWN) / (1 - FB.DOWN)); }
     function upW(ph) { ph = fr(ph); if (ph < FB.DOWN) return 0; var s = Math.sin(Math.PI * (ph - FB.DOWN) / (1 - FB.DOWN)); return s * s; }
     function downW(ph) { ph = fr(ph); if (ph >= FB.DOWN) return 0; var s = Math.sin(Math.PI * ph / FB.DOWN); return s * s; }
     function flexBeat(kind, ph, o) {
@@ -197,17 +141,17 @@
       var uw = upW(ph - 0.5 * FB.HAND_LAG), dw = downW(ph - FB.HAND_LAG), uwt = upW(ph - FB.HAND_LAG - FB.TIP_LAG), dwt = downW(ph - FB.HAND_LAG - FB.TIP_LAG);
       for (var side = 0; side < 2; side++) {
         var b = side * NP;
-        o[b] = g[0] + 4 + FB.AMP * s;                          // the arm's stroke about a little over its glide
-        o[b + 1] = g[1] + 6 * dw - 4 * uw;                     // forward on the downstroke, back on the upstroke
-        o[b + 2] = g[2] - FB.PRON * dw + FB.SUP * uw;          // pronated down, supinated up
-        o[b + 3] = 1 - (1 - FB.EXT_UP) * uw;                   // the wrist drawn in on the upstroke
-        o[b + 4] = g[4] + 18 * (1 - 0.5 * (1 + sh)) * (1 - uw) + FB.HDROOP_UP * uw + 10 * (sh - s);   // the hand lags the arm, opens on the downstroke, droops folded on the upstroke
-        o[b + 5] = g[5] + FB.HSWP_UP * uw;                     // swept back on the upstroke
-        o[b + 6] = g[6] - 1.5 * FB.PRON * dw + 1.5 * FB.SUP * uw;   // the hand's twist the larger
-        o[b + 7] = tg[0] + FB.CURL * dwt - 0.5 * FB.CURL * uwt + 8 * (st - sh);   // the pleats curl up under load, lag the hand
-        o[b + 8] = tg[1] - FB.TLAG * uwt - 3 * dwt;            // trail (swept back) on the upstroke
+        o[b] = g[0] + 4 + FB.AMP * s;
+        o[b + 1] = g[1] + 6 * dw - 4 * uw;
+        o[b + 2] = g[2] - FB.PRON * dw + FB.SUP * uw;
+        o[b + 3] = 1 - (1 - FB.EXT_UP) * uw;
+        o[b + 4] = g[4] + 18 * (1 - 0.5 * (1 + sh)) * (1 - uw) + FB.HDROOP_UP * uw + 10 * (sh - s);
+        o[b + 5] = g[5] + FB.HSWP_UP * uw;
+        o[b + 6] = g[6] - 1.5 * FB.PRON * dw + 1.5 * FB.SUP * uw;
+        o[b + 7] = tg[0] + FB.CURL * dwt - 0.5 * FB.CURL * uwt + 8 * (st - sh);
+        o[b + 8] = tg[1] - FB.TLAG * uwt - 3 * dwt;
         o[b + 9] = tg[2] - 0.8 * FB.PRON * dwt + 1.2 * FB.SUP * uwt;
-        o[b + 10] = tg[3] + 4 * uwt;                           // fanned a little on the upstroke (slots open)
+        o[b + 10] = tg[3] + 4 * uwt;
       }
       return o;
     }

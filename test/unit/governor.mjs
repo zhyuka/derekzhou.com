@@ -6,7 +6,7 @@ import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD,
 // ------------------------------------------------------------------ the governor, on synthetic frame clocks
 // (dev-speed item 5) governor() cut from the world as it ships, run against frame times made here: the render scale's
 // ladder (RUNG over RUNGS), its steps down and back up, the pace it learns, and the floor that gives up
-const GOV = cut(WORLD, '  var GOVD = new Float32Array(120)', '  /* too slow even so: the world steps aside');
+const GOV = cut(WORLD, '  var GOVD = new Float32Array(120)', '  function markStill');
 function governed(rungs = [1, 0.85, 0.72, 0.6, 0.5]) {
   return vm.runInThisContext('(function (RUNGS) {\n  \'use strict\';\n  var STILLMODE = false, OPT = {}, RUNG = 0, gave = 0;\n' +
     '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function giveUp() { gave++; }\n' + GOV +

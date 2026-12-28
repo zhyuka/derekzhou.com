@@ -57,8 +57,8 @@ test('drag: across the window\'s width the view turns 90 degrees, on any width',
 // on every frame at 60 to 240 Hz and any phase of the steps: the turn a frame is the finger's move that frame, and the
 // time behind the finger is only the move's own lag. (Before: the first step of a frame took the frame's whole drag,
 // drawn between the steps, so a frame turned 0, 1 or 2 frames' worth and the view trailed the finger by 0-17 ms.)
-const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  /* the page\'s touch: one finger steers');
-const ADV = cut(WORLD, '  var TSCALE = 1;', '  /* the world, built');
+const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  var TOUCHMODE = null;');
+const ADV = cut(WORLD, '  var TSCALE = 1;', '  function visitBuilt');
 const MOVE2 = cut(WORLD, '  function onMove(e) {', '  function onClick(e) {');   // (onUp and endDrag too: the lift's sample)
 function flying(phase, boot = false) {   // boot: not yet landed (no frame before the pre-roll; arrive, its first step, sets the yaw and keeps the tilt)
   return vm.runInThisContext('(function (PHASE, BOOT) {\n  \'use strict\';\n' +

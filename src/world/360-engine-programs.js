@@ -1,25 +1,11 @@
-  /* ---------------------------------------------------------------- engine programs (shared by every realm) */
   var EP = {}, ENG = { st: 0, k: 0, names: null };
   var NOISE3 = null, GRID = null, FULLVAO = null, QUAD_VB = null, STRIP = null, VCUBE = null, VTMP = null, ICO = null, BAKEFB = null, CREATURE = null;
-  /* the engine's own resources and programs, made once (again after a lost context) by the boot's stages: B the
-     objects (bootObjects), C the programs with every realm's and the birds' (progStep), E the noise (noiseStep) */
-  function engineOk() { for (var k in EP) if (!EP[k].ok && !(EP[k].late && EP[k].st !== 3)) return false; return true; }   // (the noise has no program)
-  /* stage B: every object the engine draws with (the grid, the strips, the cube, the icosahedron, the bake's scratch,
-     the creatures, the glows' quad, the noise, the read-back ring, the warm table's targets), and the registration of
-     its programs and every realm's (compiled at stage C, all at once) */
+  function engineOk() { for (var k in EP) if (!EP[k].ok && !(EP[k].late && EP[k].st !== 3)) return false; return true; }
   function bootObjects() {
     buildEngine();
-    poolPre();   // (the cells' and visits' objects made ahead)
+    poolPre();
     for (var k = 0; k < ORDER.length; k++) { var d = REALMS[ORDER[k]]; if (!d.bad) realmProgs(d); }
   }
-  /* does this GPU filter an 8-bit texture at 8 bits? Two texels 4 codes apart (the clouds' soft
-     band is about four and a half codes wide), sampled at 64 points between them into a half-float target and read
-     back: filtered at 8 bits the answer comes in steps of a whole code (an error up to half a code, 0.002); filtered
-     in float, or with 8-bit weights on a float result, under a hundredth of a code. Where it is 8-bit (WebKit's
-     renderer here) the clouds' volumes are made at 16 bits (VOL16); elsewhere (SwiftShader, and the GPUs that filter
-     in float) they stay RGBA8, half the bytes and the bandwidth. Unknown (no float targets: RGBA8; a read that
-     fails: 16 bits, the safe side). The record files the answer (device.vol16, device.filtErr), so the owner's
-     record says what the iPhone does. Switch vol16=0/1 forces it (dev, the record's A/B) */
   var VOL16 = false, FILTERR = -1;
   function probeFilter() {
     VOL16 = false; FILTERR = -1;
@@ -52,19 +38,18 @@
   function buildEngine() {
     GRID = makeGrid();
     FULLVAO = gl.createVertexArray();
-    var tq = clockNow(); probeFilter(); BOOT.probe0 = clockNow() - tq;   // (before any volume is made; its link and read-back wait on the GPU process, timed apart for the hold's forecast)
+    var tq = clockNow(); probeFilter(); BOOT.probe0 = clockNow() - tq;
     var sv = [], i; for (i = 0; i <= 32; i++) sv.push(i / 32, -1, i / 32, 1);
     STRIP = { vb: gl.createBuffer(), vaoR: gl.createVertexArray(), n: 66 };
     gl.bindBuffer(gl.ARRAY_BUFFER, STRIP.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sv), gl.STATIC_DRAW);
     gl.bindVertexArray(STRIP.vaoR); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
-    // the unit cube a cloud volume is drawn as (36 corners), and the bake's scratch density (64 cubed)
     var cv = [], C = [[-1, -1, -1], [1, -1, -1], [-1, 1, -1], [1, 1, -1], [-1, -1, 1], [1, -1, 1], [-1, 1, 1], [1, 1, 1]];
     [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]].forEach(function (q) { [q[0], q[1], q[2], q[0], q[2], q[3]].forEach(function (k) { cv.push(C[k][0], C[k][1], C[k][2]); }); });
     VCUBE = { vao: gl.createVertexArray(), vb: gl.createBuffer() };
     gl.bindVertexArray(VCUBE.vao); gl.bindBuffer(gl.ARRAY_BUFFER, VCUBE.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cv), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
-    (function () {   // an icosahedron, 20 faces as 60 vertices
+    (function () {
       var t = (1 + Math.sqrt(5)) / 2, V3 = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
       var F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]], out = [], l = Math.sqrt(1 + t * t);
       F.forEach(function (f) { f.forEach(function (i) { out.push(V3[i][0] / l, V3[i][1] / l, V3[i][2] / l); }); });
@@ -72,18 +57,18 @@
     })();
     VTMP = { t: gl.createTexture(), f: gl.createFramebuffer() };
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_3D, VTMP.t);
-    gl.texImage3D(gl.TEXTURE_3D, 0, VOL16 ? gl.RG16F : gl.RG8, 64, 64, 64, 0, gl.RG, VOL16 ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);   // the distance with its billows, and without (half floats where VOL16, as the volumes)
+    gl.texImage3D(gl.TEXTURE_3D, 0, VOL16 ? gl.RG16F : gl.RG8, 64, 64, 64, 0, gl.RG, VOL16 ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
     tex3params(); gl.activeTexture(gl.TEXTURE0);
     var list = [
       ['sky', VS_FAR, FS_SKY], ['depth', VS_FULL, FS_DEPTHDOWN],
       ['pre', VS_FULL, FS_PRE], ['down', VS_FULL, FS_DOWN], ['up', VS_FULL, FS_UP], ['comp', VS_FULL, FS_COMP], ['blit', VS_FULL, FS_BLIT],
       ['vdens', VS_FULL, FS_VDENS], ['vlight', VS_FULL, FS_VLIGHT], ['vbody', VS_VBODY, FS_VBODY], ['virga', VS_VIRGA, FS_VIRGA], ['occ', VS_OCC, FS_OCC], ['creature', VS_CREATURE, FS_CREATURE],
       ['cacc', VS_FULL, FS_CACC],
-      ['cshadow', HEAD + VS_CSH, HEAD + FS_CSH]   // (physics: light/cloud-shadow: 262)
+      ['cshadow', HEAD + VS_CSH, HEAD + FS_CSH]
     ];
     EP = {};
-    noiseInit();   // (the noise's texture, and its bake's stream: no program)
-    list = list.filter(function (l) { return l[0] !== 'virga' || lateCan(); });   // (physics: clouds/virga: only where programs can be made after the show (073: late); where every program is made before it (no parallel compile: WebKit, the byte-target phones) none, so the boot never pays for it, and its bodies carry none: 410)
+    noiseInit();
+    list = list.filter(function (l) { return l[0] !== 'virga' || lateCan(); });
     list.forEach(function (l) { EP[l[0]] = compile(l[1], l[2], 'engine.' + l[0]); });
     BAKEFB = gl.createFramebuffer();
     makeCreatures();
@@ -92,7 +77,7 @@
     warmInit();
     return true;
   }
-  function makeCreatures() {   // the meshes: a gull (an M of two jointed wings) and a ray (a diamond, its wings in strips), one buffer
+  function makeCreatures() {
     var v = [], i;
     function T(a, b, c) { v.push(a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], c[0], c[1], c[2], c[3]); }
     [-1, 1].forEach(function (s) {
@@ -110,11 +95,10 @@
       T([0, 0.01, -0.18, -1], [0.03 * s, 0, -0.2, -1], [0, 0, -0.95, -1]);
     });
     var nr = v.length / 4 - nb;
-    // a moth: a slim body, a rounded fore wing and a smaller hind wing on each side (w 1 fore, 2 hind)
     var m0 = v.length / 4;
     T([0, 0.02, 0.22, 0], [0.025, 0, 0, 0], [0, 0.02, -0.2, 0]); T([0, 0.02, 0.22, 0], [0, 0.02, -0.2, 0], [-0.025, 0, 0, 0]);
     [-1, 1].forEach(function (s) {
-      function wing(z0, z1, span, w) {   // a fan of triangles from the root: a rounded wing
+      function wing(z0, z1, span, w) {
         var pts = [], k, N = 7;
         for (k = 0; k <= N; k++) { var a = k / N * Math.PI, r = span * (0.75 + 0.25 * Math.sin(a)); pts.push([s * (0.03 + Math.sin(a) * r), 0, (z0 + z1) / 2 + Math.cos(a) * (z1 - z0) / 2 * (0.6 + 0.4 * Math.sin(a))]); }
         var root = [s * 0.03, 0, (z0 + z1) / 2, w];
@@ -123,7 +107,6 @@
       wing(0.2, -0.06, 0.47, 1); wing(0.0, -0.26, 0.33, 2);
     });
     var nm = v.length / 4 - m0;
-    // a jelly: a bell (w 0) and five threads hanging from its rim (w 1 at the rim .. 2 at the end), each two crossed ribbons
     var j0 = v.length / 4, PR = [[0.5, 0.0], [0.47, 0.18], [0.38, 0.36], [0.24, 0.5], [0.0, 0.56]], SG = 10;
     for (var pi = 0; pi + 1 < PR.length; pi++) for (var sg = 0; sg < SG; sg++) {
       var a0 = sg / SG * 2 * Math.PI, a1 = (sg + 1) / SG * 2 * Math.PI, P0 = PR[pi], P1 = PR[pi + 1];
@@ -140,7 +123,6 @@
       }
     }
     var nj = v.length / 4 - j0;
-    // a floating cap: a shallow dome (w 0), a ring of beads at its rim (w 1), a disc beneath (w 2)
     var c0 = v.length / 4, CPR = [[1.0, 0.0], [0.96, 0.1], [0.72, 0.28], [0.34, 0.41], [0.0, 0.45]], CS2 = 14;
     for (pi = 0; pi + 1 < CPR.length; pi++) for (sg = 0; sg < CS2; sg++) {
       var b0 = sg / CS2 * 2 * Math.PI, b1 = (sg + 1) / CS2 * 2 * Math.PI, Q0 = CPR[pi], Q1 = CPR[pi + 1];
