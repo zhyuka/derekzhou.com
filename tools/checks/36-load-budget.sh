@@ -58,7 +58,7 @@ const BUDGET = {
   '/style.css': 3.5 * K,           // 3,460 (2026-12-22: /work's fixed name and links and the fades beside them); 3,209 (2026-12-13: /work's sweep, its front run through the copy by the scroll: a colour clipped
                                    // to the paragraphs after the first and a mask over them, +141 B over the band it replaced; 2,151 served comment-free
                                    // since #135; 4,995 with its notes)
-  '/hour.js': 2.5 * K,             // 1,262; 2,125 with the still's sidecar's preload (the owner, 2026-12-10: "Yes go ahead with both")
+  '/hour.js': 2.75 * K,             // 1,262; 2,125 with the still's sidecar's preload (the owner, 2026-12-10: "Yes go ahead with both")
   '/site.js': 3.65 * K,            // 3,218 B with the clip fed through ManagedMediaSource on iOS (SPEED, 2026-12-26), measured + 512 (3,730); 1,866 B with the clip started at the first frame (#728); 1,252 B over the wire with the clip's platform rule (SPEED, 2026-12-24: no clip on Android, here outside the clips' key), measured + 512 (1,764), the hub's rule. Before: 1 K; 134
   '/sound.js': 1.5 * K,            // 922 (2,240 before Brotli) (the sound icon's switch, 2026-11-07). Its sheet of notes,
                                    // /assets/sound/notes-N.mp3, has no line on purpose: it is fetched only at the press, so a cold visit

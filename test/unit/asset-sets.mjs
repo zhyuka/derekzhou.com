@@ -33,7 +33,7 @@ function pick(site) {   // the built hour.js in a fake page (as test/unit/clips.
     crypto: { getRandomValues: (a) => { a[0] = 3; return a; } },
     document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link.still' || s === 'link.still[data-clips]' ? link : null), getElementById: () => null },
     navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', deviceMemory: 8, maxTouchPoints: 0, hardwareConcurrency: 8 },
-    screen: { width: 1920, height: 1080 }, innerWidth: 1920, innerHeight: 1080
+    screen: { width: 1920, height: 1080 }, innerWidth: 1920, innerHeight: 1080, getComputedStyle: () => ({ getPropertyValue: () => '1080px' })
   };
   ctx.window = ctx; ctx.window.matchMedia = (q) => ({ matches: /\(max-aspect-ratio: (\d+)\/(\d+)\)/.test(q) ? (([, a, b]) => 1920 * +b <= 1080 * +a)(/\(max-aspect-ratio: (\d+)\/(\d+)\)/.exec(q)) : false });
   vm.runInNewContext(fs.readFileSync(path.join(site, 'hour.js'), 'utf8'), ctx);
