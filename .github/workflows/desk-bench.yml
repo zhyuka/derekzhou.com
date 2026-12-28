@@ -5,11 +5,12 @@ on:
   push:
     branches: [claude/android-clip-bench]
     paths: [tools/bench/desk.mjs, .github/workflows/desk-bench.yml]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   mac:
-    runs-on: macos-15
+    runs-on: macos-15   # (Apple silicon, its GPU: the Intel runner draws WebGL in software; the first try, 52271935365, got no runner for capacity)
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
