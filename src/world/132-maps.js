@@ -103,7 +103,7 @@
       var C = mcIn ? mcIn.C : (fbm(x, z, M.lamC, M.octC, M.gC, sC, o3), clamp(w.aC * o3[0], -1.2, 1.25));
       hb(C, hbo0);
       Eb = clamp(Eb * (0.75 + 0.25 * sstep(60, 500, hbo0[0])) + 0.35 * sstep(80, 700, hbo0[0]), 0, 1);
-      o.Eb = Eb; o.E = clamp(Eb + po[0], 0, 1);
+      o.E = clamp(Eb + po[0], 0, 1);
       o.rk = po[1];
       fbm(x, z, 1500, 3, 0.6, sM, o3); o.mb = 0.25 * o3[0]; o.m = o.mb + po[2];
       fbm(x, z, 2000, 3, 0.6, sSv, o3); o.Svb = sstep(-0.6, 0.6, o3[0]); o.Sv = clamp(o.Svb + po[3], 0, 1);
@@ -117,7 +117,6 @@
     w.Eamp = Eamp;
     // the relief amplitude: the place's roughness, larger on uplands and mountains
     function ampOf(E, hbv) { return Eamp(E) * (1 + 0.8 * sstep(100, 900, hbv)); }
-    w.ampOf = ampOf;
     var hbo = [0, 0];
     var mc = {}, pc = {};
     // the slow weights, a function of the macro and place channels only (the GPU bakes them)
@@ -133,14 +132,12 @@
       // terraces and mesas: dry, layered rock (not sand seas, not lava), where it is rough enough to stand in tiers
       var Km = dry * L(mc.Ar + pc.rk, 0.16, 0.12) * (1 - mc.V) * (1 - 0.8 * Kd) * sstep(0.22, 0.55, pc.E);
       // ridges: rough, rocky or cold uplands
-      var kr = sstep(0.45, 0.9, pc.E) * (0.5 + 0.5 * sstep(150, 700, hbv));
       // valleys (fluvial): wet enough to carve, not in sand seas
       var Kv = L(lnPd, Math.log(420), 0.6) * (1 - Kd) * (1 - 0.6 * Km);
       // lakes: the share of the land under the lake level rises with wetness and lowness
       var thrL = -1.35 + 0.9 * sstep(6.0, 7.3, lnPd) * (1 - sstep(150, 600, hbv)) + 0.15 * (pc.m / 0.4);
-      var Kl = clamp(mc.V + pc.kx * 0.5, 0, 1);
       var step = K.terrace.step_min + (K.terrace.step_max - K.terrace.step_min) * sstep(0.3, 0.9, pc.E);
-      o.hb = hbv; o.A = A; o.Kd = Kd; o.Km = Km; o.kr = kr; o.Kv = Kv; o.thrL = thrL; o.Kl = Kl; o.step = step; o.lnPd = lnPd; o.Tl0 = Tl0; o.sand = sand; o.dry = dry;
+      o.hb = hbv; o.A = A; o.Kd = Kd; o.Km = Km; o.Kv = Kv; o.thrL = thrL; o.step = step; o.sand = sand; o.dry = dry;
       return o;
     };
     // ---- (world6) the two kits' weights, smooth functions of the maps (logistic shaping curves; no switch, no integer
@@ -154,6 +151,6 @@
       var wC = L(thC - Bq, 0, KK.wB);
       var sandy = L(mc.ArN + KK.rkS * pc.rk, KK.ar0, KK.arW);
       var Ds = L(KK.dryP - lnPd, 0, KK.dryW) * L(mc.T, KK.T0, KK.TW) * (0.35 + 0.65 * sandy);
-      o.wC = wC; o.wD = clamp(Ds + pc.kd, 0, 1); o.Bq = Bq; o.thC = thC;
+      o.wC = wC; o.wD = clamp(Ds + pc.kd, 0, 1); o.thC = thC;
       return o;
     };

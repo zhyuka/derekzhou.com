@@ -177,7 +177,7 @@ void kitW(vec2 p, out vec3 wD, out vec3 wC) { vec3 a, b; kitW4(p, wD, wC, a, b);
   function worldLights(V) {
     var raw = V.lightRaw, rawB = V.def.lightB(RNG(subseed(V.seed, 21)), V);
     var LB = prepOne(Object.assign({}, rawB)); LB.sunDir = keyAt(V);
-    V.LA = [V.light, LB]; V.areaNames = ['dunes', 'cloud sea'];   // (the two kits' lights; skyStep replaces them, and their OKLab sets with them, with the two skies' before blendSky reads them)
+    V.LA = [V.light, LB];   // (the two kits' lights; skyStep replaces them, and their OKLab sets with them, with the two skies' before blendSky reads them)
     var live = prepOne(Object.assign({}, raw)); live.sunDir = keyAt(V); V.L = live;
     V.aw = new Float32Array(2); V.aw[0] = 1;
     V.lightRawB = rawB; V.paramsBase = new Float32Array(V.paramsFlat);   // (tod: the skies are laid over the kits' raw lights and the kits' own paint)
@@ -185,7 +185,7 @@ void kitW(vec2 p, out vec3 wD, out vec3 wC) { vec3 a, b; kitW4(p, wD, wC, a, b);
   function climateLight(V) {
     if (!V.LA || !KW.ok) return;
     var w = lightWeight(CS.x, CS.z);
-    V.aw[0] = 1 - w; V.aw[1] = w; V.lw = w;
+    V.aw[0] = 1 - w; V.aw[1] = w;
     skyStep(V, w);   // (tod: the two kits by place and the two skies on show by time, w04b_sky.js)
   }
 

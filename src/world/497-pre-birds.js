@@ -76,7 +76,7 @@
   }
   function preFlight(o) {   // (HOST.flight in PRE: the eye held at the still's camera, speed 0)
     var p = PRE.cam.pos;
-    o.ok = true; o.x = p[0]; o.y = p[1]; o.z = p[2]; o.psi = PRE.yaw; o.view = PRE.yaw; o.speed = 0; o.camk = CAMK; o.vy = 0;
+    o.ok = true; o.x = p[0]; o.y = p[1]; o.z = p[2]; o.psi = PRE.yaw; o.view = PRE.yaw; o.speed = 0; o.vy = 0;
     o.ground = p[1] - 30; o.clear = 30; o.u = 0; o.D = 0; o.k = 0; o.realm = ''; o.alpha = PRE.alpha;
     return o;
   }

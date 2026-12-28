@@ -64,11 +64,11 @@
       if (P.st === 0) { if (STILLHOLD) continue; var c0 = PROGX.compiled, l0 = PROGX.linked; progIssue(P); PROGX.compiled = c0; PROGX.linked = l0; progFence(); gl.flush(); continue; }
       if (P.st === 2) {
         if (!progFenced()) continue;   // (no status read before the fence behind what was issued signals: progFenced, 070)
-        if (EXT.par) { var tq = clockNow(), dn = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR); P.polls++; P.qms = +(P.qms + clockNow() - tq).toFixed(2); if (gl.isContextLost()) return; if (!dn) continue; }
+        if (EXT.par) { var dn = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR); if (gl.isContextLost()) return; if (!dn) continue; }
         else if (FRAMEN - P.issF < LATE_WAIT) continue;
-        var tf = clockNow(), r = finish(P);
+        var r = finish(P);
         if (r === LOSTP) return;
-        P.fms = +(clockNow() - tf).toFixed(2); P.doneAt = +clockNow().toFixed(1); P.doneF = FRAMEN; LATEB.fin = FRAMEN;
+        P.doneAt = +clockNow().toFixed(1); LATEB.fin = FRAMEN;
         if (!r) { LATEB.dead = true; BIRDL = null; INKWAIT = false; return; }
         continue;
       }
@@ -80,17 +80,16 @@
     BIRDS = BIRDL; BIRDL = null;
   }
   function lateWarm() {
-    var T = WARM.tg && WARM.tg.rgba8, i, e, t0;
+    var T = WARM.tg && WARM.tg.rgba8, i, e;
     if (!T) return;
     for (i = 0; i < LATEB.W.length; i++) {
       e = LATEB.W[i]; if (!e.p || e.p.st !== 3 || !e.p.ok) continue;
-      t0 = clockNow();
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.f); gl.viewport(0, 0, 1, 1); gl.colorMask(true, true, true, true);
       if (e.bl) { gl.enable(gl.BLEND); gl.blendFuncSeparate(e.bl[0], e.bl[1], e.bl[2], e.bl[3]); } else gl.disable(gl.BLEND);
       gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
       gl.useProgram(e.p.p); gl.bindVertexArray(e.vao);
       if (e.inst) gl.drawArraysInstanced(e.mode, 0, e.cnt, 1); else gl.drawArrays(e.mode, 0, e.cnt);
-      if (!e.p.warmed) { e.p.warmed = true; e.p.firstMs = +(clockNow() - t0).toFixed(2); e.p.firstF = FRAMEN; e.p.firstAt = +clockNow().toFixed(1); }
+      e.p.warmed = true;
     }
     warmReset();
   }

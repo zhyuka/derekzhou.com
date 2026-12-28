@@ -37,7 +37,7 @@
       var wCon = L(-Tl, -7, 7) * (0.7 + 0.3 * sstep(0.1, 0.4, slope));
       var wUmb = L(Tl, 20, 5) * (1 - wCon);
       o.wCon = wCon; o.wUmb = wUmb; o.wBro = Math.max(0, 1 - wCon - wUmb);
-      o.Tl = Tl; o.lnPl = lnPl; o.slope = slope; o.Ar = mc.Ar + pc.rk; o.Wr = mc.Wr; o.V = mc.V;
+      o.slope = slope; o.Ar = mc.Ar + pc.rk; o.Wr = mc.Wr; o.V = mc.V;
       return o;
     };
 
