@@ -26,42 +26,54 @@ const BROWSERS = [
   // Firefox by a pref, Safari by the Mac's own setting, turned off in the workflow; the readout says when it still holds)
 ];
 const only = (process.env.BROWSERS || '').split(',').filter(Boolean);
-async function wd(base, method, p, body) {
-  const r = await fetch(base + p, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+async function wd(base, method, p, body, ms = 30000) {   // (every call bounded: a hung page held Safari's driver 609 s, 52278998297)
+  const r = await fetch(base + p, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(method + ' ' + p + ': ' + r.status + ' ' + JSON.stringify(j).slice(0, 300)); return j.value;
 }
 const READ = "var l = document.querySelectorAll('body>pre'), r = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'REDUCED MOTION (no clip)\\n' : ''; return r + (l.length ? l[l.length - 1].textContent : '(no readout)');";
 const results = [];
 let port = 4444;
+/* each browser: a warm-up visit (#none, not counted: its first launch), then ROUNDS rounds of #src and #mse, the order
+   alternating round to round (52278998297's first visit was always #src, and always the browser's first launch). Safari:
+   its driver and Safari itself started afresh for every visit, so a hung visit cannot refuse the next session */
 for (const B of BROWSERS) {
   if (only.length && !only.includes(B.id)) continue;
   if (!B.bin || !fs.existsSync(B.bin)) { results.push(`## ${B.id}\n\nno driver (${B.bin})\n`); continue; }
-  const p = port++, drv = spawn(B.bin, B.args(p), { stdio: ['ignore', 'ignore', 'pipe'] }), base = `http://127.0.0.1:${p}`;
-  let err = ''; drv.stderr.on('data', (d) => { err += d; });
-  await sleep(2500);
-  for (let r = 1; r <= ROUNDS; r++) for (const mode of ['src', 'mse']) {
-    const tag = `${B.id}-${mode}-${r}`; let text = '', sid = null; const t0 = Date.now();
+  const fresh = B.id === 'safari';
+  let drv = null, base = '', err = '';
+  const up = async () => { const p = port++; drv = spawn(B.bin, B.args(p), { stdio: ['ignore', 'ignore', 'pipe'] }); base = `http://127.0.0.1:${p}`; err = ''; drv.stderr.on('data', (d) => { err += d; }); await sleep(2500); };
+  const down = async () => { if (drv) drv.kill(); drv = null; if (fresh) { try { execFileSync('pkill', ['-x', 'Safari']); } catch (e) { /* none */ } } await sleep(2000); };
+  const visits = [['warm', 'none']];
+  for (let r = 1; r <= ROUNDS; r++) for (const mode of (r % 2 ? ['src', 'mse'] : ['mse', 'src'])) visits.push([String(r), mode]);
+  if (!fresh) await up();
+  for (const [r, mode] of visits) {
+    if (fresh) await up();
+    const tag = `${B.id}-${mode}-${r}`; let text = '', sid = null, note = ''; const t0 = Date.now();
     try {
-      const s = await wd(base, 'POST', '/session', { capabilities: { alwaysMatch: B.caps } }); sid = s.sessionId;
+      const s = await wd(base, 'POST', '/session', { capabilities: { alwaysMatch: B.caps } }, 60000); sid = s.sessionId;
       const ver = s.capabilities.browserVersion;
       await wd(base, 'POST', `/session/${sid}/window/rect`, { x: 0, y: 0, width: 1440, height: 900 }).catch(() => {});
-      await wd(base, 'POST', `/session/${sid}/url`, { url: `http://127.0.0.1:${PORT}/?v=${tag}#${mode}` });
-      let shownAt = 0;
+      await wd(base, 'POST', `/session/${sid}/url`, { url: `http://127.0.0.1:${PORT}/?v=${tag}#${mode}` }, 60000).catch((e) => { note += `(the load did not answer: ${e.message.slice(0, 80)})\n`; });
+      let shownAt = 0, misses = 0;
       while (Date.now() - t0 < 60000) {
         await sleep(1000);
-        text = await wd(base, 'POST', `/session/${sid}/execute/sync`, { script: READ, args: [] }).catch((e) => '(read failed: ' + e.message + ')');
+        const got = await wd(base, 'POST', `/session/${sid}/execute/sync`, { script: READ, args: [] }, 8000).catch((e) => null);
+        if (got === null) { misses++; if (misses === 1) note += `(the page did not answer at ${Math.round((Date.now() - t0) / 1000)} s)\n`; if (misses >= 6) break; continue; }
+        if (misses) { note += `(it answered again at ${Math.round((Date.now() - t0) / 1000)} s)\n`; misses = 0; }
+        text = got;
         if (/WORLD SHOWN/.test(text) && !shownAt) shownAt = Date.now();
         if (shownAt && Date.now() - shownAt > 4000) break;
       }
-      text = `${B.id} ${ver}\n` + text;
-    } catch (e) { text = `${tag}: ${e.message}\n${err.slice(-500)}`; }
-    if (sid) await wd(base, 'DELETE', `/session/${sid}`).catch(() => {});
+      text = `${B.id} ${ver}\n` + note + text;
+    } catch (e) { text = `${tag}: ${e.message}\n${note}${err.slice(-500)}`; }
+    if (sid) await wd(base, 'DELETE', `/session/${sid}`, null, 15000).catch(() => {});
+    if (fresh) await down();
     console.log(`==== ${tag} (${Math.round((Date.now() - t0) / 1000)} s)\n${text}`);
-    results.push(`## ${tag}\n\n\`\`\`\n${text}\n\`\`\`\n`);
+    if (r !== 'warm') results.push(`## ${tag}\n\n\`\`\`\n${text}\n\`\`\`\n`);
     fs.writeFileSync(path.join(OUT, tag + '.txt'), text);
     await sleep(2000);
   }
-  drv.kill();
+  if (!fresh) await down();
 }
 srv.kill();
 fs.writeFileSync(path.join(OUT, 'summary.md'), `### The desk bench (${WIN ? 'Windows' : 'macOS'} runner${process.env.CHROME_ARGS ? ', Chrome and Edge with ' + process.env.CHROME_ARGS : ''})\n\n` + results.join('\n'));

@@ -7,6 +7,10 @@ on:
     branches: [claude/android-clip-bench]
     paths: [tools/bench/desk.mjs, .github/workflows/desk-bench.yml]
   workflow_dispatch:
+    inputs:
+      where: { description: 'mac, win or both', default: both }
+      browsers: { description: 'browsers, comma between (empty: all)', default: '' }
+      rounds: { description: 'rounds of #src and #mse after the warm-up', default: '2' }
 permissions:
   contents: read
 jobs:
@@ -24,6 +28,7 @@ jobs:
         with: { name: bench-site, path: build/site }
   mac:
     needs: build
+    if: github.event_name != 'workflow_dispatch' || inputs.where != 'win'
     runs-on: macos-15   # (Apple silicon, its GPU: the Intel runner draws WebGL in software; the first try, 52271935365, got no runner for capacity)
     timeout-minutes: 60
     steps:
@@ -42,6 +47,7 @@ jobs:
           defaults write com.apple.universalaccess reduceMotion -bool false || true
           echo "reduce motion now: $(defaults read com.apple.universalaccess reduceMotion 2>&1)"
       - name: The visits
+        env: { BROWSERS: '${{ inputs.browsers }}', ROUNDS: '${{ inputs.rounds || 2 }}' }
         run: node tools/bench/desk.mjs build/site out
       - if: always()
         run: cat out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
@@ -53,6 +59,7 @@ jobs:
           if-no-files-found: ignore
   win:
     needs: build
+    if: github.event_name != 'workflow_dispatch' || inputs.where != 'mac'
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
