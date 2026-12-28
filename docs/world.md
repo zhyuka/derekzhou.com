@@ -752,8 +752,15 @@ time as a clip, play over the still while the world starts, and the world cuts i
   words or world.js. It shows the video from its first presented frame (requestVideoFrameCallback). A clip not in
   the set, an autoplay refused, reduced motion, Save-Data or print all leave the still as before.
 - **Where it plays.** iOS, iPadOS and desktops (Macs, Windows, Linux, ChromeOS). Android phones and tablets are left
-  out until real Chrome on Android is measured with a clip: on the Galaxy A15's WebView the clip waited for the whole
-  compile, with its first frame at 12.6 s cold. site.js takes back hour.js's ask (--clip) on Android. The rule lives
+  out: on the Galaxy A15's WebView the clip waited for the whole compile, with its first frame at 12.6 s cold; and
+  measured on a high-tier phone (the Android lane, 2026-12-28, Test Lab run 52276471493: a OnePlus Nord CE 3 Lite,
+  8 GB, its own Chrome 117 and WebView 117, cold visits of a bench page that played the clip while the real world
+  booted), the clip stood still for 1.3-2.4 s of the boot by its own clock, the longest stand 0.9-1.6 s, whether it
+  played from its address or was fed through a MediaSource (two visits each), so the iPhones' cure does not carry over.
+  It also put the world's show at 9.7-11.6 s against 9.3 s without it, and the page's longest frame at 2.0-2.5 s
+  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each, too few
+  to open it on. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
+  drawn once.) site.js takes back hour.js's ask (--clip) on Android, and test/unit/clips.mjs pins it. The rule lives
   there, outside the clips' key (hour.js and world.js are in it), so opening Android later keeps the set.
 - **The cut.** Once stage H passes, the world catches up with the clip's time. Each pass does a frame's own work
   without a draw (streaming, probes, the ground's grid, the flight), one sim step at a time under an 8 ms slice a

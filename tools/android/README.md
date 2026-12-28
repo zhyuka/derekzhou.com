@@ -91,7 +91,9 @@ gcloud firebase test android run --type instrumentation \
 - For a current browser, install Chromium's Android snapshot with
   `--additional-apks ChromePublic.apk` (`org.chromium.chrome`). It comes from
   `chromium-browser-snapshots/Android_Arm64/<rev>/chrome-android.zip` (BSD) and is never committed. Chromium 159
-  shows only its toolbar to accessibility, so read the probe's readout from the screenshots.
+  shows only its toolbar to accessibility, so read the probe's readout from the screenshots. A snapshot has no H.264
+  (it is built without the proprietary codecs): the clip fails there with DEMUXER_ERROR_NO_SUPPORTED_STREAMS, from its
+  address or a MediaSource alike (Chromium 162, 2026-12-28), so it cannot test the opening clip.
 - Check the harness on a virtual device first (`model=MediumPhone.arm`), which uses the free virtual quota. It has
   SwiftShader, so it never shows the world.
 - On Windows, call gcloud through its bundled Python: `gcloud.cmd` breaks on its install path's space when an
@@ -110,7 +112,16 @@ Devices chosen (`gcloud firebase test android models list`):
 From CI, a dispatch of testlab.yml with `plan` (the visits joined by `|`; the workflow hands each visit to the runner as
 its own variable, `p1`, `p2`, ..., base64url, since Test Lab refused a plan with a `#` in a URL as one value) runs these visits on one phone (each URL the site or a preview) and keeps
 the run's own files and Test Lab's screen video as the artifact, each readout in the summary; `chromium` (latest, or a
-revision) installs that Chromium snapshot for the `chromium` visits. The A15's own Chrome is 118 (2023).
+revision) installs that Chromium snapshot for the `chromium` visits. The A15's own Chrome is 118 (2023), the Nord's
+117 (its WebView 117 too, Android 14). `phones=mid` asks Test Lab for the Nord's newest Android in its catalogue: with
+no version, gcloud asked for Android 11, which the Nord lacks, and the run was skipped on no phone.
+
+The opening clip on Android (2026-12-28, run 52276471493, the Nord: high tier, 8 GB): a bench page (never merged)
+played the clip from its address (`#src`), through a MediaSource (`#mse`) or not at all (`#none`) while the real world
+booted, cold, and read the clip's stands by its own clock (requestVideoFrameCallback's mediaTime against the wall). Chrome
+stood 1.3-2.4 s either way (longest 0.9-1.6 s, two visits each) and showed the world later (9.7-11.6 s against 9.3 s);
+the WebView stood 1.9 s from its address and 0.14 s through a MediaSource (one visit each). So Android keeps the still
+(docs/world.md, THE CLIP).
 
 ## A/B of the world's script (2026-12-23)
 
