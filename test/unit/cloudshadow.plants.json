@@ -1,0 +1,14 @@
+{
+  "test/unit/cloudshadow.mjs": [
+    {"file": "src/glsl/dunes-glsl.glsl", "find": "cshTap(q * 0.5 + 0.5)", "with": "texture(uCSh, q * 0.5 + 0.5).r", "why": "the map read at one bilinear tap: its 39 m texels' steps crawl along a shadow's edge on the sea and the sand as the eye moves (the shimmer measured 2.07% over main)"},
+    {"file": "src/glsl/dunes-glsl.glsl", "find": "  return c * cloudShadow(p, ndl);", "with": "  return c;", "why": "the sand never under the clouds' shadow"},
+    {"file": "src/world/glsl/world-glsl.glsl", "find": "A_shadeSea(vec3(p.x, p.y - lv.x, p.z), n, rd, t, fp) * cloudShadow(p, uSun.y);", "with": "A_shadeSea(vec3(p.x, p.y - lv.x, p.z), n, rd, t, fp);", "why": "the cloud sea's top never under the free clouds' shadow (lit as if no cumulus stood over it)"},
+    {"file": "src/world/glsl/world-glsl.glsl", "find": "fp) * cloudShadow(p, uSun.y);", "with": "fp) * cloudShadow(p, dot(n, uSun));", "why": "the sea's shadow read by each bumped facet: creases turned from the key lit through it, thin bright lines that flicker as the camera moves"},
+    {"file": "src/glsl/dunes-glsl.glsl", "find": "return 1.0 - f * (1.0 - 1.0 / (1.0 + 0.1125 * tau));", "with": "return 1.0 - f * (1.0 - exp(-tau));", "why": "no light scattered through the cloud: an opaque floor under a thick one"},
+    {"file": "src/world/glsl/fs-cshadow.glsl", "find": "exp(-uCShK.x * ch / 32.0)", "with": "exp(-uCShK.x * ch)", "why": "the depth stored whole: 8 bits clip a cloud's past 5.5, and the land reads it 32 times over"},
+    {"file": "src/world/262-cloud-shadow.js", "find": "var off = cellOff(C, t, CSHO), S = C.soft;", "with": "var off = cellOff(C, 0, CSHO), S = C.soft;", "why": "the shadows left where the clouds were laid out, not where the wind has carried them"},
+    {"file": "src/world/glsl/vs-cshadow.glsl", "find": "float sy = max(uSun.y, 0.02);", "with": "float sy = max(uSun.y, 0.05);", "why": "a low key's shadows drawn short and cut off square (a straight edge across the land at sunset)"},
+    {"file": "src/world/glsl/fs-cshadow.glsl", "find": "  float tc = dot(d, uSun);", "with": "  float tc = dot(d, vec3(0.0, 1.0, 0.0));", "why": "the shadows cast straight down, not along the key"},
+    {"file": "src/world/262-cloud-shadow.js", "find": "gl.blendFuncSeparate(gl.DST_COLOR, gl.ZERO, gl.ZERO, gl.ONE);", "with": "gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);", "why": "the lobes' light added, not multiplied (overlapping lobes would lighten)"}
+  ]
+}

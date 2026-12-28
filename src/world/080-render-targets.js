@@ -1,4 +1,3 @@
-  /* ---------------------------------------------------------------- render targets (made at full size, used in part) */
   function tex2d(w, h, ifmt, fmt, type, filter, data) {
     var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, data || null);
@@ -6,8 +5,7 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
   }
-  var FBOK = {};   // (the kinds of target whose completeness has been asked)
-  /** @returns {RT} */
+  var FBOK = {};
   function target(w, h, kind, depthTex) {
     var T = { w: w, h: h, f: gl.createFramebuffer() };
     if (kind === 'hdr') T.t = tex2d(w, h, FLOAT_RT ? gl.RGBA16F : gl.RGBA8, gl.RGBA, HALF, gl.LINEAR);

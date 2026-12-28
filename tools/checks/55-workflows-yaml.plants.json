@@ -1,0 +1,5 @@
+{
+  "tools/checks/55-workflows-yaml.sh": [
+    {"file": ".github/workflows/stills.yml", "find": "      - name: This job's openings' sidecars", "with": "      - name: This job's openings: sidecars", "why": "an unquoted colon in a step's name: the workflow no longer parses (GitHub runs no job of it, and says nothing)"}
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "tools/checks/34-reduced-motion.sh": [
+    {"file": "src/world/460-boot-staged.js", "find": "if (ts - STILLTS >= 100) { STILLTS = -1; stop(); }", "with": "if (ts - STILLTS >= 1e9) { STILLTS = -1; stop(); }", "why": "a reduced-motion still whose loop never stops", "rebuild": true}
+  ]
+}

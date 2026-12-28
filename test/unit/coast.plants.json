@@ -1,0 +1,5 @@
+{
+  "test/unit/coast.mjs": [
+    {"file": "src/world/350-shaders-scene.js", "find": "centroid in vec3 vN; centroid in float vX; out vec4 oC;", "with": "centroid in vec3 vN; in float vX; out vec4 oC;", "why": "the coast's gap read at the pixel's centre again"}
+  ]
+}

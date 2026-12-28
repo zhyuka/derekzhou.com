@@ -1,0 +1,7 @@
+{
+  "check": "Licences on the allowlist",
+  "kind": "fast",
+  "enforces": [
+    "licences"
+  ]
+}

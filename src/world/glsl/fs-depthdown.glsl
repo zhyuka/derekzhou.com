@@ -1,5 +1,5 @@
 
-uniform sampler2D uDepth; uniform vec2 uScale; out vec4 oC;   // uScale: the last texel of the scene as drawn
+uniform sampler2D uDepth; uniform vec2 uScale; out vec4 oC;
 float lin(float d) { float n = uProj.z, f = uProj.w, z = d * 2.0 - 1.0; return 2.0 * n * f / (f + n - z * (f - n)); }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) * 2, lim = ivec2(uScale), p1 = min(p + 1, lim);

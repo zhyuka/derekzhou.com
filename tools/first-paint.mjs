@@ -1,15 +1,3 @@
-// first-paint.mjs: the page's first paint with no stills, the build a served change ships when no set exists for its
-// world's key (docs/deploy.md, "The stills"; docs/world.md, the first paint and THE OPENINGS).
-//   node tools/first-paint.mjs build/site     (tools/checks/47-first-paint.sh, on every gate)
-// The plain build served as Pages would (.github/ci/serve.mjs) and opened in headless Chromium under SwiftShader on the
-// gates' paused, stepped clock (.github/ci/harness.mjs), on a phone and a laptop. It fails unless:
-//   - no stale still: the build has no assets/still/, no still preload and no --still, and the page fetches nothing
-//     under /assets/still/ (a set is only ever the build's own key's: tools/stills.mjs fetchSet);
-//   - the words first: before the world is shown, the name and the words are laid out and visible over the hour's
-//     still sky (the stylesheet's background), so the first paint is never blank;
-//   - the world as a cut: it is shown within the frames allowed, its first shown frame is drawn (not one flat
-//     colour), the canvas is fully opaque in that frame, and neither the canvas nor .sky.on carries a transition or
-//     an animation (no fade in).
 import fs from 'node:fs';
 import path from 'node:path';
 import * as H from '../.github/ci/harness.mjs';

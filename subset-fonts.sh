@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-# Regenerate the subset fonts served by the site from the full faces.
-# Manual tooling, like download-fonts.sh — not a build step. It cuts under
-# today's names; after the pages' words gain a letter, use npm run fonts
-# instead (tools/fonts.mjs, 2026-12-02: the same cut, the .subN suffix
-# bumped and every reference repointed in one step; CI's check "Every
-# letter the pages show is in its font" names it). Assets are
-# immutable-cached, so changed bytes need a new filename.
-# Requires: pip install fonttools brotli; node.
-# (load-perf, 2026-11-07: .sub3) Each font is cut to the letters the pages
-# show (tools/fontglyphs.mjs): Geist to every page's text, Geist Mono to
-# the credit row's. Before, both were cut to Latin basic and a few marks
-# (.sub2: 10,932 + 9,320 B); cut to the pages, the first paint waits for
-# about 9 KB fewer. (2026-11-30: Geist .sub4, the Work link's W and the
-# letters /work shows, one shared cut.) Space is always kept. The name table keeps the
-# copyright and the OFL notice (IDs 0, 13 and 14).
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
 cd "$root/site/assets/fonts"

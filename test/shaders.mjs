@@ -1,15 +1,3 @@
-// shaders.mjs: every program the world issues, each one compiled and linked by a real Chrome (restructure step 3).
-// The shaders' text lives in .glsl files that the build writes back into the scripts; this proves each program the
-// page hands WebGL compiles and links. Which programs a change edits is the gate's census of the base's and the head's
-// builds (glsl_changed; T2 names and reads back each one): nothing derived from the shaders is committed (2026-11-06).
-//
-//   node test/shaders.mjs SITE                 list the programs the page issues
-//   node test/shaders.mjs SITE --compile       also compile and link each one in headless Chrome (WebGL2)
-//
-// The programs are the reference device's (a desktop Chrome with float targets: the first device of
-// tools/checks/lib/glsl_guard.js), as the page issues them in its first visit there, each named by glsl_guard's dump.
-// --compile drives Chrome through playwright-core (PW_CORE names its package folder; CHROME_PATH a Chrome, else the
-// installed Chrome channel), with SwiftShader as validate.yml's W7 step runs it. Exit 2: no WebGL2 context (warn).
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -18,12 +6,11 @@ import { createRequire } from 'module';
 
 const argv = process.argv.slice(2), SITE = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--device');
 const COMPILE = argv.includes('--compile');
-const DI = argv.indexOf('--device'), DEV = DI >= 0 ? argv[DI + 1] : 'desktop';   // (--device ID: that device's programs as it issues them, its DEFS included: webkit's PLAIN_LOOPS)
+const DI = argv.indexOf('--device'), DEV = DI >= 0 ? argv[DI + 1] : 'desktop';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const GUARD = path.join(ROOT, 'tools', 'checks', 'lib', 'glsl_guard.js');
 if (!SITE || !fs.existsSync(path.join(SITE, 'index.html'))) { console.error('usage: node test/shaders.mjs SITE [--compile] [--device ID]'); process.exit(2); }
 
-// ------------------------------------------------------------------ the programs as issued (glsl_guard's fake browser)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shaders-'));
 try { execFileSync(process.execPath, [GUARD, SITE, '--first', '--dump', tmp, '--device', DEV], { stdio: ['ignore', 'ignore', 'inherit'] }); }
 catch (e) { console.error('shaders: glsl_guard could not run the page (exit ' + e.status + ')'); process.exit(1); }
@@ -40,7 +27,6 @@ if (!now.size) { console.error('shaders: the page issued no program'); process.e
 
 console.log(`shaders: the page issues ${now.size} programs (${DEV})`);
 
-// ------------------------------------------------------------------ each one compiled and linked by Chrome
 if (COMPILE) {
   const PW = createRequire(import.meta.url)(process.env.PW_CORE || 'playwright-core');
   const args = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];

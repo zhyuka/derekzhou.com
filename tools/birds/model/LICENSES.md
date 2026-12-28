@@ -5,7 +5,8 @@ The served wing data, src/birds/model/model.js, is made by make.py here from the
 dataset's own `meta.licence` governs its numbers). Nothing here was downloaded for this repository; the data came over
 from the research that made it, whole, but for the barnacle goose (below).
 
-The served file keeps the numbers and one credits comment; each number's `source`, `basis` and `licence` are in
+The served file keeps the numbers and one credit line (its first property, `credits`, a string read by nothing); each
+number's `source`, `basis` and `licence` are in
 `model_full.json` beside make.py:
 
 - **data / derived:** curves or tables from open sources (CC0, CC BY, US federal works), or computed from them through

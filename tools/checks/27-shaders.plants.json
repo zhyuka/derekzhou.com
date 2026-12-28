@@ -1,0 +1,5 @@
+{
+  "tools/checks/27-shaders.sh": [
+    {"file": "build/site/world.js", "find": "void main() { vec2 p = ", "with": "void main() { vec2 p = q; ", "why": "a shader that does not compile"}
+  ]
+}

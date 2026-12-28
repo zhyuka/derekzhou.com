@@ -1,0 +1,6 @@
+{
+  "check": "The footer: Work, Email, LinkedIn and the sound icon, laid out on every window",
+  "enforces": [
+    "page-words"
+  ]
+}

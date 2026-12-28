@@ -1,0 +1,7 @@
+{
+  "test/unit/band.mjs": [
+    {"file": "src/world/212-cloud-drift.js", "find": "    for (k = kc; k <= k1; k++) { d = LIFT_V * Math.abs(t - k * LIFT_DT); if (U - d <= y) break; e = liftNeed(C, N, k, w) - d; if (e > y) y = e; }", "with": "    for (k = kc; k <= k1; k++) { d = LIFT_V * Math.abs(t - k * LIFT_DT); if (U - d <= y) break; e = liftNeed(C, N, k, w) - d; if (k * LIFT_DT <= t && e > y) y = e; }", "why": "the lift looks only behind: a body meets a higher sea before it has risen and its billows dip into the band"},
+    {"file": "src/world/212-cloud-drift.js", "find": "u = Math.max(u, bandTopMost(L[k].land) + LIFT_M - L[k].low);", "with": "u = Math.max(u, bandTopMost(L[k].land) - L[k].low);", "why": "the lift's bound under a sample's need (LIFT_M left out): a sample that raises the lift skipped"},
+    {"file": "src/world/212-cloud-drift.js", "find": "    for (k = kc; k <= k1; k++) { d = LIFT_V * Math.abs(t - k * LIFT_DT); if (U - d <= y) break;", "with": "    for (k = kc; k <= k1; k++) { d = LIFT_V * Math.abs(t - k * LIFT_DT); if (U - d < -1e9) break;", "why": "the lift's samples all made again (a resolve's slice of up to 70 ms)"}
+  ]
+}

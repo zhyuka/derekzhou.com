@@ -1,9 +1,3 @@
-  /* the last frame put up again as it was, for reduced motion's still in its first tenth of a second (the canvas must
-     be drawn every frame of it: WebKit, its buffer not preserved, puts up a cleared one): nothing
-     else has drawn since, so the composite's inputs and its program's uniforms are as the frame left them, and the
-     window is composited again (or its copy put up again) with the birds' ink over it: a pass or two a frame, not the
-     whole scene (on a CPU renderer the whole scene again each frame holds the page's frames back for seconds). False
-     when the targets changed since: drawn whole instead */
   var REPTG = null;
   function represent() {
     if (LOST || DEAD || gl.isContextLost() || !TG || REPTG !== TG || !LASTE) return false;
@@ -28,7 +22,6 @@
     return true;
   }
   var NOOCC = false;
-  /* (dev) the look aside: the drawn camera turned about the vertical by a (rad), the flight left as it is */
   var FRZT = null;
   function devLook(c, a) {
     var ca = Math.cos(a), sa = Math.sin(a);

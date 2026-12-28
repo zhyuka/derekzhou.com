@@ -1,0 +1,5 @@
+{
+  "test/unit/citations.mjs": [
+    {"file": "tools/checks/lib/citations.mjs", "find": "  ['et al', /\\bet al\\b/g],\n", "with": "", "why": "the et al pattern dropped"}
+  ]
+}

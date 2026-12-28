@@ -1,9 +1,3 @@
-// gust-glsl.mjs (tools/checks/44-gust-glsl.sh): the shaders' gust is the JS's, by value (RULES.json one-world-state).
-// The air's GLSL (airGustGlsl(): airGust and its noise, with lib.glsl's hash) is rendered in headless Chrome (WebGL2,
-// SwiftShader) at 4096 points (x, z, t) a visit for four visits over a sky order (the day, a change into the night), each read back as a float and held to gustAt at the
-// same point, height and visit: a field carried the other way, a slice of its own, an axis flipped or a constant apart
-// all fail. The world's JS is the assembled world.js's own air, run as the unit tests run it.
-//   node tools/checks/lib/gust-glsl.mjs OUT_DIR   (exit 1 on a breach, 2 with no WebGL2 to run it in)
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -17,8 +11,8 @@ const OUT = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'gust-glsl-
 execFileSync(process.execPath, [path.join(ROOT, 'tools/parts.mjs'), 'assemble', path.join(ROOT, 'src'), path.join(OUT, 'src')], { stdio: 'ignore' });
 const WORLD = fs.readFileSync(path.join(OUT, 'src/world.js'), 'utf8');
 const cut = (a, b) => { const i = WORLD.indexOf(a), j = WORLD.indexOf(b, i + a.length); if (i < 0 || j < 0) throw new Error('no anchor: ' + a.slice(0, 60)); return WORLD.slice(i, j); };
-const STREAMS = cut('  /* ---------------------------------------------------------------- streams */', '  /* ----------------------------------------------------------------');
-const AIR = cut("  /* ---------------------------------------------------------------- the air: the world's one state", '  var AIRAPI');
+const STREAMS = cut('  function mix32(a)', '  function s2l(c)');
+const AIR = cut("  var SKY_RATE = 6;", '  var AIRAPI');
 const G = vm.runInThisContext('(function () {\n  \'use strict\';\n  var PI = Math.PI, DEG = PI / 180, SIM = { V: null, t: 0 }, J = { seed: 0 }, SKY = { seq: [{ id: \'afterglow\', at: -30, hold: 90, move: 58 }, { id: \'bluehour\', at: 118, hold: 80, move: 56 }, { id: \'milkyway\', at: 254, hold: 120, move: 60 }, { id: \'firstlight\', at: 434, hold: 200, move: 55 }], dt: 0 };   // (a sky order: the day, a change into the night, the night)\n  function dirAzEl(az, el) { var a = az * DEG, e = el * DEG; return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]; }\n  function moonShown(t, o) { return o; }\n' + STREAMS + AIR +
   '  return { airDraw: airDraw, gustAt: gustAt, gustSigma: gustSigma, AIR_GUST: AIR_GUST, airSpeed: airSpeed, airShare: airShare, weather: weather, airClock: airClock, airGustGlsl: airGustGlsl, subseed: subseed, RNG: RNG };\n})')();
 const lib = fs.readFileSync(path.join(ROOT, 'src/world/glsl/lib.glsl'), 'utf8').split('\n').filter((l) => /^(uint ih\(|uint ih2\(|float hf\()/.test(l)).join('\n');

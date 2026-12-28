@@ -1,0 +1,6 @@
+{
+  "test/unit/largeworld.mjs": [
+    {"file": "src/world/glsl/frame-u.glsl", "find": "vec3 eyeRel(vec3 w) { return (w - uCam) - uCamL; }", "with": "vec3 eyeRel(vec3 w) { return w - uCam; }", "why": "the camera's own rounding back on the screen"},
+    {"file": "src/world/glsl/vs-ribbon.glsl", "find": "vec2 rel0 = mod(vec2(r2, r3) * uRa.x - uPm.xy + 0.5 * uRa.x, uRa.x) - 0.5 * uRa.x;", "with": "vec2 rel0 = mod(vec2(r2, r3) * uRa.x - uCam.xz + 0.5 * uRa.x, uRa.x) - 0.5 * uRa.x;", "why": "the veils wrapped about the camera's fp32 again"}
+  ]
+}

@@ -1,14 +1,5 @@
 name: Post-deploy
 
-# After a push to `live` (the branch Cloudflare Pages serves: the merge bot fast-forwards it to a main tip whose gate is
-# green, and Pages deploys it by its own git integration): wait, up to 10 minutes, for
-# https://derekzhou.com/ to serve this commit's build, then smoke it (smoke.mjs: every referenced file 200 and immutable, a page 200, the
-# CSP and HSTS, the 404 page, the private paths behind Access, the repository's own files not served). On a failure
-# an issue is opened (one per commit), for the owner's one-click rollback in Cloudflare; a pass closes the earlier ones.
-# With build watch paths set in Pages, a push that touches no deploy input (.github/ci/deploy-inputs.txt: what
-# tools/build.mjs and npm ci read) is not built, so main's tip may never be live. This commit's build is the newest
-# commit's on live (first parent) that touched one, and every commit since builds the same bytes: the smoke accepts
-# /build.txt naming any of them (so it holds with watch paths set or not).
 on:
   push:
     branches: [live]
@@ -45,17 +36,12 @@ jobs:
           node-version: '22'
       - name: Build what Cloudflare deploys (the content-named files, their _headers, build.txt)
         run: |
-          # The live site is tools/build.mjs's output (each script and stylesheet named by its content, every reference
-          # rewritten, build.txt the commit), not site/ itself: the smoke compares against that build.
-          # (Built with GITHUB_SHA the live commit, so build.txt is the one it serves; its inputs are this commit's.)
           export GITHUB_SHA="${{ steps.live.outputs.built }}"
           if [ -f tools/build.mjs ]; then npm ci --no-audit --no-fund --ignore-scripts && node tools/build.mjs "$RUNNER_TEMP/dist"; else cp -r site "$RUNNER_TEMP/dist"; fi
       - name: Wait for the live site to serve this commit, then smoke it
         id: smoke
         run: node .github/ci/smoke.mjs --url https://derekzhou.com --site "$RUNNER_TEMP/dist" --sha "${{ steps.live.outputs.ok }}" --timeout 600 --out "$RUNNER_TEMP/smoke.json"
       - name: Live serves its own world's stills (once the bake exists)
-        # (tools/gpu/bake-stills.js at the live commit, #197 onward: the deploy gate moved live only once the release of
-        # its world was up, so the Cloudflare build fetched it; one still of it is fetched from the live site and compared)
         run: |
           if ! git cat-file -e "${{ steps.live.outputs.built }}:tools/gpu/bake-stills.js" 2>/dev/null; then echo "no bake at the live commit: no stills to check"; exit 0; fi
           env -u STILLS_TOKEN node tools/build.mjs --plain "$RUNNER_TEMP/plain"
@@ -82,8 +68,6 @@ jobs:
           } > "$RUNNER_TEMP/issue.md"
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/issue.md"
       - name: Close the smoke issues of earlier commits
-        # (a passing smoke means the live site is sound again: the issues opened for earlier commits close themselves,
-        # as the merge bot closes its main-red issues; 2026-12-03, after 14 stayed open over one false failure)
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}

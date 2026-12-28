@@ -1,13 +1,3 @@
-// footer.mjs: the home page's footer laid out (2026-11-30, the owner: "add a \"Work\" text link thing to left of Email";
-// the sound icon at the line's right end, #561), measured in Chromium on the build, as tools/checks/51-footer.sh runs it.
-//   node tools/footer.mjs [SITE]          SITE: the build (default build/site); exit 1 on any failure
-//   node tools/footer.mjs [SITE] --json   print every window's numbers as JSON too
-// On each window: the sound icon shown and hidden move nothing (the links' and the footer's boxes the same to 0 px:
-// its slot is always kept); no sideways scroll; every target (the links' ::after, the icon's padding) at least 44 x 44,
-// none overlapping, all inside the window; below 600 px wide the first link's left edge and the speaker's right edge on
-// the stack's edges (main's inset) within 0.5 px; the speaker centred on the links' line within 0.5 px. A layout only:
-// the page's scripts are not run (the sound icon's hidden attribute is set here as sound.js sets it), and the noscript
-// address is not shown (the scripted page never has it). Needs playwright-core and a Chromium (PW_CORE, CHROME_PATH).
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '../.github/ci/serve.mjs';

@@ -1,0 +1,7 @@
+{
+  "check": "The page loads within its budget",
+  "alone": true,
+  "enforces": [
+    "load-budget"
+  ]
+}

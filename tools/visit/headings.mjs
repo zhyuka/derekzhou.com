@@ -1,19 +1,3 @@
-// tools/visit/headings.mjs: each land's first heading, chosen by the visit ruler and the frames' look (delight-visit
-// 5.2, curated openings' step 2). For each of the 16 lands: every 5 deg of heading flown SHORT s (the first near pass);
-// the headings with a near pass by NEAR_BY s (on a land with none, the earliest by FALL_BY s), nearest 30 s first, up
-// to TOP of them at least SPREAD deg apart (so the look has headings that differ to choose from), and the land's own,
-// are the candidates (--cands FILE writes them for looks.mjs), with any other heading the record has measured. Each is flown the whole 2 h for every hour and READS
-// reads (the longest stretch with no reward). The pick (the hub's review of #312: the look is the score's, not a hand
-// pick's), among the candidates looks.mjs measured (its record, build/looks.json):
-//   1. never a heading that puts more than WORD_CAP of the words' boxes, or NAME_CAP of the name's, under cloud, nor one
-//      that loses the low sun's disc or GLOW_KEEP of the glow the land's own heading shows at dawn or sunset, unless no
-//      heading measured on the land keeps both (look-rule.mjs's keeps);
-//   2. a first near pass by NEAR_BY s if any candidate left has one;
-//   3. the most visits free of a 180 s stretch with no reward, plus lookScore (the opening's feature in frame against
-//      the land's best and clear, less the top band under cloud), then the least longest gap.
-// A land none of whose candidates keeps the words clear keeps the one that keeps them clearest.
-// LOOKS must be of this world (the record's world: look-rule.mjs's worldKey); another world's record is refused.
-//   node tools/visit/headings.mjs [--k 0,1] [--top 5] [--reads 2] [--looks build/looks.json] [--json FILE] [--cands FILE]
 import fs from 'node:fs';
 import { flyLand, measure, HOURS, streamHeading } from './ruler.mjs';
 import { lookScore, lookKey, keeps, worldKey } from './look-rule.mjs';
@@ -43,7 +27,6 @@ for (const k of K) {
   cands[k] = [null, ...spread];
   if (candsOut) { console.log(`k${k}: ${JSON.stringify(cands[k])}`); continue; }
   const own = streamHeading(k);
-  // (and any other heading the record measured on this land: a wider sweep where none of the ruler's keeps the words clear)
   const more = Object.keys(LOOKS[k] || {}).filter((x) => x !== 'own').map(Number).filter((d) => !cands[k].includes(d));
   const rows = [...cands[k], ...more].map((d) => ({ deg: d, look: (LOOKS[k] || {})[lookKey(d)] || null, ...whole(k, d === null ? own : d * DEG) })).filter((r) => r.look);
   const near = (r) => r.firstNear !== null && r.firstNear <= (fall ? FALL_BY : NEAR_BY);

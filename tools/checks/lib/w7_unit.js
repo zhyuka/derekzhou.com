@@ -1,17 +1,3 @@
-// w7_unit.js (CI: tools/checks/28-w7.sh, "Nothing darkens"): the words' lift is gone (the owner's word of
-// 2026-10-21), so the composite takes nothing from the words, and this test holds it to that. Two parts:
-//  1. The shipped world.vN.js (comments stripped) names none of the lift's parts anywhere (liftWords, LIB_LIFT,
-//     LIFT-BEGIN, uLiftOn, uVeil*, uLinkCore, worldToe, TOE_*), and the composite's tail (FS_COMP between W7-TAIL-BEGIN
-//     and W7-TAIL-END) names no words input (no mask, keep-off, words' box, floor or gain uniform, no mk).
-//  2. The tail, cut out of the shipped file and run in headless WebGL2 over N x N random grounds, pixels and clocks, is
-//     the encode and the dither and nothing else: every 8-bit code it stores is the reference's (JS: sRGB encode of the
-//     ground clamped to [0, 1], plus the one fixed R2 dither step, rounded) within TOL codes (the GPU's pow), never
-//     lower (a darkening: a scrim, shadow, outline or dimming) and never higher (a lift: a panel, a floor, a glow).
-// --mutate lift|dark|panel puts a fault into the tail before it runs (lift: c = max(c, vec3(0.18)); dark: c *= 0.9;
-// panel: the old gain, c *= 1.1 inside a box of the window) and must then fail: the test's own proof that it catches
-// what it is for. Exits 1 on any failure (a missing file or tail, a tail that does not compile, link or run), and 2
-// only when the browser gives no WebGL2 context at all (the one case validate.yml lets pass, with a warning).
-//   node w7_unit.js site/world.vN.js [--n 512] [--engine chromium|webkit|firefox] [--mutate lift|dark|panel]
 'use strict';
 const PW = require(process.env.PW_CORE || 'playwright-core');
 const fs = require('fs');
@@ -31,19 +17,17 @@ const WORDS_INPUTS = /\b(uMask\w*|uInkKeep|uKeep\w*|uWords|uLift\w*On|uVeil\w*|u
   if (!file || !fs.existsSync(file)) { console.error(file ? 'no such file: ' + file : 'usage: node w7_unit.js world.vN.js'); process.exit(1); }
   const src = fs.readFileSync(file, 'utf8'), code = stripComments(src);
   const fails = [];
-  // 1. the lift's parts named nowhere; the tail names no words input
   code.split('\n').forEach((l, i) => { const m = LIFT_PARTS.exec(l); if (m) fails.push(`the lift's part ${m[0]} is named (line ${i + 1}): ${l.trim().slice(0, 120)}`); });
-  const t0 = src.indexOf('// W7-TAIL-BEGIN'), t1 = src.indexOf('// W7-TAIL-END');
-  if (t0 < 0 || t1 < t0 || src.indexOf('// W7-TAIL-BEGIN', t0 + 1) >= 0) { console.error('could not extract the composite\'s tail (one W7-TAIL-BEGIN, then W7-TAIL-END) from ' + file); process.exit(1); }
+  const T0 = '  vec3 s = enc(clamp(c, 0.0, 1.0));', T1 = '  oC = vec4(s, 1.0);';
+  const t0 = src.indexOf(T0), t1 = src.indexOf(T1, t0) + T1.length;
+  if (t0 < 0 || t1 < t0 + T1.length || src.indexOf(T0, t0 + 1) >= 0) { console.error('could not extract the composite\'s tail (one line ' + JSON.stringify(T0) + ', then ' + JSON.stringify(T1) + ') from ' + file); process.exit(1); }
   let tail = src.slice(t0, t1);
   stripComments(tail).split('\n').forEach((l) => { const m = WORDS_INPUTS.exec(l); if (m) fails.push(`the composite's tail names a words input (${m[0]}): ${l.trim().slice(0, 120)}`); });
   const fc = /var FS_COMP = [^`]*`([\s\S]*?)`;/.exec(src);
   if (!fc) fails.push('FS_COMP not found as one template');
   else stripComments(fc[1]).split('\n').forEach((l) => { const m = WORDS_INPUTS.exec(l); if (m) fails.push(`the composite names a words input (${m[0]}): ${l.trim().slice(0, 120)}`); });
-  // the planted faults (the test's own proof)
   const MUT = { lift: '  c = max(c, vec3(0.18));\n', dark: '  c *= 0.9;\n', panel: '  if (abs(uv.x - 0.5) < 0.3 && abs(uv.y - 0.6) < 0.1) c = min(c * 1.1, vec3(1.0));\n' };
-  if (A.mutate) { if (!MUT[A.mutate]) { console.error('--mutate lift|dark|panel'); process.exit(2); } tail = tail.replace('\n', '\n' + MUT[A.mutate]); }
-  // 2. the tail run on random grounds against the reference
+  if (A.mutate) { if (!MUT[A.mutate]) { console.error('--mutate lift|dark|panel'); process.exit(2); } tail = MUT[A.mutate] + tail; }
   const N = +(A.n || 512), TOL = +(A.tol || 1);
   const b = await launch();
   const p = await (await b.newContext({ viewport: { width: 64, height: 64 } })).newPage();

@@ -1,6 +1,3 @@
-    // ---- the landing (v2): the world's origin for this visit, chosen once before anything is drawn, among 24 seed-fixed
-    // candidates, as the one with the most kinds of land within 7 km all round (10 min of flight whichever way you go:
-    // it never assumes a heading) and the widest spread of climate there. It places the visitor; it never steers.
     D.landing = function () {
       var r = Hs.splitmix32(mix32(D.seed ^ 0x1A4D)), best = [0, 0], bs = -1, mc = {}, pc = {}, W = {}, cv = {};
       for (var k = 0; k < 24; k++) {
@@ -20,14 +17,10 @@
       return best;
     };
     D.land0 = inj ? (D.landScore = inj.landScore, inj.land0.slice()) : D.landing();
-    // calibrate the look scales at the landing's climate (random candidates), each floored at the smallest difference
-    // that shows
     var FLOOR = [0.02, 0.006, 0.006, 0.05, 0.05, 0.03, 0.05, 0.05, 0.12, 0.02, 0.05, 0.05, 0.08, 0.08];
     if (inj) D.scale.set(inj.scale); else (function () {
       var r = Hs.splitmix32(mix32(seed ^ 0xCA11)), Ls = [], mean = new Float64Array(D.NF);
       for (var k = 0; k < 400; k++) {
-        // the spread of looks the place channels make at one climate (the landing's): base maps at random points plus
-        // random offsets (as v1: the climate's own travel comes on top of this)
         var x = (r() - 0.5) * 30000, z = (r() - 0.5) * 30000; world.macro(D.land0[0], D.land0[1], mcc);
         var v = D.candidates(x, z, r, 2, 1)[1]; world.macro(D.land0[0], D.land0[1], mcc);
         var pw = placeWith(x, z, v, null, 1); world.macro(D.land0[0], D.land0[1], mcc);
@@ -37,8 +30,6 @@
       for (var c2 = 0; c2 < D.NF; c2++) { var s = 0; for (k = 0; k < Ls.length; k++) s += (Ls[k][c2] - mean[c2]) * (Ls[k][c2] - mean[c2]); D.scale[c2] = Math.max(FLOOR[c2], Math.sqrt(s / Ls.length)); }
     })();
 
-    // ---- committing an anchor (spec 4.3-4.4, v2): its radius and whether it acts are the slot's own (hash); its offset
-    // is chosen, aware of what has been seen and of its committed neighbours
     var lk = new Float64Array(14);
     function commitAnchor(f, i, j, sx, sz) {
       var h = hash2(i, j, mix32(D.seed ^ 0xA2C7 ^ f.g));
@@ -47,19 +38,15 @@
       var rec = { v: null, r: r, t: D.t, look: null };
       D.log.anchors++;
       if (active) {
-        PVH = true; pvX = NaN;   // (fast500 B2 P1: the table and mcc stay as they are until the commit's end)
+        PVH = true; pvX = NaN;
         D.log.active++;
         var rng = Hs.splitmix32(mix32(h ^ 0x77));
         world.macro(sx, sz, mcc);
         var C = D.candidates(sx, sz, rng, K.K, f.name === 'B' ? 1 : 0.6);
-        // neighbours' looks (committed anchors of this family within 1.8 R): pacing
         var nb = [];
         f.lat.each(sx, sz, 1.8 * f.R, function (a, b) { var q = f.tab.get(key(a, b)); if (q && q.look) nb.push(q.look); });
-        // the look here as it stands (the base matrix and the anchors already committed): a place must stand apart
-        // from its surroundings (big anchors: >= 0.8 tau; small ones are patches and need not)
         var baseLook = Float64Array.from(D.lookOf(mcc, placeWith(sx, sz, C[0], f, 0), lk));
         var apart = f.name === 'B' ? 0.8 * K.tau : 0;
-        // looks seen: the last 20 min hard (tau), earlier ones tau / 2
         var best = 0, bs = -1e9, bestAny = 0, bMin = -1;
         for (var k = 0; k < C.length; k++) {
           D.lookOf(mcc, placeWith(sx, sz, C[k], f, 1), lk);
@@ -80,7 +67,6 @@
         }
         if (bs === -1e9) { best = bestAny; D.log.hardMiss++; }
         if (best === 0) D.log.nullChosen++;
-        // quantise to 8 bits over each channel's bound (as the GPU table would hold it): exact, append-only
         var v = new Float32Array(NV);
         for (var c = 0; c < NV; c++) { var qn = Math.round((Math.max(-PB[c], Math.min(PB[c], C[best][c])) / PB[c] * 0.5 + 0.5) * 255); v[c] = (qn / 255 - 0.5) * 2 * PB[c]; }
         rec.v = v;
@@ -88,24 +74,17 @@
         f.nActive++;
         PVH = false;
       }
-      f.tab.set(key(i, j), rec); famPut(f, i, j, rec);   // (fast500 B2 P2: the dense grid kept in step)
+      f.tab.set(key(i, j), rec); famPut(f, i, j, rec);
       f.n++;
     }
     D.key = key;
-    // ---- the tick (spec 4.5): every uncommitted slot within its family's commit radius, nearest first
-    /* (fast500 B3) the tick's radial prefix. A tick given `pre` commits a family's nearest-first list only to pre[n] m
-       and keeps the rest (D.rest) for D.tickRest, which commits it in the same order, at the tick's own time, before
-       anything later: the next tick finishes it first. Bit-identical when nothing committed before the rest reads it:
-       an S anchor reads only its own family nearer than itself (pacing) and the field at its point (B and S within
-       their reach, B committed whole first), and no texel baked before the rest reaches
-       beyond the prefix (the caller's rule: mapsInit's TICK_PRE) */
     D.rest = null;
     function commitList(n, f, list, k0, k1, t) {
       for (var k = k0; k < k1; k++) {
         commitAnchor(f, list[k][1], list[k][2], list[k][3], list[k][4]);
       }
     }
-    D.tickRest = function (budget) {   // up to `budget` slots of the rest; true once none is left
+    D.tickRest = function (budget) {
       var R = D.rest; if (!R) return true;
       var t0 = D.t, k1 = Math.min(R.list.length, R.k + budget); D.t = R.t;
       commitList(R.n, R.f, R.list, R.k, k1, R.t); R.k = k1; D.t = t0;
@@ -113,7 +92,7 @@
       return !D.rest;
     };
     D.tick = function (cam, t, pre) {
-      if (D.rest) D.tickRest(Infinity);   // (fast500 B3: the first tick's rest before any later commit)
+      if (D.rest) D.tickRest(Infinity);
       D.t = t;
       var prev = D.cam;
       D.cam = [cam[0], cam[1]];
@@ -126,14 +105,11 @@
         var k1 = list.length, lim = pre && pre[n] !== undefined ? pre[n] : Infinity;
         if (lim < Infinity) { k1 = 0; while (k1 < list.length && list[k1][0] <= lim) k1++; }
         commitList(n, f, list, 0, k1, t);
-        if (k1 < list.length) D.rest = { n: n, f: f, list: list, k: k1, t: t };   // (one family has a prefix: S)
+        if (k1 < list.length) D.rest = { n: n, f: f, list: list, k: k1, t: t };
       });
       return D.fam.S.n + D.fam.B.n - n0;
     };
-    // the record of what is seen (the sim calls it every 5 s with the look of the view ahead)
     D.see = function (t, look) { D.seen.push({ t: t, look: Float64Array.from(look) }); if (D.seen.length > 4000) D.seen.shift(); };
-    /* (fast500 F) the director's state, out of the worker's plan and into the page's: each family's anchors as [key,
-       record] in their insertion order (a Map keeps it), its counts, the camera, the clock, the log, the looks seen */
     D.exportState = function () {
       var fam = {};
       ['B', 'S'].forEach(function (n) { var f = D.fam[n]; fam[n] = { tab: Array.from(f.tab), n: f.n, nActive: f.nActive }; });

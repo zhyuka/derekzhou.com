@@ -1,0 +1,13 @@
+{
+  "tools/checks/31-no-fades.sh": [
+    {"file": "build/site/style.css", "find": "--color-text: #fdfcf7;", "with": "--color-text: #fdfcf7; transition: opacity 1s;", "why": "a transition in the stylesheet"},
+    {"file": "build/site/style.css", "find": ".paper .prose p + p,\n.paper .rest {\nmargin-top: 1em;\n}", "with": ".paper .prose p + p,\n.paper .rest {\nmargin-top: 1em;\n}\n.paper .prose {\nanimation-name: work-front;\nanimation-timeline: scroll();\n}", "why": "an animation outside /work's sweep's rule"},
+    {"file": "build/site/style.css", "find": "animation-timeline: scroll(root);", "with": "animation-timeline: auto;", "why": "the sweep on the clock's timeline: a fade in time"},
+    {"file": "build/site/style.css", "find": "@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {", "with": "@media screen and (forced-colors: none) {", "why": "the sweep under reduced motion too"},
+    {"file": "build/site/style.css", "find": "@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {", "with": "@media screen and (prefers-reduced-motion: no-preference) {", "why": "the sweep's mask dimming a forced palette"},
+    {"file": "build/site/style.css", "find": "from { --work-p: 0; }", "with": "from { --work-p: 0; opacity: 0; }", "why": "a keyframe that fades the element itself"},
+    {"file": "build/site/style.css", "find": "-webkit-background-clip: text;\n", "with": "", "why": "the letters' colour a background painted on the paper under the mask, not clipped to them"},
+    {"file": "build/site/style.css", "find": "animation-name: work-front;\n", "with": "animation-name: work-front;\nopacity: .5;\n", "why": "the whole prose dimmed (opacity), not its letters"},
+    {"file": "build/site/style.css", "find": "animation-timing-function: linear;\n", "with": "animation-timing-function: linear;\nanimation-duration: 2s;\n", "why": "a duration on the sweep"}
+  ]
+}

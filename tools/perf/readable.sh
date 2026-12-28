@@ -1,12 +1,7 @@
 #!/bin/bash
-# readable.sh (tools/perf): tools/perf/readable.sh REPO OUT: the plain build (OUT/site) and a readable copy of it
-# (OUT/rd): the shipped build's scripts as assembled, not minified, with the world's prof() hook given to the page
-# (window.__PROF) and REC declared (minify.mjs takes it as the constant false), so tools/perf/frames.js can name each
-# frame's stages and functions; window.__W() reads the world's state (the sim's time, the plan's rest pending, late
-# cells, the cells, the rung, the hold; the drag, the drawn yaw, the resampler's latency) for frames.js --probe. The world in OUT/rd runs the shipped code; nothing here is served.
 set -e
 R=$1; O=$2
-case $R in /*) ;; *) R=$PWD/$R ;; esac; case $O in /*) ;; *) O=$PWD/$O ;; esac   # (both from the caller's folder: the builds run in R)
+case $R in /*) ;; *) R=$PWD/$R ;; esac; case $O in /*) ;; *) O=$PWD/$O ;; esac
 rm -rf "$O"; mkdir -p "$O"
 ( cd "$R" && node tools/build.mjs --plain "$O/site" >/dev/null )
 ( cd "$R" && node tools/parts.mjs assemble --ship --min-glsl src "$O/ship" >/dev/null )

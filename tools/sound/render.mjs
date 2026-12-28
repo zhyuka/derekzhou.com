@@ -1,11 +1,3 @@
-// The score rendered offline, to measure it before it ships (docs/sound.md): node tools/sound/render.mjs OUT.wav [SECONDS]
-// Plays src/score.js on the sheet in site/assets/sound/ in headless Chromium, in an OfflineAudioContext (here only: the
-// site's scripts make none), against a scripted sky: afterglow, a near change into the Milky Way, the dunes giving way
-// to cloud, a far change (through the mist) into blue hour, a near change into the moonlit sea (round seventeen's
-// flight), with the air heard where the camera flies: a visit's 10 m wind of WIND_U m/s (6.5 unless set; 0 a calm), each
-// sky its share of it (the world's AIR_BYSKY, eased through each change), at 25 m over the ground, with smooth gusts,
-// the camera at 12 m/s on a slowly turning heading. Writes a 24 kHz stereo WAV and prints its loudness (ffmpeg's
-// ebur128): integrated, range, true peak.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -19,7 +11,7 @@ const require = createRequire(import.meta.url);
 let PW; for (const n of [process.env.PW_CORE, 'playwright-core', 'playwright'].filter(Boolean)) { try { PW = require(n); break; } catch {} }
 if (!PW) { console.error('no playwright'); process.exit(2); }
 const sheet = (fs.readFileSync(path.join(ROOT, 'src/sound.js'), 'utf8').match(/var SHEET = '([^']+)'/) || [])[1];
-const air = fs.readFileSync(path.join(ROOT, 'src/world/215-air.js'), 'utf8').match(/var AIR_BYSKY = (\{[^;]*\});/)[1];   // (the world's wind by sky, as its feed hands it to the score)
+const air = fs.readFileSync(path.join(ROOT, 'src/world/215-air.js'), 'utf8').match(/var AIR_BYSKY = (\{[^;]*\});/)[1];
 const page = `<!doctype html><meta charset=utf-8><script>
 window.AIRT = ${air};
 window.FLIGHT = [{ id: 'afterglow', at: 0, hold: 63, move: 57, far: false }, { id: 'milkyway', at: 120, hold: 86, move: 58, far: true },
@@ -66,7 +58,7 @@ const srv = http.createServer((q, r) => {
   h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22);
   h.writeUInt32LE(24000, 24); h.writeUInt32LE(96000, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40);
   fs.writeFileSync(OUTF, Buffer.concat([h, data]));
-  const r = spawnSync('ffmpeg', ['-nostats', '-i', OUTF, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stderr;   // (ebur128 logs a line every 0.1 s: past about 14 minutes that outgrew the 1 MB default and the summary was cut off)
+  const r = spawnSync('ffmpeg', ['-nostats', '-i', OUTF, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stderr;
   const I = (r.match(/I:\s+(-?[\d.]+) LUFS/g) || []).pop(), LRA = (r.match(/LRA:\s+(-?[\d.]+) LU/g) || []).pop(), TP = (r.match(/Peak:\s+(-?[\d.]+) dBFS/g) || []).pop();
   console.log(OUTF, T + ' s |', I, '|', LRA, '| true peak', TP);
 });

@@ -1,0 +1,6 @@
+{
+  "tools/checks/19-page-words.sh": [
+    {"file": "build/site/index.html", "find": "Product&nbsp;Development.", "with": "Product&nbsp;Development!", "why": "the line under the name changed"},
+    {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"Planted ", "why": "words the source has and the page does not say"}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "check": "Nothing darkens (W7's unit test)",
+  "enforces": [
+    "no-darkening"
+  ]
+}

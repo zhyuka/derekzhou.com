@@ -1,0 +1,6 @@
+{
+  "check": "Every letter the pages show is in its font",
+  "enforces": [
+    "fonts-hold-the-words"
+  ]
+}
