@@ -1,7 +1,4 @@
 'use strict';
-// report.js (tools/perf): a frames.js run read: the frames' CPU percentiles, the longest frames with their stages and
-// counts, each long frame's own functions (OUT.cpuprofile), and where the garbage is made (OUT.heapprofile)
-//   node tools/perf/report.js RUN.json [RUN.json ..] [--top 15]
 const fs = require('fs');
 const A = { top: 15 }; const files = [];
 for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) { A[a.slice(2)] = process.argv[i + 1]; i++; } else files.push(a); }
@@ -23,12 +20,10 @@ for (const f of files) {
     for (const n of pr.nodes) nodes.set(n.id, n);
     for (const n of pr.nodes) for (const c of (n.children || [])) nodes.get(c).parent = n.id;
     const ts = []; let t = pr.startTime; for (let i = 0; i < pr.samples.length; i++) { t += pr.timeDeltas[i]; ts.push(t); }
-    // the anchors: samples in __anchor give the profile's clock against the page's
     const off = [];
     for (const an of P.anchors) {
       const s = []; for (let i = 0; i < pr.samples.length; i++) { const n = nodes.get(pr.samples[i]); if (n.callFrame.functionName === '__anchor') s.push(ts[i] / 1000); }
       const inside = s.filter((x) => true); if (!inside.length) continue;
-      // the anchor's samples: the run within the anchor's 8 ms nearest its order (first anchor: the earliest; last: the latest)
       const pick = off.length === 0 ? inside.filter((x) => x < inside[0] + 20) : inside.filter((x) => x > inside[inside.length - 1] - 20);
       off.push((pick[0] + pick[pick.length - 1]) / 2 - (an[0] + an[1]) / 2);
     }
@@ -36,7 +31,6 @@ for (const f of files) {
     const OFF = off[0];
     const label = (n) => { const c = n.callFrame; return (c.functionName || '(anon)') + ':' + (c.lineNumber + 1) + (c.url ? ' ' + c.url.replace(/^.*\//, '') : ''); };
     prof = { ts, pr, nodes, OFF, label };
-    // self time over the whole run
     const self = {}; let tot = 0;
     for (let i = 0; i < pr.samples.length; i++) { const n = nodes.get(pr.samples[i]); const L = label(n); const dt = (pr.timeDeltas[i + 1] || 0) / 1000; self[L] = (self[L] || 0) + dt; tot += dt; }
     console.log('self time, the whole run (top 20):');

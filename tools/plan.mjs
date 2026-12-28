@@ -1,20 +1,3 @@
-// plan.mjs: the plan's worker (fast500 step 11), made from the world's own code. tools/build.mjs writes it into every
-// build (never committed), under the name the world starts it by (new Worker('/plan.js')). A Node port of lane F's
-// mkplan.py, output byte for byte the same.
-// The worker runs the world's first plan (the maps, the director and its first tick, the weights' grids KW/KG/KF about
-// the landing) off the page's main thread and hands it back; the page adopts it only if it is this world's plan, so the
-// worker's code is the world's code, verbatim:
-//   span 0  the world's angle constants (`  var PI = Math.PI, DEG = Math.PI / 180;`, its one line),
-//   span 1  the maps and the director (`  var CW = (function () {` .. its `  })();`),
-//   span 2  MAPS, mapsInit and kitAt (`  var MAPS = {` .. kitAt's end),
-//   span 3  the weights' grids and their bake (`  var KN = 256, KSTEP = 64,` .. up to `  var KFROWS`),
-// each copied byte for byte (span 0 first), inside one strict function. Their md5 (first 12 hex) is the plan's stamp:
-// the worker answers with it and the page compares it with its own PW_V, so a worker of another world is never adopted
-// (the page then makes the plan itself). The source holds no stamp: its part has `var PW_V = '';` and every assembly
-// writes the stamp in (tools/parts.mjs assemble calls fillStamp), so a change to the spans needs no step by hand
-// (2026-11-15: --stamp is gone). makePlan still fails when the world's PW_V is not the spans' stamp. CI's
-// world_rules.py rule 2b holds the worker's stamp to the world's PW_V.
-//   node tools/plan.mjs WORLD_JS OUT_JS     write the worker made from WORLD_JS (an assembled world.js)
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -34,9 +17,7 @@ export function spans(s) {
   i = s.indexOf(A3); const s3 = s.slice(i, s.indexOf(E3, i));
   return [A0, s1, s2, s3];
 }
-/* the spans' stamp: the md5 (first 12 hex) of their CODE alone, token by token (acorn's tokenizer: no comment, no spacing),
-   so a comment or a line's layout changed in the spans leaves PW_V as it was, and only a change to what runs moves it */
-let acorn = null;   // (loaded on first use: fillStamp's cache spares most assemblies the tokenizer)
+let acorn = null;
 export const stamp = (sp) => {
   if (!acorn) acorn = createRequire(import.meta.url)('acorn');
   const code = sp.join(''), toks = [];
@@ -44,10 +25,6 @@ export const stamp = (sp) => {
   return crypto.createHash('md5').update(toks.join(' '), 'utf8').digest('hex').slice(0, 12);
 };
 
-// an assembled script with the source's empty stamp (`var PW_V = '';`, once) gets its plan spans' stamp written in;
-// any other text comes back as it is (tools/parts.mjs assemble runs every assembled script through this). The stamp
-// is kept in the system's temp folder under the md5 of the spans' exact text (the stamp is a function of that text), so
-// the many assemblies of one tree tokenize once (a check run assembles in every birds test's process)
 const EMPTY = "var PW_V = '';";
 export function fillStamp(text) {
   const n = text.split(EMPTY).length - 1;
@@ -56,8 +33,8 @@ export function fillStamp(text) {
   const sp = spans(text), key = crypto.createHash('md5').update(sp.join('\u0000'), 'utf8').digest('hex');
   const f = path.join(os.tmpdir(), 'plan-stamp-' + key);
   let st = null;
-  try { st = fs.readFileSync(f, 'utf8'); } catch (e) { /* not made yet */ }
-  if (!/^[0-9a-f]{12}$/.test(st || '')) { st = stamp(sp); try { fs.writeFileSync(f + '.' + process.pid, st); fs.renameSync(f + '.' + process.pid, f); } catch (e) { /* no cache: fine */ } }
+  try { st = fs.readFileSync(f, 'utf8'); } catch (e) { }
+  if (!/^[0-9a-f]{12}$/.test(st || '')) { st = stamp(sp); try { fs.writeFileSync(f + '.' + process.pid, st); fs.renameSync(f + '.' + process.pid, f); } catch (e) { } }
   return text.replace(EMPTY, "var PW_V = '" + st + "';");
 }
 
@@ -95,14 +72,12 @@ const TAIL = `  /* the one request: the seed, the first view's yaw and its half-
 })();
 `;
 
-// the worker's file name: the one the world starts (new Worker('/NAME')); null when the world starts none
 export function workerName(world) {
   const m = [...world.matchAll(/new Worker\((['"])\/(plan[^'"]*\.js)\1\)/g)].map((x) => x[2]);
   if (new Set(m).size > 1) throw new Error('plan: the world starts more than one plan worker: ' + [...new Set(m)].join(', '));
   return m[0] || null;
 }
 
-// the worker made from an assembled world.js; throws when the world's PW_V is not the spans' stamp
 export function makePlan(world, name) {
   if (world.includes('\r')) throw new Error('plan: the world has CR line ends');
   const sp = spans(world), st = stamp(sp);
@@ -122,10 +97,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   } else die('usage: plan.mjs WORLD_JS OUT_JS');
 }
 
-// The worker as the build ships it: makePlan's text minified by terser (pinned in package.json; the world's own
-// options: compress and mangle inside the worker's one function, ES5 output, Safari 10's workarounds, quotes kept),
-// its header comment kept. The code is the world's spans, so terser does to them what it does to the world itself;
-// test/unit/maps.mjs runs this output against the page's own plan, hash for hash.
 const TERSER_VERSION = '5.51.2';
 export async function buildPlan(world, name) {
   const r = makePlan(world, name), { createRequire } = await import('node:module');

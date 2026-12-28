@@ -1,30 +1,9 @@
-// loadperf.mjs: how fast the page loads, measured in headless Chromium (the load-perf lane's measure, 2026-11-07).
-//   node tools/loadperf.mjs [DIR|URL] [--profiles desktop,mobile,slow4g] [--runs 5] [--cold-only] [--br Q] [--net socket] [--path /work] [--json OUT] [--md OUT]
-// --path: the page measured, under the root (default /; 2026-11-30: /work, the paper page). Each run reads the largest
-// contentful paint too (lcp).
-// DIR (default dist): a build (node tools/build.mjs dist), served on 127.0.0.1 as Cloudflare Pages serves it
-// (tools/gpu/cfserve.js: _headers, the stored Brotli passed through; --br Q: what it compresses itself at quality Q, 11
-// for a plain build to be sent as the deploy build stores it) with a 103 Early Hints answer made from the
-// root's Link headers, as Cloudflare sends one. URL: a deployed site, measured as it is.
-// Profiles: desktop (no throttling); mobile (Lighthouse's: 150 ms RTT, 1.6 Mbps down, 750 kbps up, CPU 4x);
-// slow4g (Chrome DevTools' Slow 4G: 562.5 ms, 1.44 Mbps, 675 kbps, CPU 1x). Cold: a fresh profile (no cache, no
-// connection); warm: the same page loaded again in the same profile (the HTML revalidated, the rest from cache).
-// Per run: the first contentful paint (the words and the lettered name paint in one frame: the head's
-// rel=expect hold), whether both fonts were in before it (font-display: optional: else the fallback stays),
-// the world shown (the canvas's class "on", seen by a MutationObserver this harness adds, not the page),
-// (a software GL, as headless Chromium has, makes the world stand down: 520-start.js, so 'shown' is n/a there and
-// the world's scripts in, the last of the world's and the kits' responses, stands for it),
-// load, and every resource's transfer and decoded bytes and timing. Medians over the runs.
-// Playwright: PW_CORE names a playwright-core folder, else `playwright` resolves; CHROME_PATH a Chrome binary.
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import net from 'node:net'; import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2), val = (f, d) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : d; }, has = (f) => argv.includes(f);
 const target = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'dist';
 const RUNS = +val('--runs', 5);
-// The two phone profiles load as a phone (an Android Chrome's user agent): hour.js takes the first-paint hold out for
-// every Android, as on a real phone, whatever the measuring machine's cores and memory (a runner with more than 4 cores
-// and 8 GB kept the hold, and its first paint waited for the world's scripts: 1,580 ms, 2026-11-07).
 const PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 export const PROFILES = {
   desktop: { net: null, cpu: 1, view: { width: 1440, height: 900 }, mobile: false },
@@ -34,8 +13,6 @@ export const PROFILES = {
 const profiles = val('--profiles', 'desktop,mobile,slow4g').split(',');
 const med = (a) => { const s = a.filter((x) => x != null && isFinite(x)).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
-// a local build served as Cloudflare serves it, with the 103 it sends: cfserve.js behind a small front that answers
-// the document's request with 103 + its Link headers first, then passes the request through
 export async function serveBuild(dir, brq) {
   const port = 18000 + Math.floor(Math.random() * 2000);
   const cf = spawn(process.execPath, [path.join(ROOT, 'tools/gpu/cfserve.js'), dir, String(port)].concat(brq ? ['--br', String(brq)] : []), { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -45,10 +22,7 @@ export async function serveBuild(dir, brq) {
     const up = http.request({ host: '127.0.0.1', port, path: req.url, method: req.method, headers: req.headers }, (u) => {
       res.writeHead(u.statusCode, u.headers); u.pipe(res);
     });
-    // (a request still open when the run ends meets cfserve gone: ECONNRESET, unheard, threw and took the whole check
-    // down with it under a busy machine's parallel checks; that one response is dropped instead)
     up.on('error', () => res.destroy()); req.on('error', () => up.destroy());
-    // the 103: only the root document carries Link headers (site/_headers), so ask for them on any navigation
     if (req.method === 'GET' && (req.headers.accept || '').includes('text/html')) {
       const h = http.request({ host: '127.0.0.1', port, path: req.url, method: 'HEAD', headers: req.headers }, (hr) => {
         hr.resume(); if (hr.headers.link) res.writeEarlyHints({ link: hr.headers.link.split(/,\s*(?=<)/) });
@@ -60,14 +34,6 @@ export async function serveBuild(dir, brq) {
   return { url: `http://127.0.0.1:${fport}/`, close: () => { front.close(); cf.kill(); } };
 }
 
-// --net socket: the link throttled at the socket, not per request (CDP's emulation slows each request on its own and
-// shares the bandwidth evenly between them, so the server's priorities never show and the largest file always ends
-// last). A local CONNECT proxy in front of Chrome: every tunnel's bytes pass one shared downlink and one uplink, each
-// paced at its rate in 1,400-byte packets, delivered RTT/2 after they leave, behind a bottleneck buffer of about one
-// bandwidth-delay product (a source that fills it is paused: TCP's backpressure reaches the server, so a server that
-// schedules by priority is seen doing so). Chained to HTTPS_PROXY where one is set (this container's egress proxy:
-// it re-terminates TLS, so what is measured through it is its scheduling, not Cloudflare's); direct elsewhere. A local
-// build (http://) works too: its requests pass the same paced link, so a branch is A/B'd with no deploy.
 export async function throttleProxy() {
   const L = { rtt: 0, down: Infinity, up: Infinity };
   const dir = () => ({ free: 0, queued: 0, waiting: [] });
@@ -85,9 +51,6 @@ export async function throttleProxy() {
     if (d.queued > BUF()) { src.pause(); d.waiting.push(src); }
   }
   const up = process.env.HTTPS_PROXY ? new URL(process.env.HTTPS_PROXY) : null;
-  // a plain http:// request (a local build: Chrome asks the proxy for it with the whole URL, no tunnel): sent on after
-  // RTT/2, and its answer (a 103 first, then the headers, then the body in packets) through the same shared, paced
-  // downlink as the tunnels' bytes
   const srv = http.createServer((q, r) => {
     let u; try { u = new URL(q.url); } catch (e) { r.writeHead(400); r.end(); return; }
     if (u.protocol !== 'http:') { r.writeHead(405); r.end(); return; }
@@ -139,12 +102,9 @@ export async function launch(remote, via) {
   else { try { PW = req('playwright'); core = false; } catch (e) { PW = req('playwright-core'); } }
   const args = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   const proxy = via ? { proxy: { server: via, bypass: '<-loopback>' } } : remote && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {};
-  // (as test/shaders.mjs launches: CHROME_PATH's Chrome, else playwright's own Chromium, else the installed Chrome)
   return PW.chromium.launch(Object.assign({ args }, proxy, process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : core ? { channel: 'chrome' } : {}));
 }
 
-// the harness's own observer (never the page's): when the canvas first carries "on"; whether the first-paint hold's
-// link is still in the head when the body begins (hour.js, in the head, takes it out where there is no hold); the paint entries
 const OBSERVE = `(() => { const W = window.__lp = { shown: null, holdAtBody: null, lcp: null };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) W.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
   new MutationObserver(() => { const c = document.querySelector('canvas.on'); if (c && W.shown == null) W.shown = performance.now();
@@ -154,7 +114,7 @@ const OBSERVE = `(() => { const W = window.__lp = { shown: null, holdAtBody: nul
 async function one(browser, url, prof, warm, tp) {
   const ctx = await browser.newContext(Object.assign({ viewport: prof.view, isMobile: prof.mobile, hasTouch: prof.mobile, deviceScaleFactor: 1, reducedMotion: 'no-preference' }, prof.ua ? { userAgent: prof.ua } : {}));
   await ctx.addInitScript(OBSERVE);
-  if (process.env.LP_BIG) await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 16 }); Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8 }); });   // (a test of the measure: a big machine, as the CI runners are)
+  if (process.env.LP_BIG) await ctx.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 16 }); Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8 }); });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Network.enable');
@@ -178,7 +138,6 @@ async function one(browser, url, prof, warm, tp) {
   let r = await go();
   if (warm) r = await go();
   await ctx.close();
-  // the fonts in before the first paint: their response ended before it (else optional keeps the fallback)
   const fontRes = r.res.filter((x) => /\.woff2$/.test(x.name));
   r.fontsBeforePaint = fontRes.length > 0 && fontRes.every((x) => x.end <= r.fcp);
   r.total = { transfer: r.doc.transfer + r.res.reduce((s, x) => s + x.transfer, 0), decoded: r.doc.decoded + r.res.reduce((s, x) => s + x.decoded, 0) };
@@ -189,7 +148,7 @@ export async function measure(url, names, runs, opts = {}) {
   const tp = opts.socket ? await throttleProxy() : null;
   const browser = await launch(/^https:/.test(url), tp && tp.server); const out = {};
   try {
-    await one(browser, url, PROFILES.desktop, false, tp);   // a warm-up visit, not counted (the browser's own first start)
+    await one(browser, url, PROFILES.desktop, false, tp);
     for (const n of names) for (const warm of opts.coldOnly ? [false] : [false, true]) {
       const key = n + (warm ? ' warm' : ' cold'), rs = [];
       for (let i = 0; i < runs; i++) rs.push(await one(browser, url, PROFILES[n], warm, tp));

@@ -1,0 +1,7 @@
+{
+  "check": "No banned name in a commit message or the PR's title or body",
+  "kind": "fast",
+  "enforces": [
+    "naming"
+  ]
+}

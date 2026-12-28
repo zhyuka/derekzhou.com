@@ -1,5 +1,3 @@
-// test/unit/ground.mjs: the recorded ground's measure (tools/ground-site.mjs): the grid's points, the tolerance, and
-// that the recorder and the check read the same page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path';

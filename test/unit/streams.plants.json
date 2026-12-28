@@ -1,0 +1,5 @@
+{
+  "test/unit/streams.mjs": [
+    {"file": "test/unit/streams.mjs", "find": "test('streams: values', () => {", "with": "test('planted', () => { throw new Error('planted'); });\ntest('streams: values', () => {", "why": "a failing unit test"}
+  ]
+}

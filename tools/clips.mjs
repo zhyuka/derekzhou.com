@@ -1,22 +1,10 @@
-// clips.mjs (tools): the openings' clips as a set (SPEED, 2026-12-23; the owner: "Ok go instant everywhere pls"), the
-// world's own first seconds that play over the still while the world starts (src/world/456-clip-cut.js), baked by
-// tools/gpu/bake-clips.js on GitHub's hosted runners (clips.yml) and fetched by the build as the stills are.
-//   key       what a clip can see: the canvas's scripts (the world, the realms, the plan's worker, the hour), by
-//             content, under their plain names. Not the words, the stylesheet, the sound or the ink birds (a clip has
-//             none: they begin at the cut), so a change to those keeps the set.
-//   release   clips-<key>: one asset a clip, <sky>-<k>-<shape>.<sha256>.mp4 (its name carries its bytes' sha256, so the
-//             bake's jobs share no manifest), uploaded as each is baked: a set may be used as it fills (an opening and
-//             shape with no clip shows its still).
-//   place     the build puts the clips at assets/clip/ and the page's video back (index.html's, taken out of every build
-//             before the stills' world key is read, as the still's preload is), and marks the still's preload
-//             data-clips (hour.js's cue).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
 export const CLIP = /^(day|sunset|dusk|night)-\d+-\d+x\d+\.mp4$/, ASSET = /^((?:day|sunset|dusk|night)-\d+-\d+x\d+)\.([0-9a-f]{64})\.mp4$/;
 export const TAG = (key) => 'clips-' + key, CLIP_DIR = 'assets/clip', MANIFEST = 'clips.json';
-export const assetName = (name, bytes) => name.replace(/\.mp4$/, '.' + sha(bytes) + '.mp4');   // (a release asset: its name carries its sha256)
+export const assetName = (name, bytes) => name.replace(/\.mp4$/, '.' + sha(bytes) + '.mp4');
 export const SEEN = /^(world|realm-[a-z]+|plan|hour)(\.[0-9a-f]{8,})?\.js$/;
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
@@ -26,15 +14,13 @@ export function clipKey(dir) {
   return sha(JSON.stringify(seen.map((n) => [n.replace(/\.[0-9a-f]{8,}\.js$/, '.js'), sha(fs.readFileSync(path.join(dir, n)))])));
 }
 
-// The page's video (index.html), taken out of every build before the stills' world key is read and put back only
-// where a set is placed: one pattern for both
-export const VIDEO = /\n[ \t]*<!-- The world's own first seconds[^\n]*-->\n[ \t]*<video class="clip"[^>]*><\/video>/;
+export const VIDEO = /\n[ \t]*<video class="clip"[^>]*><\/video>/;
 export function withoutVideo(html) {
   const t = html.replace(VIDEO, '');
-  if (t === html) throw new Error('index.html: the clip\'s video (and its comment) not found to take out');
+  if (t === html) throw new Error('index.html: the clip\'s video not found to take out');
   return t;
 }
-export function withVideo(src, built) {   // built's index.html with src's video back in, and the still's preload marked
+export function withVideo(src, built) {
   if (/<video class="clip"/.test(built)) return built;
   const m = VIDEO.exec(src); if (!m) throw new Error('site/index.html has no clip video to put back');
   const at = built.indexOf('\n  <canvas class="sky"'); if (at < 0) throw new Error('index.html: no canvas to put the video before');
@@ -43,7 +29,6 @@ export function withVideo(src, built) {   // built's index.html with src's video
   return mk;
 }
 
-// a folder's clips (bake-clips.js's out, or a release's assets downloaded) by its manifest: name -> bytes, each its sha256
 export function readDir(dir) {
   const man = JSON.parse(fs.readFileSync(path.join(dir, MANIFEST), 'utf8')), out = new Map();
   for (const n of Object.keys(man).sort()) {
@@ -56,7 +41,6 @@ export function readDir(dir) {
   return out;
 }
 
-// the set for key from its release: { clips: Map | null, why }; every clip checked against clips.json
 export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetch = globalThis.fetch, timeoutMs = 120000, api: base = 'https://api.github.com', at = 8 }) {
   if (!token) return { clips: null, why: 'no STILLS_TOKEN: built without clips' };
   try {
@@ -65,18 +49,16 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
     if (rel.status === 404) return { clips: null, why: 'no clips baked for this world yet (' + key.slice(0, 12) + ')' };
     if (!rel.ok) return { clips: null, why: 'the release lookup answered ' + rel.status };
     const id = (await rel.json()).id, assets = [];
-    for (let page = 1; page < 20; page++) {   // (paged: a release lists 100 assets a page)
+    for (let page = 1; page < 20; page++) {
       const r = await fetch(api + '/releases/' + id + '/assets?per_page=100&page=' + page, { headers: { ...h, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(timeoutMs) });
       if (!r.ok) return { clips: null, why: 'the asset list answered ' + r.status };
       const a = await r.json(); assets.push(...a); if (a.length < 100) break;
     }
     const get = async (a) => { const r = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accept: 'application/octet-stream' }, signal: AbortSignal.timeout(timeoutMs) }); if (!r.ok) throw new Error(a.name + ': ' + r.status); return Buffer.from(await r.arrayBuffer()); };
-    // each clip tried three times; one that never comes, or never matches the sha256 its name carries, is left out
-    // alone (its opening and shape show their still), never the whole set
     const want = assets.filter((a) => ASSET.test(a.name)), clips = new Map(), left = [];
     const one = async (a) => {
       const m = ASSET.exec(a.name);
-      for (let t = 0; t < 3; t++) { try { const b = await get(a); if (sha(b) === m[2]) { clips.set(m[1] + '.mp4', b); return; } } catch (e) { /* tried again */ } }
+      for (let t = 0; t < 3; t++) { try { const b = await get(a); if (sha(b) === m[2]) { clips.set(m[1] + '.mp4', b); return; } } catch (e) { } }
       left.push(a.name);
     };
     for (let i = 0; i < want.length; i += at) await Promise.all(want.slice(i, i + at).map(one));
@@ -86,30 +68,16 @@ export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetc
   }
 }
 
-// a set's own folder (SPEED, 2026-12-24; the hub): 8 hex of its clip key, so a set that fills between landings keeps the
-// addresses of the clips already served, and another world's clips never take them
-// (SPEED, 2026-12-26) the placed clips are fragmented MP4s (fragment(), below: the same samples, fed to ManagedMediaSource
-// on iOS, where a clip played from its address stops while the world compiles); bytes that changed take a new address
-// (changed-bytes-new-name): the folder is the clip key's, hashed with the form the files are in
 export const CLIP_FORM = 'fmp4-4';
 export const keyFolder = (key) => sha(CLIP_FORM + ':' + key).slice(0, 8);
-export function place(out, clips) {   // the set into a build, at assets/clip/<name>, in name order, each fragmented
+export function place(out, clips) {
   const d = path.join(out, CLIP_DIR); fs.mkdirSync(d, { recursive: true });
   for (const n of [...clips.keys()].sort()) fs.writeFileSync(path.join(d, n), clips.get(n).includes('mvex') ? clips.get(n) : fragment(clips.get(n)));
 }
 
-// ---------------------------------------------------------------- the clip as a fragmented MP4 (SPEED, 2026-12-26; the hub)
-// On iOS WebKit a clip played from its address stops whenever the GPU process compiles a program or builds a pipeline
-// (the world's boot: stands of 100-560 ms by the clip's own clock); fed through ManagedMediaSource it plays through them
-// (the delivery bench, tools/ios/device/bench). Media Source wants a fragmented file: an init segment (ftyp, moov with
-// empty sample tables and mvex), then moof + mdat pairs. So place() remuxes each clip here (here, not a tool of its own:
-// this file is already a deploy input): one track (the bake's H.264, no audio), its samples' bytes copied unchanged in
-// decode order, FRAG samples a fragment (small, so the first frame is appended as soon as its bytes arrive). A file of
-// this shape plays from its address in every browser too. fragment(bytes) -> bytes; it throws on anything but one video
-// track in a plain (unfragmented) MP4. Decoded frames compared with ffmpeg's framemd5 when written: 481 of 481 identical.
-const FRAG = 4;   // samples a fragment: about 0.13 s at 30 fps
+const FRAG = 4;
 
-function boxes(b, s, e) {   // [type, start, end, headerSize] of each box in b[s, e)
+function boxes(b, s, e) {
   const out = [];
   for (let i = s; i < e;) {
     let n = b.readUInt32BE(i), h = 8; const t = b.toString('latin1', i + 4, i + 8);
@@ -136,8 +104,7 @@ export function fragment(src) {
   const trak = traks[0], mdia = kid(b, trak, 'mdia'), minf = kid(b, mdia, 'minf'), stbl = kid(b, minf, 'stbl');
   if (b.toString('latin1', kid(b, mdia, 'hdlr')[1] + 16, kid(b, mdia, 'hdlr')[1] + 20) !== 'vide') throw new Error('fmp4: not a video track');
   const tkhd = kid(b, trak, 'tkhd'), tid = b.readUInt32BE(tkhd[1] + (b[tkhd[1] + 8] === 1 ? 28 : 20));
-  // the sample tables
-  const at = (t) => { const x = opt(b, stbl, t); return x ? x[1] + 12 : -1; };   // (after a full box's header)
+  const at = (t) => { const x = opt(b, stbl, t); return x ? x[1] + 12 : -1; };
   let p = at('stsz'); const fixed = b.readUInt32BE(p), n = b.readUInt32BE(p + 4), size = [];
   for (let i = 0; i < n; i++) size.push(fixed || b.readUInt32BE(p + 8 + 4 * i));
   p = at('stts'); const dur = [];
@@ -157,12 +124,8 @@ export function fragment(src) {
   }
   if (off.length !== n || dur.length !== n) throw new Error('fmp4: the sample tables disagree (' + n + ' sizes, ' + off.length + ' offsets, ' + dur.length + ' durations)');
   if (!key[0]) throw new Error('fmp4: the first sample is not a key frame');
-  // the init segment: the moov as it is, its sample tables emptied, with mvex
   const empty = { stts: full('stts', 0, 0, u32(0)), stsc: full('stsc', 0, 0, u32(0)), stsz: full('stsz', 0, 0, u32(0, 0)), stco: full('stco', 0, 0, u32(0)) };
   const stbl2 = mk('stbl', raw(b, kid(b, stbl, 'stsd')), empty.stts, empty.stsc, empty.stsz, empty.stco);
-  // (the iOS Simulator's clip check, 2026-12-26: Safari played the remux from its address as 32 s, the moov's own 16 s and
-  // then the fragments' 16 again) the durations zeroed and the edit list (a plain 1:1 map) left out, as ffmpeg writes a
-  // fragmented file: the length is the fragments' alone, in every browser
   const zero = (x, at0, at1) => { const c = Buffer.from(raw(b, x)); if (c[8] === 1) c.writeBigUInt64BE(0n, at1); else c.writeUInt32BE(0, at0); return c; };
   const minf2 = mk('minf', ...boxes(b, minf[1] + 8, minf[2]).map((x) => x[0] === 'stbl' ? stbl2 : raw(b, x)));
   const mdia2 = mk('mdia', ...boxes(b, mdia[1] + 8, mdia[2]).map((x) => x[0] === 'minf' ? minf2 : x[0] === 'mdhd' ? zero(x, 24, 32) : raw(b, x)));
@@ -171,7 +134,6 @@ export function fragment(src) {
   const mdhd = kid(b, mdia, 'mdhd'), tts = b.readUInt32BE(mdhd[1] + (b[mdhd[1] + 8] === 1 ? 28 : 20));
   const moov2 = mk('moov', ...boxes(b, moov[1] + 8, moov[2]).filter((x) => x[0] !== 'udta').map((x) => x[0] === 'trak' ? trak2 : x[0] === 'mvhd' ? zero(x, 24, 32) : raw(b, x)), mvex);
   const out = [raw(b, ftyp), moov2], frags = [];
-  // the fragments
   for (let s = 0, seq = 1, t = 0; s < n; seq++) {
     const e = Math.min(n, s + FRAG), k = e - s, data = Buffer.concat(off.slice(s, e).map((o, i) => b.subarray(o, o + size[s + i])));
     const rows = []; for (let i = s; i < e; i++) rows.push(u32(dur[i], size[i], key[i] ? 0x02000000 : 0x01010000, cto[i]));
@@ -182,8 +144,6 @@ export function fragment(src) {
     for (let i = s; i < e; i++) t += dur[i];
     s = e;
   }
-  // one segment index over every fragment (as ffmpeg's global_sidx): the whole length, read without reading the fragments
-  // (Chromium's plain path read 2.2 s at its metadata without it); Media Source passes it by
   const fbytes = frags.reduce((a, x) => a + x.length, 0), total = dur.reduce((a, x) => a + x, 0);
   if (fbytes >= 2 ** 31 || total >= 2 ** 32) throw new Error('fmp4: too long for one segment reference');
   const sidx = full('sidx', 1, 0, u32(tid, tts, 0, 0, 0, 0), Buffer.from([0, 0, 0, 1]), u32(fbytes, total, 0x90000000));

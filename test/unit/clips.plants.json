@@ -1,0 +1,5 @@
+{
+  "test/unit/clips.mjs": [
+    {"file": "site/hour.js", "find": "    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';", "with": "", "why": "a wide window asks for a clip the bake never makes (its band's), and keeps its band's still"}
+  ]
+}

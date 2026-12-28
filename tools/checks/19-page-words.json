@@ -1,0 +1,6 @@
+{
+  "check": "The page says what it says",
+  "enforces": [
+    "page-words"
+  ]
+}

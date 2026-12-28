@@ -1,6 +1,3 @@
-// test/unit/work.mjs: /work, on paper (2026-11-30, the owner: "create a /work page"). Its words are
-// ink on #fdfcf7, one fixed set (light-words-only: the one page with no sky); site.js runs there with none of the home
-// page's elements but the Email link, and does nothing where an element is absent.
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 import vm from 'node:vm';
 
@@ -36,18 +33,13 @@ test('work: the page has no sky, no world, no hour and no entropy: site.js alone
   assert.match(h, /<html lang="en" class="paper">/);
 });
 
-// ------------------------------------------------------------------ /work's paragraphs (2026-12-02; 2026-12-12: tools/work.mjs)
-// One source, src/work/projects.json; npm run work writes it into the page, the projects told as prose: every paragraph
-// a plain <p>, in the source's order; a link marked in it ([words](https://...), 2026-12-13: "And hyperlink stuff too")
-// a plain <a href>. The fixture's twelve are invented and never shipped (test/fixtures/work-projects.json): the budgets
-// were sized on them.
 import os from 'node:os';
 import { validate, render, words, faces, load, bind, parts, plain, markup, TAIL, SOURCE, MAX } from '../../tools/work.mjs';
 import { letters } from '../../tools/fontglyphs.mjs';
 import { nextName } from '../../tools/fonts.mjs';
 
 const PAGE = fs.readFileSync(path.join(ROOT, 'site', 'work.html'), 'utf8');
-const FRAME = render(PAGE, []);   // (the page without its paragraphs)
+const FRAME = render(PAGE, []);
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'work-projects.json'), 'utf8'));
 const FACES = faces();
 const unescape = (s) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
@@ -84,8 +76,6 @@ test('work: each paragraph a plain <p>, escaped, in order; nothing to press but 
   const prose = full.split('<div class="prose">')[1].split('\n    </div>\n  </main>')[0];
   const html = (x) => esc(bind(x)).replace(/ /g, '&nbsp;').replace(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu, '<span>$&</span>');
   assert.deepEqual([...prose.matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]), P.map(html));
-  // (2026-12-13, the sweep's front: the first paragraph alone, the rest in one <div class="rest"> the sweep runs
-  // through in order; docs/css.md) no word changes, and one paragraph has no <div class="rest">
   assert.equal(prose, `\n      <p>${html(P[0])}</p>\n      <div class="rest">\n` + P.slice(1).map((x) => `        <p>${html(x)}</p>`).join('\n') + '\n      </div>');
   assert.ok(!render(FRAME, P.slice(0, 1)).includes('class="rest"'), 'one paragraph: nothing to sweep, no <div class="rest">');
   const main = full.split('<main>')[1].split('</main>')[0];
@@ -95,7 +85,7 @@ test('work: each paragraph a plain <p>, escaped, in order; nothing to press but 
 });
 
 test('work: no line ends on a one-letter word, and no paragraph on one word: no-break spaces where a line must hold', () => {
-  const nb = (x) => x.replace(/~/g, ' ');   // (~ for a no-break space, here only)
+  const nb = (x) => x.replace(/~/g, ' ');
   assert.equal(bind('I lead product teams at Accenture, building with agentic and generative AI.'), nb('I~lead product teams at Accenture, building with agentic and generative~AI.'));
   assert.equal(bind('at Norfolk Southern, I owned the backlog for an employee intranet'), nb('at Norfolk Southern, I~owned the backlog for an employee intranet'), 'a pair over 15 characters still wraps');
   assert.equal(bind('in Mexico, I designed a mobile-first B2B store where they pay and earn rewards.'), nb('in Mexico, I~designed a~mobile-first B2B store where they pay and earn~rewards.'));
@@ -106,7 +96,6 @@ test('work: no line ends on a one-letter word, and no paragraph on one word: no-
   assert.equal(bind('then the pair is exactly fifteen'), nb('then the pair is exactly~fifteen'), '15 characters bound');
   assert.equal(bind('then the pair is exactly sixteen!'), 'then the pair is exactly sixteen!', '16 not');
   assert.equal(TAIL, 15);
-  // the page: every one-letter word followed by a word is bound, and every short last pair, in the owner's and the fixture's
   for (const [html, P] of [[PAGE, load().data.paragraphs], [render(FRAME, FIXTURE.paragraphs), FIXTURE.paragraphs]]) {
     const ps = [...html.split('<div class="prose">')[1].split('</div>')[0].matchAll(/<p>(.*?)<\/p>/g)].map((m) => m[1]);
     assert.deepEqual(ps, P.map(markup));
@@ -130,7 +119,6 @@ test('work: a link is [words](https://...) in the source and a plain <a href> in
   assert.equal(markup('building a [design system](https://example.com/) that'), 'building a&nbsp;<a href="https://example.com/">design system</a>&nbsp;that', 'the binding runs across a link\'s edges');
   assert.equal(markup('worked at [Norfolk Southern](https://example.com/).'), 'worked at <a href="https://example.com/">Norfolk Southern</a>.');
   assert.equal(markup('A <b> & [x &](https://example.com/) co'), 'A&nbsp;&lt;b&gt; &amp; <a href="https://example.com/">x&nbsp;&amp;</a>&nbsp;co', 'the words escaped inside a link too');
-  // the owner's (2026-12-13): the four links, and nothing on any but its href
   const main = PAGE.split('<main>')[1].split('</main>')[0];
   assert.deepEqual([...main.matchAll(/<a ([^>]*)>(.*?)<\/a>/g)].map((m) => [m[2], m[1]]), [
     ['Accenture', 'href="https://newsroom.accenture.com/blogs/2026/accenture-launches-advanced-intelligence-group-to-help-clients-solve-their-most-complex-ai-challenges"'],
@@ -210,24 +198,11 @@ test('work: a paragraph that is not whole is refused, and the refusal says why',
 });
 
 test('work: a re-cut font takes the next name', () => {
-  assert.equal(nextName('Face-400-500.sub4.woff2'), 'Face-400-500.sub5.woff2');   // (made-up names: a re-cut repoints every real one)
+  assert.equal(nextName('Face-400-500.sub4.woff2'), 'Face-400-500.sub5.woff2');
   assert.equal(nextName('FaceMono-Regular.sub9.woff2'), 'FaceMono-Regular.sub10.woff2');
   assert.throws(() => nextName('Face.woff2'));
 });
 
-// ------------------------------------------------------------------ /work's sweep (2026-12-13; docs/css.md, RULES.json no-fades)
-// The owner: "a by-letter or whatever fade marquee type look and feel maxed out that goes across the copy as you
-// scroll"; then, of a band that stood on the window, "But this just feels like a fade that's just staying in one place
-// lol ?". CSS alone: the paragraphs after the first in one <div class="rest">, its letters' colour one gradient clipped to
-// them (ink down to the line under way, the faint ink below) and a two-layer mask over them (all of it above and below
-// that line, and on it the ink's front): the front runs through the lines in reading order, placed by the root's scroll
-// progress. The stylesheet fades nothing else.
-// plant: {"file": "site/style.css", "find": "      background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);", "with": "      background-image: linear-gradient(#173a63 var(--b), #b3beca 0);", "why": "the words ahead of the front too faint to read on the paper"}
-// plant: {"file": "site/style.css", "find": "    .paper .rest {\n      --c:", "with": "    .paper .prose {\n      --c:", "why": "the first paragraph swept like the rest: it arrives faint"}
-// plant: {"file": "site/style.css", "find": "  to { --work-p: 1; }", "with": "  to { --work-p: .9; }", "why": "the front short of the last line at the scroll's end"}
-// plant: {"file": "site/style.css", "find": "font-size: round(down, var(--type), 1px);", "with": "font-size: var(--type);", "why": "lines a fraction of a pixel tall: Safari draws the next line faint twice over at a line change"}
-// plant: {"file": "site/style.css", "find": "var(--c) - .02px, 1px)", "with": "var(--c), 1px)", "why": "the box a pixel wider than the front reckons with at some widths: a finished line flashes faint"}
-// plant: {"file": "site/style.css", "find": "(100% - 11px) - 1px, 1em));", "with": "(100% - 11px), 1em));", "why": "the line bands' lower edge with no margin over the front's: a line can flash at a line change"}
 import { strip } from '../../tools/checks/nocomments.mjs';
 import { fades, declarations, SWEEP } from '../../tools/checks/lib/fades.mjs';
 
@@ -260,8 +235,6 @@ test('work: the stylesheet fades nothing but /work\'s sweep, and the sweep runs 
 });
 
 test('work: the words ahead of the front read on the paper (>= 3, large text), the same ink however they are drawn', () => {
-  // below the line under way, the letters' own colour is the faint ink; on it, right of the front, they are the ink at
-  // the mask's least: the two the same on the paper, within a level
   const g = /^linear-gradient\((#[0-9a-f]{6}) var\(--b\), (#[0-9a-f]{6}) 0\)$/.exec(sweep('background-image') || '');
   assert.ok(g, 'the letters\' colour: the ink down to the line under way\'s foot, the faint ink below: ' + sweep('background-image'));
   assert.equal(g[1], '#173a63');
@@ -282,11 +255,6 @@ test('work: the words ahead of the front read on the paper (>= 3, large text), t
 });
 
 test('work: the front runs through the lines in reading order, a line whole before the next, on the scroll\'s progress', () => {
-  // --work-p is the root's scroll progress; p x the lines' height (the box's, less its padding) is the front's place,
-  // in lines (1 em each). The bands (180deg) and the front (tilted 10deg: its length the box's width x cos 10deg + its
-  // height x sin 10deg) each take the lines' height from their own 100 %; at a line change the bands' upper edge moves
-  // a pixel before the front's line does and their lower edge a pixel after, so in between the finishing line is ink
-  // and the next faint whatever the front's layer says (a whole line flashed without it, at 1920x1080)
   assert.equal(frame('from'), '0'); assert.equal(frame('to'), '1');
   assert.equal(sweep('animation-timeline'), 'scroll(root)'); assert.equal(sweep('animation-timing-function'), 'linear');
   assert.match(BARE, /@property --work-p \{\s*syntax: '<number>';\s*inherits: false;\s*initial-value: 2;\s*\}/, 'no timeline (a page that does not scroll): the front past the last line');
@@ -299,8 +267,6 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.equal(sweep('--w'), `calc(round(up, var(--c) - .02px, 1px) + ${2 * P}px)`, 'the box a whole number of pixels: the column rounded up (from a hair under it: 100cqi is a hair over a whole pixel at some widths, and a line flashed), and the room');
   assert.equal(sweep('width'), 'var(--w)');
   assert.equal(sweep('mask-size'), 'var(--w) round(up, 100% - .02px, 1px)', 'the mask a whole number of pixels both ways');
-  // (2026-12-24, the owner's iPhone: a line drawn faint twice over for a frame) whole-pixel type, so whole-pixel lines and
-  // box: the colour's bands and the mask's have the same height to go by, at any pixel density
   assert.match(BARE, /@supports \(width: round\(down, 1px, 1px\)\) \{\s*\.paper \.prose \{\s*font-size: round\(down, var\(--type\), 1px\);\s*\}\s*\}/, 'the prose\'s type a whole number of pixels');
   assert.match(CSS, /\.paper \.prose \{[^}]*line-height: 1;/, 'a line is its type\'s size');
   const band = (v) => /^calc\(([\d]+)px \+ ([\d.]+)em \+ round\(down, var\(--work-p\) \* \(100% - (\d+)px\) ([-+]) (\d+)px, 1em\)\)$/.exec(v || '');
@@ -309,8 +275,6 @@ test('work: the front runs through the lines in reading order, a line whole befo
   assert.ok(A[3] === B[3] && B[3] === q[3], 'all three from the same lines\' height');
   assert.ok(+A[3] < 2 * P, 'at the scroll\'s end the front a little past the last line (the lines\' height over the text\'s)');
   assert.ok(+A[1] === P && +B[1] === P && Math.abs(+B[2] - +A[2] - 1) < 1e-9, 'the band one line tall, from the text\'s top');
-  // line k's band from A[2] + k em under the text's top: the letters, 0.129 to 1.019 em down their 1 em line box in
-  // Geist and 0.092 to 1.088 in its fallback (measured 2026-12-13), never cross it
   assert.ok(+A[2] > 0.088 - 0.001 && +A[2] < 0.092 + 0.001 && +A[2] < 0.129, 'the bands\' edges between the lines, for both faces: ' + A[2] + ' em');
   assert.ok(A[4] === '+' && B[4] === '-' && +A[5] >= 1 && +B[5] >= 1 && +A[5] <= 2 && +B[5] <= 2, 'the upper edge a pixel ahead, the lower a pixel behind');
   const rad = (d) => d * Math.PI / 180;
@@ -330,9 +294,6 @@ test('work: the sweep needs no markup per letter: the prose is the source\'s wor
 });
 
 test('work: the first thing a visitor reads is whole: the first paragraph is not swept', () => {
-  // (the hub, 2026-12-13: "The first thing a visitor reads must be whole": at the top of the page, on every window from
-  // 360x640 to 2560x1440, the first paragraph fully ink and the front after it.) The sweep's rule takes the <div
-  // class="rest"> after the first paragraph, so the first is plain ink, painted once, and the front starts after it
   assert.equal(SWEEP, '.paper .rest');
   assert.ok(SWEEPS.some((d) => d.prop === 'mask-image'), 'the mask is the paragraphs\' after the first');
   const inBlock = declarations(BARE).filter(IN_SWEEP);
@@ -342,11 +303,6 @@ test('work: the first thing a visitor reads is whole: the first paragraph is not
   assert.match(prose, /^\n {6}<p>[^\n]*<\/p>\n {6}<div class="rest">\n/, 'the prose\'s first paragraph, then the rest in one <div class="rest">');
 });
 
-// ------------------------------------------------------------------ /work's two bars and their fades (2026-12-22; docs/css.md)
-// The owner: "the bottom nav part thing should be at bottom of screen when on work too ... Same w the Derek Zhou logo. -
-// shouldn't move. And add a fade to above and below the main text on work".
-// plant: {"file": "site/style.css", "find": "  .paper footer {\n    bottom: 0;", "with": "  .paper footer {\n    position: static;\n    bottom: 0;", "why": "the links scroll away with the copy"}
-// plant: {"file": "site/style.css", "find": "    pointer-events: none;\n  }\n\n  .paper header::after {", "with": "  }\n\n  .paper header::after {", "why": "the fades take the presses meant for the links under them"}
 test('work: the name and the links stand still, and the copy fades into the paper before it reaches either', () => {
   const D = declarations(BARE), get = (sel, prop, media) => D.filter((d) => d.prop === prop && d.at.some((a) => a.split(/,\s*/).includes(sel)) && (!media || d.at.includes(media))).map((d) => d.value);
   for (const s of ['.paper header', '.paper footer']) {
@@ -362,7 +318,6 @@ test('work: the name and the links stand still, and the copy fades into the pape
     assert.deepEqual([...new Set(bg[0].match(/#[0-9a-f]{6}/g))], ['#fdfcf7'], 'the paper\'s own colour at every stop: nothing darkens');
     assert.match(bg[0], /#fdfcf700\)$/, 'nothing left at its far end');
     assert.deepEqual(get(s, 'pointer-events'), ['none'], 'a link under a fade still takes its press');
-// ("do u see how huge and nice this top/bottom fade is. We need that": from its bar to the window's middle, on a curve)
     const left = bg[0].match(/#fdfcf7[0-9a-f]{0,2}/g).map((h) => 1 - (h.length > 7 ? parseInt(h.slice(7), 16) / 255 : 1));
     assert.equal(left.length, 9);
     left.forEach((v, i) => { const x = i / 8; assert.ok(Math.abs(v - x * x * (3 - 2 * x)) < 0.004, 'the ink left at stop ' + i + ': ' + v.toFixed(3)); });
@@ -372,14 +327,10 @@ test('work: the name and the links stand still, and the copy fades into the pape
   assert.equal(get('.paper footer::before', 'bottom')[0], 'calc(100% - 1px)');
 });
 
-// ------------------------------------------------------------------ the ink's weight (site.js, 2026-12-23; docs/js.md)
-// The owner: "The marquee effect should keep going a bit when the page stops scrolling depending how fast/strong u scrolled".
-// plant: {"file": "site/site.js", "find": "dt / (360 +", "with": "600 / (1 +", "why": "the ink stuck to the scroll: nothing left to run when the page stops"}
-// plant: {"file": "site/site.js", "find": "      rest.style.removeProperty('--work-p');", "with": "", "why": "the script's value left over the stylesheet's sweep"}
 const flick = (px, ms, sweep = true, gap = -1) => {
   const H = 1000, V = 800, MAX = 1000, q = [], set = [];
   let y = 0, now = 0, fire = null, val = null, moved = false, inFrame = false, frameReads = 0, scrollReads = 0;
-  const read = (v) => { if (moved) { if (inFrame) frameReads++; else scrollReads++; } return v; };   // (what the page is asked, once it has scrolled)
+  const read = (v) => { if (moved) { if (inFrame) frameReads++; else scrollReads++; } return v; };
   const rest = {
     getAnimations: () => read(sweep ? [{ effect: { getComputedTiming: () => ({ progress: now === gap ? null : y / MAX }) } }] : []),
     getBoundingClientRect: () => read({ top: 400 - y, height: H, width: 350 }),
@@ -411,21 +362,14 @@ test('work: the ink runs on when the page stops, longer the faster it went, then
     assert.equal(r.val, null, 'the stylesheet\'s own value holds at rest');
     assert.ok(r.set.every((v, i) => !i || v >= r.set[i - 1] - 1e-9) && r.set[r.set.length - 1] <= 0.2, 'letter by letter toward its place, never past it or back');
   }
-  // ("The ink effect feels too fast overall", then "slightly faster": at most 45 em a second along its lines, however hard the flick)
   const run = fast.set.slice(fast.stop), steps = run.slice(1).map((v, i) => (v - run[i]) * 1000 * 350 / 34 / 34 / 0.016);
   assert.ok(Math.max(...steps) <= 45.01 && Math.max(...steps) > 10, 'the ink\'s pace, em a second: ' + Math.max(...steps).toFixed(1));
-  const gap = flick(200, 160, true, 48 + 160 + 64);   // (WebKit: no progress for a frame)
+  const gap = flick(200, 160, true, 48 + 160 + 64);
   assert.deepEqual([gap.set, gap.val], [fast.set, null], 'a frame with no progress: the ink keeps its pace, no jump');
   const none = flick(200, 160, false);
   assert.deepEqual([none.set.length, none.val], [0, null], 'no sweep running (reduced motion): nothing moves');
 });
 
-// (2026-12-28, the page lane) The step reads nothing of the page: it takes the animation, the prose's box, the window's
-// height and the type from the scroll's own event, which comes before the frame's animations move the sweep, while the
-// style is clean. Read in the frame's callback, after the sweep had moved, they made the browser work the style out a
-// second time every frame (390x844 at 3x, the CPU slowed 4x: a slow drag at 30 fps instead of 60). docs/js.md
-// plant: {"file": "site/site.js", "find": "var g = goal(), h = box.height,", "with": "read(); var g = goal(), h = box.height,", "why": "the step reads the page again: a second style pass every frame"}
-// plant: {"file": "site/site.js", "find": "var a = anim, p =", "with": "var a = rest.getAnimations()[0], p =", "why": "the step asks for the animation again, which works the style out"}
 test('work: the ink\'s step reads nothing of the page: what it needs is read as the page scrolls', () => {
   for (const [px, ms] of [[200, 4800], [200, 160], [600, 480]]) {
     const r = flick(px, ms);

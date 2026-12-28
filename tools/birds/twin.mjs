@@ -1,15 +1,3 @@
-// twin.mjs: the shipped ink birds (inkbirds.js as the build minifies it, its own properties renamed: tools/minify.mjs)
-// and the source (src/birds assembled, as the bird suites run it) side by side in the bird sim (tools/birds/sim.mjs),
-// the same scenes, and every frame the same (the hub's review of #531, 2026-11-25: a property reached only by a key
-// built at run time, Object.keys or JSON would pass tools/props.mjs and the suites, which run the source, and break only
-// in the shipped file). Each seed (1-6) under each of the world's six skies, 10 sim-minutes at the sim's step, with a
-// pointer that wanders over the words and a click every 23 s: after every step the birds are drawn (the GL stub), and
-// every array the draw uploads (each bird's place, pose, kind and colour, the instance ring) and the score's read of
-// the birds (WORLD.birds.feed: the kinds, the nearest flocks and wings) must be the same, value for value, in both.
-// (CI lane, 2026-12-10, the hub's gate p90) --part i/n: only the cases of that part, each seed and sky in it dealt by
-// (seed + sky) mod n, so every part has each sky for an n-th of the seeds; the n parts together are all the cases, each
-// once (50-props.sh's three parts, on three shards: the twin was 292 of its 300 s, the pole of a PR touching no bird).
-//   node tools/birds/twin.mjs [--secs S] [--seeds N] [--part i/n] [--list]     (tools/checks/50-props.sh: the defaults)
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -24,7 +12,7 @@ const SECS = arg('secs', 600), SEEDS = arg('seeds', 6);
 const SKIES = ['afterglow', 'bluehour', 'firstlight', 'moonlit', 'milkyway', 'aurora'];
 const PART = (() => { const i = process.argv.indexOf('--part'), m = i > 0 && /^(\d+)\/(\d+)$/.exec(process.argv[i + 1] || ''); if (i > 0 && !(m && +m[1] < +m[2])) { console.error('twin: --part i/n, 0 <= i < n'); process.exit(2); } return m ? [+m[1], +m[2]] : [0, 1]; })();
 const mine = (seed, k) => (seed - 1 + k) % PART[1] === PART[0];
-if (process.argv.includes('--list')) {   // (its part's cases, one "seed sky" a line, before any build: test/unit/check-shards.mjs)
+if (process.argv.includes('--list')) {
   for (let seed = 1; seed <= SEEDS; seed++) SKIES.forEach((sky, k) => { if (mine(seed, k)) console.log(seed + ' ' + sky); });
   process.exit(0);
 }

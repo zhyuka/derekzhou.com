@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# add_names.py: adds banned names to names.json as salted hashes, so the file never names them (RULES.json: naming).
-#   python3 .claude/hooks/add_names.py < names.txt      (one name or phrase a line; keep names.txt outside the repo)
-# Each name is stored lowercased, its words joined by one space, and also run together ("ab cd" and "abcd"), so a
-# name written without its spaces is caught too. Prints how many hashes are new; never prints a name.
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from guard import digest, norm, words

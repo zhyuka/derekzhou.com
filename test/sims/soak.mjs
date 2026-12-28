@@ -1,29 +1,9 @@
-// test/sims/soak.mjs: the world over time and through interruptions, on the fake page (test/fakepage.cjs, O.soak: its
-// ledger of the context and its hand on the visit), in seconds and without a GPU (the SOAK lane, 2026-12-28).
-//   node --expose-gc test/sims/soak.mjs SITE            both parts, side by side (each in a process of its own)
-//   node --expose-gc test/sims/soak.mjs SITE turns DEV  one device's visit through the interruptions
-//   node --expose-gc test/sims/soak.mjs SITE long       the long visit
-// THE INTERRUPTIONS: one visit a device (the reference desktop, a phone), each interruption in turn after a minute of
-// flight: the page hidden 30 s and shown; frozen in the back/forward cache 60 s (away to /work and back); its context
-// lost and restored 2 s later; the phone turned and turned back; reduced motion on 10 s and off; and the phone locked
-// (hidden, the context lost under it, restored, shown). After each: the world drawn again at once (a restore: within
-// RESTORE_F frames, its boot run again), one loop (exactly one animation frame callback a frame once settled), and the
-// same GL objects live as before it, by kind (a restore's programs too: virga's, 360), the same listeners and timers;
-// after a hidden page and the back/forward cache, the first frame back the frame left (the score's sky feed, WORLD.sky:
-// the flight's place, wind and sky, the same: a gap over 1 s moves nothing, 460). Throughout: no page error, no GL call while
-// the context is lost, none handed an object of a lost context or one already deleted (a real context answers
-// INVALID_OPERATION), none while the page is hidden or frozen (the first hidden frame aside: the browser stops the loop).
-// THE LONG VISIT: a phone's ten minutes of flight: the GL objects live by kind the same at its end as at minute 2, the
-// GL calls a frame no more than CALLS_GROW over minute 2's, and the JS heap, after a full collection each minute from
-// minute 2 to 10, growing by at most HEAP_SLOPE MB a minute (a least-squares line through the nine).
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { spawn } from 'node:child_process';
 const require = createRequire(import.meta.url), FP = require('../fakepage.cjs'), ME = fileURLToPath(import.meta.url);
 const site = process.argv[2], part = process.argv[3] || 'all', devArg = process.argv[4];
 if (!site || !fs.existsSync(path.join(site, 'index.html'))) { console.error('usage: node --expose-gc test/sims/soak.mjs SITE_DIR [turns DEV | long]'); process.exit(2); }
-const MIN = 3600, S = 60;   // (frames: the fake page's 60 Hz)
+const MIN = 3600, S = 60;
 const RESTORE_F = 12, SETTLE = 60, AFTER = 600;
-/* (#744, 2026-12-28) the heap: 0.275-0.277 MB a minute with the director's N family gone (0.466-0.470 with it, three
-   runs; an hour on a phone 0.048 MB a minute from minute 10); the calls 386 -> 444, the land in view */
 const HEAP_SLOPE = 0.35, CALLS_GROW = 0.5;
 
 function visit(id) { const d = FP.DEVICES.find((x) => x.id === id), w = d.wins[0]; return { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 }; }
@@ -32,7 +12,6 @@ const liveOf = (R) => Object.fromEntries(Object.entries(R.gl.live).filter(([, v]
 
 async function turns(id) {
   const page = FP.loadScripts(site, FP.scriptsOf(site)), bad = [], notes = [];
-  // [name, at (s past the show), steps [s after at, act], the second the page is back]
   const T = [
     ['hidden 30 s', 60, [[0, 'hide'], [30, 'show']], 30],
     ['back/forward cache 60 s', 110, [[0, 'freeze'], [60, 'thaw']], 60],
@@ -48,14 +27,14 @@ async function turns(id) {
   const end = (T[T.length - 1][1] + T[T.length - 1][3]) * S + AFTER + 1;
   let lastCalls = 0, lastDraws = 0, hiddenNow = false;
   const snapOf = (api, R) => ({ live: liveOf(R), lis: api.listeners(), tim: api.timers() });
-  const feedOf = (api) => { const w = api.ctx.WORLD, s = w && w.sky ? w.sky() : null; return s ? JSON.stringify(s) : null; };   // (the flight's place, wind and sky, as the score reads them: 512)
+  const feedOf = (api) => { const w = api.ctx.WORLD, s = w && w.sky ? w.sky() : null; return s ? JSON.stringify(s) : null; };
   const R = await FP.run(visit(id), page, { soak: true, frames: end, hook(api, R) {
     if (R.shownF < 0) return;
-    const f = R.frames - R.shownF, L = R.gl, calls = L.calls - lastCalls, draws = L.draws - lastDraws;   // (the last frame's)
+    const f = R.frames - R.shownF, L = R.gl, calls = L.calls - lastCalls, draws = L.draws - lastDraws;
     lastCalls = L.calls; lastDraws = L.draws;
     for (const x of st) {
       if (f === x.from) { x.before = snapOf(api, R); x.leftFeed = feedOf(api); }
-      if (f > x.from + 1 && f <= x.back && hiddenNow) x.hiddenCalls += calls;   // (the frames the page was hidden or frozen, the first aside)
+      if (f > x.from + 1 && f <= x.back && hiddenNow) x.hiddenCalls += calls;
       if (f > x.back && x.drawnAt < 0 && draws > 0 && api.canvas.classList.contains('on')) { x.drawnAt = f - 1 - x.back; x.backFeed = feedOf(api); }
       if (f > x.back + SETTLE && f <= x.back + AFTER) x.loops.push(R.rafN || 0);
       if (f === x.back + AFTER) x.after = snapOf(api, R);
@@ -111,7 +90,6 @@ if (part === 'turns' || part === 'long') {
   const r = part === 'long' ? await long() : await turns(devArg || 'desktop');
   process.stdout.write(JSON.stringify(r) + '\n'); process.exit(0);
 }
-// both parts, each in a process of its own (the heap is the long visit's alone), side by side
 const run = (args) => new Promise((res) => { let o = ''; const p = spawn(process.execPath, ['--expose-gc', ME, site, ...args], { stdio: ['ignore', 'pipe', 'inherit'] }); p.stdout.on('data', (d) => { o += d; }); p.on('close', (c) => { try { res(JSON.parse(o.trim().split('\n').pop())); } catch (e) { res({ bad: [`${args.join(' ')}: exited ${c} (${o.slice(0, 200)})`], line: '' }); } }); });
 const out = await Promise.all([run(['turns', 'desktop']), run(['turns', 'phone']), run(['long'])]);
 let fail = 0;

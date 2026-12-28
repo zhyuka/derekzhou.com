@@ -1,0 +1,9 @@
+{
+  "check": "The rules are data, and the hooks hold",
+  "apart": [
+    "35-birds"
+  ],
+  "enforces": [
+    "naming"
+  ]
+}

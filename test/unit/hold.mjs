@@ -1,11 +1,3 @@
-// test/unit/hold.mjs: the first-paint hold's gates, by browser. hour.js takes the hold's link out before the body
-// for every browser but those whose world comes in time; of WebKit only Safari on a Mac keeps it (#320: the Apple
-// bench's film, the words and the world together at 0.4-0.6 s). Then the world's holdMs (520) gives the deadline:
-// Safari on a Mac HOLD_WK (1 s, a never-seen build's first visit at worst the words 1 s late), iOS and iPadOS none,
-// an 8-core Chromium 2 s. It fails when a gate lets the wrong browser hold, or a browser that should hold loses it.
-// plant: {"file": "site/hour.js", "find": " && !(/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) <= 1)", "with": "", "why": "Safari on a Mac loses its hold: the words over the flat still sky again, the world cut in at 1.9 s"}
-// plant: {"file": "src/world/520-start.js", "find": "if (EXT.wkMac) return HOLD_WK;", "with": "", "why": "Safari on a Mac held 2 s, not 1: a never-seen build's first visit blank for 2 s"}
-// plant: {"file": "src/world/520-start.js", "find": " && (!/Macintosh/.test(ua) || (navigator.maxTouchPoints || 0) > 1)", "with": " && !/Macintosh/.test(ua)", "why": "an iPad behind a Mac user agent keeps the stage G trial a phone skips"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8');
@@ -19,21 +11,20 @@ const UA = {
   winEdge: ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36 Edg/142.0.0.0', 0]
 };
 
-function hourKeeps([ua, touch]) {   // hour.js in a fake page, an 8-core desktop with nothing else taking the hold out
+function hourKeeps([ua, touch]) {
   const hold = { removed: false, remove() { this.removed = true; } }, root = { setAttribute() {}, style: { setProperty() {} } };
   const ctx = {
     Date: class { getHours() { return 12; } getMinutes() { return 0; } }, Uint32Array,
     crypto: { getRandomValues: (a) => { a[0] = 1; return a; } }, WebGL2RenderingContext: function () {},
     document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link[rel="expect"][blocking="render"]' ? hold : null) },
     navigator: { userAgent: ua, maxTouchPoints: touch, hardwareConcurrency: 8 },
-    screen: { width: 1440, height: 900 }, innerWidth: 1440, innerHeight: 900
+    screen: { width: 1440, height: 900 }, innerWidth: 1440, innerHeight: 900, getComputedStyle: () => ({ getPropertyValue: () => '900px' })
   };
   ctx.window = ctx; ctx.window.matchMedia = () => ({ matches: false });
   vm.runInNewContext(HOUR, ctx);
   return !hold.removed;
 }
 
-// the world's own gates: 050's WebKit test (EXT.parAll, EXT.wkMac) and 520's holdMs, cut from the assembled world
 const WK = cut(WORLD, 'var wkUA = navigator.userAgent', 'EXT.issueAll');
 const HOLDMS = cut(WORLD, 'var HOLD_WK = 1000;', 'function holdRun()');
 function holdMs([ua, touch], renderer) {

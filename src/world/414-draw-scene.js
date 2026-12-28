@@ -1,10 +1,8 @@
-  /* (drawFrame's pass) the scene: the surfaces, the landmarks, the scatter, the creatures, the sky, the veils */
   var DECKW = new Float64Array(2);
   function drawScene(V, u) {
     var W = DFR.W, H = DFR.H, DP = DFR.DP, L = DFR.L;
-    // -------- the scene (into its samples where it has them, cleared whole so a tile GPU loads nothing)
     var MS = TG.ms;
-    if (TG.sceneH) {   // (the scene's two colour textures in turn; the last frame's kept for the composite; with samples or without, TWIN0)
+    if (TG.sceneH) {
       var tH = SIM.t - (1 - SIM.alpha) * SIM_DT, dH = tH - SHIST.t;
       if (!(SHIST.ok && Math.abs(dH) <= 1e-4 && SHIST.w === W && SHIST.h === H)) {
         var tw = TG.scene; TG.scene = TG.sceneH; TG.sceneH = tw;
@@ -12,14 +10,13 @@
         SHIST.uvp.set(SHIST.vp); SHIST.ucam.set(SHIST.cam);
       }
     }
-    if (DP.hp && DP.surf.length && DP.surf[0].split) hpClip(V, DP.surf[0]);   // (the land's height for this frame's vertices)
+    if (DP.hp && DP.surf.length && DP.surf[0].split) hpClip(V, DP.surf[0]);
     useTarget(MS || TG.scene, W, H);
     gl.depthMask(true); gl.clearDepth(1);
     if (MS) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); } else gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     var P;
-    // the surfaces: rings from the camera outward
     ringPlanes(); ST.ringIdx = 0; ST.ringAll = 0;
     for (var si = 0; si < DP.surf.length; si++) {
       var S = DP.surf[si]; P = S.P; gl.useProgram(P.p); setFrameUniforms(P, V);
@@ -36,7 +33,6 @@
       }
     }
     prof('surfaces');
-    // the landmarks: one mesh a cell, the cells in view
     var CL = V.cellList;
     if (CL) {
       P = DP.lm; gl.useProgram(P.p); setFrameUniforms(P, V); if (P.u.uScat) gl.uniform1i(P.u.uScat, 0);
@@ -49,13 +45,12 @@
     }
     ST.cells = CL ? CL.length : 0;
     prof('landmarks');
-    // the scatter
     var SCM = V.G.scatter;
     if (SCM && SCM.length && DP.sc) {
-      P = DP.sc; gl.useProgram(P.p); setFrameUniforms(P, V); if (P.u.uScat) gl.uniform1i(P.u.uScat, 1); if (P.u.uFade) gl.uniform1f(P.u.uFade, 1);   // (the scatter's stones whole: with uFade unset, FS_LANDMARK draws every stone in the air's colour 30 km off: mix(atmos(c, rd, 3e4), o, 0))
+      P = DP.sc; gl.useProgram(P.p); setFrameUniforms(P, V); if (P.u.uScat) gl.uniform1i(P.u.uScat, 1); if (P.u.uFade) gl.uniform1f(P.u.uFade, 1);
       for (var k = 0; k < SCM.length; k++) {
         var M = SCM[k]; if (!M.n) continue;
-        var gq = TIER < 1 ? Math.max(8, Math.round(M.grid * Math.sqrt(TIER) / 2) * 2) : M.grid;   // (a lower tier: the same cells, nearer only)
+        var gq = TIER < 1 ? Math.max(8, Math.round(M.grid * Math.sqrt(TIER) / 2) * 2) : M.grid;
         gl.uniform4f(P.u.uSc, M.cell, gq, M.density, M.salt);
         gl.uniform4f(P.u.uSc2, M.size[0], M.size[1], M.sink, M.tilt);
         gl.uniform4f(P.u.uSc3, 0, M.stretch, 0, 0);
@@ -65,30 +60,23 @@
     prof('scatter');
     if (!SW.noanim) drawCreatures(V);
     prof('creatures');
-    // the sky, where nothing stands (its triangle on the far plane, tested against the land's depth)
     P = DP.sky || EP.sky; gl.useProgram(P.p); setFrameUniforms(P, V);
     gl.uniform4fv(P.u.uSunD, L.discK); gl.uniform4fv(P.u.uHi, SUNU.on && L === SUNU.L ? skyHi0(L) : L.hi); gl.uniform3fv(P.u.uHiC, L.hiC); if (P.u.uHiP) gl.uniform4fv(P.u.uHiP, HIP);
-    var dW = cloudWind(V, 'deck', DECKW), dS = Math.sqrt(dW[0] * dW[0] + dW[1] * dW[1]), dO = dS * cloudT();   // (physics: clouds/drift: the deck carried by its wind, in doubles, wrapped at 5 tiles)
-    gl.uniform4f(P.u.uDeck, dS > 0 ? dW[0] / dS : 0, dS > 0 ? dW[1] / dS : 0, dO - Math.floor(dO / 1024000) * 1024000, 0);   // (in a change between a twilight sky and a night, the veil at strength 0, drawn by its own block)
-    skyNightUniforms(P);   // (tod: the moon, the belt, the wisps, the stars' top)
+    var dW = cloudWind(V, 'deck', DECKW), dS = Math.sqrt(dW[0] * dW[0] + dW[1] * dW[1]), dO = dS * cloudT();
+    gl.uniform4f(P.u.uDeck, dS > 0 ? dW[0] / dS : 0, dS > 0 ? dW[1] / dS : 0, dO - Math.floor(dO / 1024000) * 1024000, 0);
+    skyNightUniforms(P);
     gl.depthMask(false); gl.bindVertexArray(FULLVAO); dc(gl.TRIANGLES, 3); gl.depthMask(true);
     prof('sky');
-    // the veils of sand (blended, no depth written)
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
-    /* (physics: sand/threshold) sand moves only past its threshold friction velocity, about 0.2-0.25 m/s for fine dune
-       sand, which the log law over the sand (z0 about 0.1 mm) puts at U10 5.8-7.2 m/s (both: https://arxiv.org/pdf/1201.4353):
-       AIR's own dust (airWx(t).dust, eased over U10 5.8-7.0; docs/world.md, ## THE SAND VEILS). So the veils
-       are the visit's dust times the sand under the camera: none on a calm visit, whole past the threshold, the
-       visit's own (U10 alone: a veil never fades in place) */
     var skR = (V.def.sandFx ? sandAt() : 1) * airWx(SIM.t, V).dust;
     if (V.ribbons && V.ribbons.count && DP.rb && !SW.noanim && skR > 0.002 && (lateReady(DP.rb) || lateMissIf(DP.rb, true))) {
       var rb = V.ribbons; P = DP.rb; gl.useProgram(P.p); setFrameUniforms(P, V);
       skyPart(rb, PCOL); PCOL[3] *= skR;
-      gl.uniform4f(P.u.uRa, rb.box, rb.length, rb.width, rb.lift); if (P.u.uPm) gl.uniform4f(P.u.uPm, wmod(CAM.pos[0], rb.box), wmod(CAM.pos[2], rb.box), Math.floor(CAM.pos[0] / rb.box), Math.floor(CAM.pos[2] / rb.box)); gl.uniform3fv(P.u.uWind, rb.wind); gl.uniform4fv(P.u.uPc, PCOL);   // (the gust field's reference speed, U10)
+      gl.uniform4f(P.u.uRa, rb.box, rb.length, rb.width, rb.lift); if (P.u.uPm) gl.uniform4f(P.u.uPm, wmod(CAM.pos[0], rb.box), wmod(CAM.pos[2], rb.box), Math.floor(CAM.pos[0] / rb.box), Math.floor(CAM.pos[2] / rb.box)); gl.uniform3fv(P.u.uWind, rb.wind); gl.uniform4fv(P.u.uPc, PCOL);
       gl.bindVertexArray(STRIP.vaoR); dc(gl.TRIANGLE_STRIP, STRIP.n, rb.count);
     }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     prof('veils');
-    if (MS) { resolveMS(MS, TG.scene, W, H); prof('resolve'); }   // (the samples into the scene's texture and depth)
+    if (MS) { resolveMS(MS, TG.scene, W, H); prof('resolve'); }
     DFR.MS = MS; DFR.CL = CL;
   }

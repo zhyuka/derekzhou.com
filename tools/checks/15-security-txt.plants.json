@@ -1,0 +1,5 @@
+{
+  "tools/checks/15-security-txt.sh": [
+    {"file": "site/.well-known/security.txt", "find": "Expires: 2027", "with": "Expires: 2020", "why": "an expired security.txt"}
+  ]
+}

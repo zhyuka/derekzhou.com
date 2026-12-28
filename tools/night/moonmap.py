@@ -1,11 +1,3 @@
-# tools/night/moonmap.py: the moon's face for sky-body.glsl (MOONA): the near side as an orthographic 32 x 32 disc,
-# 4 bits a cell, packed 8 cells to a word. Its source, kept out of the repository: the 1k colour map of NASA's Scientific
-# Visualization Studio CGI Moon Kit, https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_1k.jpg
-# (https://svs.gsfc.nasa.gov/4720/: public domain, credit NASA's Scientific Visualization Studio; docs/licences.md).
-#   python3 -I tools/night/moonmap.py lroc_color_poles_1k.jpg out.txt   (out.txt: LO and the 128 words; out.txt.png a look)
-# Each cell is the mean of 8 x 8 samples of the map's linear luminance (lunar east to the right, north up), relative to
-# the highlands (their 95th percentile over the disc); cells outside the disc take the nearest inside one (bilinear at
-# the limb); the levels span the map's darkest 1% to the highlands. The shader maps level 0 to MOON_DARK.
 import sys, math
 import numpy as np
 from PIL import Image
@@ -21,8 +13,8 @@ for j in range(G):
         acc = []; 
         for b in range(S):
             for a in range(S):
-                u = ((i + (a + 0.5) / S) / G) * 2 - 1          # east
-                v = 1 - ((j + (b + 0.5) / S) / G) * 2          # north (row 0 at the top)
+                u = ((i + (a + 0.5) / S) / G) * 2 - 1
+                v = 1 - ((j + (b + 0.5) / S) / G) * 2
                 r2 = u * u + v * v
                 if r2 >= 1: continue
                 x = math.sqrt(1 - r2); lat = math.asin(v); lon = math.atan2(u, x)
@@ -33,7 +25,6 @@ inside = ~np.isnan(val)
 hi = np.percentile(val[inside], 95); rel = val / hi
 lo = np.percentile(rel[inside], 1)
 print(f'disc cells {inside.sum()}, highland (p95) Y {hi:.4f}, darkest (p1) {lo:.3f}, median {np.median(rel[inside]):.3f}')
-# fill outside the disc with the nearest inside value (for bilinear at the limb)
 filled = rel.copy()
 for j in range(G):
     for i in range(G):

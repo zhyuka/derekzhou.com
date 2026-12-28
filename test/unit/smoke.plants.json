@@ -1,0 +1,5 @@
+{
+  "test/unit/smoke.mjs": [
+    {"file": ".github/ci/smoke.mjs", "find": "const page = r.endsWith('.html') || !/\\.\\w+$/.test(r.slice(r.lastIndexOf('/') + 1));", "with": "const page = r.endsWith('.html');", "why": "a page route the home page links (/work) held to immutable again: every deploy's smoke fails and opens an issue"}
+  ]
+}

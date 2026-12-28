@@ -1,11 +1,3 @@
-"""workflows_yaml.py: every workflow and action of .github parses, and has its shape (the hub, 2026-12-10: #612's
-b7fae5a put a colon in a plain step name, gate.yml no longer parsed, and GitHub ran it as a file with no jobs: no
-check run, and nothing said why). Each .github/workflows/*.yml (or .yaml) and .github/actions/*/action.yml is read
-as YAML by PyYAML, its duplicate keys refused (GitHub refuses them); a workflow must be a mapping with its triggers
-(on) and a mapping of jobs, each job a mapping; an action a mapping with its runs. Prints FILE:LINE:COL: the
-parser's message for each that fails, and exits 1; else how many it read. Run from the repository root
-(tools/checks/55-workflows-yaml.sh, tools/check-quick.mjs).
-"""
 import glob
 import sys
 
@@ -43,7 +35,7 @@ for f in files:
         bad.append(f'{where}: {what}')
         continue
     if f.startswith('.github/workflows/'):
-        on = d.get('on', d.get(True)) if isinstance(d, dict) else None   # (PyYAML reads a bare on as YAML 1.1's true)
+        on = d.get('on', d.get(True)) if isinstance(d, dict) else None
         jobs = d.get('jobs') if isinstance(d, dict) else None
         if on is None:
             bad.append(f'{f}:1:1: a workflow with no triggers (on)')

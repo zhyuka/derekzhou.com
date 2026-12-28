@@ -1,0 +1,5 @@
+{
+  "tools/checks/11-required-files.sh": [
+    {"create": "site/notes.md", "why": "a repository file in site/"}
+  ]
+}

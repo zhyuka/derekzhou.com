@@ -1,0 +1,5 @@
+{
+  "tools/checks/20-script-order.sh": [
+    {"file": "build/site/index.html", "find": "<div id=\"world-end\" hidden></div>", "with": "", "why": "the hold's marker gone"}
+  ]
+}

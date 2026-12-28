@@ -1,0 +1,5 @@
+{
+  "tools/checks/10-dup-names.sh": [
+    {"file": "src/world/000-head.js", "find": "  function clockNow() { return performance.now(); }", "with": "  function clockNow() { return performance.now(); } function clockNow() { return 0; }", "why": "a name declared twice in one scope"}
+  ]
+}

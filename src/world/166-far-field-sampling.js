@@ -1,10 +1,8 @@
-  /* the far field (KF): raw texels within FH and KF_RAW of the camera (the director's settled reach), derived within FDH
-     once their neighbours are */
   var KFD = { ci: 0, cj: 0, ix: null, baked: -1 };
   function kfFollow(x, z, sync) {
     var ci = Math.floor(x / FSTEP), cj = Math.floor(z / FSTEP), i, j, budget = sync ? 1e9 : KF_FRAME;
     KF.i0 = ci; KF.j0 = cj;
-    for (var r = 0; r <= FH && budget > 0; r++) for (j = cj - r; j <= cj + r && budget > 0; j++) for (i = ci - r; i <= ci + r; i += (j === cj - r || j === cj + r || r === 0 ? 1 : 2 * r)) {   // (rings, the nearest first)
+    for (var r = 0; r <= FH && budget > 0; r++) for (j = cj - r; j <= cj + r && budget > 0; j++) for (i = ci - r; i <= ci + r; i += (j === cj - r || j === cj + r || r === 0 ? 1 : 2 * r)) {
       var q = kmod(j, FN) * FN + kmod(i, FN), key = kkey(i, j);
       if (KF.ix[q] === key) continue;
       var tx = (i + 0.5) * FSTEP, tz = (j + 0.5) * FSTEP;
@@ -32,8 +30,8 @@
     KF.ok = true;
     KF.cx = (KF.i0 + 0.5) * FSTEP; KF.cz = (KF.j0 + 0.5) * FSTEP;
   }
-  var KFROWS = FN * FN / KN;   // (KF's texels in the texture's rows under KW's: 16 rows of 256)
-  function kwUpload() {   // GPU: the texture made at the start; the rows baked since, written (unit 1, kept bound)
+  var KFROWS = FN * FN / KN;
+  function kwUpload() {
     if (!KW.tex) {
       KW.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, KW.tex);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, KN, KN + KFROWS);
@@ -50,16 +48,15 @@
     if (KF.dirty) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, KN, KN, KFROWS, gl.RGBA, gl.FLOAT, KF.data); KF.dirty = false; }
     KW.dirty.length = 0; gl.activeTexture(gl.TEXTURE0);
   }
-  function kwForget() { KW.tex = null; KW.dirty.length = 0; }   // (a lost context: the texture made again, whole, from the CPU's grids)
-  /* the cubic B-spline (C2) over a grid, as the GLSL's: channel values and gradients; then the blend (kitW4's) */
+  function kwForget() { KW.tex = null; KW.dirty.length = 0; }
   function bsw(f, o) { var f2 = f * f, f3 = f2 * f; o[0] = (1 - 3 * f + 3 * f2 - f3) / 6; o[1] = (4 - 6 * f2 + 3 * f3) / 6; o[2] = (1 + 3 * f + 3 * f2 - 3 * f3) / 6; o[3] = f3 / 6; }
   function bsd(f, o) { var f2 = f * f; o[0] = (-3 + 6 * f - 3 * f2) / 6; o[1] = (-12 * f + 9 * f2) / 6; o[2] = (3 + 6 * f - 9 * f2) / 6; o[3] = 3 * f2 / 6; }
   var BWX = [0, 0, 0, 0], BWZ = [0, 0, 0, 0], BDX = [0, 0, 0, 0], BDZ = [0, 0, 0, 0], KWO = new Float64Array(12), KBN = new Float64Array(12), KBF = new Float64Array(12);
-  function bsGrid(far, x, z, out) {   // out: channel c's value, d/dx, d/dz at 3c .. 3c + 2
+  function bsGrid(far, x, z, out) {
     var D = far ? KF.data : KW.data, N = far ? FN : KN, st = far ? FSTEP : KSTEP, cx = far ? KF.cx : KW.cx, cz = far ? KF.cz : KW.cz, hw = (far ? FSH : KSH) * st;
     var qx = clamp(x, cx - hw, cx + hw), qz = clamp(z, cz - hw, cz + hw);
     var tx = qx / st - 0.5, tz = qz / st - 0.5, ix = Math.floor(tx), iz = Math.floor(tz), fx = tx - ix, fz = tz - iz;
-    if (KW.part && !far) for (var gb = -1; gb <= 2; gb++) for (var ga = -1; ga <= 2; ga++) kwEnsure(ix + ga, iz + gb);   // (fast500 B3: the CPU's reads while the first plan's rest is pending)
+    if (KW.part && !far) for (var gb = -1; gb <= 2; gb++) for (var ga = -1; ga <= 2; ga++) kwEnsure(ix + ga, iz + gb);
     bsw(fx, BWX); bsw(fz, BWZ); bsd(fx, BDX); bsd(fz, BDZ);
     out.fill(0);
     for (var b = 0; b < 4; b++) for (var a = 0; a < 4; a++) {
@@ -69,9 +66,6 @@
     return out;
   }
   function sstepD(a, b, x) { var t = (x - a) / (b - a); return t <= 0 || t >= 1 ? 0 : 6 * t * (1 - t) / (b - a); }
-  /* the weights at (x, z) (KWO: wD, d/dx, d/dz; wC ...; the sea's level ...; the land's sink ...): KW near the camera,
-     eased into KF and that into KW_FAR by the distance from the camera (the flight's: CS, as the GPU's is the drawn
-     camera's, the same within a step) */
   function kwAt(x, z) {
     var ex = x - CS.x, ez = z - CS.z, dc = Math.sqrt(ex * ex + ez * ez), ux = dc > 1e-3 ? ex / dc : 0, uz = dc > 1e-3 ? ez / dc : 0;
     var kn = 1 - smooth(KN0, KN1, dc), kf = 1 - smooth(KF0, KF1, dc), dkn = -sstepD(KN0, KN1, dc), dkf = -sstepD(KF0, KF1, dc), c;
@@ -87,10 +81,7 @@
     }
     return KWO;
   }
-  /* the cloud sea's level and the land's sink, as the GLSL's (kitW4's derived channels) */
   function seaBaseAt(x, z) { return kwAt(x, z)[6]; }
-  /* the climate the light reads: the cloud weight averaged over a disc of LIGHT_R about the camera (a pure function of
-     where the camera is: no clock, no easing in time) */
   var LIGHT_R = [0, 350, 700], LIGHT_WT = [4, 1, 0.5];
   function lightWeight(x, z) {
     var s = 0, sw = 0;

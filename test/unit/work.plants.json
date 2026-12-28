@@ -1,0 +1,16 @@
+{
+  "test/unit/work.mjs": [
+    {"file": "site/style.css", "find": "      background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);", "with": "      background-image: linear-gradient(#173a63 var(--b), #b3beca 0);", "why": "the words ahead of the front too faint to read on the paper"},
+    {"file": "site/style.css", "find": "    .paper .rest {\n      --c:", "with": "    .paper .prose {\n      --c:", "why": "the first paragraph swept like the rest: it arrives faint"},
+    {"file": "site/style.css", "find": "  to { --work-p: 1; }", "with": "  to { --work-p: .9; }", "why": "the front short of the last line at the scroll's end"},
+    {"file": "site/style.css", "find": "font-size: round(down, var(--type), 1px);", "with": "font-size: var(--type);", "why": "lines a fraction of a pixel tall: Safari draws the next line faint twice over at a line change"},
+    {"file": "site/style.css", "find": "var(--c) - .02px, 1px)", "with": "var(--c), 1px)", "why": "the box a pixel wider than the front reckons with at some widths: a finished line flashes faint"},
+    {"file": "site/style.css", "find": "(100% - 11px) - 1px, 1em));", "with": "(100% - 11px), 1em));", "why": "the line bands' lower edge with no margin over the front's: a line can flash at a line change"},
+    {"file": "site/style.css", "find": "  .paper footer {\n    bottom: 0;", "with": "  .paper footer {\n    position: static;\n    bottom: 0;", "why": "the links scroll away with the copy"},
+    {"file": "site/style.css", "find": "#fdfcf728, #fdfcf70b, #fdfcf700);\n    pointer-events: none;", "with": "#fdfcf728, #fdfcf70b, #fdfcf700);", "why": "the fades take the presses meant for the links under them"},
+    {"file": "site/site.js", "find": "dt / (360 +", "with": "600 / (1 +", "why": "the ink stuck to the scroll: nothing left to run when the page stops"},
+    {"file": "site/site.js", "find": "      rest.style.removeProperty('--work-p');", "with": "", "why": "the script's value left over the stylesheet's sweep"},
+    {"file": "site/site.js", "find": "var g = goal(), h = box.height,", "with": "read(); var g = goal(), h = box.height,", "why": "the step reads the page again: a second style pass every frame"},
+    {"file": "site/site.js", "find": "var a = anim, p =", "with": "var a = rest.getAnimations()[0], p =", "why": "the step asks for the animation again, which works the style out"}
+  ]
+}

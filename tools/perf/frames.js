@@ -1,31 +1,4 @@
 'use strict';
-// frames.js (tools/perf, the FLIGHT lane, 2026-12-28): one visit of a build after the world's cut-in, every frame counted
-// in seconds without a GPU's say. The page is stepped as tools/gpu/gstep.js steps it (the hour's clock faked, the visit's
-// one entropy read answered by --seed, requestAnimationFrame driven at a fixed interval, performance.now frozen within a
-// frame, fences and parallel compiles reported done, the GPU's name faked so a software renderer is not declined), so the
-// frames are the same visit on any machine; each frame after the show records:
-//   cpu   real ms of the frame's callbacks (the main thread, CDP's --throttle applied from the show), less sync
-//   sync  ms inside synchronous GL calls (getBufferSubData, readPixels, getError ...): the GPU's say, kept apart
-//   gl    draws, program changes, binds, uniform calls, state calls, buffer and texture bytes uploaded, objects made/freed
-//   heap  the JS heap's change over the frame (--enable-precise-memory-info): garbage made, and the GCs (it shrinks)
-//   st    the world's own prof() stages (only on a readable build: tools/perf/readable.sh), ms each
-// --cheap: from the show on, every draw, clear and blit into more than 200,000 px is not issued (the scene, the half-size
-// passes, the canvas: no CPU reads any of them after the show), while the small passes the CPU reads back (the ground's
-// grid, the probes) run: the visit's CPU path is unchanged (proved by --digest: every byte uploaded and every uniform
-// set, hashed a frame, the same as a full run's, 2026-12-28: 300 of 300 frames, desktop sunset and phone day) and
-// SwiftShader's pixels stop setting the pace (3 minutes of frames in about 4 minutes instead of 3 hours).
-// --cpuprof US: a sampling CPU profile (OUT.cpuprofile) aligned to the frames (two anchors); --heapprof: allocation sites;
-// --lean: none of the counting wrappers (the rows' counts left out), so a heap profile holds the page's garbage alone.
-// --drag K0:N:DX:DY[,..]: a press at frame K0, N moves (DX, DY of the window), the lift; each event's timeStamp on the
-// page's clock, --drag-age MS before its frame (the browser's own is the real clock's); --drag-exact: the moves' places
-// unrounded. --probe: each row takes the world's state after its frame (w: a readable build's window.__W: the drag,
-// the drawn yaw, the resampler's latency), for the drag's latency.
-//   node tools/perf/frames.js --site DIR|--url URL --vp 1440x900@1 [--mobile] [--iphone] --hour ISO --seed N
-//        --frames N [--throttle 4] [--cheap] [--yield mc] [--drag K0:N:DX:DY[,..] [--drag-age MS] [--drag-exact]]
-//        [--probe] [--hash E] [--digest]
-//        [--cpuprof 500] [--heapprof] [--lean] [--out FILE]
-// tools/perf/report.js and tools/perf/causes.js read what it writes. The browser: playwright-core (PW_CORE names its
-// folder, else node's resolution of playwright; CHROME_PATH a Chrome).
 const fs = require('fs');
 const PW = process.env.PW_CORE ? require(process.env.PW_CORE) : require('playwright'), chromium = PW.chromium;
 const path = require('path'), net = require('net'), { spawn } = require('child_process');
@@ -37,7 +10,7 @@ const DRAGEV = {};
 if (A.drag && A.drag !== true) for (const s of String(A.drag).split(',')) {
   const d = s.split(':').map(Number), x0 = Math.round(0.5 * W), y0 = Math.round(0.55 * H), k0 = d[0], n = d[1];
   (DRAGEV[k0] = DRAGEV[k0] || []).push(['pointerdown', x0, y0]);
-  const rd = A['drag-exact'] ? (v) => v : Math.round;   // (--drag-exact: the moves' places unrounded, a steady drag's own)
+  const rd = A['drag-exact'] ? (v) => v : Math.round;
   for (let i = 1; i <= n; i++) (DRAGEV[k0 + i] = DRAGEV[k0 + i] || []).push(['pointermove', rd(x0 + d[2] * W * i / n), rd(y0 + d[3] * H * i / n)]);
   (DRAGEV[k0 + n + 1] = DRAGEV[k0 + n + 1] || []).push(['pointerup', rd(x0 + d[2] * W), rd(y0 + d[3] * H)]);
 }
@@ -170,7 +143,7 @@ const INIT = `(() => {
   const args = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info',
     '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'];
   let srv = null;
-  if (A.site) {   // (a folder: served as Cloudflare Pages serves it, tools/gpu/cfserve.js)
+  if (A.site) {
     const port = await new Promise((r) => { const t = net.createServer().listen(0, '127.0.0.1', () => { const p = t.address().port; t.close(() => r(p)); }); });
     srv = spawn(process.execPath, [path.join(__dirname, '..', 'gpu', 'cfserve.js'), path.resolve(A.site), String(port)], { stdio: 'ignore' });
     await new Promise((r) => setTimeout(r, 800)); A.url = 'http://127.0.0.1:' + port + '/';

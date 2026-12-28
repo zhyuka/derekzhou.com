@@ -1,11 +1,3 @@
-// test/unit/check-cache.mjs: a check that declares `# inputs:` reuses main's pass on those very inputs, and reads nothing
-// else (tools/check.mjs, tools/checks/lib/reads.mjs; CI lane, 2026-11-25, the hub's gate p90: 35-birds' three parts,
-// 160-200 s each, were the static pole on PRs that never touch a bird)
-// plant: {"file": "tools/check.mjs", "find": "fs.readFileSync(kf(CACHE), 'utf8').trim() === key)", "with": "fs.readFileSync(kf(CACHE), 'utf8').trim() !== '')", "why": "any key restored is taken: a birds change reuses main's pass"}
-// plant: {"file": "tools/check.mjs", "find": "    if (res.some((r) => r.test(rel)) || ins.some((f) => f.startsWith(rel + '/'))) continue;", "with": "    continue;", "why": "nothing a check reads is a stray: a missing input never caught"}
-// plant: {"file": "tools/checks/lib/reads.mjs", "find": "wrap(fs, ['readFileSync', 'readFile', 'openSync', ", "with": "wrap(fs, ['readFile', ", "why": "readFileSync and openSync unlogged: the reads the sim makes go unseen"}
-// plant: {"file": "tools/checks/35-birds.sh", "find": " tools/plan.mjs package-lock.json", "with": " package-lock.json", "why": "an input left out (the plan's tool parts.mjs imports): the key misses a change to it"}
-// plant: {"file": ".github/workflows/validate.yml", "find": "        if: github.ref != 'refs/heads/main' && steps.ck.outputs.key != 'none'\n", "with": "        if: steps.ck.outputs.key != 'none'\n", "why": "main restores its own passes: main's gate skips the birds"}
 import { test, assert } from '../unit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,7 +24,6 @@ test('check-cache: main\'s key restored, the check is not run; another key, it i
   fs.writeFileSync(path.join(d, '35-birds.2.key'), k['35-birds#2'] + '\n');
   const hit = node(['--no-build', '--only', '35-birds#2'], { CHECK_CACHE: d });
   assert.match(hit.stdout, /^ok\s+35-birds#2\s+0\.0 s\s+cached: main's gate passed it on these very inputs/m, hit.stdout);
-  // (another key: it runs; with no node on its PATH the check fails at once, which is all this needs to see)
   fs.writeFileSync(path.join(d, '35-birds.2.key'), 'f'.repeat(64) + '\n');
   const miss = spawnSync('bash', ['-c', `CHECK_CACHE=${d} PATH=/usr/bin:/bin "${process.execPath}" "${CHECK}" --no-build --only '35-birds#2'`], { cwd: ROOT, encoding: 'utf8' });
   assert.ok(!/cached:/.test(miss.stdout) && /35-birds#2/.test(miss.stdout), 'another key: run, not reused: ' + miss.stdout.slice(-300));

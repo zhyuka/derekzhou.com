@@ -1,0 +1,21 @@
+{
+  "test/unit/flight-sim.mjs": [
+    {"file": "src/world/286-hard-rule.js", "find": "(SIM.t - S.pt >= SLIP_REGAP && !(Math.abs(angDiff(S.psi, S.ppsi)) < SLIP_REPSI))", "with": "!(Math.abs(angDiff(S.psi, S.ppsi)) < 0.004)", "why": "the slip re-planned at every step of a turn"},
+    {"file": "src/world/231-cells-resolve.js", "find": "if (dB > 0) { for", "with": "if (dB > 1e9) { for", "why": "the cloud bodies no longer lifted over the flight band: the cores' heights the sim assumes are gone"},
+    {"file": "src/world/180-world-definition-two-kits-by.js", "find": "FORM_ALLOW * fd) + FLY_TOP + BAND_M;", "with": "FORM_ALLOW * fd) + BAND_M;", "why": "the band's top without the camera's reach over the land: the cores sit lower than the sim puts them"},
+    {"file": "src/world/286-hard-rule.js", "find": "(SIM.t - S.pt >= SLIP_REGAP && !(", "with": "((true) && !(", "why": "the slip re-planned at every 2 deg of a fast turn: no floor between plans"},
+    {"file": "src/world/286-hard-rule.js", "find": "    if (Math.abs(S.latT - S.lat) < 0.05 && Math.abs(S.sv) < 0.02) S.sv = 0;\n", "with": "", "why": "the slip not held at rest on its line: it chatters"},
+    {"file": "src/world/286-hard-rule.js", "find": "var k = Math.max(Math.min(R, d + ds), o.r + HARD_IN) / Math.max(d, 1e-3);", "with": "var k = R / Math.max(d, 1e-3);", "why": "the hard rule's push out of a landmark a jump"},
+    {"file": "src/world/286-hard-rule.js", "find": "var k2 = Math.max(Math.min(R2, dd + ds), o.r + HARD_IN) / Math.max(dd, 1e-3);", "with": "var k2 = Math.min(R2, dd + ds) / Math.max(dd, 1e-3);", "why": "the hard rule's ease out of a cloud's core with no floor: the camera inside the solid"},
+    {"file": "src/world/286-hard-rule.js", "find": "  var HARD_IN = 1.25;", "with": "  var HARD_IN = 1;", "why": "the hard rule at 1 m: the near plane's corner (1.15 m in a square window) cuts a face met obliquely"},
+    {"file": "src/world/270-flight.js", "find": "CS.y = Math.max(ceil, CS.y - PUSH_V * dt);", "with": "CS.y = ceil;", "why": "the ceiling a jump"},
+    {"file": "src/world/270-flight.js", "find": " if (CS.ay > 0) CS.ay = 0; SIM.fixC++; }", "with": " if (CS.ay > 0) CS.ay = 0; }", "why": "the ceiling's clamps not counted"},
+    {"file": "src/world/280-ground-what-stands-ahead.js", "find": "q.x = o.x + off[0]; q.z = o.z + off[1];", "with": "q.x = o.x; q.z = o.z;", "why": "an air cell's obstacles where its cell laid them out, not where the air carried them"},
+    {"file": "src/world/286-hard-rule.js", "find": "    for (var p = 0, m = 1; p < 3 && m; p++) for (m = 0, i = 0; i < O.length; i++) if (hardFloor(O[i])) m = ++SIM.fixO;", "with": "", "why": "no floor passes: wedged between two solids, the second push moves the camera back inside the first's HARD_IN"},
+    {"file": "src/world/270-flight.js", "find": "    if (CS.auto > 0) CS.c += clamp(cl[1] - CS.c, -2.2 * dt, 2.2 * dt) * CS.auto;", "with": "    if (CS.auto > 0) { CS.c += clamp(cl[1] - CS.c, -2.2 * dt, 2.2 * dt) * CS.auto; CS.yawV += 0.02 * dt * CS.auto; }", "why": "left alone the flight steers itself: the autopilot H1 took out, back"},
+    {"file": "src/world/270-flight.js", "find": "var RIDGE_T = [6, 3.5, 2]", "with": "var RIDGE_T = [0.6, 0.35, 0.2]", "why": "the ridge's lift followed in under a second: its motion reaches 0.2-0.4 Hz"},
+    {"file": "src/world/270-flight.js", "find": "s += w[0] * (groundAt", "with": "s -= w[0] * (groundAt", "why": "the lift read half from the lee: it rides where the air sinks"},
+    {"file": "src/world/270-flight.js", "find": "CS.y -= CS.lift; liftStep", "with": "liftStep", "why": "the lift added again every step, never taken off: the camera climbs away"},
+    {"file": "src/world/283-slip-plan.js", "find": "SLIP_WIDE = 250,", "with": "SLIP_WIDE = 1e9,", "why": "the look never stretched for a wide form: a 1.6 km mesa meets the hard rule 1,800 times"}
+  ]
+}

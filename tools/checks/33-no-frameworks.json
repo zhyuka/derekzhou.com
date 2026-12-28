@@ -1,0 +1,7 @@
+{
+  "check": "No frameworks: pure HTML, CSS and JS",
+  "kind": "fast",
+  "enforces": [
+    "no-frameworks"
+  ]
+}

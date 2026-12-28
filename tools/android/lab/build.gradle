@@ -1,4 +1,3 @@
-// The runner: an Instrumentation with no test libraries; it drives Chrome and the WebView app by UiAutomation.
 plugins { id 'com.android.application' }
 android {
   namespace 'com.derekzhou.lab.test'

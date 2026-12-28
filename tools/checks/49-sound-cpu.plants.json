@@ -1,0 +1,6 @@
+{
+  "tools/checks/49-sound-cpu.sh": [
+    {"file": "build/site/score.js", "find": "return{tick:function(n){", "with": "return{tick:function(n){for(var __plant=performance.now();performance.now()-__plant<20;);", "why": "each tick of the score 20 ms longer"},
+    {"file": "tools/sound/cpu.mjs", "find": "audio: 0.15,", "with": "audio: 0.015,", "why": "the audio thread's bar under what it takes: the comparison wired"}
+  ]
+}

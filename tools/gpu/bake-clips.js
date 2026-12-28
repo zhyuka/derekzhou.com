@@ -1,27 +1,4 @@
 'use strict';
-// bake-clips.js (tools/gpu): the openings' clips, the world's own first seconds (SPEED, 2026-12-23; the owner: "Ok go
-// instant everywhere pls"), baked as the stills are (bake-stills.js: the same SETTLED TWIN, the same page script from
-// bake-page.js, llvmpipe through --soft --mesa on a hosted runner), and from the same first shown frame on: frame 0 is
-// the still's own picture, then every 2 sim steps (1/30 s; the sim's own fixed 1/60 s, driven at the stills' interval)
-// for --secs seconds, read back from the canvas's drawing buffer (readPixels, never a screenshot), no ink birds (the
-// birds begin at the cut: their scripts answered empty, as the stills' bake does).
-//   xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa
-//        --url http://127.0.0.1:PORT/ --twin DIR --key-dir PLAIN --out clips --h264enc PATH [--skies day,sunset,dusk,night]
-//        [--ks 0,1..] [--masters 393x629,...] [--secs 16] [--shard I/N] [--procs P] [--limit K] [--force] [--upload]
-// Each clip: <sky>-<k>-<master>.mp4 (H.264), the name world.js asks for (dawn's first frames are day's and rain's sunset's, the
-// stills' --same measured it, so four skies). The masters: portrait (393x861, the Apple GPU's tier at 2x: 786x1722),
-// squarish (1080x1080) and landscape (1350x1080), both at 1.5x; every phone band portrait (393 wide, 2x) its own (the
-// hub, 2026-12-23: Safari's shorter windows must not move at the cut); hour.js shows each cropped as its still is.
-// The encode: the frames to Y'CbCr 4:2:0 here (BT.709, full range, rounded to nearest: never darker than the canvas),
-// OpenH264's h264enc (BSD-2; built by the workflow from a pinned tag), then muxed to MP4 with its colour marked (ffmpeg,
-// stream copy: the bytes are OpenH264's). A fixed QP (portrait 24: 12 s 547 KB, 16 s about 730 KB, under 1 MB on
-// phones; the others 26) and an IDR every 32 frames: measured in Chrome's own decode against the canvas, 0.6 levels
-// mean error and no channel darker on average at any frame; the rate control's coarse first frame (1.8 levels, its
-// green darker) and a single IDR's drift (-0.34 by 12 s) both were.
-// --upload (clips.yml): each clip into the release clips-<key> as it is baked (tools/clips.mjs); one up is not baked again.
-// The cache: each clip's key is a sha256 of what a clip can see (the canvas's scripts: world, realms, plan, hour; not
-// the words, the stylesheet, the sound or the birds, so a change to those rebakes nothing) and the clip's own inputs;
-// OUT/clips.json keeps each clip's key and sha256, and an unchanged key with its file there is not baked again.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawnSync } = require('child_process');
 const PAGE = require('./bake-page.js');
 const A = {};
@@ -31,26 +8,21 @@ const TWIN = path.resolve(A.twin), OUT = path.resolve(A.out), TMP = path.join(OU
 const HOURJS = fs.readFileSync(path.join(TWIN, 'hour.js'), 'utf8'), NM = /var N = (\d+),/.exec(HOURJS);
 if (!NM) { console.error('bake-clips: no "var N = " in the twin\'s hour script'); process.exit(2); }
 const N = +NM[1];
-const DAYR = { dawn: [5, 8], day: [8, 13], rain: [13, 16], sunset: [16, 19], dusk: [19, 21], night: [21, 29] }, SKYH = {};   // (hour.js's DAY; bake-stills.js's middle)
+const DAYR = { dawn: [5, 8], day: [8, 13], rain: [13, 16], sunset: [16, 19], dusk: [19, 21], night: [21, 29] }, SKYH = {};
 for (const k in DAYR) SKYH[k] = DAYR[k][0] + 0.5 * (DAYR[k][1] - DAYR[k][0]);
 const SKIES = A.skies ? String(A.skies).split(',') : ['day', 'sunset', 'dusk', 'night'];
 const KS = A.ks ? String(A.ks).split(',').map(Number) : Array.from({ length: N }, (_, i) => i);
-// (the hub, 2026-12-23) in the order the most useful come first: iPhone Safari's bands (its window, the bars shown:
-// 393x629 and 393x676), the other phone bands, landscape, squarish. Each phone band its own (their frusta and lifts
-// differ); the last field is OpenH264's QP
 const MASTERS = {};
 for (const s of ['393x629', '393x676', '393x724', '393x770', '393x817', '393x861', '393x524']) MASTERS[s] = [393, +s.split('x')[1], 2, true, 8, 'Apple GPU', 24];
 MASTERS['1350x1080'] = [1350, 1080, 1.5, false, 8, null, 26]; MASTERS['1080x1080'] = [1080, 1080, 1.5, false, 8, null, 26];
 const MS = A.masters ? String(A.masters).split(',') : Object.keys(MASTERS);
 const SECS = +(A.secs || 16), FPS = 30, NF = SECS * FPS + 1;
-const DT = 68267 / 4096, SETTLE = { t: 4000, extra: 0, quiet: 8, boot: 1 };   // (bake-stills.js's: the same first frame)
+const DT = 68267 / 4096, SETTLE = { t: 4000, extra: 0, quiet: 8, boot: 1 };
 const NOBIRDS = new RegExp('/(' + ['inkbirds', 'facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing'].join('|') + ')\\.js(\\?|$)');
 const ENC = { v: 3, rgb2yuv: 'bt709 full round', h264: 'openh264 fixed QP, an IDR every 32 frames, complexity 2', fps: FPS };
 const H264 = path.resolve(A.h264enc), CFG = path.join(path.dirname(H264), 'testbin');
 fs.mkdirSync(TMP, { recursive: true });
 function sha(f) { return crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); }
-// what a clip can see (tools/clips.mjs clipKey): the canvas's scripts of --key-dir, the PLAIN build the twin was made from
-// (the twin's world is settled: its bytes are not the served ones), so the build that fetches the set finds this key
 let WK = '', MAN = {}, jobs = [];
 const manPath = path.join(OUT, 'clips.json');
 async function plan() {
@@ -72,8 +44,6 @@ async function plan() {
   if (A.upload) await release(C);
   if (A.limit) jobs.splice(+A.limit);
 }
-// --upload: each clip into the release clips-<key> (GITHUB_TOKEN, GITHUB_REPOSITORY) as soon as it is baked, under its
-// sha256 name; a clip the release has already (any bytes: an earlier job's) is not baked again
 let REL = null;
 async function release(C) {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN; if (!repo || !token) throw new Error('--upload: GITHUB_REPOSITORY and GITHUB_TOKEN');
@@ -90,15 +60,13 @@ async function upload(j) {
   const b = fs.readFileSync(path.join(OUT, j.name)), name = REL.C.assetName(j.name, b);
   for (let t = 0; t < 4; t++) {
     const r = await fetch('https://uploads.github.com/repos/' + REL.repo + '/releases/' + REL.id + '/assets?name=' + encodeURIComponent(name), { method: 'POST', headers: { ...REL.h, 'content-type': 'video/mp4' }, body: b });
-    if (r.ok || r.status === 422) return;   // (422: an asset of that name is up already: the same bytes)
+    if (r.ok || r.status === 422) return;
     await new Promise((ok) => setTimeout(ok, 2000 * (t + 1)));
   }
   throw new Error(j.name + ': the upload failed');
 }
 const PROCS = Math.max(1, +(A.procs || 1) | 0);
 
-// RGBA rows bottom-up (readPixels) to Y'CbCr 4:2:0, BT.709 full range, rounded to nearest; an odd width or height loses
-// its last column or row (the encoder's frame is even)
 function toYuv(px, w, h, ew, eh) {
   const Y = Buffer.alloc(ew * eh), U = Buffer.alloc((ew >> 1) * (eh >> 1)), V = Buffer.alloc((ew >> 1) * (eh >> 1));
   const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
@@ -136,7 +104,7 @@ function encode(j, yuv, ew, eh) {
     const [w, h, dpr, mobile] = j.W, ts = Date.now();
     const ctx = await b.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {}));
     await ctx.route(NOBIRDS, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '/* clips: no ink birds (they begin at the cut) */' }));
-    await ctx.route(/\/assets\/clip\//, (r) => r.fulfill({ status: 404, body: '' }));   // (a clip is never in its own bake)
+    await ctx.route(/\/assets\/clip\//, (r) => r.fulfill({ status: 404, body: '' }));
     const p = await ctx.newPage(), logs = [];
     p.on('pageerror', (e) => logs.push('pageerror: ' + e.message));
     await p.addInitScript(PAGE.init({ W: [w, h, dpr, mobile, j.W[4], j.W[5]], k: j.k, sky: j.sky }, SETTLE, SKYH));

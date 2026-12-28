@@ -1,18 +1,3 @@
-# The boot on real phones (the hub, 2026-12-18; the owner: "The world itself starts moving 9s - this needs to be instant").
-# Builds tools/android's two APKs, runs the WebView arm in Firebase Test Lab (the free Spark plan: 5 physical-device runs
-# a day), and posts the boot by stage per phone (tools/android/summary.mjs, from assets/observe.js's readout) as the
-# job's summary and, on a pull request, as a comment. The key is the repository secret GCP_TESTLAB_KEY (a service
-# account's JSON in the lab's project); it reaches google-github-actions/auth only and is never printed.
-#   workflow_dispatch: url (default live), phones (a15, mid, or a15+mid), pr (a pull request to comment on).
-#   (2026-12-28, the Android lane) plan: Arms#plan's visits (tools/android/README.md), several browsers and pages in one
-#   phone run: chrome, chromium, samsung or webview, each URL the site or a preview; the run's own files (plan.txt, the
-#   WebView's wv-*.txt, screenshots, recordings) and Test Lab's screen video are the artifact, each readout in the
-#   summary. chromium: a Chromium snapshot for Android (Android_Arm64, BSD; latest, or a revision) installed beside the
-#   phone's own Chrome, for a current Chromium (the A15's Chrome is 118).
-#   pull_request labelled "testlab": an A/B on the A15 (Arms#ab, 2026-12-23): the live page, its stills and sidecars,
-#   with live's world.js (a) and the head's preview's (b: claude-<branch>.derekzhou.pages.dev), each served from memory
-#   by the lab app, cold, alternating, two pairs. Previews are built without stills, so the preview itself would show no
-#   still and no PRE: only its world.js is taken. A dispatch with preview set does the same against that preview.
 name: Test Lab
 on:
   workflow_dispatch:
@@ -85,7 +70,7 @@ jobs:
           fi
           case "$url" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::only the site or its previews: $url"; exit 1 ;; esac
           case "$phones" in a15|mid|a15+mid|virtual) ;; *) echo "::error::phones: a15, mid, a15+mid or virtual, not $phones"; exit 1 ;; esac
-          if [ -n "$IN_PLAN" ]; then   # (each visit: a known browser, the site or a preview, cold or return, its seconds)
+          if [ -n "$IN_PLAN" ]; then
             printf '%s\n' "$IN_PLAN" | tr '|' '\n' | while IFS='~' read -r br u kind secs rest; do
               case "$br" in chrome|chromium|samsung|webview) ;; *) echo "::error::plan: browser $br"; exit 1 ;; esac
               case "$u" in https://derekzhou.com/*|https://*.derekzhou.pages.dev/*) ;; *) echo "::error::plan: only the site or its previews: $u"; exit 1 ;; esac
@@ -159,13 +144,13 @@ jobs:
           extra=(); [ -f tools/android/ChromePublic.apk ] && extra=(--additional-apks tools/android/ChromePublic.apk)
           for ph in $(echo "$PHONES" | tr '+' ' '); do
             case "$ph" in a15) dev="model=a15,version=34" ;; virtual) dev="model=MediumPhone.arm,version=34" ;;
-              mid)   # (its newest Android in Test Lab's catalogue: with no version gcloud took 30, which the Nord lacks, and Test Lab skipped the run on 0 phones, 2026-12-28)
+              mid)
                 v=$(gcloud firebase test android models describe OP5958L1 --format='value(supportedVersionIds)' 2>/dev/null | tr ';,' '\n\n' | grep -E '^[0-9]+$' | sort -n | tail -1)
                 echo "OP5958L1: Android API ${v:-unknown}"; dev="model=OP5958L1${v:+,version=$v}" ;;
             esac
             tmo=10m
             if [ -n "$WB" ]; then arm=ab; envs="url=$URL,worlda=$WA,worldb=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
-            if [ -n "$PLAN" ]; then   # (each visit its own variable, p1, p2, ..., base64url: Test Lab refused a plan with '#' in a URL as one value)
+            if [ -n "$PLAN" ]; then
               arm=plan; tmo=30m; envs=""; k=0
               while IFS= read -r v; do [ -n "$v" ] || continue; k=$((k+1)); envs="${envs:+$envs,}p$k=$(printf '%s' "$v" | base64 -w0 | tr '+/' '-_' | tr -d '=')"; done < <(printf '%s\n' "$PLAN" | tr '|' '\n')
             fi
@@ -195,7 +180,7 @@ jobs:
             bucket=$(grep -o 'storage/browser/[^]]*' "out/$ph.log" | head -1 | sed 's#storage/browser/##; s#/$##')
             if [ -z "$bucket" ]; then echo "::warning::$ph: no results folder in gcloud's output (exit $code)"; echo "No results from $ph (gcloud exit $code)." >> out/notes.md; continue; fi
             mkdir -p "out/res/$ph"
-            if [ "$arm" = plan ]; then   # (the run's own files and Test Lab's screen video; each visit's readouts in the notes)
+            if [ "$arm" = plan ]; then
               mkdir -p "out/raw/$ph"
               gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/*" "out/raw/$ph/" || { echo "No files from $ph (gcloud exit $code)." >> out/notes.md; failed=1; }
               gcloud storage cp "gs://$bucket/*/video.mp4" "out/raw/$ph/testlab-video.mp4" || echo "No Test Lab video from $ph." >> out/notes.md

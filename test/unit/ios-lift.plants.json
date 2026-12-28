@@ -1,0 +1,5 @@
+{
+  "test/unit/ios-lift.mjs": [
+    {"file": "tools/ios/device/lift.mjs", "find": "split(/\\r\\n|\\r|\\n/)", "with": "split('\\n')", "why": "a CRLF log (Test Lab's) read as no DZLAB lines at all"}
+  ]
+}

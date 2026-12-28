@@ -1,9 +1,3 @@
-  /* (fast500 lane E, the folds: ef.py) a uniform, or one component of it, whose value is fixed for the page is written
-     into the program's text at its issue as the literal it always has, so the compiler folds the branch it selects.
-     Declarations are never touched (their lines start "uniform"): a location stays, or goes inactive where nothing reads
-     it, and every set of such a uniform is guarded. Class A (EF1): uDbg 0 where the defines say no dev use (CLA.dev).
-     Class B (EFB, the parallel compile only): the composite's per-device modes, with the general composite late beside
-     it (foldPick). A token a program does not hold is passed over (FOLDX.absent) */
   var FOLDX = { fixed: null };
   function foldFixed() {
     if (FOLDX.fixed) return FOLDX.fixed;
@@ -12,7 +6,7 @@
     FOLDX.fixed = f;
     return f;
   }
-  function foldTok(s, tok, lit) {   // every use of tok outside a declaration line, as lit
+  function foldTok(s, tok, lit) {
     var n = 0;
     if (tok.charAt(0) === '=') { var parts = s.split(tok.slice(1)); n = parts.length - 1; return { s: n ? parts.join(lit) : s, n: n }; }
     if (s.indexOf(tok) < 0) return { s: s, n: 0 };
@@ -20,7 +14,7 @@
     var out = s.replace(re, function (m, off) { var ls = s.lastIndexOf('\n', off) + 1; if (/^\s*uniform\b/.test(s.slice(ls, ls + 24))) return m; n++; return lit; });
     return { s: out, n: n };
   }
-  function foldIssue(P) {   // (progIssue) the folds into P.vs and P.fs before they are given
+  function foldIssue(P) {
     if (P.vs === null) return;
     var vs = P.vs, fs = P.fs;
     function one(list) {
@@ -33,7 +27,7 @@
     P.vs = vs; P.fs = fs;
   }
   var UNITS = { uN3: 0, uKW: 1, uDepth: 2, uScene: 3, uCloud: 4, uBloom: 5, uShaft: 6, uTex: 7, uTex2: 8, uTex3: 8, uLinD: 9, uVol: 10, uGround: 11, uCSh: 12, uWin: 13, uPts: 7, uHist: 14, uSceneH: 15, uHP0: 16, uHP1: 17, uHP2: 18, uHP3: 19, uHP4: 20, uHP5: 21, uHP6: 22, uHP7: 23 };
-  function finish(P) {   // true: linked; false: broken; LOSTP: the context was lost (asked again after the restore)
+  function finish(P) {
     if (P.st === 3) return P.ok;
     if (P.st !== 2) return false;
     if (gl.isContextLost()) return LOSTP;

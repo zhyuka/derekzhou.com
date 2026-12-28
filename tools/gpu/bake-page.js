@@ -1,8 +1,4 @@
 'use strict';
-// bake-page.js (tools/gpu): what the stills' bake (bake-stills.js) and the clips' (bake-clips.js) share, so a clip's first
-// frame is the still's own: the page's init script (the clock faked and frozen in a frame, requestAnimationFrame driven
-// at a fixed interval, the opening's entropy, the GPU's name, fences and parallel compiles reported done, the drawing
-// buffer preserved) and the headed llvmpipe launch (--mesa). Moved here word for word from bake-stills.js.
 function init(j, SETTLE, SKYH) {
   const [, , , , mem, gpu] = j.W, h = SKYH[j.sky], epoch = Date.UTC(2026, 9, 29, 0, 0, 0) + Math.round(h * 3600000);
   return `(() => {
@@ -49,8 +45,6 @@ function init(j, SETTLE, SKYH) {
 }
 
 
-// --mesa: a headed Chromium on the virtual display, ANGLE on Mesa's llvmpipe (the gates' own flags but the backend's
-// three), and its renderer read on a blank page before any still: anything but llvmpipe stops the bake
 async function launchMesa(tag) {
   if (!process.env.DISPLAY) throw new Error('--mesa: no DISPLAY (stills.yml runs it under xvfb-run)');
   const H = await import('../../.github/ci/harness.mjs'), pw = H.loadPlaywright(), env = Object.assign({}, process.env, { LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe' });
