@@ -5,7 +5,7 @@
 // device compiles the same sources (validate.yml holds that), so one visit a device is the whole set.
 //   node .github/ci/glsl-changed.mjs BASE_BUILD HEAD_BUILD
 // Prints glsl_changed=true|false and the programs that differ (and appends glsl_changed to $GITHUB_OUTPUT). A build
-// the fake cannot bring to its show counts as changed (T2 then looks).
+// the fake cannot bring to its show counts as changed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

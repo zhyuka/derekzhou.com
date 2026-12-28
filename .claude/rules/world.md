@@ -22,7 +22,7 @@ and streams (## THE WEATHER). docs/verify.md before anything visible ships.
   no-masking-boxes; W7 and world_rules.py check them).
 - No entropy in the world (hour.js's one read, data-seed, picks the opening and seeds all after the cut); no clock but
   clockNow(); no Date or Math.random; listeners only in the world, by name (one-entropy-one-clock, absence-*).
-- A shader's text changed: nothing derived is committed (same-shaders); the gate's census and T2 compare the base's
+- A shader's text changed: nothing derived is committed (same-shaders); the gate's census and T1 compare the base's
   build with the head's.
   The build ships shaders minified (tools/glslmin.mjs); if the world's code ever reads a .glsl file's text at run
   time (as the land split reads dunes-glsl's D_Hd), add that file to glslmin.mjs's KEEP.
