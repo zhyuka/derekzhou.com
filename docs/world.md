@@ -618,6 +618,30 @@ the full scale (13.5 ms a frame). The flush was made in world.v5.js
 itself, not cut from the dev build; fast500's dev build carries the same
 line, so its cut keeps it.
 
+WebKit's boot today (the BOOT lane, 2026-12-28; the code carries no comment
+for it, the owner's rule): every program is issued at once and polled
+(progStepWK), and WebKit answers every query (a status, a uniform's
+location, a fence, a read-back) by a synchronous message to its GPU
+process, which waits for whatever is queued before it. A first draw, or
+any call that needs a Metal pipeline (generateMipmap among them), queues
+behind the compiles still running, so the next query waits for them. On a
+slow compile (the A15 cold: about 8.5 ms a KB over the programs) nothing
+that builds a pipeline goes into C: the filter probe is linked in B and
+drawn and read once C is through (360's probeOwed); the noise's last
+layer, its upload and its mipmaps wait for C's last frame (it once landed
+mid-C there, 530 ms after the issue, and held the page 409 ms, Actions run
+52280569156); the warm table waits for C. On a fast compile (wkFast: at
+least half the programs' KB through at 5 ms a KB or less, a return visit,
+its caches warm, about 1.3-3.4 ms a KB on the A15) the filter probe and the
+warm table go beside C as they did before, the noise after it. The warm
+table's hold after each first draw (wkHold) starts from the device's own
+rate in C: WARM.k = 0.9 x that rate (at least 2 ms a KB), and on a slow
+compile it never decays below that (WARM.k0). Replayed over the A15's cold
+builds (52280569156) the longest wait falls from about 294 ms to about 80,
+for about 230 ms more idle GPU before the cut. test/sims/boot.mjs models
+the GPU process (test/fakepage.cjs: O.compileLag, O.buildMs, O.cached) and
+holds each of these.
+
 ## THE GOVERNOR AND COST
 
 (The owner: "everything should be 10x quality"):

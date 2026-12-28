@@ -148,9 +148,13 @@ function run(V, page, O = {}) {   // (O.reduced: prefers-reduced-motion matches)
         if (curP && !curP.drawn) {   // (a program's first draw: its pipeline built on the GPU process, O.buildMs)
           curP.drawn = true;
           if (O.compileLag) { const n = linked.filter((q) => q !== curP && compiling(q)).length; if (n) R.drawsInC.push([R.frames, n]); }
-          if (O.buildMs) gpuAt = Math.max(gpuAt, clock, compAt) + O.buildMs * Math.max(1, curP.kb || 1);
+          if (O.buildMs) gpuAt = Math.max(gpuAt, clock, O.cached ? 0 : compAt) + O.buildMs * Math.max(1, curP.kb || 1);
         }
       };   // (--reduced: when the page last drew; the boot's draws before the show, counted)
+      if (p === 'generateMipmap') return () => {
+        if (O.compileLag) { const n = linked.filter((q) => compiling(q)).length; if (n) R.drawsInC.push([R.frames, n, 'generateMipmap']); }
+        if (O.buildMs) gpuAt = Math.max(gpuAt, clock, O.cached ? 0 : compAt) + O.buildMs * 2;
+      };
       if (/^(blitFramebuffer$|clear$)/.test(p)) return () => { R.lastDrawF = R.frames; };
       if (p === 'texImage3D') return (tg, lv, f, w, h, d) => { if (!R.shown) R.vox += w * h * d; };   // (the 3D texels the boot makes before the show: the noise and every cloud body baked for the first frame)
       if (p === 'flush') return () => { if (R.flushF < 0) R.flushF = R.frames; if (R.lateF >= 0 && R.lateFlushF < 0 && R.frames > R.lateF) R.lateFlushF = R.frames; };   // (the programs' batch ends in the boot's first flush: the still waits for nothing else)

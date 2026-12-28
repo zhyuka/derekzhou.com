@@ -36,7 +36,7 @@
   var CORE_LATE = ['birds:ink', 'birds:paper', 'engine.creature'];   // (fast500 F0: the programs the first frame never draws with: research_staged-core)
   function bootMark(name) { BOOT.marks.push([name, +clockNow().toFixed(1), FRAMEN]); recMark('boot ' + name); }
   function bootReset(restore) {
-    BOOT.st = 'B'; BOOT.cDone = false; BOOT.cDoneF = -1; BOOT.world = false; BOOT.bake = BOOT_BAKE0; BOOT.dBaked = 0; BOOT.gq = []; BOOT.g0 = false; BOOT.hOk = false; BOOT.hFails = 0; BOOT.restore = !!restore;
+    BOOT.st = 'B'; BOOT.cDone = false; BOOT.cDoneF = -1; BOOT.wkFast = false; BOOT.world = false; BOOT.bake = BOOT_BAKE0; BOOT.dBaked = 0; BOOT.gq = []; BOOT.g0 = false; BOOT.hOk = false; BOOT.hFails = 0; BOOT.restore = !!restore;
     PROGX.compiled = PROGX.linked = PROGX.finished = PROGX.broken = 0; PROGX.cur = null; PORDER = null;
   }
   function bootSlice(t0, label) {
@@ -81,16 +81,11 @@
        then level 0 uploaded and its mipmaps made, no draw; before gpuFree, so that frame's D can use it); then F, the
        warm table (Fix 2: before D's GPU half, so none of D's draws is a program's first use), each one's first use alone
        in its frame */
-    if (!NOISE.done) { var noised = EXT.parWK ? noiseStep(false, afterC ? dl : 0) : noiseStep(afterC); label += ' noise' + NOISE.z; if (noised) bootMark('E noise baked'); }   // (noised: where links run one at a time, F's first entry waits a frame after the bake's last layers; WebKit: after C, as many layers as the slice allows, its links being through about a second sooner)
-    if (PFW && BOOT.cDone && !wkWait && !noised && probeOwed()) label += ' probe';   // (BOOT lane: WebKit's filter probe, linked in B, drawn and read here, once C is through: 360)
+    if (!NOISE.done) { var nk = EXT.parWK && (afterC || (BOOT.cDone && !wkFast())), noised = EXT.parWK ? (nk || NOISE.z < NOISE_N - 1) && noiseStep(false, nk ? dl : 0) : noiseStep(afterC); label += ' noise' + NOISE.z; if (noised) bootMark('E noise baked'); }   // (noised: where links run one at a time, F's first entry waits a frame after the bake's last layers; WebKit: after C, as many layers as the slice allows, its links being through about a second sooner)
+    if (PFW && (BOOT.cDone || wkFast()) && !wkWait && !noised && probeOwed()) label += ' probe';
     var gpuFree = afterC && !wkWait && NOISE.done && (WARM.done || reduced()) && !PFW;   // (and VOL16 known: the bakes' formats)
-    /* (BOOT lane, 2026-12-28) WebKit: no entry until every program is through C. A first draw builds its Metal pipeline on
-       the GPU process's one thread for this context, queued behind the compiles still running there, and every query the
-       page makes after it waits for that build (WebKit answers each by a synchronous message: COMPLETION_STATUS_KHR,
-       LINK_STATUS, a fence's status): the A15's cold record had the page held 379, 186, 528 and 534 ms in C, each hold
-       starting at a first draw, while the polls alone, before any draw, held it under 50 ms */
-    if ((EXT.parAll || (EXT.parWK && BOOT.cDone && !noised && !wkWait && !PFW)) && WARM.tg && !WARM.done && !reduced()) {   // (speed E8: each entry once its program is, beside the links; WebKit: one a frame, never in the noise's last frame)
-      var wj = WARM.ms.length; warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
+    if ((EXT.parAll || (EXT.parWK && (BOOT.cDone || wkFast()) && !noised && !wkWait && !PFW)) && WARM.tg && !WARM.done && !reduced()) {   // (speed E8: each entry once its program is, beside the links; WebKit: one a frame, never in the noise's last frame)
+      var wj = WARM.ms.length; if (EXT.parWK) wkPrior(); warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
       if (WARM.done) bootMark('F warmed (' + WARM.list.length + ' keys)');
     } else if (!EXT.parAll && !EXT.parWK && afterC && NOISE.done && !WARM.done && !reduced() && !noised) {   // (speed E10: never in the noise's frame, as before E8; BOOT lane: never on WebKit, where it drew an entry in every frame wkHold held, the builds queued one behind another and the first query after them waited for them all)
       var wi = WARM.ms.length; warmStep(false, dl); label += ' F';

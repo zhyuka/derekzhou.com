@@ -66,10 +66,14 @@ for (const d of FP.DEVICES) {
   const LAG = 10, BMS = 6, R = await FP.run(V, page, { compileLag: LAG, buildMs: BMS });
   const big = BMS * Math.max(...R.programs.map((p) => Math.round((p.vs.length + p.fs.length) / 1024))), ws = R.waits.filter((x) => x[0] <= R.shownF), max = Math.max(0, ...ws.map((x) => x[1]));
   if (!R.shown) bad.push(`webkit, its GPU process modelled: the world never showed (${R.frames} frames${R.errors.length ? '; ' + R.errors[0].slice(0, 120) : ''})`);
-  if (R.drawsInC.length) bad.push(`webkit, its GPU process modelled: a program's first draw at frame ${R.drawsInC[0][0]} while ${R.drawsInC[0][1]} programs still compiled (the warm table waits for C on WebKit: 455)`);
-  if (max > big) bad.push(`webkit, its GPU process modelled: a query waited ${max} ms for the pipelines' builds (the largest one build is ${big} ms: builds queued behind one another, drawn while wkHold held?)`);
+  if (R.drawsInC.length) bad.push(`webkit, its GPU process modelled: ${R.drawsInC[0][2] || "a program's first draw"} at frame ${R.drawsInC[0][0]} while ${R.drawsInC[0][1]} programs still compiled (on a slow compile the warm table, the filter probe and the noise's upload wait for C on WebKit: 455)`);
+  if (max > 50) bad.push(`webkit, its GPU process modelled: a query waited ${max} ms for the pipelines' builds (over 50 ms; the largest one build is ${big} ms: a hold too short for this device's builds, 425's wkPrior from C's own rate, or builds queued behind the compiles)`);
   if (R.linkWaits) bad.push(`webkit, its GPU process modelled: ${R.linkWaits} synchronous call(s) waited for a program's link (LINK_STATUS or the like asked while it compiled: the filter probe's link is read after C on WebKit, 360's probeOwed)`);
-  if (!bad.length) console.log(`boot: webkit, its GPU process modelled: no first draw while a program compiles, no call waiting on a link; ${ws.length} queries waited for a build before the show, ${ws.reduce((a, x) => a + x[1], 0)} ms in all, the longest ${max} ms (the largest build ${big} ms)`);
+  const RF = await FP.run(V, page, { compileLag: 1, buildMs: 1.5, cached: true }), fd = RF.drawsInC.filter((x) => !x[2]);
+  if (!RF.shown) bad.push(`webkit, a fast compile modelled: the world never showed (${RF.frames} frames${RF.errors.length ? '; ' + RF.errors[0].slice(0, 120) : ''})`);
+  if (!fd.length) bad.push(`webkit, a fast compile modelled (1 ms a KB and the builds cached, a return visit's): no warm entry drawn before C was through (on a fast compile, its pipelines cached, the warm table goes beside C: 425's wkFast)`);
+  if (RF.linkWaits) bad.push(`webkit, a fast compile modelled: ${RF.linkWaits} synchronous call(s) waited for a program's link`);
+  if (!bad.length) console.log(`boot: webkit, its GPU process modelled: no first draw while a program compiles, no call waiting on a link; on a fast compile the warm table from frame ${fd.length ? fd[0][0] : -1}, beside C; ${ws.length} queries waited for a build before the show, ${ws.reduce((a, x) => a + x[1], 0)} ms in all, the longest ${max} ms (the largest build ${big} ms)`);
 }
 if (WRITE) {
   fs.writeFileSync(GOLD, JSON.stringify(now, null, 1) + '\n'); fs.writeFileSync(GOLDB, JSON.stringify(bakes, null, 1) + '\n');
