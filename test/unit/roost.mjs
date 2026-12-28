@@ -2,7 +2,6 @@
 // pairs a quarter of the time, a row of 3 or fewer never. Measured where it is made, over 1,000 eligible rows: the roost
 // test's dozen nights hold too few eligible rows to bound it (the hub, 2026-12-11 00:15Z: 2 of 5 there were one draw,
 // seed 6's at both sizes)
-// plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "var RO_PAIRS = 0.25;", "with": "var RO_PAIRS = 0.5;", "why": "pairs mornings half the time: the roost seldom leaves as one (the share over 30 %)"}
 import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
 
 const S = fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds/264-perch-life.js'), 'utf8');

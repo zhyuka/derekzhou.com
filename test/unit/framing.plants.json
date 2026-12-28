@@ -1,0 +1,5 @@
+{
+  "test/unit/framing.mjs": [
+    {"file": "src/world/320-camera-drawn-between-last-two.js", "find": "  var CAMUP = 9;", "with": "  var CAMUP = 12;", "why": "the wide windows tilted 12 degrees, not 9"}
+  ]
+}

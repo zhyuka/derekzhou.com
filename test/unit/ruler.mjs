@@ -1,17 +1,4 @@
 // test/unit/ruler.mjs: the visit ruler (tools/visit/ruler.mjs) runs on the world as it ships
-// plant: {"file": "tools/visit/ruler.mjs", "find": "export const DUNE_MIN = 8;", "with": "export const DUNE_MIN = 0;", "why": "every land opens over dunes"}
-// plant: {"file": "tools/visit/ruler.mjs", "find": "keep = (o) => L.pickOf(o, salt) < dens(o.x, o.z);", "with": "keep = () => true;", "why": "a cell keeps every piece, whatever its density"}
-// plant: {"file": "tools/visit/look-rule.mjs", "find": "GLOW_KEEP = 0.5,", "with": "GLOW_KEEP = 0,", "why": "the glow the land's own heading shows may be lost"}
-// plant: {"file": "tools/visit/look-rule.mjs", "find": "NAME_CAP = 0.02,", "with": "NAME_CAP = 1,", "why": "the name's cap loosened past 2%"}
-// plant: {"file": "tools/visit/look-rule.mjs", "find": "if (!(l.wordCloud <= WORD_CAP)) bad.push(", "with": "if (false) bad.push(", "why": "rule() never weighs the words: a cloud moved over them passes"}
-// plant: {"file": "tools/visit/look-rule.mjs", "find": "'src/realm-above.js',", "with": "", "why": "the air above the land out of the key: a cumulus moved, the gate does not measure"}
-// plant: {"file": "tools/visit/look-rule.mjs", "find": "+ '\\0' + JSON.stringify(tableOf(", "with": "+ '\\0' + JSON.stringify(0 && tableOf(", "why": "the table out of looksKey: a new heading, never measured"}
-// plant: {"file": ".github/workflows/gate.yml", "find": "-s${{ matrix.shard }}-${{ needs.plan.outputs.looks_key }}", "with": "-s${{ matrix.shard }}", "why": "a shard's record kept whatever the world: a cloud moved over the words passes on the old figures"}
-// plant: {"file": ".github/workflows/gate.yml", "find": "        if: success() && steps.lrec.outputs.cache-hit != 'true' && needs.plan.outputs.looks_key != ''", "with": "        if: always() && steps.lrec.outputs.cache-hit != 'true' && needs.plan.outputs.looks_key != ''", "why": "a failing record kept: the next push reuses a measure that failed"}
-// plant: {"file": ".github/workflows/gate.yml", "find": "needs: [static, plan, t1, looks, paint]", "with": "needs: [static, plan, t1, paint]", "why": "the looks job's answer not the verdict's"}
-// plant: {"file": "tools/visit/ruler.mjs", "find": "  const pass = (o) => {", "with": "  { const L0 = landOf(k); pois.push({ realm: 'dunes', site: 'dest', kind: 'destination', x: Math.sin(L0.heading) * 3000, z: Math.cos(L0.heading) * 3000, pass: 600, r: 500, top: 700 }); }\n  const pass = (o) => {", "why": "a destination 3 km out: met in 4 min, not 8-14"}
-// plant: {"file": "tools/visit/ruler.mjs", "find": "  const pass = (o) => {", "with": "  { pois.push({ realm: 'dunes', site: 'dest', kind: 'destination', x: Math.sin(psi) * 9000, z: Math.cos(psi) * 9000, pass: 600, r: 500, top: 700 }); }\n  const pass = (o) => {", "why": "a destination laid out by the way flown, not by the land: another path finds another"}
-// plant: {"file": "tools/visit/ruler.mjs", "find": "keep = (o) => L.pickOf(o, salt) < dens(o.x, o.z);", "with": "keep = (o) => L.pickOf(o, salt) < dens(o.x, o.z) * 0.6;", "why": "the kits keep 40% fewer places: the visits emptier"}
 import { test, assert, golden, WORLD } from '../unit-lib.mjs';
 const { flyLand, measure, report, HOURS, MIST_BY_SKY, DUNE_MIN, NEAR } = await import('../../tools/visit/ruler.mjs');
 

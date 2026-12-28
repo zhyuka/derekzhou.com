@@ -2,7 +2,6 @@
 // at night every bird is held at the floor
 // (GLOW_ENC), and each facet takes a fixed step of its own about it, so a settled perched bird shows its folded planes as
 // planes and not one flat grey (the hub's audit, 2026-11-30: all 638 px of a perched bird exactly 184)
-// plant: {"file": "src/birds/inkbirds/glsl/grade-glsl.glsl", "find": "  if (facet >= 0) c *= 1.0 + 0.06 * (2.0 * fract(float(facet) * 0.618034) - 1.0);", "with": "  if (facet >= 0) c *= 1.0;", "why": "every facet the floor's one grey again"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 
 const GLSL = fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds/glsl/fs-paper-2.glsl'), 'utf8'), GRADE = fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds/glsl/grade-glsl.glsl'), 'utf8');

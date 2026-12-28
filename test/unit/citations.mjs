@@ -13,4 +13,3 @@ test('citations: the fonts, a journal before its DOI, a credit by its DOI, and p
   for (const t of ['Geist, Geist Mono 2024', 'PLoS Biol 2007, doi:10.1371/x', 'PLoS ONE 2013, doi:10.1371/x', 'J R Soc Interface 2019, doi:10.1098/x',
     'eLife 2024, doi:10.7554/x', 'credit: https://doi.org/10.1242/jeb.01234', 'the 2026-11-15 ruling', 'October, November 2026', 'In 1998, the wing']) assert.deepEqual(citations(t), [], t);
 });
-// plant: {"file": "tools/checks/lib/citations.mjs", "find": "  ['et al', /\\bet al\\b/g],\n", "with": "", "why": "the et al pattern dropped"}

@@ -4,8 +4,6 @@
 // the clip key>/ and rewrites the served hour.js and world.js to match. Here: two sets, two addresses for every still;
 // the same set, the same; what the built hour.js asks for (--still, --clip, as world.js's own patterns read them) is in
 // the build; a partial clip set works; a build with no set keeps the sources' paths, byte for byte.
-// plant: {"file": "tools/build.mjs", "find": "  if (fs.existsSync(dirs.still)) got.still = setFolder(read(dirs.still));", "with": "  if (fs.existsSync(dirs.still)) got.still = 'deadbeef';", "why": "every set at one address: a returning visitor keeps an old world's still for a year"}
-// plant: {"file": "tools/build.mjs", "find": "  for (const [f, t] of texts) fs.writeFileSync(path.join(out, f), t, 'latin1');\n  return got;", "with": "  return got;", "why": "the sets moved but the scripts not rewritten: the page asks for stills that are not there"}
 import { test, assert, fs, os, path, vm, crypto, ROOT } from '../unit-lib.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';

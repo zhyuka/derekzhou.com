@@ -6,5 +6,4 @@
 # and fails on a letter a page shows that the cut lacks and the full face has (one the full face lacks too falls back
 # as it always did). Fix: npm run fonts (tools/fonts.mjs: the re-cut, the font renamed .subN+1 and every reference to
 # it repointed, in one step; npm run work runs it when /work's projects bring a new letter). Commit them together.
-# plant: {"file": "build/site/index.html", "find": "Product&nbsp;Development.", "with": "Product&nbsp;Development!", "why": "a letter the cut font lacks"}
 node tools/fontglyphs.mjs --check build/site

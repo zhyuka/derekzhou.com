@@ -2,8 +2,6 @@
 // letter first, each letter with a ledge alike, then a ledge on it. Drawn 1,000 times at each size, every letter with a
 // ledge takes at least 10 % (an even share of six is 16.7 %). The sim's own landings (test/birds-motion.mjs) hold too few
 // to bound the draw: about 120 in 12 seeds, where the h took 9.9 % (the hub, 2026-12-11 01:11Z)
-// plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "var lt = PKT[Math.floor(r() * PKT.length)];", "with": "var li0 = Math.floor(r() * PKT.length); if (li0 === 0 && r() < 0.5) li0 = 1; var lt = PKT[li0];", "why": "a word's first letter's weight in the letter draw halved: the D's share under 10 %"}
-// plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "    var j, q, Q = L[I ? I[Math.floor(r() * n)] : Math.floor(r() * n)], blk = Q.blk;", "with": "    var j, q, Q = L[I ? I[Math.floor(r() * n)] : Math.floor(r() * n)], blk = Q.blk; return I ? I[Math.floor(r() * n)] : Math.floor(r() * n);", "why": "the ledges drawn one by one again, not by word and letter: the Z's top takes most of the name's draws"}
 import { test, assert } from '../unit-lib.mjs';
 import { makeSim } from '../../tools/birds/sim.mjs';
 import { SCENES } from '../birds-scenes.mjs';

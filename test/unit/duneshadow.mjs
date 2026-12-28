@@ -8,12 +8,6 @@
 // edge's motion from crawl, so crawl is tested directly): fixed world points on the near, middle and far ground, the eye
 // flown at 60 Hz, the shadow read at each point every frame with every input as the shader gets it (vSG through the
 // clipmap's morphing rings, the 3 px pixel term, the far fade B).
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "smoothstep(-pw, pw, sd) * smoothstep(rw, 2.0 * rw, tb)", "with": "smoothstep(-pw, pw, sd)", "why": "the nearest brink's shadow from its very crest: a dark line behind the lit, rounded brink (seed 5's seam)"}
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "  for (int i = 0; i < 2; i++) {\n    float dp", "with": "  for (int i = 0; i < 1; i++) {\n    float dp", "why": "only the nearest brink: on ground falling away from the sun the shadow over a stoss's top stops dead at its brink"}
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "float sd = H - hf + gb * tb - tb * te,", "with": "float sd = H - hf - tb * te,", "why": "the ground under the dunes left level: the swell's slope toward the sun never lifts or sinks the brink"}
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": " * (1.0 - smoothstep(1.0, 2.0, dp)));", "with": ");", "why": "the brink 2 back counted in full before a crest and not past it: where the swell rises toward the sun faster than its ray, a step at every brink"}
-// plant: {"file": "src/world/350-shaders-scene.js", "find": "dot(vSG, sh)", "with": "dot(-vN.xz - vS1g.yz, sh)", "why": "the ground's slope from the morphing vertices (the small dunes in it): the shadow's end swings as the eye moves (the crawl test catches it)"}
-// plant: {"file": "src/world/350-shaders-scene.js", "find": "gCS = B * castShade(", "with": "gCS = 0.0 * castShade(", "why": "no cast shadow drawn"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 
 const R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');

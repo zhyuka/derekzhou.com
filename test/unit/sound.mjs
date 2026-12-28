@@ -25,10 +25,6 @@
 //   - the sheet in parts: its cuts end after the tuba's and the violas' notes, then the strings' and the contrabass's; on
 //     the first part alone the score plays only those (the first voice within 1.2 s), the rest joining when it comes;
 //   - the room and the air filled a slice at a time (as the switch has it) play exactly what they play filled at once.
-// plant: {"file": "src/score.js", "find": "if (d < 3 || d % 12 === 1 ||", "with": "if (d < 1 || d % 12 === 1 ||", "why": "a note let in a step from one it meets"}
-// plant: {"file": "src/score.js", "find": "SAND = [6.2, 1.5, 0.8]", "with": "SAND = [3.1, 1.5, 0.8]", "why": "the sand hissing at half its threshold"}
-// plant: {"file": "src/score.js", "find": "lr = -Math.sin(A.bear || 0);", "with": "lr = Math.sin(A.bear || 0);", "why": "the wind heard from the side it blows toward"}
-// plant: {"file": "src/score.js", "find": "return !!a && a.every(function (e) { return e.s0 + e.len < UPTO - 0.05; });", "with": "return !!a;", "why": "a voice played from a part of the sheet not yet decoded"}
 import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
 
 const SRC = fs.readFileSync(path.join(ROOT, 'src/score.js'), 'utf8');

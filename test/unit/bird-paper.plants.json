@@ -1,0 +1,5 @@
+{
+  "test/unit/bird-paper.mjs": [
+    {"file": "src/birds/inkbirds/glsl/grade-glsl.glsl", "find": "  if (facet >= 0) c *= 1.0 + 0.06 * (2.0 * fract(float(facet) * 0.618034) - 1.0);", "with": "  if (facet >= 0) c *= 1.0;", "why": "every facet the floor's one grey again"}
+  ]
+}

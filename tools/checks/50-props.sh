@@ -10,8 +10,6 @@
 # that list and the suites (they run the source): tools/birds/twin.mjs runs the shipped, minified ink birds and the
 # source side by side in the bird sim, 6 seeds x the six skies x 10 sim-minutes, a pointer and clicks, and every array
 # the draw uploads (each bird's place, pose and kind) and the score's feed must be equal, step for step.
-# plant: {"file": "src/birds/inkbirds/240-pass-one-instanced-draw-every.js", "find": "N, s.haloE, -1, 1,", "with": "N, s[['halo', 'E'].join('')], -1, 1,", "why": "a bird's halo read by a key built at run time: the minifier renames haloE, the shipped birds draw no halo (twin.mjs)"}
-# plant: {"file": "tools/minify.mjs", "find": "    for (const x of (await globalsOf(T, read(path.join(dir, n)))).code.match(WORD) || []) keep.add(x);", "with": "    void n;", "why": "the other scripts' names no longer kept: HOST's, the engine's and the model's properties renamed in the ink birds alone"}
 # (CI lane, 2026-12-10, the hub's gate p90) `# parts: 3`: on a PR that touches no bird, this check was the static
 # pole, 272-354 s on its shard beside 24-unit's part 1 (gates 48517539452, 48525105169: validate 1/8 took 413-553 s, the
 # next shard 179-242 s), and the twin was 292 s of its 300 s locally. tools/check.mjs runs it as two checks on a push,

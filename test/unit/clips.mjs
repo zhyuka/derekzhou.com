@@ -4,7 +4,6 @@
 // window from 1.2:1 the 1350x1080 master's; the bake makes every shape hour.js can ask for; the build takes the video
 // out before the stills' key and puts it back only over a set; the key is what a clip can see; a fetched clip is the
 // bytes its name says.
-// plant: {"file": "site/hour.js", "find": "    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';", "with": "", "why": "a wide window asks for a clip the bake never makes (its band's), and keeps its band's still"}
 import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
 import os from 'node:os';
 import crypto from 'node:crypto';

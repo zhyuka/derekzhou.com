@@ -1,6 +1,5 @@
 // test/unit/governor.mjs: the render scale's governor on synthetic frame clocks
 // (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
-// plant: {"file": "src/world/450-loop-governor-device-tier.js", "find": "    if (p50 > PER * 1.08) {", "with": "    if (p50 > PER * 3) {", "why": "the governor slow to step down"}
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
 // ------------------------------------------------------------------ the governor, on synthetic frame clocks

@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 # check: Over the still before the show, the ink birds alone: no veil, no bird held mid-air
-# plant: {"file": "src/world/497-pre-birds.js", "find": "gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);", "with": "gl.clearColor(0, 0, 0, 0.03); gl.clear(gl.COLOR_BUFFER_BIT);", "why": "a veil over the still: the canvas cleared to a step of black in place of nothing"}
-# plant: {"file": "src/world/497-pre-birds.js", "find": "M.step(SIM_DT);", "with": "0;", "why": "the birds over the still held mid-air: drawn, never stepped"}
 # (SPEED, 2026-12-10; the hub's ask at 00:36Z and 03:40Z) PRE (src/world/497-pre-birds.js: until the world shows, the ink
 # birds fly over the opening's still). A --side twin of this build (tools/gpu/twin.js --side: the world made from src/, as
 # the stills job makes it), its still's preload put back (tools/stills-twin.mjs); one opening's sidecar baked on

@@ -1,6 +1,5 @@
 // test/unit/framing.mjs: the camera's framing, per window shape
 // (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
-// plant: {"file": "src/world/320-camera-drawn-between-last-two.js", "find": "  var CAMUP = 9;", "with": "  var CAMUP = 12;", "why": "the wide windows tilted 12 degrees, not 9"}
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
 // ------------------------------------------------------------------ the camera's framing, per window shape

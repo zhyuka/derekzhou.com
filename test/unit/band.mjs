@@ -5,7 +5,6 @@
 // The suite runs 100 bodies; BAND_FULL=1 node test/unit/band.mjs runs the spec's 10,000.
 // The land term: bandTopAt takes the land a body was seated over (the layout's probe of its cell, as 231 records it);
 // the page has no land model on the CPU, so the sim gives each body a seat land drawn as the layout's probes fall.
-// plant: {"file": "src/world/212-cloud-drift.js", "find": "var e = n - LIFT_V * Math.abs(t - k * LIFT_DT); if (e > y) y = e;", "with": "var e = n - LIFT_V * Math.abs(t - k * LIFT_DT); if (k * LIFT_DT <= t && e > y) y = e;", "why": "the lift looks only behind: a body meets a higher sea before it has risen and its billows dip into the band"}
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const A1 = '  var CW = (function () {\n', A2 = '  var MAPS = {', A3 = '  var KN = 256, KSTEP = 64,';

@@ -1,0 +1,6 @@
+{
+  "test/unit/asset-sets.mjs": [
+    {"file": "tools/build.mjs", "find": "  if (fs.existsSync(dirs.still)) got.still = setFolder(read(dirs.still));", "with": "  if (fs.existsSync(dirs.still)) got.still = 'deadbeef';", "why": "every set at one address: a returning visitor keeps an old world's still for a year"},
+    {"file": "tools/build.mjs", "find": "  for (const [f, t] of texts) fs.writeFileSync(path.join(out, f), t, 'latin1');\n  return got;", "with": "  return got;", "why": "the sets moved but the scripts not rewritten: the page asks for stills that are not there"}
+  ]
+}

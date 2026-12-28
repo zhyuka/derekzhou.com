@@ -2,12 +2,6 @@
 // tier, from the read's own stream after the cut. Path-independent (a site is the same however it is asked for and
 // in whatever order), each tier's sites apart, at most one rare site in reach anywhere, none before the cut, none
 // near the landing, a tier's share of the ground in reach as its spacing says.
-// plant: {"file": "src/world/216-events.js", "find": "if (ti === 0 || !evYields(seed, all[i])) out.push(all[i]);", "with": "out.push(all[i]);", "why": "two rare sites in reach at once"}
-// plant: {"file": "src/world/216-events.js", "find": "var EV_JIT = 0.24,", "with": "var EV_JIT = 0.45,", "why": "a tier's sites jittered close enough to meet"}
-// plant: {"file": "src/world/216-events.js", "find": "mist > 0 ? Math.min(EV_POOL.top, mist * EV_POOL.catch * EV_POOL.catch) : 0;", "with": "true ? 30 : 0;", "why": "a fog pool on a clock of its own (standing with no mist)"}
-// plant: {"file": "src/world/216-events.js", "find": "Math.min(EV_POOL.top, mist * EV_POOL.catch * EV_POOL.catch)", "with": "mist * EV_POOL.catch * EV_POOL.catch * 40", "why": "a fog pool deeper than any basin holds"}
-// plant: {"file": "src/world/216-events.js", "find": "s.r = EV_POOL.r[0] + (EV_POOL.r[1] - EV_POOL.r[0]) * hfl(ihash(h + 3));", "with": "s.r = EV_POOL.r[0] + (EV_POOL.r[1] - EV_POOL.r[0]) * Math.random();", "why": "a fog pool's basin a new size each time it is asked for"}
-// plant: {"file": "src/world/216-events.js", "find": "function evSeed() { return AFTER ?", "with": "function evSeed() { return true ?", "why": "sites before the cut (the opening's frames would show the read's own sights)"}
 import { test, assert, vm, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
 const EV = cut(WORLD, '  /* ---------------------------------------------------------------- the events: rare sights, placed */', '  /* ---------------------------------------------------------------- ');

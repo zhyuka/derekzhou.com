@@ -8,16 +8,10 @@
 // And the land's level of detail never pops (tools/physics/lod-pop.mjs, the clipmap replayed over the dunes in doubles):
 // in a flight at cruise, a point handed from one ring to the next keeps its drawn height (under 0.5 px of edge motion at
 // laptop size) and its shading (under 2 levels), because the morph lays the fine ring on the coarse ring's own triangles.
-// plant: {"file": "src/world/350-shaders-scene.js", "find": "w = (c + mod(c, 2.0) * (mod(c, 4.0) - 2.0) * m) * uLev.z;", "with": "w = c * uLev.z;", "why": "the morph off: each ring's vertices on their own lattice, the coarse ring's surface swapped in at the handoff"}
 // And the brinks hold still: a fixed point on a slip face's brink, shaded as FS_TERRAIN shades it, steps over 2 levels in
 // under 0.1% of frames (the fragment's footprint reads its own slope, not the morphing vertices').
-// plant: {"file": "src/world/350-shaders-scene.js", "find": "max(abs(dot(nc, rd)), 0.02)", "with": "max(abs(dot(n, rd)), 0.02)", "why": "the footprint from the vertices' normal again: the brinks shimmer as the vertices morph"}
 // And the near dunes' crests hold still: their slope's kink rounded over 2 m (duneWave), a crest point steps over 2 levels
 // in under 0.1% of frames.
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "if (abs(f - c) < r) {", "with": "if (false) {", "why": "the near crest's kink sharp again: a vertex morphing across it turns 12 levels in a frame"}
-// plant: {"file": "src/world/glsl/hp-gridw.glsl", "find": "vec2 c = L.xy + aG, w = c * L.z;", "with": "vec2 c = L.xy + aG, w = L.xy + aG * L.z;", "why": "the height passes placed from origin metres again"}
-// plant: {"file": "src/world/100-clipmap-grid.js", "find": "* 2 - GN / 2; }", "with": "* 2 - GN / 2 + (g > 100 ? 2 : 0); }", "why": "the outermost ring alone (level 9, 179 m cells) moved two cells: its seam with level 8 apart"}
-// plant: {"file": "src/world/414-draw-scene.js", "find": "gl.uniform4f(P.u.uLev, ringCell(g, 0), ringCell(g, 2), g, GN / 2);", "with": "gl.uniform4f(P.u.uLev, cx - GN / 2 * g, cz - GN / 2 * g, g, GN / 2);", "why": "the rings' origin in metres again"}
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';

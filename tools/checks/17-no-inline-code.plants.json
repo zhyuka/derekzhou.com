@@ -1,0 +1,5 @@
+{
+  "tools/checks/17-no-inline-code.sh": [
+    {"file": "build/site/index.html", "find": "<main>", "with": "<script>1</script><main>", "why": "an inline script"}
+  ]
+}

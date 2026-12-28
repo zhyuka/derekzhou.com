@@ -4,9 +4,6 @@
 // read the ripples take must put the lattice's fraction through a cubic first (n3vC1): C1. Checked on the source (the
 // ripples call a read whose body makes the cubic remap) and on numbers (a 32 x 32 lattice read as GL's LINEAR with
 // REPEAT reads it: the gradient's jump across a border, plain against remapped).
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "    vec4 nz = n3vC1(vec3(p.xz / 61.0, 0.71));", "with": "    vec4 nz = n3v(vec3(p.xz / 61.0, 0.71));", "why": "the ripples warped by the plain (C0) read again"}
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "  float kI = 1.0 - smoothstep(0.2, 0.4, fwD / RIP_I);", "with": "  float kI = 1.0;", "why": "true-size ripples point-sampled with no fade by their pixels: they glitter in motion"}
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "  float rk = (1.0 - steep) * smoothstep(0.906, 0.927, n0.y);", "with": "  float rk = 1.0 - steep;", "why": "ripples on the slip faces again, which their avalanches wipe"}
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';

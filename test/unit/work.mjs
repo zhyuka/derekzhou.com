@@ -222,12 +222,6 @@ test('work: a re-cut font takes the next name', () => {
 // them (ink down to the line under way, the faint ink below) and a two-layer mask over them (all of it above and below
 // that line, and on it the ink's front): the front runs through the lines in reading order, placed by the root's scroll
 // progress. The stylesheet fades nothing else.
-// plant: {"file": "site/style.css", "find": "      background-image: linear-gradient(#173a63 var(--b), #7c8fa4 0);", "with": "      background-image: linear-gradient(#173a63 var(--b), #b3beca 0);", "why": "the words ahead of the front too faint to read on the paper"}
-// plant: {"file": "site/style.css", "find": "    .paper .rest {\n      --c:", "with": "    .paper .prose {\n      --c:", "why": "the first paragraph swept like the rest: it arrives faint"}
-// plant: {"file": "site/style.css", "find": "  to { --work-p: 1; }", "with": "  to { --work-p: .9; }", "why": "the front short of the last line at the scroll's end"}
-// plant: {"file": "site/style.css", "find": "font-size: round(down, var(--type), 1px);", "with": "font-size: var(--type);", "why": "lines a fraction of a pixel tall: Safari draws the next line faint twice over at a line change"}
-// plant: {"file": "site/style.css", "find": "var(--c) - .02px, 1px)", "with": "var(--c), 1px)", "why": "the box a pixel wider than the front reckons with at some widths: a finished line flashes faint"}
-// plant: {"file": "site/style.css", "find": "(100% - 11px) - 1px, 1em));", "with": "(100% - 11px), 1em));", "why": "the line bands' lower edge with no margin over the front's: a line can flash at a line change"}
 import { strip } from '../../tools/checks/nocomments.mjs';
 import { fades, declarations, SWEEP } from '../../tools/checks/lib/fades.mjs';
 
@@ -345,8 +339,6 @@ test('work: the first thing a visitor reads is whole: the first paragraph is not
 // ------------------------------------------------------------------ /work's two bars and their fades (2026-12-22; docs/css.md)
 // The owner: "the bottom nav part thing should be at bottom of screen when on work too ... Same w the Derek Zhou logo. -
 // shouldn't move. And add a fade to above and below the main text on work".
-// plant: {"file": "site/style.css", "find": "  .paper footer {\n    bottom: 0;", "with": "  .paper footer {\n    position: static;\n    bottom: 0;", "why": "the links scroll away with the copy"}
-// plant: {"file": "site/style.css", "find": "    pointer-events: none;\n  }\n\n  .paper header::after {", "with": "  }\n\n  .paper header::after {", "why": "the fades take the presses meant for the links under them"}
 test('work: the name and the links stand still, and the copy fades into the paper before it reaches either', () => {
   const D = declarations(BARE), get = (sel, prop, media) => D.filter((d) => d.prop === prop && d.at.some((a) => a.split(/,\s*/).includes(sel)) && (!media || d.at.includes(media))).map((d) => d.value);
   for (const s of ['.paper header', '.paper footer']) {
@@ -374,8 +366,6 @@ test('work: the name and the links stand still, and the copy fades into the pape
 
 // ------------------------------------------------------------------ the ink's weight (site.js, 2026-12-23; docs/js.md)
 // The owner: "The marquee effect should keep going a bit when the page stops scrolling depending how fast/strong u scrolled".
-// plant: {"file": "site/site.js", "find": "dt / (360 +", "with": "600 / (1 +", "why": "the ink stuck to the scroll: nothing left to run when the page stops"}
-// plant: {"file": "site/site.js", "find": "      rest.style.removeProperty('--work-p');", "with": "", "why": "the script's value left over the stylesheet's sweep"}
 const flick = (px, ms, sweep = true, gap = -1) => {
   const H = 1000, V = 800, MAX = 1000, q = [], set = [];
   let y = 0, now = 0, fire = null, val = null, moved = false, inFrame = false, frameReads = 0, scrollReads = 0;
@@ -424,8 +414,6 @@ test('work: the ink runs on when the page stops, longer the faster it went, then
 // height and the type from the scroll's own event, which comes before the frame's animations move the sweep, while the
 // style is clean. Read in the frame's callback, after the sweep had moved, they made the browser work the style out a
 // second time every frame (390x844 at 3x, the CPU slowed 4x: a slow drag at 30 fps instead of 60). docs/js.md
-// plant: {"file": "site/site.js", "find": "var g = goal(), h = box.height,", "with": "read(); var g = goal(), h = box.height,", "why": "the step reads the page again: a second style pass every frame"}
-// plant: {"file": "site/site.js", "find": "var a = anim, p =", "with": "var a = rest.getAnimations()[0], p =", "why": "the step asks for the animation again, which works the style out"}
 test('work: the ink\'s step reads nothing of the page: what it needs is read as the page scrolls', () => {
   for (const [px, ms] of [[200, 4800], [200, 160], [600, 480]]) {
     const r = flick(px, ms);

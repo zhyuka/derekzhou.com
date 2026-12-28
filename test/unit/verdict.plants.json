@@ -1,0 +1,7 @@
+{
+  "test/unit/verdict.mjs": [
+    {"file": ".github/ci/verdict.mjs", "find": "else if (v.input_changed && !same) {", "with": "else if (v.input_changed) {", "why": "#504 again: an input file touched with the build byte for byte the base's waits for a review"},
+    {"file": ".github/ci/verdict.mjs", "find": "const same = !v.site_changed, sameNoLooks = same && c.looks_changed !== 'true';", "with": "const same = !v.site_changed, sameNoLooks = same;", "why": "a preview whose looks were due (their measuring code moved) counted identical though it skipped them"},
+    {"file": ".github/ci/verdict.mjs", "find": "if (!v.has_pr && !sameNoLooks) { v.frames_identical = false;", "with": "if (!v.has_pr) { v.frames_identical = false;", "why": "a preview with the same build waits for a review again (#482, #506)"}
+  ]
+}

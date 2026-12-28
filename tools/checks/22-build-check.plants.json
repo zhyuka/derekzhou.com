@@ -1,0 +1,5 @@
+{
+  "tools/checks/22-build-check.sh": [
+    {"create": "site/world.js", "why": "a built file committed to site/"}
+  ]
+}

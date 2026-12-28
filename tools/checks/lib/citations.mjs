@@ -36,7 +36,7 @@ export function citations(text) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const root = path.resolve(process.argv[2] || '.');
   const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
-    .filter((f) => !['tools/checks/lib/citations.mjs', 'test/unit/citations.mjs', 'tools/checks/45-citations.sh'].includes(f));   // (the patterns' own examples and plants)
+    .filter((f) => !['tools/checks/lib/citations.mjs', 'test/unit/citations.mjs', 'test/unit/citations.plants.json', 'tools/checks/45-citations.sh', 'tools/checks/45-citations.plants.json'].includes(f));   // (the patterns' own examples and plants)
   const bad = [];
   for (const f of files) {
     let b; try { b = fs.readFileSync(path.join(root, f)); } catch { continue; }

@@ -3,7 +3,6 @@
 // not make (tools/gpu/bake-stills.js's shapes and tiers), the wrong tier, or a shape outside A2's rule (portrait under
 // h/w 1.893 the shorter still, above it the taller, the tallest past it; landscape and squat windows the narrower,
 // the square under it). The run-16 Nord (no still on a real phone) is why: this can't come back on another phone.
-// plant: {"file": "site/hour.js", "find": "  if (dk && crs) tier = 'lo';", "with": "", "why": "a touch device in landscape shown the desktop-baked still, and so the desktop's look"}
 import { test, assert, fs, path, vm, ROOT, WORLD } from '../unit-lib.mjs';
 
 const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8');

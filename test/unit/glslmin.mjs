@@ -40,7 +40,6 @@ test('glslmin: the same program, token for token', async () => {
     'float x=1.0;\nvec3 K(vec2 p) {\n  return  vec3(x);\n}\nfloat y;\n');
 });
 
-// plant: {"file": "tools/glslmin.mjs", "find": "const isUniform = (l) => /^\\s*uniform\\b/.test(l);", "with": "const isUniform = (l) => false;", "why": "a uniform declaration joined into the code around it: the folds would fold its name, and miss a use joined after it"}
 
 test('glslmin: a function\'s own names shortened, one to one, never a protected one', async () => {
   const { minGlsl, mangleGlsl, checkMangle } = await import(new URL('../../tools/glslmin.mjs', import.meta.url));
@@ -97,8 +96,6 @@ test('glslmin: every text a script finds in a shader is still there once its nam
   const HP_SITES_FN = vm.runInThisContext('(function () {\n' + cut(WORLD, '  function HP_SITES_FN(g) {', '  function VS_TERRAIN_SPLIT(') + '  return HP_SITES_FN;\n})()');
   assert.equal(HP_SITES_FN(shipGlsl('dunes-glsl', dunes, P)), HP_SITES_FN(dunes), 'the land split still finds D_Hd as written');
 });
-// plant: {"file": "tools/glslmin.mjs", "find": "    for (const n of declared(toks, f)) if (!protect.has(n) && !RESERVED.has(n)", "with": "    for (const n of declared(toks, f)) if (!RESERVED.has(n)", "why": "a protected name shortened: a text a script finds in a shader (a local it splices code for, or searches) is lost"}
-// plant: {"file": "tools/glslmin.mjs", "find": "if (l !== 'string' && l !== 'template' && l !== 'regexp') continue;", "with": "if (l !== 'string') continue;", "why": "the names in template literals and regexes not protected: a spliced or searched name shortened"}
 
 test('glslmin: dunes-glsl minified but for D_Hd, which the world\'s own land split still splits as it does the source', async () => {
   const { KEEP, minGlslKeeping, checkGlsl } = await import(new URL('../../tools/glslmin.mjs', import.meta.url));
@@ -110,7 +107,6 @@ test('glslmin: dunes-glsl minified but for D_Hd, which the world\'s own land spl
   assert.ok(a && b, 'D_Hd is of the split shape in the source and as shipped');
   assert.equal(b, a, 'the sites\' part is the same text either way');
 });
-// plant: {"file": "tools/glslmin.mjs", "find": "export const KEEP = new Map([['dunes-glsl', [['vec3 D_Hd(vec2 p) {', '\\n}']]]]);", "with": "export const KEEP = new Map([['dunes-glsl', [['vec3 D_Hd(vec2 p) {', '\\n  vec3 h']]]]);", "why": "D_Hd's body minified: the land split no longer finds its shape"}
 
 test('glslmin: the shipped scripts carry no unminified GLSL (inline literals too), but for dunes-glsl\'s kept D_Hd', () => {
   const out = path.join(TMP, 'glslmin-ship');
@@ -129,4 +125,3 @@ test('glslmin: the shipped scripts carry no unminified GLSL (inline literals too
   const dunes = fs.readFileSync(path.join(out, 'realm-dunes.js'), 'utf8');
   assert.ok(dunes.includes('vec3 D_Hd(vec2 p) {\n  vec3 h = dunes(p);\n'), 'D_Hd as written');
 });
-// plant: {"file": "tools/parts.mjs", "find": "return expand(MIN ? minInline(t, f) : t, gdir, f);", "with": "return expand(t, gdir, f);", "why": "the inline GLSL literals ship as written again"}

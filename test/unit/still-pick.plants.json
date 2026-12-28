@@ -1,0 +1,5 @@
+{
+  "test/unit/still-pick.mjs": [
+    {"file": "site/hour.js", "find": "  if (dk && crs) tier = 'lo';", "with": "", "why": "a touch device in landscape shown the desktop-baked still, and so the desktop's look"}
+  ]
+}

@@ -1,5 +1,4 @@
 // test/unit/where.mjs: tools/where.mjs, a name's declaration and the sections that read, assign and write its members
-// plant: {"file": "tools/where.mjs", "find": "if (t instanceof T.AST_SymbolRef && t.thedef === def) assigns.add(t.start.pos);", "with": "if (false) assigns.add(t.start.pos);", "why": "assignments not seen"}
 import { test, assert, ROOT } from '../unit-lib.mjs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';

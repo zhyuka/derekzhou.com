@@ -84,8 +84,6 @@ test('merge bot: a scheduled tick every 10 minutes, admitted by the job\'s if, i
   assert.match(yml, /group: merge-train\$\{\{ github\.event_name == 'workflow_dispatch' && '-dry' \|\| '' \}\}/, 'in the one merge train');
   assert.match(yml, /ref: \$\{\{ github\.event_name == 'workflow_dispatch' && github\.sha \|\| 'main' \}\}/, 'main\'s copy of the bot');
 });
-// plant: {"file": ".github/workflows/merge.yml", "find": "      github.event_name == 'schedule' ||", "with": "      github.event_name == 'schedule' && false ||", "why": "the schedule runs but the job's if skips it: a mark waits for a Gate again"}
-// plant: {"file": ".github/workflows/merge.yml", "find": "    - cron: '*/10 * * * *'", "with": "    - cron: '0 0 1 1 *'", "why": "the floor once a year: a mark waits for a Gate again"}
 
 test('merge bot: a review holds through merges of main, not through a new commit of its own', async () => {
   const { reviewedShas, reviewHolds } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
@@ -133,7 +131,6 @@ test('merge bot: the PR\'s title and body are checked for a banned name right be
   assert.match(bot, /input: \(pr\.title \|\| ''\) \+ '\\n' \+ \(pr\.body \|\| ''\)/);
   assert.match(fs.readFileSync(new URL('../../.github/workflows/merge.yml', import.meta.url), 'utf8'), /sparse-checkout: \|\n\s+\.github\/ci\n\s+\.claude\/hooks/, 'the bot\'s checkout has guard.py and names.json');
 });
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (r.status === 0) return { land: true };", "with": "if (r.status === 0 || r.status === 1) return { land: true };", "why": "a banned name in the PR's text lands anyway"}
 
 test('merge bot: a served build that differs waits for the hub\'s review, even with every T1 frame the base\'s (the hub, 2026-11-24)', async () => {
   const { unreviewedLands } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
@@ -147,8 +144,6 @@ test('merge bot: a served build that differs waits for the hub\'s review, even w
   const bot = fs.readFileSync(path.join(ROOT, '.github/ci/merge-bot.mjs'), 'utf8');
   assert.match(bot, /const lone = unreviewedLands\(v\);[^\n]*\n\s+if \(!lone\.ok && !approved\) \{ note\(lone\.why\); continue; \}/, 'the PR loop asks the rule, and only a review passes it');
 });
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (v.site_changed !== false) return", "with": "if (false) return", "why": "a served build that differs, every T1 frame the base's, lands with no review (#373's planet)"}
-// plant: {"file": ".github/ci/merge-bot.mjs", "find": "if (!lone.ok && !approved) { note(lone.why); continue; }", "with": "if (!v.frames_identical && !approved) { note(lone.why); continue; }", "why": "the bot back on frames identical alone"}
 
 test('merge bot: a PR that shares a file with main\'s changes since its gate is re-gated, reviewed or not (#405, 2026-11-25)', async () => {
   const { regateAnswer } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
@@ -166,10 +161,6 @@ test('merge bot: a PR that shares a file with main\'s changes since its gate is 
   assert.equal(regateAnswer({ shared: [], same: [], approved: false }).regate, false, 'nothing shared: it merges');
 });
 
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "export const mergeSafe = (f) => /^docs\\/[^/]+\\.md$/.test(f) && f !== 'docs/structure.md';", "with": "export const mergeSafe = (f) => (/^docs\\/[^/]+\\.md$/.test(f) && f !== 'docs/structure.md') || f === 'tools/visit/looks.json';", "why": "the exemption widened to looks.json: #405's merge lands with no new gate"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "/^docs\\/[^/]+\\.md$/.test(f) && f !== 'docs/structure.md'", "with": "/^docs\\/[^/]+\\.md$/.test(f)", "why": "docs/structure.md exempt too: docs-drift reads a merge of it nothing tested"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "/^docs\\/[^/]+\\.md$/.test(f)", "with": "/\\.md$/.test(f)", "why": "any .md exempt, a folder's README or a skill's too"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "  const same = all.filter((f) => !mergeSafe(f));", "with": "  const same = all;", "why": "the exemption gone: every reviewed PR re-gated for a doc (#427)"}
 test('merge bot: a doc only people read, changed on both sides, re-gates nothing; docs/structure.md (docs-drift reads it) still does (2026-11-25)', async () => {
   const { regateAnswer, mergeSafe } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
   // #427, reviewed, re-gated at 02:54Z only because main's #414 had also edited docs/world.md
@@ -187,15 +178,7 @@ test('merge bot: a doc only people read, changed on both sides, re-gates nothing
   assert.ok(read.has('docs/structure.md'), 'docs-drift reads docs/structure.md');
   for (const d of read) assert.equal(mergeSafe(d), false, `${d}: a check reads it, so a merge of it re-gates`);
 });
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "  if (same.length) return { regate: true,", "with": "  if (same.length && !approved) return { regate: true,", "why": "the old rule: a reviewed PR that shares files with main lands with no new gate (#405)"}
-// plant: {"file": ".github/ci/merge-bot.mjs", "find": "    if (rg.regate) {", "with": "    if (rg.regate && !approved) {", "why": "the bot skipping the re-gate for a reviewed PR whatever the rule says"}
 
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "'.github/ci/merge-bot.mjs', '.github/ci/bot-rules.mjs', ", "with": "'.github/ci/merge-bot.mjs', ", "why": "#435's gap: a PR changing bot-rules.mjs lands with no review"}
-// plant: {"file": ".github/ci/merge-bot.mjs", "find": "const SELF = BOT_FILES;", "with": "const SELF = ['.github/workflows/merge.yml', '.github/ci/merge-bot.mjs'];", "why": "the bot back on its own two files"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": " '.github/ci/areas.json',", "with": "", "why": "the areas map, which decides the re-gates, changed with no review"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": " '.github/ci/verdict.mjs',", "with": "", "why": "#510's gap: a change to the verdict the bot lands on lands with no review"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": " '.github/workflows/validate.yml',", "with": "", "why": "the static checks' workflow, which the verdict needs green, changed with no review"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": " 'tools/check.mjs',", "with": "", "why": "the check runner (which checks run, which a branch skips on main's pass) changed with no review"}
 test('merge bot: every file the bot runs or decides by is its own, and waits for the review (#435, 2026-11-25)', async () => {
   const fs = await import('node:fs'), path = await import('node:path');
   const { BOT_FILES } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
@@ -225,11 +208,6 @@ test('merge bot: every file the bot runs or decides by is its own, and waits for
 });
 
 
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "export const NEAR = 0.02;", "with": "export const NEAR = 0;", "why": "near no line ever: #437's world.js 3 B under its line lands on a main that grew it"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "export const NEAR = 0.02;", "with": "export const NEAR = 1;", "why": "every shared script re-gates however far from its line: the queue serialises"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "  if (f.startsWith('src/world/')) return ['/world.js', '/plan.js'];", "with": "", "why": "the world's sections go into no built script"}
-// plant: {"file": ".github/ci/merge-bot.mjs", "find": ".concat(budgetShared({ prFiles, mainFiles, budget: v.budget || null }))", "with": "", "why": "the bot never asks budgetShared"}
-// plant: {"file": ".github/workflows/gate.yml", "find": "      budget: ${{ steps.budget.outputs.budget }}\n", "with": "", "why": "the plan never hands the verdict its budget measure"}
 test('merge bot: a built script both a PR and main grew, the PR near its load budget\'s line, re-gates the merged tree (#427, #432, #437, 2026-11-25)', async () => {
   const { budgetShared, builtOf, regateAnswer, NEAR } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url)), fs0 = await import('node:fs');
   // tonight, measured (Brotli 11): #437 (286-hard-rule) built world.js at 124,925 B against the 122 K line (124,928),
@@ -280,7 +258,6 @@ test('merge bot: the gate measures each built script against its load budget (bu
   assert.match(fs.readFileSync(path.join(R, '.github/ci/verdict.mjs'), 'utf8'), /budget: \(\(\) => \{ try \{ return c\.budget \? JSON\.parse\(c\.budget\)/, 'the verdict keeps it');
 });
 
-// plant: {"file": ".github/ci/deploy-walk.mjs", "find": "    if ((await walk(live, runs.slice(0, k + 1), q)).to !== sha) continue;\n", "with": "", "why": "live falls back onto a baked commit the walk would never stop on (a red tip the bot reverted)"}
 test('deploy gate: to unbaked, live goes to the newest tip the walk stops on that has its set (bakedTo)', async () => {
   const { bakedTo } = await import(new URL('../../.github/ci/deploy-walk.mjs', import.meta.url));
   const S = (c) => c.repeat(40), run = (c, conclusion) => ({ head_sha: S(c), status: 'completed', conclusion, html_url: 'u' + c });
@@ -302,13 +279,6 @@ test('deploy gate: to unbaked, live goes to the newest tip the walk stops on tha
   assert.ok(calls <= runs.length, `the walks repeat no lookup (${calls} verdict reads for ${runs.length} runs)`);
 });
 
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "  if (cs[0]) {", "with": "  if (false) {", "why": "the gate read from the runs index alone again: a Gate that has finished, its index lagging, reads as no gate run (#585)"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (run && run.head_sha === sha && /(^|\\/)\\.github\\/workflows\\/gate\\.yml$/.test(run.path || ''))", "with": "if (run && run.head_sha === sha)", "why": "any workflow's job named verdict taken for the Gate's"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (Date.parse(c.started_at) >= Date.parse(run.run_started_at)) {", "with": "if (true) {", "why": "a verdict check of an earlier attempt taken for a re-run's answer: main reverted as red twice while attempt 2 runs (the hub's review of #590)"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (run.conclusion === 'success' && listed === false) return", "with": "if (false) return", "why": "a green gate whose verdict is not listed yet skipped as not green, silently"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "if (c.status !== 'completed' && late > STUCK_MIN) return", "with": "if (false) return", "why": "a verdict check stuck at in_progress waited on for ever: #641's 1 h 43 min, the bot answering 'waits for it' every tick"}
-// plant: {"file": ".github/ci/bot-rules.mjs", "find": "conclusion: 'stuck', verdictJob: c.id,", "with": "conclusion: 'success', verdictJob: c.id,", "why": "a stuck verdict read as green: a PR lands on a check that never answered"}
-// plant: {"file": ".github/ci/merge-bot.mjs", "find": "else if (mrun.conclusion === 'stuck') await rerunStuck(mrun, `main ${main.slice(0, 10)}`);", "with": "", "why": "main's stuck gate down the red path: a PR labelled broke-main and a main-red issue for a stuck record"}
 test('merge bot: a PR\'s gate is read from its verdict check, current at once, not the runs index, which can lag (#585, 2026-12-03)', async () => {
   const { gateRunOf, gateAnswer, GATE_JOB, STUCK_MIN } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
   const S = (c) => c.repeat(40), sha = S('a'), R = (id) => `https://github.com/o/r/actions/runs/${id}/job/9`;

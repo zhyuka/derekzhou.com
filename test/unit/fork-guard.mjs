@@ -55,5 +55,3 @@ test('fork guard: the parser reads a workflow\'s triggers, jobs and folded ifs',
   assert.deepEqual(w.on, ['pull_request', 'push']);
   assert.deepEqual(w.jobs.map((j) => [j.name, j.if.trim(), !!j.uses]), [['a', 'one && two', false], ['b', '', true]]);
 });
-// plant: {"file": ".github/workflows/merge.yml", "find": "startsWith(github.event.pull_request.head.ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository ||", "with": "startsWith(github.event.pull_request.head.ref, 'claude/') ||", "why": "a fork's PR wakes the merge bot with MERGE_TOKEN"}
-// plant: {"file": ".github/workflows/stills.yml", "find": "      && github.event.workflow_run.head_repository.full_name == github.repository", "with": "      && true", "why": "a fork's own Gate run starts the Stills look-up with a write token"}

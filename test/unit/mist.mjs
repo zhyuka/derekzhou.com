@@ -7,9 +7,6 @@
 // camera's ground never reads the pools on any path (the same under every sky: the recorded ground, the flight's grid,
 // the birds'); the flight keeps over them by its own floor, the land and the pools' depth and 1 m, which holds because
 // the land never lies under the pools' floor (the hub's round-2 review of #302).
-// plant: {"file": "src/world/229-mist-pools.js", "find": "airWx(SIM.t).mist", "with": "airWx(SIM.t + SKY.dt).mist", "why": "the sky's offset added twice: the pools a change out of step with the sky"}
-// plant: {"file": "src/world/glsl/world-glsl.glsl", "find": "max(uMist.y, 2.0 * px)", "with": "uMist.y", "why": "the rim's ramp not widened by the pixel: the far shorelines crawl"}
-// plant: {"file": "src/world/270-flight.js", "find": "Math.max(cl[0] * 0.6, ((V.L && V.L.mist) || 0) + 1)", "with": "cl[0] * 0.6", "why": "the camera down into the pools"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const MIST = cut(WORLD, '  /* ---------------------------------------------------------------- the mist pools (delight-weather 1) */', '  function mistU(');

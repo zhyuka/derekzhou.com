@@ -4,8 +4,6 @@
 // and what it drops, uCamL, from the JS's doubles), and the veils' wrap takes the camera modulo the box and its whole
 // boxes from the JS's doubles (uPm). (The particles' own wrap and its fp32 replay went with them: physics:
 // air/particles-seen.)
-// plant: {"file": "src/world/glsl/frame-u.glsl", "find": "vec3 eyeRel(vec3 w) { return (w - uCam) - uCamL; }", "with": "vec3 eyeRel(vec3 w) { return w - uCam; }", "why": "the camera's own rounding back on the screen"}
-// plant: {"file": "src/world/glsl/vs-ribbon.glsl", "find": "vec2 rel0 = mod(vec2(r2, r3) * uRa.x - uPm.xy + 0.5 * uRa.x, uRa.x) - 0.5 * uRa.x;", "with": "vec2 rel0 = mod(vec2(r2, r3) * uRa.x - uCam.xz + 0.5 * uRa.x, uRa.x) - 0.5 * uRa.x;", "why": "the veils wrapped about the camera's fp32 again"}
 import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
 
 const F = Math.fround;

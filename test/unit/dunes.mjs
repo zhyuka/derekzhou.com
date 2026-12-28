@@ -5,11 +5,6 @@
 // smooth min over 2 m, the toe a smooth max over 0.15 of the face, the near family x0.6 and kept off the face), and the
 // census of that model (tools/physics/dune-census.mjs, a port of dunes() in doubles) must meet the spec: at most 0.1%
 // of the sand over 34 deg, the lee's mode 32 +- 1 deg, the stoss's 90th percentile at most 15 deg, in four winds.
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "float m = dot(G0, g) + sqrt(", "with": "float m = 1.3 * dot(G0, g) + 0.3 + sqrt(", "why": "the slip face past the angle of repose"}
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "  vec2 G0 = swell.yz;\n", "with": "  vec2 G0 = swell.yz + H.yz;\n", "why": "the face solved for a gradient the surface does not have"}
-// plant: {"file": "src/glsl/dunes-glsl.glsl", "find": "vec3 H = dSmin(Hm, vec3(0.13 / k, 0.0, 0.0), 2.0);", "with": "vec3 H = Hm.x <= 0.13 / k ? Hm : vec3(0.13 / k, 0.0, 0.0);", "why": "a hard cap on the height: a 1 m step where it switches"}
-// plant: {"file": "src/world/350-shaders-scene.js", "find": "max(1.0, 0.5 * wpx) * sB", "with": "max(4.0, 0.5 * wpx) * sB", "why": "the brink rounded over 8 m, not crisp"}
-// plant: {"file": "src/world/350-shaders-scene.js", "find": "0.5 * wpx * sB), vS1d);", "with": "0.5 * wpx * sB), vec4(0.0));", "why": "the fragment without dH: the vertices' dH part left to the triangles, a sawtooth at the brink"}
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';

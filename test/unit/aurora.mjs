@@ -1,12 +1,5 @@
 // test/unit/aurora.mjs: the aurora by its physics (the hub's spec, physics: aurora): one sheet D km toward the key, its
 // colour by altitude, its motion at real speeds, its light under the words' floor; sky-body.glsl's own lines run here
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "a2 = SKYTAU * s / 40.0 - 0.157 * uT", "with": "a2 = SKYTAU * s / 40.0 - 1.57 * uT", "why": "folds ten times too fast: they would glitter"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "vec3(0.9, 0.1, 0.06) * r *", "with": "vec3(0.85, 0.25, 0.55) * r *", "why": "the old magenta top: mauve over the h 250 sky"}
-// plant: {"file": "src/world/222-sky-order-cycle.js", "find": "var AUR_IN = 64, AUR_OUT = 80", "with": "var AUR_IN = 40, AUR_OUT = 80", "why": "the aurora rises over 40 s: 0.45 deg/s at its fastest"}
-// plant: {"file": "src/world/222-sky-order-cycle.js", "find": "AUR_FRONT = 2.2;", "with": "AUR_FRONT = 22;", "why": "the breakup's front ten times too fast"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "fa = min(mix(3.0, 9.0, b)", "with": "fa = min(mix(3.0, 30.0, b)", "why": "a breakup's folds 30 km deep (8-10)"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "smoothstep(3.0, 6.0, 6.0 * cpr / max(rho * pa, 1e-4))", "with": "smoothstep(-2.0, -1.0, 6.0 * cpr / max(rho * pa, 1e-4))", "why": "the rays never eased where they alias: they glitter seen along the sheet"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "40.0 * cw / max(rho * pa, 1e-4)), 2.0 * cp", "with": "40.0 / max(rho * pa, 1e-4)), 2.0 * cp", "why": "the folds faded by their face-on span: a breakup's flanks under a pixel glitter"}
 import { test, assert, fs, path, ROOT, WORLD, cut, STREAMS, VEC } from '../unit-lib.mjs';
 
 // ------------------------------------------------------------------ OKLab (the world's own matrices, 030-colour.js)

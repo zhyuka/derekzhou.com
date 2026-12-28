@@ -4,29 +4,6 @@
 // ridge the land raises (dunes-glsl's ridges(): the same hashes); its envelope is held (a world cell's: its place a
 // constant of t) and only its billows flow, at the wind at its height (410's offset, within 5%). A census of the lenses
 // within the dunes' cloud reach of a 20 min flight, a minute at a time, on windy and calm visits.
-// plant: {"file": "src/realm-dunes.js", "find": "var wx = A.wx(0, V); if (wx.oro < 0.5) return;", "with": "var wx = A.wx(0, V); if (wx.oro < 0) return;", "why": "lenses on calm visits"}
-// plant: {"file": "src/realm-dunes.js", "find": "h = K.ihash(K.cellHash(jx, jz, C.salt) ^ 0x51ed27);", "with": "h = K.ihash(K.cellHash(jx, jz, C.salt) ^ 0x51ed28);", "why": "the lenses over ridges the land never raised"}
-// plant: {"file": "src/world/410-drawing-frame.js", "find": "var q3 = (c0[k3] - (fl ? fl[k3] * tf : 0)) / nS;", "with": "var q3 = (c0[k3] + (fl ? fl[k3] * tf : 0)) / nS;", "why": "the billows flow upwind through the lens"}
-// plant: {"file": "src/realm-dunes.js", "find": "    air: function (C, R) { dAir(C, R); },", "with": "    air: function (C, R) { dAir(C, R); dHeld(C); },", "why": "lenses laid out in air cells: the air carries them off their ridges"}
-// plant: {"file": "src/world/410-drawing-frame.js", "find": "if (B.flow) { B.u4a[2] = B.det[0]; B.u4a[3] = B.det[1] * 0.25; }", "with": "", "why": "lenses take the desktop's deep cauliflower: holes flowing through smooth plates"}
-// plant: {"file": "src/realm-dunes.js", "find": "flow: [hw.x, 0, hw.z]", "with": "flow: [hw.z, 0, hw.x]", "why": "the flow's components swapped: the billows cross the lens at the wrong way"}
-// plant: {"file": "src/world/231-cells-resolve.js", "find": "PF.bodies[bi].base = PF.bodies[bi].flow ? undefined : ycB;", "with": "PF.bodies[bi].base = ycB;", "why": "a lens given a flat base: its plates cut in half, and with the base after the billows nothing of a thin lens is left"}
-// plant: {"file": "src/realm-dunes.js", "find": "off = Math.min(PI * U / HN, RS),", "with": "off = 300 + 300 * K.hfl(K.hk(h, 21)),", "why": "the lens right behind the ridge (a cap cloud), not at the lee wave's first crest"}
-// plant: {"file": "src/realm-dunes.js", "find": "if (C.weights(x, z)[1] > 0.5) continue;", "with": "if (C.weights(cx, cz)[1] > 0.5) continue;", "why": "the cloud sea's gate read at the crest, not where the lens stands"}
-// plant: {"file": "src/realm-dunes.js", "find": "var T = 45 + 30 * K.hfl(K.hk(h, 23)),", "with": "var T = 145 + 30 * K.hfl(K.hk(h, 23)),", "why": "the plates three times thicker"}
-// plant: {"file": "src/realm-dunes.js", "find": "      if (!C.inside(x, z)) continue;", "with": "      if (!C.inside(cx, cz)) continue;", "why": "a lens laid out by its ridge's cell, 2-3 km off: past that cell's reach, never drawn"}
-// plant: {"file": "src/realm-dunes.js", "find": "x = cx + sg * nx * off, z = cz + sg * nz * off;", "with": "x = cx + w.x / sp * off, z = cz + w.z / sp * off;", "why": "the lens along the 100 m wind, not the crest's normal: short of half a wavelength and slid along the crest"}
-// plant: {"file": "src/realm-dunes.js", "find": "for (var jz = iz0 - 1; jz <= iz0 + 1; jz++) for (var jx = ix0 - 1; jx <= ix0 + 1; jx++) {", "with": "for (var jz = iz0; jz <= iz0; jz++) for (var jx = ix0; jx <= ix0; jx++) {", "why": "the cell's loop over its own ridge cell alone: the lenses whose ridge stands in a neighbour are lost"}
-// plant: {"file": "src/world/120-cloud-bodies.js", "find": "var R = Math.max(0.8 * Math.max(sa * hu, sc * hu * hv), 0.15 * Rc) * rng.r(0.95, 1.05);", "with": "var R = Rc * rng.r(0.95, 1.05);", "why": "every lobe the centre's: a flat slab with square ends (PC GPU, 2026-11-23)"}
-// plant: {"file": "src/world/120-cloud-bodies.js", "find": "var R = Math.max(0.8 * Math.max(sa * hu, sc * hu * hv), 0.15 * Rc) * rng.r(0.95, 1.05);", "with": "var R = Math.max(0.3 * Math.max(sa * hu, sc * hu * hv), 0.15 * Rc) * rng.r(0.95, 1.05);", "why": "the lobes a third of their spacing: a rim of loose round beads (PC GPU, 2026-11-23)"}
-// plant: {"file": "src/world/120-cloud-bodies.js", "find": "b.squash = 0.52 * T / Rc;", "with": "b.squash = 1.56 * T / Rc;", "why": "the plates three times thicker"}
-// plant: {"file": "src/realm-dunes.js", "find": "cl.n, { flow: cl.flow });", "with": "cl.n);", "why": "the lens's plates do not flow: their billows stand still with the envelope"}
-// plant: {"file": "src/realm-dunes.js", "find": "dGreat(C, s); dForms(C, s, R); dFirst(C); dHeld(C); return;", "with": "dGreat(C, s); dHeld(C); dForms(C, s, R); dFirst(C); return;", "why": "the lens laid out before the forms' clouds: their places in the cell, and so their fallback seeds, move"}
-// plant: {"file": "src/world/120-cloud-bodies.js", "find": "b.erode = 0.15; b.billow = 0.35; b.squash = 0.52 * T / Rc;", "with": "b.erode = 0.3; b.billow = 0.35; b.squash = 0.52 * T / Rc;", "why": "the lens eroded as before: the top plate's edge scalloped (the hub, 2026-11-23)"}
-// plant: {"file": "src/world/410-drawing-frame.js", "find": "B.u4a[3] = B.det[1] * 0.25; }", "with": "B.u4a[3] = B.det[1] * 0.5; }", "why": "the lens's flowing billows at half the kit's depth: its rim scalloped"}
-// plant: {"file": "src/world/215-air.js", "find": "oro: [7.2, 8.2], oroU: 7.7,", "with": "oro: [6.2, 7.2], oroU: 6.7,", "why": "the lens gate a metre a second low (lenses under a 7.7 m/s crest wind)"}
-// plant: {"file": "src/world/215-air.js", "find": "oro: [7.2, 8.2], oroU: 7.7,", "with": "oro: [9.6, 10.6], oroU: 10.1,", "why": "the big ranges' 10 m/s gate: no lens on any visit"}
-// plant: {"file": "src/realm-dunes.js", "find": "var wx = A.wx(0, V); if (wx.oro < 0.5) return;", "with": "var wx = A.wx(0, V);", "why": "the lenses blind to the wind (on every visit)"}
 import { test, assert, fs, path, vm, ROOT, TMP, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
 const DUNES = fs.readFileSync(path.join(TMP, 'src', 'realm-dunes.js'), 'utf8');

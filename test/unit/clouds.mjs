@@ -1,13 +1,4 @@
 // test/unit/clouds.mjs: the cloud bodies' fine billows: one scale and depth a body, set once
-// plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "col *= max(lF / max(lC, 1e-5), 1.0);", "with": "col *= 1.0;", "why": "no floor: a far bank darker than the land would be at its own range"}
-// plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "vec3 col = atmos(c0, rd, tB);", "with": "vec3 col = atmos(c0, rd, 1.0e5);", "why": "the bank hazed as if at the end of the view, not at its own range"}
-// plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "max((s - amp) * 0.6, dE); continue;", "with": "max((s - amp) * 0.6, dE); taken++; continue;", "why": "a leap counted as a band step in another spelling: every leap cuts the band's steps"}
-// plant: {"file": "src/world/410-drawing-frame.js", "find": "B.u4a[2] = B.det[0] * (CRISP ? 4 : 1);", "with": "B.u4a[2] = (V.L || V.light).clDetail[0] * (CRISP ? 4 : 1);", "why": "the billows' scale blended per frame by the place's weight again"}
-// plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "    s = max(s - (dn - 0.5) * amp * 2.0, yb);", "with": "    s = s - (dn - 0.5) * amp * 2.0;", "why": "the flat base before the billows: billows hang under it (the underside's specks)"}
-// plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "* amp * 2.0, mix(ybP, yb, u));", "with": "* amp * 2.0, -1e5);", "why": "the cut pieces unfloored: the billows hang under the flat base between two samples"}
-// plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "sP = s; sBP = sB; ybP = yb; tP = t;", "with": "sP = s; sBP = sB; tP = t;", "why": "the band step's update leaves ybP stale: the pieces after it hang under the base"}
-// plant: {"file": "src/world/glsl/fs-vbody.glsl", "find": "sP = s; sBP = s; ybP = yb; tP = t;", "with": "sP = s; sBP = s; tP = t;", "why": "the leap's update leaves ybP stale"}
-// plant: {"file": "tools/clouds/crops.mjs", "find": "export const TWIN_ANCHOR = /\\n([ \\t]*)window\\.WORLD = \\{ realm[^\\n]*\\n/;", "with": "export const TWIN_ANCHOR = /\\n([ \\t]*)window\\.WORLD = \\{ kit[^\\n]*\\n/;", "why": "the crops twin's anchor off the world's line: the tool fails on every ref"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 // (the owner's wiggle, 2026-11-14: clDetail, blended each frame by the place's weight between ABOVE's [80, 5] and the

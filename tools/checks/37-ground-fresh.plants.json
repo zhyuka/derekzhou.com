@@ -1,0 +1,7 @@
+{
+  "tools/checks/37-ground-fresh.sh": [
+    {"file": "src/world/glsl/fs-probe-split.glsl", "find": "float h = ((s.xyz + r.xyz) - k1.xyz).x;", "with": "float h = ((s.xyz + r.xyz) - k1.xyz).x + 0.2;", "why": "the ground moved 20 cm, the recording not made again"},
+    {"file": "src/world/010-visit-weather.js", "find": "var SEED0 = (11 + (SEEDR % OPENN)", "with": "var SEED0 = (12 + (SEEDR % OPENN)", "why": "what seed 11 opens on moved (the input the old hash missed, b9c42a3), the recording not made again"},
+    {"file": "src/world/glsl/sky-body.glsl", "find": "float w = 4.5 + 1.5 * cos(radians(ld));", "with": "float w = 4.6 + 1.5 * cos(radians(ld));", "expect": "pass", "why": "a sky shader edit: the ground as it was, no re-record"}
+  ]
+}

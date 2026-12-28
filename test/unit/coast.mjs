@@ -6,7 +6,6 @@
 // triangles' edges (the crawling specks on the plateaux, moonlit, seed 3: 29-33 a frame in the plateau's rows, 0-1
 // with vX centroid). Every varying of VS_TERRAIN, VS_TERRAIN_SPLIT and FS_TERRAIN must be centroid, and the FS must
 // read each as the VSs write it (the parts they put in, S1_OUT and S1_IN, counted where they land).
-// plant: {"file": "src/world/350-shaders-scene.js", "find": "centroid in vec3 vN; centroid in float vX; out vec4 oC;", "with": "centroid in vec3 vN; in float vX; out vec4 oC;", "why": "the coast's gap read at the pixel's centre again"}
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';

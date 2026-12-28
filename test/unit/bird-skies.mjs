@@ -3,7 +3,6 @@
 // skyCls's 'day', the fallback with no sky from the host, is no sky the page shows, and its tables can stay gone (the
 // hub's bird bytes, 2026-11-25: the day sky's patterns, kinds, flock count and the stork's soar, -61 B Brotli; glow's
 // rows stand in for it)
-// plant: {"file": "src/birds/inkbirds/010-constants.js", "find": "milkyway: 'moon', aurora: 'moon' };", "with": "milkyway: 'moon' };", "why": "the aurora flown as the day sky that is gone (glow's rows)"}
 import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
 
 const ink = (f) => fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds', f), 'utf8');

@@ -37,4 +37,3 @@ test('kit: KITAPI is the pinned set, no more, no less', () => {
 test('kit: every export is called by a realm, and every helper a realm calls is exported', () => {
   assert.deepEqual(realmUses(), kitKeys());
 });
-// plant: {"file": "src/world/510-realms-kit.js", "find": "cellHash: cellHash, ihash: ihash, hfl: hfl, hk: hk\n", "with": "cellHash: cellHash, ihash: ihash, hfl: hfl, hk: hk, angDiff: angDiff\n", "why": "an export no realm calls is back in the kit"}

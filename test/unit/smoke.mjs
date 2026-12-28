@@ -41,7 +41,6 @@ test('smoke: a challenged / is asked again, then a warning, never a failure; its
   assert.match(yml, /- name: Open an issue\n\s+if: failure\(\)/, 'the issue opens on a failure only');
 });
 
-// plant: {"file": ".github/ci/smoke.mjs", "find": "const page = r.endsWith('.html') || !/\\.\\w+$/.test(r.slice(r.lastIndexOf('/') + 1));", "with": "const page = r.endsWith('.html');", "why": "a page route the home page links (/work) held to immutable again: every deploy's smoke fails and opens an issue"}
 test('smoke: the stored Brotli is what is served, byte for byte, never re-encoded by the zone', async () => {
   const os = await import('node:os'), zlib = await import('node:zlib'), { spawn } = await import('node:child_process');
   const { serve } = await import(new URL('../../.github/ci/serve.mjs', import.meta.url));

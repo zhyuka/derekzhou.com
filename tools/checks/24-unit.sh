@@ -9,8 +9,8 @@
 # after a deliberate change, node test/unit/<area>.mjs --write, committed with it.
 # every area file found by glob, each in its own process (node --test runs them side by side); a new area is a new file
 # plants-also: test/unit/*.mjs
-# (CI lane, 2026-11-24) a plant written in one area file (tools/check.mjs --prove sets CHECK_PLANT_AT to the file the
-# plant line is in) is that file's to catch, so only that file runs: a unit plant re-ran all 40 area files, two minutes
+# (CI lane, 2026-11-24) a plant of one area file (test/unit/<area>.plants.json beside it: tools/check.mjs --prove sets
+# CHECK_PLANT_AT to the area file, its key) is that file's to catch, so only that file runs: a unit plant re-ran all 40 area files, two minutes
 # a plant on a hosted runner. Any other run, every file.
 # (HYGIENE lane, 2026-11-25) `# parts: 2`: tools/check.mjs runs this as two checks on a push, CHECK_PART=0/2 and 1/2,
 # so two shards take the area files side by side (104 s on one shard: every lane's iteration waited on it). Not three:

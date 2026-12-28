@@ -98,9 +98,6 @@ test('deploy gate: the 2026-11-15 stall: a cancelled tip nothing proves gets its
   assert.match(BOT, /rerun: rerunTip/);
 });
 
-// plant: {"file": ".github/ci/verdict.mjs", "find": "else if (v.input_changed && !same) {", "with": "else if (v.input_changed) {", "why": "#504 again: an input file touched with the build byte for byte the base's waits for a review"}
-// plant: {"file": ".github/ci/verdict.mjs", "find": "const same = !v.site_changed, sameNoLooks = same && c.looks_changed !== 'true';", "with": "const same = !v.site_changed, sameNoLooks = same;", "why": "a preview whose looks were due (their measuring code moved) counted identical though it skipped them"}
-// plant: {"file": ".github/ci/verdict.mjs", "find": "if (!v.has_pr && !sameNoLooks) { v.frames_identical = false;", "with": "if (!v.has_pr) { v.frames_identical = false;", "why": "a preview with the same build waits for a review again (#482, #506)"}
 test('verdict: a push with no open PR (a preview) is not compared unless its build is the base\'s, so a changed one never lands on that run', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verdict-nopr-'));
   const run = (outputs) => {

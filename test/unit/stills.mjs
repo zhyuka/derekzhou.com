@@ -1,10 +1,4 @@
 // test/unit/stills.mjs: the baked stills between the PC and the Cloudflare build (tools/stills.mjs, docs/deploy.md, "The stills")
-// plant: {"file": "tools/stills.mjs", "find": "export const PAGE_FILES = [/^style\\.css$/, ", "with": "export const PAGE_FILES = [/^style\\.css$/, /^world\\.js$/, ", "why": "the world taken for a page file: a world change would reuse the set"}
-// plant: {"file": "src/world/520-start.js", "find": "SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';", "with": "SKYMARK = SKYTOP[HOUR] ? HOUR : HOUR && 'day';", "why": "a new read of the hour in the world: --same's ground moved"}
-// plant: {"file": "tools/stills.mjs", "find": "  if (!lone.length && !bare.length) return null;\n", "with": "  return null;\n", "why": "a set with a still short of its sidecar taken as whole: the world fetches a sidecar the set does not have"}
-// plant: {"file": ".github/workflows/stills.yml", "find": "      max-parallel: 8\n", "with": "      max-parallel: 14\n", "why": "the bake back on 14 runners: PR gates queue behind it"}
-// plant: {"file": "tools/stills-release.mjs", "find": "for (const [name, b] of set) if (STILL.test(name)) {", "with": "for (const [name, b] of set) if (name) {", "why": "--fetch hands on the base's sidecars: the birds' old uniforms beside this world's"}
-// plant: {"file": ".github/workflows/stills.yml", "find": "[ \"$birds\" != none ]", "with": "[ \"$birds\" = '?' ]", "why": "a birds-only change puts the base's sidecars up again: PRE lit by the old birds' uniforms"}
 import { test, assert, fs, os, path, crypto } from '../unit-lib.mjs';
 
 const S = await import(new URL('../../tools/stills.mjs', import.meta.url));
@@ -264,8 +258,6 @@ test('stills: only main\'s tip is looked up, on a hosted runner, and the newest 
   assert.match(y, /need:\n(?:.*\n)*?\s+runs-on: ubuntu-latest\n/, 'the look-up runs on a hosted runner');
 });
 
-// plant: {"file": ".github/workflows/stills.yml", "find": "        if: steps.need.outputs.bake == 'true' && inputs.measure != 'true'\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          api()", "with": "        if: false\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          api()", "why": "the bake made while a main Gate's validate is queued: GitHub starts queued jobs in the order made, and main waits behind it (the hub's ruling (b))"}
-// plant: {"file": ".github/workflows/stills.yml", "find": "if [ \"$st\" = queued ]; then q=$((q + 1)); continue; fi", "with": "if [ \"$st\" = queued ]; then continue; fi", "why": "a main Gate run itself queued, its jobs not made yet, not waited for"}
 test('stills: the bake is made only once no validate job of a main Gate is queued; if main moves on meanwhile, nothing bakes (the hub\'s ruling (b), 2026-12-11)', async () => {
   const { fileURLToPath } = await import('node:url'), ROOT = fileURLToPath(new URL('../..', import.meta.url));
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/stills.yml'), 'utf8').replace(/\r\n/g, '\n');

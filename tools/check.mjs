@@ -11,9 +11,10 @@
 //                                     to the shard with the least so far, so every shard computes the same split.
 //                                     With --prove, only the plants of the shard's checks. --shards n: the split, printed.
 //   node tools/check.mjs --prove [--changed FILE [--base SHA]] [--dry]   (--dry: the plants it would run, listed, none run)
-//                                     each check with a failure planted must fail: a check's plants are its own `# plant: {json}`
-//                                     lines, and the `// plant: {json}` lines of the files its `# plants-also: dir/*.ext` names
-//                                     (the unit check: test/unit/*.mjs), so two PRs that add a check or a test never share a file.
+//                                     each check with a failure planted must fail: a check's plants are data beside it,
+//                                     tools/checks/NN-slug.plants.json, and beside each file its `# plants-also: dir/*.ext` names
+//                                     (the unit check: test/unit/<area>.plants.json), each file one JSON object keyed by the test
+//                                     it proves, its plants one a line, so two PRs that add a check or a test never share a file.
 //                                     --changed FILE (the gate: a PR's changed paths, one a line): only the plants a change
 //                                     can break: those written in a changed file, and every plant of a check whose script, or a
 //                                     tools/checks/lib/ file it names, changed. The whole set: weekly (scheduled.yml), ~8 min.
@@ -219,43 +220,46 @@ if (has('--prove')) {
   // each plant: one file changed (or made) for one check's run, then put back; the check must fail (or, expect "pass",
   // must pass). A check marked self has its own planted failures in its own run
   const P = []; let bad = 0;
-  const lines = (f, mark) => fs.readFileSync(f, 'utf8').split(/\r?\n/).filter((l) => l.startsWith(mark)).map((l) => l.slice(mark.length));
   for (const c of all) {
     const f = path.join(DIR, c.file), also = (fs.readFileSync(f, 'utf8').match(/^# plants-also: (\S+)$/m) || [])[1];
-    const from = [[f, '# plant: ']];
-    if (also) { const d = path.join(ROOT, path.dirname(also)), ext = path.extname(also); for (const g of fs.readdirSync(d).filter((x) => x.endsWith(ext)).sort()) from.push([path.join(d, g), '// plant: ']); }
-    for (const [g, mark] of from) for (const j of lines(g, mark)) {
-      try { P.push(Object.assign(JSON.parse(j), { check: c.slug, at: path.relative(ROOT, g), line: j })); } catch (e) { console.log('FAIL   ' + path.relative(ROOT, g) + ': a plant line that is not JSON: ' + j.slice(0, 80)); bad = 1; }
+    const from = [f];
+    if (also) { const d = path.join(ROOT, path.dirname(also)), ext = path.extname(also); for (const g of fs.readdirSync(d).filter((x) => x.endsWith(ext)).sort()) from.push(path.join(d, g)); }
+    // (each test's plants in the JSON beside it, keyed by the test: at, the test the plant proves; from, the file it is in;
+    // line, the plant as one JSON line, its identity across a change and what CHECK_PLANT hands the check)
+    for (const g of from) {
+      const at = path.relative(ROOT, g).split(path.sep).join('/'), j = at.replace(/\.[^./]+$/, '') + '.plants.json';
+      if (!fs.existsSync(path.join(ROOT, j))) continue;
+      let d; try { d = JSON.parse(fs.readFileSync(path.join(ROOT, j), 'utf8')); } catch (e) { console.log('FAIL   ' + j + ': not JSON (' + e.message + ')'); bad = 1; continue; }
+      if (!d || typeof d !== 'object' || Object.keys(d).join('\n') !== at || !Array.isArray(d[at]) || !d[at].every((p) => p && typeof p === 'object' && !Array.isArray(p))) { console.log('FAIL   ' + j + ': one key, the test beside it (' + at + '), its plants a list of objects'); bad = 1; continue; }
+      for (const p of d[at]) P.push(Object.assign({}, p, { check: c.slug, at, from: j, line: JSON.stringify(p) }));
     }
   }
   let todo = P;
   if (val('--changed')) {
     const ch = new Set(fs.readFileSync(val('--changed'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
     const libs = [...ch].filter((f) => f.startsWith('tools/checks/lib/')).map((f) => path.basename(f));
-    // --base SHA (the gate: the merge base): a changed file whose only change is to its plant lines (a PR adding a plant)
-    // runs only its new or changed plants, and a check whose script changed only so keeps its other plants unrun. Any
-    // other change to the file, every plant in it; to a check's script (or a lib it names), every plant of the check.
-    // (2026-11-24: a PR adding one plant to 35-birds.sh re-ran all 13, each the 55 bird tests: 49 minutes.)
-    const base = val('--base'), marks = { '.sh': '# plant: ', '.mjs': '// plant: ', '.js': '// plant: ' };
-    const fresh = new Map();   // rel -> the plant lines new at this head (only for a file whose other lines are the base's)
+    // --base SHA (the gate: the merge base): a changed plants file (a PR adding a plant) runs only its new or changed
+    // plants; a change to the test a plant proves, every plant of that test; to a check's script (or a lib it names),
+    // every plant of the check. (2026-11-24: a PR adding one plant to 35-birds.sh re-ran all 13, each the 55 bird tests:
+    // 49 minutes.) (2026-12-28: the plants moved from comment lines in the tests to the JSON beside each, the same rule.)
+    const base = val('--base');
+    const fresh = new Map();   // a plants file -> the plants new or changed in it at this head (a file new at this head: all)
     if (base && /^[0-9a-f]{7,40}$/.test(base)) for (const rel of ch) {
-      const mark = marks[path.extname(rel)]; if (!mark || !fs.existsSync(path.join(ROOT, rel))) continue;
+      if (!rel.endsWith('.plants.json') || !fs.existsSync(path.join(ROOT, rel))) continue;
       let old; try { old = spawnSync('git', ['show', `${base}:${rel}`], { cwd: ROOT, encoding: 'utf8' }); } catch (e) { continue; }
       if (old.status !== 0) continue;   // (a new file: every plant in it)
-      const now = fs.readFileSync(path.join(ROOT, rel), 'utf8'), rest = (t) => t.split(/\r?\n/).filter((l) => !l.startsWith(mark)).join('\n');
-      if (rest(old.stdout) !== rest(now)) continue;
-      const had = new Set(old.stdout.split(/\r?\n/).filter((l) => l.startsWith(mark)).map((l) => l.slice(mark.length)));
-      fresh.set(rel, new Set(now.split(/\r?\n/).filter((l) => l.startsWith(mark)).map((l) => l.slice(mark.length)).filter((l) => !had.has(l))));
+      let had; try { had = new Set(Object.values(JSON.parse(old.stdout)).flat().map((p) => JSON.stringify(p))); } catch (e) { continue; }
+      fresh.set(rel, new Set(P.filter((p) => p.from === rel && !had.has(p.line)).map((p) => p.line)));
     }
-    const whole = new Set(all.filter((c) => { const t = 'tools/checks/' + c.file; return (ch.has(t) && !fresh.has(t)) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b)); }).map((c) => c.slug));
+    const whole = new Set(all.filter((c) => ch.has('tools/checks/' + c.file) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b))).map((c) => c.slug));
     // (CI lane, 2026-12-11, the hub's ruling (c)) and every plant whose target the change touches: the file a plant edits
     // (its "file"), or the build's copy of a changed source. A plant names the code it breaks; a change to that code can
     // leave the plant's find string gone or its check passing it, and before this only a change to the check or to the
     // plant's own line ran it again (#614 and #626 left plants on main that no longer failed their checks). Measured on
     // the 20 PRs merged before this: 0 to 7 plants more a PR, most of them unit plants of a few seconds.
     const targets = new Set([...ch].flatMap(builtTargets));
-    todo = P.filter((p) => whole.has(p.check) || (ch.has(p.at) && (!fresh.has(p.at) || fresh.get(p.at).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
-    if (fresh.size) console.log(`--base: ${fresh.size} changed file(s) changed only in their plant lines: their ${[...fresh.values()].reduce((n, x) => n + x.size, 0)} new plant(s) run, not the rest`);
+    todo = P.filter((p) => whole.has(p.check) || ch.has(p.at) || (ch.has(p.from) && (!fresh.has(p.from) || fresh.get(p.from).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
+    if (fresh.size) console.log(`--base: ${fresh.size} plants file(s) changed: their ${[...fresh.values()].reduce((n, x) => n + x.size, 0)} new or changed plant(s) run, not the rest`);
     console.log(`--changed: ${ch.size} path(s); ${todo.length} of ${P.length} plants a change there can break` + (whole.size ? ` (every plant of ${[...whole].join(', ')})` : ''));
   }
   // (sharded: every shard holds the whole checkout and builds the site before its plants, so the plants a change selects
@@ -275,8 +279,8 @@ if (has('--prove')) {
     const f = path.join(ROOT, p.file || p.create), keep = p.create ? null : fs.readFileSync(f);
     if (keep && !keep.toString('utf8').includes(p.find)) { console.log('FAIL   ' + c.slug.padEnd(20) + ' the plant\'s text is not in ' + p.file); bad = 1; continue; }
     fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, p.with) : 'planted\n');
-    // (CHECK_PLANT_AT: the file the plant is written in; 24-unit.sh then runs only that area file. CHECK_PLANT: the plant's
-    // own line, so a check can run first the test it names: 35-birds.sh, 2026-12-10)
+    // (CHECK_PLANT_AT: the test the plant proves, its plants file's key; 24-unit.sh then runs only that area file. CHECK_PLANT:
+    // the plant as one JSON line, so a check can run first the test it names: 35-birds.sh, 2026-12-10)
     const t0 = Date.now();
     let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f); }
     if (p.rebuild) for (const b of build) await run(b);   // (a source plant: the build made from it, then made again from the source put back)

@@ -11,10 +11,4 @@
 # plain build (build/site/work.html). The words: "The page says what it says"; the letters: "Every letter the pages show
 # is in its font"; the bytes: "The page loads within its budget".
 # (plants find the source's structure, never a paragraph's words, so new words never leave a plant's text gone: #689)
-# plant: {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"\",\n    \"", "why": "an empty paragraph"}
-# plant: {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"<a href=x>", "why": "HTML in a paragraph (a link is [words](https://...), never <a>)"}
-# plant: {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"[A link](http://example.com/) ", "why": "a link to an address that is not https"}
-# plant: {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"A line\\nbreak ", "why": "a line break inside a paragraph"}
-# plant: {"file": "src/work/projects.json", "find": "\"paragraphs\": [", "with": "\"projects\": [", "why": "the cards' old key in place of the paragraphs"}
-# plant: {"file": "build/site/work.html", "find": "<div class=\"prose\">\n      <p>", "with": "<div class=\"prose\">\n      <p>By hand: ", "why": "a paragraph's words edited in the page by hand"}
 node tools/work.mjs --check build/site

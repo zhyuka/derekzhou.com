@@ -1,0 +1,5 @@
+{
+  "tools/checks/29-still-skies.sh": [
+    {"file": "build/site/style.css", "find": "--color-text: #fdfcf7;", "with": "--color-text: #405060;", "why": "dark words on the still skies"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "tools/checks/44-gust-glsl.sh": [
+    {"file": "src/world/215-air.js", "find": "dot(xz, w) - U * t, xz.y * w.x - xz.x * w.y) / L", "with": "dot(xz, w) + U * t, xz.y * w.x - xz.x * w.y) / L", "why": "the shaders' gusts carried upwind"},
+    {"file": "src/world/215-air.js", "find": "xz.y * w.x - xz.x * w.y) / L", "with": "xz.y * w.x - xz.x * w.y - 0.6 * U * t) / L", "why": "the shaders' gusts slid across the wind (row 6: along it only)"},
+    {"file": "src/world/215-air.js", "find": "/ L + vec2(hf(ih(uSalt)), hf(ih(uSalt + 1u))) * 4096.0", "with": "/ L + vec2(0.0)", "why": "the shaders' gusts on no visit's slice"},
+    {"file": "src/world/215-air.js", "find": "dot(xz, w) - U * t, xz.y * w.x - xz.x * w.y) / L", "with": "dot(xz, w) - U * t, xz.x * w.y - xz.y * w.x) / L", "why": "the shaders' cross-wind axis flipped"}
+  ]
+}

@@ -5,7 +5,6 @@
 # The site is built from the folder site/ (tools/build.mjs; Cloudflare Pages serves the build): every file
 # it serves is in the build (build/site/), and nothing of the repository's own (CLAUDE.md, .github/, the
 # font scripts) is in site/.
-# plant: {"create": "site/notes.md", "why": "a repository file in site/"}
 cd site
 files=(
   index.html

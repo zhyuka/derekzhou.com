@@ -1,0 +1,5 @@
+{
+  "tools/checks/46-names-in-messages.sh": [
+    {"file": ".claude/hooks/guard.py", "find": "--selftest-messages", "with": "--selftest-messages", "why": "self-proved: --selftest-messages plants a name in a commit message, the PR title and its body, and wants each caught", "self": true}
+  ]
+}

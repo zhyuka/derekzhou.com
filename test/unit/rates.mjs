@@ -1,7 +1,4 @@
 // test/unit/rates.mjs: what counts frames counts time: the clouds' history and a speck's pose at any display rate
-// plant: {"file": "src/world/415-draw-half.js", "find": "? 1 - Math.pow(1 - Math.min(1, SW.cacc), dA * 60) : 1;", "with": "? Math.min(1, SW.cacc) : 1;", "why": "the clouds' share a frame's: at 144 Hz the history holds 2.4 x less time"}
-// plant: {"file": "src/world/415-draw-half.js", "find": "        var k60 = ca < 1 ? dA * 60 : 1;", "with": "        var k60 = 1;", "why": "the turn's trip, hold and ease a frame's: a turn at 144 Hz trips it late and lets go early"}
-// plant: {"file": "src/birds/inkbirds/240-pass-one-instanced-draw-every.js", "find": "      var pk = Math.floor(ft * SPECK_HZ + (b.id & 3) / 4 + 1e-6);", "with": "      var pk = Math.floor((DF + (b.id & 3)) / 4);", "why": "a speck posed one frame in four: 36 times a second at 144 Hz"}
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from '../unit-lib.mjs';
 

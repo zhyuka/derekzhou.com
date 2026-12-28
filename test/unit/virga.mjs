@@ -1,19 +1,5 @@
 // test/unit/virga.mjs: virga (physics: clouds/virga, 213-virga.js): the strands' share by sky from the body's own
 // seed, their lowest point, and their tilt by the air's shear against the body's wind, atan(dU / w), at every step.
-// plant: {"file": "src/world/213-virga.js", "find": "a = airBase(0, 0, y, V); x += (a.x - bx) / w * dz; z += (a.z - bz) / w * dz;", "with": "a = airBase(0, 0, y, V); x += a.x / w * dz; z += a.z / w * dz;", "why": "the strand blown by the wind itself, not by the wind against its body (laid over in still shear)"}
-// plant: {"file": "src/world/213-virga.js", "find": "a = airBase(0, 0, y, V); x += (a.x - bx) / w * dz; z += (a.z - bz) / w * dz;", "with": "a = airBase(0, 0, y, V); x += (a.x - bx) / w0 * dz; z += (a.z - bz) / w0 * dz;", "why": "the drops never shrink (the strand's tilt by the fall at its base all the way down)"}
-// plant: {"file": "src/world/213-virga.js", "find": "var VIRGA_SHARE = { afterglow: 0.3, bluehour: 0.2 },", "with": "var VIRGA_SHARE = { afterglow: 0.3, bluehour: 0.2, firstlight: 0.2 },", "why": "virga on a sky that is not a dusk's"}
-// plant: {"file": "src/world/213-virga.js", "find": "VIRGA_END = [0.4, 0.7],", "with": "VIRGA_END = [0.2, 0.7],", "why": "strands hanging nearly to the ground"}
-// plant: {"file": "src/world/213-virga.js", "find": "return !!s && hfl(hk(seed >>> 0, 0x76a1)) < s;", "with": "return !!s && hfl(hk(seed >>> 0, 0x76a1)) < 2 * s;", "why": "twice the share of strands"}
-// plant: {"file": "src/world/231-cells-resolve.js", "find": "if (C.air && SHOWNT >= 0 && clb &&", "with": "if (C.air && clb &&", "why": "virga on the boot's bodies, in sight at the cut (the program is late: they gain it in view, a pop; the stills hold none)"}
-// plant: {"file": "src/world/231-cells-resolve.js", "find": "if (C.air && SHOWNT >= 0 && clb &&", "with": "if (SHOWNT >= 0 && clb &&", "why": "virga under the cloud sea's canyon walls"}
-// plant: {"file": "src/world/410-drawing-frame.js", "find": "      if (B.vg && !(EP.virga && EP.virga.ok) && B.fade > 0) B.vg = null;", "with": "", "why": "a body in sight before the late program is made gains its strand in view (a pop)"}
-// plant: {"file": "src/world/073-late-programs.js", "find": "var LATE_HELD = ['engine.creature', 'engine.virga'];", "with": "var LATE_HELD = ['engine.creature'];", "why": "virga's program issued before the show (the boot's frames)"}
-// plant: {"file": "src/world/360-engine-programs.js", "find": "return l[0] !== 'virga' || lateCan();", "with": "return true;", "why": "virga's program made before the show where no program can be late (WebKit's and the byte phones' boots a frame or two longer)"}
-// plant: {"file": "src/world/213-virga.js", "find": " gl.uniform3fv(P.u.uGP, g.p);", "with": "", "why": "the strand's path never handed to its program (a NaN strip, drawn nowhere)"}
-// plant: {"file": "src/world/213-virga.js", "find": "    if (baseAG - P.end < VIRGA_LONG * 2 * hw) return null;", "with": "", "why": "short strands kept: a round blob under the base that reads as a glow, not falling rain"}
-// plant: {"file": "src/world/213-virga.js", "find": "k = smooth(VIRGA_LONG, VIRGA_LONG + 1, virgaAspect(B, g, CAM.pos, FR.tanX, RES[0]));", "with": "k = 1;", "why": "a strand drawn however short it looks on screen (far, or seen from under it)"}
-// plant: {"file": "src/world/glsl/fs-virga.glsl", "find": "  vec3 c = min(uClDeep, uClShade);", "with": "  vec3 c = uClShade * 1.4;", "why": "a strand lighter than the base over it (a pale column, a glow)"}
 import { test, assert, vm, fs, path, ROOT, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
 const AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') +

@@ -1,6 +1,5 @@
 // test/unit/prune.mjs: the shaders' text without the functions their main never reaches (071-glsl-prune.js; load-perf,
 // 2026-11-15: the serial-GPU boot). Only dead top-level definitions go; everything kept is the text byte for byte
-// plant: {"file": "src/world/071-glsl-prune.js", "find": "var seen = pruneIds(rest + '\\n' + (extra || ''), {})", "with": "var seen = pruneIds(rest, {})", "why": "a function named only in the defines given before the text cut"}
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const PRUNE = cut(WORLD, '  var PRUNE_ID = ', '  /* (fast500 step 9, the owner');

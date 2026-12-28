@@ -1,6 +1,5 @@
 // test/unit/streams.mjs: splitmix32, mix32, subseed, RNG and the integer hashes: their values (golden), their ranges and their spread
 // (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
-// plant: {"file": "test/unit/streams.mjs", "find": "test('streams: values', () => {", "with": "test('planted', () => { throw new Error('planted'); });\ntest('streams: values', () => {", "why": "a failing unit test"}
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
 // ------------------------------------------------------------------ streams and hashes

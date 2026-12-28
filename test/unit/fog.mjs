@@ -4,10 +4,6 @@
 // never spills and no edge shows at r; no mist, no pool; no hollow over land, no pool; the centres and rims are read
 // once a site, from the probe, asynchronously; the shaders draw it with the mist pools' shading (fogTopAt beside
 // mistTop) and the flight keeps over its top (270's hard rule, 280's height, the ceiling).
-// plant: {"file": "src/world/234-fog-pools.js", "find": "Math.min(b[2] + evPoolDepth(s, L.mist), b[3] - FOG_SPILL)", "with": "b[2] + evPoolDepth(s, L.mist)", "why": "the fog pool over its basin's rim: it spills and shows an edge at r"}
-// plant: {"file": "src/world/234-fog-pools.js", "find": "b[2] + evPoolDepth(s, L.mist)", "with": "b[2] + evPoolDepth(s, 10)", "why": "a fog pool deep whatever the mist (none with no mist, none moving with it)"}
-// plant: {"file": "src/world/234-fog-pools.js", "find": " || kitAt(x, z).wC >= 0.5", "with": "", "why": "a fog pool over the cloud sea, where the land it fills is hidden"}
-// plant: {"file": "src/world/280-ground-what-stands-ahead.js", "find": "return Math.max(yT, g0 + lc, fogTopAt(V, CS.x, CS.z) + 1 + MIST_OVER);", "with": "return Math.max(yT, g0 + lc);", "why": "the camera aimed down into a fog pool"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const FOGSEC = cut(WORLD, '  /* ---------------------------------------------------------------- the fog pools (delight-weather: AIR\'s events) */', '  function fogU(');

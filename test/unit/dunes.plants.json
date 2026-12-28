@@ -1,0 +1,9 @@
+{
+  "test/unit/dunes.mjs": [
+    {"file": "src/glsl/dunes-glsl.glsl", "find": "float m = dot(G0, g) + sqrt(", "with": "float m = 1.3 * dot(G0, g) + 0.3 + sqrt(", "why": "the slip face past the angle of repose"},
+    {"file": "src/glsl/dunes-glsl.glsl", "find": "  vec2 G0 = swell.yz;\n", "with": "  vec2 G0 = swell.yz + H.yz;\n", "why": "the face solved for a gradient the surface does not have"},
+    {"file": "src/glsl/dunes-glsl.glsl", "find": "vec3 H = dSmin(Hm, vec3(0.13 / k, 0.0, 0.0), 2.0);", "with": "vec3 H = Hm.x <= 0.13 / k ? Hm : vec3(0.13 / k, 0.0, 0.0);", "why": "a hard cap on the height: a 1 m step where it switches"},
+    {"file": "src/world/350-shaders-scene.js", "find": "max(1.0, 0.5 * wpx) * sB", "with": "max(4.0, 0.5 * wpx) * sB", "why": "the brink rounded over 8 m, not crisp"},
+    {"file": "src/world/350-shaders-scene.js", "find": "0.5 * wpx * sB), vS1d);", "with": "0.5 * wpx * sB), vec4(0.0));", "why": "the fragment without dH: the vertices' dH part left to the triangles, a sawtooth at the brink"}
+  ]
+}

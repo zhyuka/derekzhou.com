@@ -1,0 +1,5 @@
+{
+  "test/unit/height.mjs": [
+    {"file": "src/world/320-camera-drawn-between-last-two.js", "find": "CW_V = 0.011, CRUISE_IN = 2;", "with": "CW_V = 0.011, CRUISE_IN = 0;", "why": "the cloud sea's aim on the band's top: half its swells over it"}
+  ]
+}

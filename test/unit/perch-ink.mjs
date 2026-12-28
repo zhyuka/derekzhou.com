@@ -1,7 +1,6 @@
 // test/unit/perch-ink.mjs: the name's perch table (255-perch-ink.js, written by tools/birds/perch/make.mjs as each
 // column's differences from the one before) read back by 260's nameInk() as it ships: the same table, number for
 // number, as the plain one it replaced (LOAD-PERF's review, 2026-11-15: -245 B Brotli)
-// plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "return (p[i] || 0) + +d;", "with": "return +d;", "why": "the name's columns read as they are written, not added to the column before (the perches all wrong)"}
 import { test, assert, fs, path, vm, crypto, ROOT } from '../unit-lib.mjs';
 
 const src = (f) => fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds', f), 'utf8');

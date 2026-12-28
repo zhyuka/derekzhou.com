@@ -1,0 +1,7 @@
+{
+  "tools/checks/36-load-budget.sh": [
+    {"file": "build/site/style.css", "find": "Geist-400-500.sub7.woff2", "with": "Geist-Variable.woff2", "why": "the full 69 KB font loaded for the words"},
+    {"file": "build/site/index.html", "find": "<script data-cfasync=\"false\" src=\"/hour.js\"></script>", "with": "<script data-cfasync=\"false\" src=\"/hour.js\"></script><script data-cfasync=\"false\" src=\"/world.js\"></script>", "why": "the world's script in the head: the first paint waits for it"},
+    {"file": "build/site/hour.js", "find": "hold.remove()", "with": "void 0", "why": "the first-paint hold left on for the phone profile"}
+  ]
+}

@@ -3,9 +3,6 @@
 // bench's film, the words and the world together at 0.4-0.6 s). Then the world's holdMs (520) gives the deadline:
 // Safari on a Mac HOLD_WK (1 s, a never-seen build's first visit at worst the words 1 s late), iOS and iPadOS none,
 // an 8-core Chromium 2 s. It fails when a gate lets the wrong browser hold, or a browser that should hold loses it.
-// plant: {"file": "site/hour.js", "find": " && !(/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) <= 1)", "with": "", "why": "Safari on a Mac loses its hold: the words over the flat still sky again, the world cut in at 1.9 s"}
-// plant: {"file": "src/world/520-start.js", "find": "if (EXT.wkMac) return HOLD_WK;", "with": "", "why": "Safari on a Mac held 2 s, not 1: a never-seen build's first visit blank for 2 s"}
-// plant: {"file": "src/world/520-start.js", "find": " && (!/Macintosh/.test(ua) || (navigator.maxTouchPoints || 0) > 1)", "with": " && !/Macintosh/.test(ua)", "why": "an iPad behind a Mac user agent keeps the stage G trial a phone skips"}
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
 const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8');

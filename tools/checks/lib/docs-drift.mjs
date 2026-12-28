@@ -1,6 +1,6 @@
 // docs-drift.mjs (tools/checks/41-docs-drift.sh): the map of the repository stays true to it.
 //   - every tool (tools/*, tools/checks/*, tools/checks/lib/*), every test script (test/*, test/sims/*, test/unit/*) is
-//     named by its path in docs/structure.md, and every folder of tools/ by its path (tools/gpu/: one line for the folder)
+//     named by its path in docs/structure.md (a check's plants, tools/checks/NN-slug.plants.json, by its check's), and every folder of tools/ by its path (tools/gpu/: one line for the folder)
 //   - every pattern of .github/ci/areas.json matches a repository file (tracked, or new and not ignored) or a file of the plain build (build/site: the built
 //     scripts' site/ patterns map what is served, areas.mjs's gpu_js), so a pattern left behind by a move is found
 //   node tools/checks/lib/docs-drift.mjs [BUILD_SITE]   (default build/site; exit 1 on drift)
@@ -15,7 +15,8 @@ const errs = [];
 const named = (p) => new RegExp('(^|[\\s(,`])' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[\\s),:;`])', 'm').test(doc);
 
 // the tools and tests, each by its path; tools/' folders by theirs
-const own = files.filter((f) => /^tools\/[^/]+$/.test(f) || /^tools\/checks\/(lib\/)?[^/]+$/.test(f) || /^test\/(sims\/|unit\/)?[^/]+\.(mjs|cjs)$/.test(f));
+const plantsOf = (f) => /^tools\/checks\/\d\d-[\w-]+\.plants\.json$/.test(f) && files.includes(f.replace(/\.plants\.json$/, '.sh'));   // (a check's plants, data beside it: named by its check)
+const own = files.filter((f) => (/^tools\/[^/]+$/.test(f) || /^tools\/checks\/(lib\/)?[^/]+$/.test(f) || /^test\/(sims\/|unit\/)?[^/]+\.(mjs|cjs)$/.test(f)) && !plantsOf(f));
 for (const f of own) if (!named(f)) errs.push(`${f} is not named in docs/structure.md (a line: its path and what it is)`);
 const dirs = [...new Set(files.filter((f) => /^tools\/[^/]+\//.test(f)).map((f) => f.split('/')[1]))].filter((d) => d !== 'checks');
 for (const d of dirs) if (!named('tools/' + d + '/') && !files.some((f) => f.startsWith('tools/' + d + '/') && named(f))) errs.push(`tools/${d}/ is not named in docs/structure.md`);

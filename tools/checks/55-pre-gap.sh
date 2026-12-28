@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 # check: Over the still before the show, on the real clock: PRE adds no freeze, and never runs on a CPU renderer
 # alone: it times the frames (SwiftShader on the real clock: the checks beside it would lengthen every gap)
-# plant: {"file": "src/world/497-pre-birds.js", "find": "    if (!PRE.wd) {\n", "with": "    if (false) {\n", "why": "PRE begun before the warm table's draws have run: the canvas shown over queued work, the birds held seconds"}
-# plant: {"file": "src/world/497-pre-birds.js", "find": "    if (!WARM.done) return;\n", "with": "    if (!WARM.done || !BOOT.world) return;\n", "why": "PRE waits for a later stage (the world ready): the first motion comes only with the show"}
-# plant: {"file": "src/world/520-start.js", "find": "booted = true; BOOT.startAt = clockNow();\n    recMark('boot start');\n    boot();\n", "with": "booted = true; BOOT.startAt = clockNow();\n    recMark('boot start');\n    setTimeout(boot, 2000);\n", "why": "the boot 2 s late before its work (stage C): the first motion 2 s later"}
-# plant: {"file": "src/world/520-start.js", "find": "    if (cpuGL()) { DEAD = true; return; }\n    preFetch();", "with": "    preFetch();\n    if (cpuGL()) { DEAD = true; return; }", "why": "the sidecar asked for on a CPU renderer, where the world keeps the still sky"}
 # (SPEED, 2026-12-10; the hub's ask at 09:36Z) PRE (src/world/497-pre-birds.js) on the real clock. A --side twin of this
 # build with one sidecar baked (as 54-pre-veil), then tools/pre-gap.mjs: three loads of the gates' phone on SwiftShader,
 # real fences. With PRE, the longest gap between frames over the 1.5 s from its first bird is no more than the no-PRE
