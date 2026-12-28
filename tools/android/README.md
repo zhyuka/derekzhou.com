@@ -70,7 +70,8 @@ gcloud firebase test android run --type instrumentation \
 - `Arms#plan` fits several visits into one run. Pass it as `--environment-variables "^;^plan=VISIT|VISIT|..."`
   (the `^;^` makes `;` the delimiter, so the URLs' `:` and `,` pass through). Each visit is
   `BROWSER~URL~KIND~SECS[~FLAGS]`:
-  - `BROWSER` is `chrome` (the device's) or `chromium`.
+  - `BROWSER` is `chrome` (the device's), `chromium`, `samsung` (Samsung Internet, where the phone has it) or `webview`
+    (the lab app's WebView: its readings go to `wv-TAG.txt`, as in the webview arm). A browser the phone lacks is skipped.
   - `KIND` is `cold` (data cleared) or `return`.
   - `FLAGS` are browser switches joined by `+`, for example `--force-device-scale-factor=1`.
 
@@ -103,6 +104,10 @@ Devices chosen (`gcloud firebase test android models list`):
 |---|---|---|
 | `a15` | Galaxy A15 (MediaTek Helio G99) | Mali-G57 MC2 |
 | `OP5958L1` | OnePlus Nord CE 3 Lite 5G (Snapdragon 695) | Adreno 619 |
+
+From CI, a dispatch of testlab.yml with `plan` runs these visits on one phone (each URL the site or a preview) and keeps
+the run's own files and Test Lab's screen video as the artifact, each readout in the summary; `chromium` (latest, or a
+revision) installs that Chromium snapshot for the `chromium` visits. The A15's own Chrome is 118 (2023).
 
 ## A/B of the world's script (2026-12-23)
 
