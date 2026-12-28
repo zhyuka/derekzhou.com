@@ -1,5 +1,5 @@
 {
   "tools/checks/23-wing-model.sh": [
-    {"file": "src/birds/model/facetform.js", "find": "(", "with": "( ", "why": "the wing model not what its generators make"}
+    {"file": "src/birds/model/facetform.js", "find": "self.FACETFORM = {", "with": "self.FACETFORM = { ", "why": "the wing model not what its generators make"}
   ]
 }
