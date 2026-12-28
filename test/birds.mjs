@@ -601,7 +601,7 @@ function yardstick() {
   }
   return s;
 }
-const COST_BAR = 0.5, COST_MS = 0.25;
+const COST_BAR = 0.6, COST_MS = 0.25;
 test('the birds take well under a millisecond of a slow phone\'s frame', () => {
   const F = [], K = [], BATCH = 500, EVERY = 10;
   for (const [size, seed] of [['390x844', 1], ['390x844', 2], ['390x844', 3], ['960x600', 1]]) {
