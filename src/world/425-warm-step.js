@@ -47,19 +47,6 @@
      Metal's cache, a return visit) may a draw that is not its program's first use or a heavy one's follow in the same
      frame, up to WARM_N */
   var WK_QFAST = 2;
-  /* (BOOT lane, 2026-12-28) the hold's first guess from this device's own compile rate, at C's end: C's wall time over
-     its programs' KB (on WebKit the batch is issued at once and the compiles run one behind another, so the rate is
-     the device's and this visit's: the A15 cold about 10-12 ms a KB, a warm cache a fraction of it), times WK_RATIO,
-     never under the fixed 2 it replaces. The A15's first draws after C built at 3-11 ms a KB (sky 170 ms for 25 KB,
-     post 99 for 10, the probe 226 for 20, drift 68 for 24): from 2, each heavy one's first query waited out the rest
-     of its build, the page held 56-173 ms; wkMeasure still learns from each build after this */
-  var WK_RATIO = 0.6;
-  function wkPrior() {
-    var t0 = Infinity, t1 = 0, kb = 0;
-    for (var i = 0; i < PROGS.length; i++) { var P = PROGS[i]; if (!(P.issAt > 0) || !(P.doneAt > 0)) continue; if (P.issAt < t0) t0 = P.issAt; if (P.doneAt > t1) t1 = P.doneAt; kb += Math.max(1, P.kb || 1); }
-    WARM.cRate = kb > 0 && t1 > t0 ? +((t1 - t0) / kb).toFixed(2) : 0;
-    WARM.k = Math.max(2, WK_RATIO * WARM.cRate); WARM.k0 = +WARM.k.toFixed(2);
-  }
   function wkHold(now) { return !!EXT.parWK && !WARM.measured && WARM.lastAt > 0 && now - WARM.lastAt < WARM.k * WARM.lastKb; }
   function wkMeasure() {
     if (!EXT.parWK || WARM.measured || !WARM.lastP || gl.isContextLost()) return;
