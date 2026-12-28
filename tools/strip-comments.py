@@ -42,9 +42,9 @@ and named.
            this first
   --merge MAIN  merge MAIN (origin/main by default) into this branch, either side cut before or after the comments
            went: this branch's tree, MAIN's and the merge base's are each taken through what the strip does (their
-           plants moved by MAIN's tools/plants.mjs, the checks' headers moved, every comment out) in worktrees of
-           their own, then each file merged three ways, so only the code's own changes meet; committed when nothing
-           conflicts, else the conflicts named and left to resolve
+           plants moved by MAIN's tools/plants.mjs, or this branch's if MAIN has none, the checks' headers moved,
+           every comment out) in worktrees of their own, then each file merged three ways, so only the code's own
+           changes meet; committed when nothing conflicts, else the conflicts named and left to resolve
 The tokenizers are installed once, at pinned versions, into $STRIP_COMMENTS_CACHE (default ~/.cache/strip-comments).'''
 
 LANE = ('test/', 'tools/', '.github/', '.claude/')
@@ -424,7 +424,7 @@ def normalize(root, ref):
     if planted:
         mjs = git(root, ['show', ref + ':tools/plants.mjs'])
         if mjs.returncode != 0:
-            raise SystemExit('strip-comments: ' + ref + ' has no tools/plants.mjs to move the plants written as comments')
+            raise SystemExit('strip-comments: neither side has tools/plants.mjs to move the plants written as comments')
         fd, tmp = tempfile.mkstemp(suffix='.mjs')
         os.write(fd, mjs.stdout)
         os.close(fd)
@@ -447,6 +447,8 @@ def merge(root, ref):
         print('strip-comments: no ' + ref + ' (git fetch origin main first)', file=sys.stderr)
         return 1
     mb = git(root, ['merge-base', 'HEAD', ref], True).stdout.decode().strip()
+    has = lambda rev: git(root, ['cat-file', '-e', rev + ':tools/plants.mjs']).returncode == 0
+    movers = ref if has(ref) else git(root, ['rev-parse', 'HEAD'], True).stdout.decode().strip()
     gitdir = os.path.join(root, git(root, ['rev-parse', '--git-dir'], True).stdout.decode().strip())
     tmp = tempfile.mkdtemp(prefix='strip-comments-', dir=os.path.realpath(gitdir))
     trees, bad = {}, []
@@ -454,7 +456,7 @@ def merge(root, ref):
         for name, rev in (('ours', 'HEAD'), ('base', mb), ('theirs', ref)):
             trees[name] = os.path.join(tmp, name)
             git(root, ['worktree', 'add', '-q', '--detach', trees[name], rev], True)
-            bad += normalize(trees[name], ref)[1]
+            bad += normalize(trees[name], movers)[1]
         listed = lambda d: git(d, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], True).stdout.decode().split('\0')
         paths = {f for d in trees.values() for f in listed(d) if f and in_lane(f)}
         git(root, ['merge', '--no-commit', '--no-ff', ref])
