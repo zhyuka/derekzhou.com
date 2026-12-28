@@ -43,8 +43,9 @@ and named.
   --merge MAIN  merge MAIN (origin/main by default) into this branch, either side cut before or after the comments
            went: this branch's tree, MAIN's and the merge base's are each taken through what the strip does (their
            plants moved by MAIN's tools/plants.mjs, or this branch's if MAIN has none, the checks' headers moved,
-           every comment out) in worktrees of their own, then each file merged three ways, so only the code's own
-           changes meet; committed when nothing conflicts, else the conflicts named and left to resolve
+           every comment out, src/ and site/ too by MAIN's tools/checks/nocomments.mjs --strip, or this branch's)
+           in worktrees of their own, then each file merged three ways, so only the code's own changes meet;
+           committed when nothing conflicts, else the conflicts named and left to resolve
 The tokenizers are installed once, at pinned versions, into $STRIP_COMMENTS_CACHE (default ~/.cache/strip-comments).'''
 
 LANE = ('test/', 'tools/', '.github/', '.claude/')
@@ -419,7 +420,31 @@ def in_lane(f):
     return f.startswith(LANE) or '/' not in f
 
 
-def normalize(root, ref):
+WIDE = ('src/', 'site/')
+WIDE_FILE = re.compile(r'(\.(js|mjs|cjs|glsl|css|html|htm|svg)|/(_headers|_redirects|robots\.txt|security\.txt))$')
+WIDE_TOOL = 'tools/checks/nocomments.mjs'
+
+
+def wide_tool(root, revs):
+    for rev in revs:
+        r = git(root, ['show', rev + ':' + WIDE_TOOL])
+        if r.returncode == 0 and b"'--strip'" in r.stdout:
+            return r.stdout
+    return None
+
+
+def strip_wide(root, tool):
+    tmp = os.path.join(root, os.path.dirname(WIDE_TOOL), '.strip-comments-wide.mjs')
+    open(tmp, 'wb').write(tool)
+    try:
+        r = subprocess.run(['node', tmp, '--strip'], cwd=root, capture_output=True)
+    finally:
+        os.remove(tmp)
+    if r.returncode != 0:
+        raise SystemExit('strip-comments: src/ and site/ could not be stripped (npm ci first?):\n' + r.stderr.decode(errors='replace'))
+
+
+def normalize(root, ref, wide=None):
     planted = plant_lines(root, lane_files(root))
     if planted:
         mjs = git(root, ['show', ref + ':tools/plants.mjs'])
@@ -436,7 +461,10 @@ def normalize(root, ref):
             raise SystemExit('strip-comments: the plants could not be moved:\n' + r.stderr.decode(errors='replace'))
     files = lane_files(root)
     move_headers(root, files)
-    return strip_files(root, files)
+    out = strip_files(root, files)
+    if wide:
+        strip_wide(root, wide)
+    return out
 
 
 def merge(root, ref):
@@ -448,7 +476,10 @@ def merge(root, ref):
         return 1
     mb = git(root, ['merge-base', 'HEAD', ref], True).stdout.decode().strip()
     has = lambda rev: git(root, ['cat-file', '-e', rev + ':tools/plants.mjs']).returncode == 0
-    movers = ref if has(ref) else git(root, ['rev-parse', 'HEAD'], True).stdout.decode().strip()
+    head = git(root, ['rev-parse', 'HEAD'], True).stdout.decode().strip()
+    movers = ref if has(ref) else head
+    wide = wide_tool(root, (ref, head))
+    scope = lambda f: in_lane(f) or (wide is not None and f.startswith(WIDE) and WIDE_FILE.search('/' + f) is not None)
     gitdir = os.path.join(root, git(root, ['rev-parse', '--git-dir'], True).stdout.decode().strip())
     tmp = tempfile.mkdtemp(prefix='strip-comments-', dir=os.path.realpath(gitdir))
     trees, bad = {}, []
@@ -456,9 +487,9 @@ def merge(root, ref):
         for name, rev in (('ours', 'HEAD'), ('base', mb), ('theirs', ref)):
             trees[name] = os.path.join(tmp, name)
             git(root, ['worktree', 'add', '-q', '--detach', trees[name], rev], True)
-            bad += normalize(trees[name], movers)[1]
+            bad += normalize(trees[name], movers, wide)[1]
         listed = lambda d: git(d, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], True).stdout.decode().split('\0')
-        paths = {f for d in trees.values() for f in listed(d) if f and in_lane(f)}
+        paths = {f for d in trees.values() for f in listed(d) if f and scope(f)}
         git(root, ['merge', '--no-commit', '--no-ff', ref])
         if git(root, ['rev-parse', '-q', '--verify', 'MERGE_HEAD']).returncode != 0:
             print('strip-comments: the merge of ' + ref + ' did not start', file=sys.stderr)
