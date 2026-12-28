@@ -191,7 +191,15 @@ public class LabRunner extends Instrumentation {
   void plan() throws Exception {
     open("plan.txt");
     device();
-    String[] visits = arg("plan", "").split("\\|");
+    /* (2026-12-28) the visits as p1, p2, ... (each one visit, base64url: Test Lab refused a plan with '#' in its URLs as an
+       environment variable's value), else plan, '|' between them */
+    List<String> visits = new ArrayList<>();
+    for (int k = 1; k <= 40; k++) {
+      String e = args.getString("p" + k);
+      if (e == null || e.isEmpty()) break;
+      visits.add(new String(android.util.Base64.decode(e, android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING), StandardCharsets.UTF_8));
+    }
+    if (visits.isEmpty()) for (String v : arg("plan", "").split("\\|")) visits.add(v);
     int i = 0;
     for (String v : visits) {
       String[] f = v.split("~");

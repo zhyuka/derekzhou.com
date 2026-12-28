@@ -161,7 +161,10 @@ jobs:
             case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; virtual) dev="model=MediumPhone.arm,version=34" ;; esac
             tmo=10m
             if [ -n "$WB" ]; then arm=ab; envs="url=$URL,worlda=$WA,worldb=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
-            if [ -n "$PLAN" ]; then arm=plan; envs="^;^plan=$PLAN"; tmo=30m; fi   # (';' between gcloud's variables, so the URLs' ':' and ',' pass)
+            if [ -n "$PLAN" ]; then   # (each visit its own variable, p1, p2, ..., base64url: Test Lab refused a plan with '#' in a URL as one value)
+              arm=plan; tmo=30m; envs=""; k=0
+              while IFS= read -r v; do [ -n "$v" ] || continue; k=$((k+1)); envs="${envs:+$envs,}p$k=$(printf '%s' "$v" | base64 -w0 | tr '+/' '-_' | tr -d '=')"; done < <(printf '%s\n' "$PLAN" | tr '|' '\n')
+            fi
             set +e
             gcloud firebase test android run --type instrumentation --app "$A" --test "$T" "${extra[@]}" \
               --test-targets "class com.derekzhou.lab.test.Arms#$arm" --device "$dev" \
@@ -185,7 +188,7 @@ jobs:
             mkdir -p "out/res/$ph"
             if [ "$arm" = plan ]; then   # (the run's own files and Test Lab's screen video; each visit's readouts in the notes)
               mkdir -p "out/raw/$ph"
-              gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/*" "out/raw/$ph/" || echo "No files from $ph." >> out/notes.md
+              gcloud storage cp -r "gs://$bucket/*/artifacts/sdcard/Android/data/com.derekzhou.lab/files/*" "out/raw/$ph/" || { echo "No files from $ph (gcloud exit $code)." >> out/notes.md; failed=1; }
               gcloud storage cp "gs://$bucket/*/video.mp4" "out/raw/$ph/testlab-video.mp4" || echo "No Test Lab video from $ph." >> out/notes.md
               { echo; echo "**$ph, the plan's log** (plan.txt: the device, each visit, its readouts)"; echo; echo '```'; grep -v '^[0-9]* ms  no screenshot' "out/raw/$ph/plan.txt" 2>/dev/null | head -400; echo '```'; } >> out/notes.md
               for f in out/raw/$ph/wv-*.txt; do [ -f "$f" ] || continue; { echo; echo "**$ph, $(basename "$f")** (the WebView's last readings)"; echo; echo '```'; grep -v ' dz ' "$f" | tail -40; echo '```'; } >> out/notes.md; done

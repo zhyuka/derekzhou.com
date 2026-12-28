@@ -107,7 +107,8 @@ Devices chosen (`gcloud firebase test android models list`):
 | `a15` | Galaxy A15 (MediaTek Helio G99) | Mali-G57 MC2 |
 | `OP5958L1` | OnePlus Nord CE 3 Lite 5G (Snapdragon 695) | Adreno 619 |
 
-From CI, a dispatch of testlab.yml with `plan` runs these visits on one phone (each URL the site or a preview) and keeps
+From CI, a dispatch of testlab.yml with `plan` (the visits joined by `|`; the workflow hands each visit to the runner as
+its own variable, `p1`, `p2`, ..., base64url, since Test Lab refused a plan with a `#` in a URL as one value) runs these visits on one phone (each URL the site or a preview) and keeps
 the run's own files and Test Lab's screen video as the artifact, each readout in the summary; `chromium` (latest, or a
 revision) installs that Chromium snapshot for the `chromium` visits. The A15's own Chrome is 118 (2023).
 
