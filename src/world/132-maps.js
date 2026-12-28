@@ -88,7 +88,7 @@
       var C = mcIn ? mcIn.C : (fbm(x, z, M.lamC, M.octC, M.gC, sC, o3), clamp(w.aC * o3[0], -1.2, 1.25));
       hb(C, hbo0);
       Eb = clamp(Eb * (0.75 + 0.25 * sstep(60, 500, hbo0[0])) + 0.35 * sstep(80, 700, hbo0[0]), 0, 1);
-      o.Eb = Eb; o.E = clamp(Eb + po[0], 0, 1);
+      o.E = clamp(Eb + po[0], 0, 1);
       o.rk = po[1];
       fbm(x, z, 1500, 3, 0.6, sM, o3); o.mb = 0.25 * o3[0]; o.m = o.mb + po[2];
       fbm(x, z, 2000, 3, 0.6, sSv, o3); o.Svb = sstep(-0.6, 0.6, o3[0]); o.Sv = clamp(o.Svb + po[3], 0, 1);
@@ -101,7 +101,6 @@
     function Eamp(E) { return Math.exp(EA[0] + EA[1] * E + EA[2] * E * E) * 0.5; }
     w.Eamp = Eamp;
     function ampOf(E, hbv) { return Eamp(E) * (1 + 0.8 * sstep(100, 900, hbv)); }
-    w.ampOf = ampOf;
     var hbo = [0, 0];
     var mc = {}, pc = {};
     w.weights = function (mc, pc, o) {
@@ -114,12 +113,10 @@
       var Kd = clamp((1 - veg0) * sand * L(-lnPd, -K.cover.dry_dune_lnP, 0.3) * (0.4 + 0.6 * L(Tl0, 12, 10)) + pc.kd, 0, 1);
       var dry = 1 - L(lnPd, Math.log(320), 0.5);
       var Km = dry * L(mc.Ar + pc.rk, 0.16, 0.12) * (1 - mc.V) * (1 - 0.8 * Kd) * sstep(0.22, 0.55, pc.E);
-      var kr = sstep(0.45, 0.9, pc.E) * (0.5 + 0.5 * sstep(150, 700, hbv));
       var Kv = L(lnPd, Math.log(420), 0.6) * (1 - Kd) * (1 - 0.6 * Km);
       var thrL = -1.35 + 0.9 * sstep(6.0, 7.3, lnPd) * (1 - sstep(150, 600, hbv)) + 0.15 * (pc.m / 0.4);
-      var Kl = clamp(mc.V + pc.kx * 0.5, 0, 1);
       var step = K.terrace.step_min + (K.terrace.step_max - K.terrace.step_min) * sstep(0.3, 0.9, pc.E);
-      o.hb = hbv; o.A = A; o.Kd = Kd; o.Km = Km; o.kr = kr; o.Kv = Kv; o.thrL = thrL; o.Kl = Kl; o.step = step; o.lnPd = lnPd; o.Tl0 = Tl0; o.sand = sand; o.dry = dry;
+      o.hb = hbv; o.A = A; o.Kd = Kd; o.Km = Km; o.Kv = Kv; o.thrL = thrL; o.step = step; o.sand = sand; o.dry = dry;
       return o;
     };
     w.kit = function (mc, pc, o) {
@@ -129,6 +126,6 @@
       var wC = L(thC - Bq, 0, KK.wB);
       var sandy = L(mc.ArN + KK.rkS * pc.rk, KK.ar0, KK.arW);
       var Ds = L(KK.dryP - lnPd, 0, KK.dryW) * L(mc.T, KK.T0, KK.TW) * (0.35 + 0.65 * sandy);
-      o.wC = wC; o.wD = clamp(Ds + pc.kd, 0, 1); o.Bq = Bq; o.thC = thC;
+      o.wC = wC; o.wD = clamp(Ds + pc.kd, 0, 1); o.thC = thC;
       return o;
     };

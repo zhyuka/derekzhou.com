@@ -1,5 +1,5 @@
   var PROGS = [];
-  var PROGX = { compiled: 0, linked: 0, finished: 0, broken: 0, cur: null };
+  var PROGX = { compiled: 0, linked: 0, broken: 0, cur: null };
   function compile(vs, fs, name) {
     var P = { p: null, name: name, u: null, ok: false, vs: vs, fs: fs, v: null, f: null, st: 0 };
     PROGS.push(P);
@@ -25,7 +25,6 @@
     }
     return a.concat(b, c);
   }
-  var PREPX = { n: 0, ms: 0, max: 0 };
   function progPrep(P, which) {
     if (P.vs === null) return;
     var dx = DEFS + defsA();
@@ -33,14 +32,13 @@
     else if (which === 'f' && !P.pf) { if (!P.pv) progPrep(P, 'v'); P.fs = glslPrune(P.fs, dx); P.pf = true; }
   }
   function progPrepSlice(deadline) {
-    var i, P, k, t, d, did = false;
+    var i, P, k, did = false;
     for (i = 0; i < PROGS.length; i++) {
       P = PROGS[i]; if (P.st !== 0 || P.vs === null) continue;
       for (k = 0; k < 2; k++) {
         if (k === 0 ? P.pv : P.pf) continue;
         if (did && clockNow() > deadline) return;
-        t = clockNow(); progPrep(P, k === 0 ? 'v' : 'f'); d = clockNow() - t;
-        PREPX.n++; PREPX.ms += d; if (d > PREPX.max) PREPX.max = d; did = true;
+        progPrep(P, k === 0 ? 'v' : 'f'); did = true;
       }
     }
   }
@@ -52,9 +50,8 @@
     P.v = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(P.v, P.vs.replace('#version 300 es\n', '#version 300 es\n' + DEFS + defsA())); gl.compileShader(P.v);
     P.f = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(P.f, P.fs.replace('#version 300 es\n', '#version 300 es\n' + DEFS + defsA())); gl.compileShader(P.f);
     P.vs = P.fs = null; P.st = 1; PROGX.compiled++;
-    P.cms = +(clockNow() - tc).toFixed(2);
-    var tl = clockNow(); gl.attachShader(P.p, P.v); gl.attachShader(P.p, P.f); gl.linkProgram(P.p); P.st = 2; PROGX.linked++; P.lms = +(clockNow() - tl).toFixed(2);
-    P.issAt = +tc.toFixed(1); P.issF = FRAMEN; P.polls = 0; P.qms = 0;
+    gl.attachShader(P.p, P.v); gl.attachShader(P.p, P.f); gl.linkProgram(P.p); P.st = 2; PROGX.linked++;
+    P.issAt = +tc.toFixed(1); P.issF = FRAMEN;
   }
   var CLA = null;
   function claCompute() {
@@ -68,10 +65,10 @@
     return CLA.defs;
   }
   function progDone(P) {
-    var tf = clockNow(), r = finish(P);
+    var r = finish(P);
     if (r === LOSTP) return LOSTP;
-    P.fms = +(clockNow() - tf).toFixed(2); P.doneAt = +clockNow().toFixed(1); P.doneF = FRAMEN;
-    PROGX.finished++; if (!r) PROGX.broken++;
+    P.doneAt = +clockNow().toFixed(1);
+    if (!r) PROGX.broken++;
     return r;
   }
   var PFENCE = null, PFENCE_F = 0, PFENCE_G = -1, PFENCE_MAX = 600;

@@ -36,7 +36,7 @@
   }
 
   var PW_V = '';
-  var PW = { w: null, st: 0, seed: 0, t0: 0, msg: null, ms: -1, rest: 0, restMs: -1, restN: 0 }, PW_WAIT = 8000;
+  var PW = { w: null, st: 0, seed: 0, t0: 0, msg: null, rest: 0 }, PW_WAIT = 8000;
   function planWorker() {
     if (PW.st || typeof Worker !== 'function') return;
     try {
@@ -47,7 +47,7 @@
         if (!m || m.v !== PW_V || m.seed !== PW.seed) { planWorkerOff(); return; }
         if (m.part === 2) { if (PW.rest === 1) planRestAdopt(m); PW.w = null; return; }
         if (PW.st !== 1) return;
-        PW.msg = m; PW.st = 2; PW.ms = clockNow() - PW.t0; PW.rest = 1;
+        PW.msg = m; PW.st = 2; PW.rest = 1;
       });
       PW.w.addEventListener('error', function () { planWorkerOff(); });
       PW.w.postMessage({ v: PW_V, seed: PW.seed, yaw: firstYaw(), half: Math.atan(Math.tan(FOV_LONG * DEG / 2)) + KW_MARGIN });
@@ -64,8 +64,7 @@
     KG.v = m.kg.v; KG.ix = m.kg.ix;
     KF.data = m.kf.data; KF.ix = m.kf.ix; KF.dx = m.kf.dx; KF.baked = m.kf.baked; KF.derived = m.kf.derived; KF.dirty = m.kf.dirty;
     kwAdoptFirst(m.first, m.kwr); if (!KW.part) PW.rest = 0;
-    BOOT.planW = +PW.ms.toFixed(1);
     return true;
   }
-  function planRestAdopt(m) { PW.rest = 2; PW.restMs = clockNow() - PW.t0; PW.restN = kwAdoptRest(m); }
+  function planRestAdopt(m) { PW.rest = 2; kwAdoptRest(m); }
   KWDUE = function () { return PW.rest === 1 && !!PW.w && clockNow() - PW.t0 < 2 * PW_WAIT; };

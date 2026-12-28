@@ -127,7 +127,7 @@ void kitW(vec2 p, out vec3 wD, out vec3 wC) { vec3 a, b; kitW4(p, wD, wC, a, b);
   function worldLights(V) {
     var raw = V.lightRaw, rawB = V.def.lightB(RNG(subseed(V.seed, 21)), V);
     var LB = prepOne(Object.assign({}, rawB)); LB.sunDir = keyAt(V);
-    V.LA = [V.light, LB]; V.areaNames = ['dunes', 'cloud sea'];
+    V.LA = [V.light, LB];
     var live = prepOne(Object.assign({}, raw)); live.sunDir = keyAt(V); V.L = live;
     V.aw = new Float32Array(2); V.aw[0] = 1;
     V.lightRawB = rawB; V.paramsBase = new Float32Array(V.paramsFlat);
@@ -135,7 +135,7 @@ void kitW(vec2 p, out vec3 wD, out vec3 wC) { vec3 a, b; kitW4(p, wD, wC, a, b);
   function climateLight(V) {
     if (!V.LA || !KW.ok) return;
     var w = lightWeight(CS.x, CS.z);
-    V.aw[0] = 1 - w; V.aw[1] = w; V.lw = w;
+    V.aw[0] = 1 - w; V.aw[1] = w;
     skyStep(V, w);
   }
 

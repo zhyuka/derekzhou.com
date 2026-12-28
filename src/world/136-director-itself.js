@@ -2,7 +2,6 @@
     var D = this;
     D.world = world; D.K = K; D.seed = seed >>> 0;
     var F = K.family, NV = K.pvec.length, PB = K.pbound;
-    D.NV = NV;
     D.fam = {};
     ['B', 'S'].forEach(function (n, k) {
       var f = F[n];
@@ -20,7 +19,6 @@
       Nz.fbm(x, z, f.wL, 2, 0.5, f.sw2, o3); var b = o3[0];
       out[0] = x + f.wA * a; out[1] = z + f.wA * b; return out;
     }
-    D.warpOf = warpOf;
     var acc = new Float64Array(8), acs = new Float64Array(8), acr = new Float64Array(8);
     var RELIEF = [1, 1, 1, 0, 0, 1, 1, 0], WIDE = 1.3;
     function famCache(f) {

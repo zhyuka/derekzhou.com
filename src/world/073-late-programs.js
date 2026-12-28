@@ -50,8 +50,7 @@
     { var iss = false; for (var h = 0; h < PROGS.length; h++) { var Q = PROGS[h]; if (Q.st === 0 && Q.late && (shown || lateSeen(Q.name))) { var c0 = PROGX.compiled, l0 = PROGX.linked; progIssue(Q); PROGX.compiled = c0; PROGX.linked = l0; iss = true; } } if (iss) gl.flush(); }
     for (var i = 0; i < PROGS.length; i++) {
       var P = PROGS[i]; if (!P.late || P.st !== 2) continue;
-      var tq = clockNow(), dn = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR);
-      P.polls++; P.qms = +(P.qms + clockNow() - tq).toFixed(2);
+      var dn = gl.getProgramParameter(P.p, EXT.par.COMPLETION_STATUS_KHR);
       if (gl.isContextLost()) return;
       if (!dn) continue;
       if (progDone(P) === LOSTP) return;
