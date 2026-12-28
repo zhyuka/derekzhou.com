@@ -11,6 +11,7 @@ uniform vec4 uShK;    // shaft uv scale (x, y), exposure, saturation
 uniform vec3 uShC; uniform vec3 uLift, uGain;
 uniform vec2 uOut;        // (the composite takes nothing from the words)
 uniform vec4 uCeil;       // the light ceiling (the world's own light on the skies with light words, the same everywhere, no words input): x the ceiling (OKLab L; 2: off), y its knee
+uniform vec4 uMoon;
 uniform vec4 uMi;         // the cloud about the eye coming out: x -1 (worked out per pixel; 0: none), y the cloud (uIn.x), z the way out (uIn.w); w the scene's samples a pixel where it has them (0: none; its alpha the depth's code)
 out vec4 oC;
 vec3 shoulder(vec3 c) { float m = max(c.r, max(c.g, c.b)); const float K = 0.78; if (m <= K) return c;
@@ -238,7 +239,13 @@ void main() {
   // colour scaled by the cube of the L ratio (hue and chroma's direction kept: L(s c) = s^(1/3) L(c)); never above it
   if (uCeil.x < 1.5) {
     vec3 lms = pow(max(vec3(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)), dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)), dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005))), vec3(0.0)), vec3(1.0 / 3.0));
-    float Lk = dot(lms, vec3(0.2104542553, 0.7936177850, -0.0040720468)), Kc = uCeil.x - uCeil.y;
+    float cz = uCeil.x, mf = dot(uMoon.xyz, uCamF);
+    if (uCeil.z > 0.0 && uMoon.w > 0.0 && mf > 0.1) {
+      vec2 mq = (px / uOut * 2.0 - 1.0) * uProj.xy - vec2(dot(uMoon.xyz, uCamR), dot(uMoon.xyz, uCamU)) / mf;
+      float e = max(1.6 * degrees(atan(uProj.y)) / uOut.y, 0.04);
+      cz += uCeil.z * (1.0 - smoothstep(uCeil.w - e, uCeil.w + e, degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);
+    }
+    float Lk = dot(lms, vec3(0.2104542553, 0.7936177850, -0.0040720468)), Kc = cz - uCeil.y;
     if (Lk > Kc) c *= pow((Kc + uCeil.y * (1.0 - exp(-(Lk - Kc) / uCeil.y))) / Lk, 3.0);
   }
   c = clamp(c, 0.0, 1.0);

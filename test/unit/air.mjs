@@ -544,7 +544,7 @@ test('air: the sky\'s frame (one celestial sphere: the pole at the latitude, the
   assert.ok(sunRead('var F = A.skySphere(0, V); x = F.sun;') && sunRead('a = skySphere(t).sun') && sunRead('d = skySphere(SIM.t + (SKY.dt || 0), V).sun') && !sunRead('var F = skySphere(t, V); d = F.sunDec;') && !sunRead('d = skySphere(SIM.t + (SKY.dt || 0), V).sunDec'), 'the guard: an inline (nested call too) or assigned .sun caught, .sunDec allowed');
 });
 
-test('air: one moon direction (the disc as drawn: a glory, a fogbow or a moonlit edge stands on it, never on the key)', () => {
+test('air: one moon direction (the disc as drawn: a moonlit edge stands on it, never on the key)', () => {
   const G = page();
   // the night sky's uMoon and the air's moonDir: the same route at the same drawn moment
   const drawn = WORLD.match(/moonShown\((SIM\.t - \(1 - SIM\.alpha\) \* SIM_DT \+ SKY\.dt), MOON\.s\); SKYN\.moon\[0\] = MOON\.s\.d\[0\]/);

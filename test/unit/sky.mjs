@@ -32,7 +32,11 @@
 // plant: {"file": "src/world/219-meteors.js", "find": "var y = M.long ? M.y : M.y * Math.sin(Math.PI * e / M.dur);", "with": "var y = M.y;", "why": "a short meteor that pops on and off at full light"}
 // plant: {"file": "src/world/219-meteors.js", "find": "QUIET: 8,", "with": "QUIET: 0,", "why": "a meteor in the opening stay's first seconds: in its still"}
 // plant: {"file": "src/world/219-meteors.js", "find": "      return { A: R0, n: n, th0: th0, th1: t1, thP: thP };", "with": "      return { A: R0, n: n, th0: th0, th1: th0 + 120, thP: thP };", "why": "a long one ending 120 deg on, up in the sky: a drag brings its end into view, where it vanishes at full light"}
-// plant: {"file": "src/world/220-time-day.js", "find": "L:[0.7,0.008,95],glow:[0.48,0.006,95]", "with": "L:[0.7,0.008,250],glow:[0.48,0.006,250]", "why": "a blue-tinted disc merges with the blue moonlit clouds"}
+// plant: {"file": "src/world/220-time-day.js", "find": "L:[0.62,0.008,95],glow:[0.42,0.006,95]", "with": "L:[0.62,0.008,250],glow:[0.42,0.006,250]", "why": "a blue-tinted disc merges with the blue moonlit clouds"}
+// plant: {"file": "src/world/220-time-day.js", "find": "glow:[0.42,0.006,95]", "with": "glow:[0.52,0.006,95]", "why": "the glow as bright as the disc at its limb: the disc reads darker than its own light"}
+// plant: {"file": "src/world/glsl/fs-comp.glsl", "find": "degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);", "with": "degrees(atan(length(mq))))) * step(5.9e4, zl);", "why": "the disc's own ceiling lifting a cloud that stands before the moon"}
+// plant: {"file": "src/world/glsl/fs-comp.glsl", "find": "degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);", "with": "degrees(atan(length(mq))))) * (1.0 - cl.a);", "why": "the disc's own ceiling lifting an island that stands before the moon"}
+// plant: {"file": "src/world/416-draw-bloom-composite.js", "find": "Math.max(0, MOON_CEIL - WSKY.moonlit.ceil), MOON_R);", "with": "MOON_CEIL, MOON_R);", "why": "the disc's ceiling added whole to the sky's: as shipped the disc passes the ceiling"}
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;", "with": "ma = ma0;", "why": "the disc drawn by its angle alone: an oval coin toward the window's corners, where the moon now stands"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-2268x1080\":[[800.6,222.2,1467.2,433.8]", "with": "\"hi-2268x1080\":[[933.2,339.4,1334.7,433.8]", "why": "the still's own name box alone: on its band's smallest window the words stand bigger, and the moon's footprint falls on them"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-1080x1080\":[[268.9,300.5,810.9,441.4]", "with": "\"hi-1080x1080\":[[339.2,347,740.7,441.4]", "why": "the square still's own name box alone: on 800x720 the evening star's path falls on the bigger name"}
@@ -976,6 +980,17 @@ test('physics: sky/purple-light: the purple light above the hidden sun, by its d
 // to make room, so the disc stands at the ceiling's L (its table L through fs-comp's shoulder, CEIL_KNEE), parts from the
 // clouds by hue (at least 60 deg from their lit colour's) with low chroma (neutral to faintly warm, C <= 0.015), and
 // its glow adds its own light up to its luminance (no per-channel max of a blue sky and a warm glow, which read olive)
+test('night: the moon\'s disc has a ceiling of its own, MOON_CEIL, lifted in the composite over the open disc alone', () => {
+  const sky = +/moonlit: \{[^\n]*?ceil:([\d.]+)/.exec(WORLD)[1], mc = +/MOON_CEIL = ([\d.]+)/.exec(WORLD)[1], mr = +/MOON_R = ([\d.]+)/.exec(WORLD)[1];
+  assert.ok(mc >= sky && mc <= 0.9, `MOON_CEIL ${mc} against the moonlit sky's ${sky}`);
+  assert.ok(WORLD.includes('mk = MOON_CEIL / WSKY.moonlit.ceil; SKYN.moonC.set(lchA([MF.L[0] * mk, MF.L[1] * mk, MF.L[2]]));'), 'the disc drawn by its own ceiling');
+  assert.ok(WORLD.includes('gl.uniform4f(P.u.uCeil, L.ceil === undefined ? 2 : L.ceil, CEIL_KNEE, Math.max(0, MOON_CEIL - WSKY.moonlit.ceil), MOON_R);') && WORLD.includes('if (P.u.uMoon) gl.uniform4fv(P.u.uMoon, SKYN.moon);'), 'the composite given the disc\'s lift over the sky\'s ceiling and the moon the sky draws');
+  const f = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'fs-comp.glsl'), 'utf8'), b = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
+  assert.ok(f.includes('if (uCeil.z > 0.0 && uMoon.w > 0.0 && mf > 0.1) {') && f.includes('cz += uCeil.z * (1.0 - smoothstep(uCeil.w - e, uCeil.w + e, degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);') && f.includes('Kc = cz - uCeil.y;'), 'the lift: the disc, no cloud or land before it');
+  assert.ok(b.includes('mr = ' + mr.toFixed(1) + ',') && b.includes('ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;'), 'the composite\'s disc the sky\'s own: the same radius, measured on the image plane');
+  assert.ok(!/\b(uMask\w*|uWords|uKeep\w*)\b/.test(f), 'no words input');
+});
+
 test('night: the moon\'s disc stands at the ceiling, by hue apart from the moonlit clouds, low in chroma; its glow never olive', () => {
   const m = /moonlit: \{[^\n]*?clLit:\[([\d.]+),([\d.]+),([\d.]+)\][^\n]*?fx:\{moon:\{r:[\d.]+,L:\[([\d.]+),([\d.]+),([\d.]+)\],glow:\[([\d.]+),([\d.]+),([\d.]+)\][^\n]*?ceil:([\d.]+)/.exec(WORLD);
   assert.ok(m, 'the moonlit sky\'s clLit, fx.moon and ceil');
@@ -989,6 +1004,7 @@ test('night: the moon\'s disc stands at the ceiling, by hue apart from the moonl
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   assert.ok(g.includes('c += uMoonG / max(gy, 1e-5) * max(gy - dot(c, LUMA), 0.0) * gk;') && !g.includes('max(c, uMoonG)'), 'the glow adds its own light up to its luminance, never a per-channel max');
   assert.ok(g.includes('smoothstep(mr - max(mpx * 0.8, 0.04), mr + max(mpx * 0.8, 0.04), ma)'), 'the disc\'s edge crisp: about a pixel either side');
+  assert.ok(glow[0] <= shown(disc[0]) - 0.08, `the glow at its limb L ${glow[0]}, the disc shown at ${shown(disc[0]).toFixed(3)}: not clearly under it`);
 });
 
 // ------------------------------------------------------------------ the meteors (delight-night §2)

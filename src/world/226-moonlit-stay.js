@@ -195,23 +195,10 @@
     if (sh.w > 0 || MOON.a.w > 0) { MOON.off[0] = angd(az0, MOON.a.az); MOON.off[1] = el0 - MOON.a.el; } else MOON.off[0] = MOON.off[1] = 0;
   }
   function moonEase(dt) { if (!MOON.off[0] && !MOON.off[1]) return; var k = Math.exp(-dt / MOON_EASE); MOON.off[0] *= k; MOON.off[1] *= k; if (Math.abs(MOON.off[0]) < 1e-7 / DEG) MOON.off[0] = 0; if (Math.abs(MOON.off[1]) < 1e-7 / DEG) MOON.off[1] = 0; }
-  /* (delight-weather 4) the glory's uniform: the moon's own direction (the air's airMoon, at the drawn sky time, as the
-     sky draws it) and the amount, the moon's own (w: nought on any sky but the moonlit) while it stands over the sea's
-     top (its first 3 degrees up: the point opposite it under the horizon) */
-  var GLORYU = new Float32Array(4), GLORYT = NaN, GLORYP = -1;
-  function gloryUniform() {
-    var tD = SIM.V ? SIM.t - (1 - SIM.alpha) * SIM_DT + SKY.dt : NaN;
-    if (tD === GLORYT && MOON.plans === GLORYP) return GLORYU;   // (and the moon's plan: a resize re-plans it at the same moment (reduced motion's still), and the glory follows it)
-    GLORYT = tD; GLORYP = MOON.plans; GLORYU[3] = 0;
-    if (!SIM.V) { GLORYU[0] = 0; GLORYU[1] = 1; GLORYU[2] = 0; return GLORYU; }
-    var m = airMoon(tD); GLORYU[0] = m.d[0]; GLORYU[1] = m.d[1]; GLORYU[2] = m.d[2];
-    GLORYU[3] = DEVMODE && MOONF.moonOff ? 0 : m.w * mrSmooth(0, 3, m.el);
-    return GLORYU;
-  }
   function skyNightUniforms(P) {
     var V = SIM.V, fx = SKY.fx, u = P.u;
     if (!u.uMoon) return;
-    if (!SKYN.c0 && V) { var MF = WSKY.moonlit.fx.moon; SKYN.moonC.set(lchA(MF.L)); SKYN.moonG.set(lchA(MF.glow)); SKYN.c0 = true; }   // (the moon's disc and glare: the moonlit sky's own table)
+    if (!SKYN.c0 && V) { var MF = WSKY.moonlit.fx.moon, mk = MOON_CEIL / WSKY.moonlit.ceil; SKYN.moonC.set(lchA([MF.L[0] * mk, MF.L[1] * mk, MF.L[2]])); SKYN.moonG.set(lchA(MF.glow)); SKYN.c0 = true; }
     if (V) { moonShown(SIM.t - (1 - SIM.alpha) * SIM_DT + SKY.dt, MOON.s); SKYN.moon[0] = MOON.s.d[0]; SKYN.moon[1] = MOON.s.d[1]; SKYN.moon[2] = MOON.s.d[2]; SKYN.moon[3] = DEVMODE && MOONF.moonOff ? 0 : MOON.s.w; }   // (the moon on its route at the drawn time, as the camera and the stars are; fx[4] kept for the record only)
     else { SKYN.moon[0] = 0; SKYN.moon[1] = 1; SKYN.moon[2] = 0; SKYN.moon[3] = 0; }
     SKYN.night[0] = fx[0]; SKYN.night[1] = SUNU.on ? 0 : fx[1]; SKYN.night[2] = 0;   /* (physics: night/stars) no twinkle: the stars hold still in every frame (the audit's rank 4) */ SKYN.night[3] = STAR_TOP_Y;

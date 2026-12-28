@@ -192,21 +192,27 @@ so that no vertex shader's text changes: T2 reads none back).
 The skies keep all their own light under a ceiling (uCeil, OKLab L 0.53
 with a soft knee, the same everywhere on the window: the world's own
 light, never a function of where the words are); the moon is a pale disc
-held under it too (the owner, 2026-12-28: pale and luminous as a full moon,
-never a grey-brown coin): round on the window and the same size wherever it
-stands (its edge measured on the image plane, so near a corner it is not the
-oval a wide lens makes of a disc), faintly warm white (L 0.7, C 0.008, h 95:
-shown at the ceiling's L; the air dims it low down but no longer tints it),
-its maria faint (MOON_DARK 0.7), with a soft glow close about it (a tenth of
-the glow's light within three of the disc's radii). Nothing about the sun or
+(the owner, 2026-12-28: pale and luminous as a full moon, never a grey-brown
+coin): round on the window and the same size wherever it stands (its edge
+measured on the image plane, so near a corner it is not the oval a wide lens
+makes of a disc), faintly warm white (L 0.62, C 0.008, h 95, for a disc held
+at the sky's ceiling; the air dims it low down but no longer tints it), its
+maria at MOON_DARK 0.38 of the highlands, with a soft glow close about it
+(glow L 0.42: at the limb it stands about 0.12 under the disc, so the disc is
+the brightest thing there; a tenth of the glow's light within three of the
+disc's radii). The disc has a ceiling of its own, MOON_CEIL (225), today the
+sky's own 0.525: the composite lifts its ceiling to MOON_CEIL over the open
+disc alone (the moon's direction, the camera and MOON_R, measured on the image
+plane as the sky draws it; no cloud before it, no land: uMoon, never the
+words), and the disc's light is drawn scaled by MOON_CEIL over the sky's
+ceiling so its maria show at either. Raising MOON_CEIL brightens the disc and
+nothing else; light-words-only's ceiling is the owner's, so it moves only by
+his word. Nothing about the sun or
 the moon is drawn as a ring: the 22 deg halo, its moon dogs, the corona's
 coloured rings and the sun's faint ring are gone (the owner, 2026-12-28:
-"this big circle of light around? Is that intentional?"). Opposite the moon,
-the moonlit cloud sea holds a glory (a bright
-centre and pastel rings, the first red ring at 3.9 deg: a cloud's 6 um
-droplets) and a broad white fogbow at 37 deg: more of the sea's own light,
-a function of the view's angle alone, on the sea's surface only (above-glsl's
-A_glory, the moon's direction from the air's airMoon; test/unit/glory.mjs). A sun or moon never fades where it stands (the
+"this big circle of light around? Is that intentional?"). The glory and the
+fogbow on the moonlit cloud sea are gone with them (the hub, 2026-12-28:
+rings of light in the same sky); there was none by sunlight. A sun or moon never fades where it stands (the
 owner: "yep this. same w sun.").
 
 The moon keeps the sky's one rate (THE CLOCK): where it can be seen it moves
@@ -373,8 +379,8 @@ Scientific Visualization Studio CGI Moon Kit (https://svs.gsfc.nasa.gov/4720/,
 public domain; docs/licences.md), resampled by tools/night/moonmap.py to an
 orthographic 32 x 32 disc at 4 bits a cell (MOONA), read bilinear across the
 disc: the maria's true outlines and their varied darkness, Oceanus Procellarum
-with them; the map's darkest level at MOON_DARK (0.7) of the highlands' light,
-the highlands at the disc's own colour, so nothing passes the light ceiling;
+with them; the map's darkest level at MOON_DARK (0.38) of the highlands' light,
+the highlands at the disc's own colour, so nothing passes the disc's ceiling;
 lunar north toward the celestial pole (the sky's frame), so the face turns with
 the pole's tilt at 64 deg north; lit by the phase (its terminator crosses the
 features). At the disc's 36 px a cell is about a pixel: as the disc slides by
@@ -1122,7 +1128,7 @@ physics: clouds/drift). It holds:
 - One moon direction (physics: air/moon-dir), AIRAPI.moonDir(): the
   moon's disc as drawn this frame (its direction, its weight on show,
   az and el), at the very moment and on the very route the night sky's
-  uMoon is drawn at, so a glory, a fogbow or a moonlit edge stands on the
+  uMoon is drawn at, so a moonlit edge stands on the
   disc. The key light (keyAt) is the moon's light on the land at night
   from a low, fixed place (5-14 deg up); it is not where the disc is.
 - The wind by sky (physics: air/wind-by-sky): the sky is the time of
