@@ -3,7 +3,7 @@
      stars' top */
   // (night contrast A) the light ceiling's knee narrowed, 0.08 -> 0.04: what stands under ceiling - knee passes as it
   // is, so a night's highlights keep their contrast; the ceiling itself, and so the words' worst contrast, unchanged
-  var CEIL_KNEE = 0.04, STAR_TOP_Y = 0.0911, MOON_R = 1.8, MOON_FOOT = 4.5, MOON_KEEP = 12, MOON_CEIL = 0.525;
+  var CEIL_KNEE = 0.04, STAR_TOP_Y = 0.0911, MOON_R = 1.8, MOON_FOOT = 4.5, MOON_KEEP = 12, MOON_CEIL = 0.85;
   /* (physics: weather/far-anvil) the sun's own height now, deg: in a change through the sun's band, the one the sun is
      drawn at (223's SUNU.es); otherwise the two skies' own (a night's AIR_SUN_NIGHT) on the change's clock */
   function anvSunEl() {

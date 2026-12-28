@@ -36,7 +36,9 @@
 // plant: {"file": "src/world/220-time-day.js", "find": "glow:[0.42,0.006,95]", "with": "glow:[0.52,0.006,95]", "why": "the glow as bright as the disc at its limb: the disc reads darker than its own light"}
 // plant: {"file": "src/world/glsl/fs-comp.glsl", "find": "degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);", "with": "degrees(atan(length(mq))))) * step(5.9e4, zl);", "why": "the disc's own ceiling lifting a cloud that stands before the moon"}
 // plant: {"file": "src/world/glsl/fs-comp.glsl", "find": "degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);", "with": "degrees(atan(length(mq))))) * (1.0 - cl.a);", "why": "the disc's own ceiling lifting an island that stands before the moon"}
-// plant: {"file": "src/world/416-draw-bloom-composite.js", "find": "Math.max(0, MOON_CEIL - WSKY.moonlit.ceil), MOON_R);", "with": "MOON_CEIL, MOON_R);", "why": "the disc's ceiling added whole to the sky's: as shipped the disc passes the ceiling"}
+// plant: {"file": "src/world/416-draw-bloom-composite.js", "find": "Math.max(0, MOON_CEIL - WSKY.moonlit.ceil), MOON_R);", "with": "MOON_CEIL, MOON_R);", "why": "the disc's ceiling added whole to the sky's: the disc passes its own"}
+// plant: {"file": "src/world/220-time-day.js", "find": "glow:[0.42,0.006,95]}}, ceil:0.525 },", "with": "glow:[0.42,0.006,95]}}, ceil:0.85 },", "why": "the moonlit sky lifted whole to the disc's ceiling: the clouds and the glow past 0.53"}
+// plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-393x861\":[[22.1,158.5,370.8,354.6]", "with": "\"hi-393x861\":[[22.1,354.5,370.8,354.6]", "why": "the plan reading the name's box 196 px low on the owner's window (402x650, the hi-393x861 still): the moon placed onto the name"}
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;", "with": "ma = ma0;", "why": "the disc drawn by its angle alone: an oval coin toward the window's corners, where the moon now stands"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-2268x1080\":[[800.6,222.2,1467.2,433.8]", "with": "\"hi-2268x1080\":[[933.2,339.4,1334.7,433.8]", "why": "the still's own name box alone: on its band's smallest window the words stand bigger, and the moon's footprint falls on them"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-1080x1080\":[[268.9,300.5,810.9,441.4]", "with": "\"hi-1080x1080\":[[339.2,347,740.7,441.4]", "why": "the square still's own name box alone: on 800x720 the evening star's path falls on the bigger name"}
@@ -235,6 +237,56 @@ test('night: every place the opening moon may take is whole and clear of the wor
   assert.ok(bars >= 10, `${bars} phone windows with a bar walked`);
   assert.ok(n >= 1000, `${n} places walked (the test is not empty)`);
   console.log(`# opening moon on the bands' smallest windows: ${n} places, the nearest box ${least.toFixed(2)} deg, the disc ${edge.toFixed(2)} deg inside the edge at least`);
+});
+
+test('night: the opening moon keeps clear of the words along its whole stay, on every iPhone window, the bar in and out', () => {
+  const R = cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END');
+  const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {') +
+    ' return { moonPlan, moonAt, mrCam, mrProj, mrPix, mrRay, mrAng, MRK, moonBandDir, moonPlaceS, MOON_XS, MOON_UPS }; })')();
+  const SF = vm.runInThisContext('(function () { var DEG = Math.PI / 180, CAMUP = ' + /var CAMUP = ([\d.]+);/.exec(WORLD)[1] + ', FOV_LONG = ' + /var FOV_LONG = ([\d.]+);/.exec(WORLD)[1] + ', MOON_KEEP = ' + /MOON_KEEP = ([\d.]+)/.exec(WORLD)[1] +
+    '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +
+    cut(WORLD, '  function frustumFor(', '  function setFrustum(') + cut(WORLD, '  var STILL_MIN = ', '  function stillInputs(') + ' return { stillFrame, stillView }; })')();
+  const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'golden', 'still-words.json'), 'utf8'));
+  const edge = (C, I, boxes) => { const r = []; for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) { const v = M.mrPix(C, I, px, py), l = Math.hypot(v[0], v[1], v[2]); r.push([v[0] / l, v[1] / l, v[2] / l]); } return r; };
+  const foot = (rays, d) => { let m = -1; for (const r of rays) { const c = d[0] * r[0] + d[1] * r[1] + d[2] * r[2]; if (c > m) m = c; } return Math.acos(Math.min(1, m)) * 180 / Math.PI; };
+  const W8 = new Set(), KEEP = +/MOON_FOOT = ([\d.]+)/.exec(WORLD)[1];
+  let n = 0, wins = 0, least = 180, out = { d: [0, 0, 0] };
+  for (const key of Object.keys(G)) {
+    if (!(G[key].bars || []).length) continue;
+    const [tier, sh] = key.split('-'), [w0, h0] = sh.split('x').map(Number), F = SF.stillFrame(tier, w0, h0, FRAME0);
+    const vS = SF.stillView(F.bw, F.bh, FRAME0, {});
+    const views = [];
+    for (const [W, , Hl, shown, hidden] of G[key].bars) {
+      W8.add(W); wins++;
+      const aw = W / Hl, ty = aw >= F.bw / F.bh ? vS.tanX / aw : vS.tanY, vL = SF.stillView(W, Hl, FRAME0, {});
+      views.push([`${W}x${Hl}`, { W, H: Hl, tanX: ty * aw, tanY: ty }, vS.pN, [shown, hidden], {}], [`${W}x${Hl} in its own view`, { W, H: Hl, tanX: vL.tanX, tanY: vL.tanY }, vL.pN, [shown, hidden], {}]);
+    }
+    for (const sigma of [1, -1]) for (const psi of [37, 151]) for (const up of M.MOON_UPS) {
+      const I = { psi, pN: F.pN, pL: F.pN, tanX: F.tanX, tanY: F.tanY, W: F.W, H: F.H, boxes: F.boxes, keepPx: F.keepPx, coarse: F.coarse, noRoom: false, keyAz: psi + 160, side: 1, sigma, lift: 0, ...OPEN_T, landX: M.MRK.LANDX, landUp: up };
+      const P = M.moonPlan(I);
+      if (!(P.room || P.landRoom)) continue;
+      for (const x of P.landSide ? [P.landX] : M.MOON_XS) {
+        const sk = M.moonPlaceS(P, I, x);
+        if (sk > P.thetaE - 2 * M.MRK.R - 1) continue;
+        const P2 = M.moonPlan({ ...I, landX: x }), d0 = M.moonBandDir(P, sk, [0, 0, 0]);
+        M.moonAt(P2, 1e-6, out);
+        assert.ok(M.mrAng(out.d, d0) < 0.05, `${key} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x}): the stay starts ${M.mrAng(out.d, d0).toFixed(3)} deg from its place`);
+        for (let t = 0; t <= AFTER; t += 10) {
+          M.moonAt(P2, t + 1e-6, out); if (!(out.w > 0)) continue;
+          for (const [wn, V, pN, sets, RC] of views) {
+            const C = RC[psi] ? RC[psi].C : M.mrCam(psi, pN), q = M.mrProj(C, V, out.d), mx = 1 + 2 * Math.tan(M.MRK.R * Math.PI / 180) / Math.min(V.tanX, V.tanY);
+            if (!RC[psi]) RC[psi] = { C, rays: sets.map((bx) => edge(C, V, bx)) };
+            if (!(q[2] > 0 && Math.abs(q[0]) < mx && Math.abs(q[1]) < mx)) continue;
+            for (const rays of RC[psi].rays) { const f = foot(rays, out.d); n++; least = Math.min(least, f);
+              assert.ok(f >= KEEP - 1e-9, `${key} at ${wn} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x}) at ${t} s: the footprint ${f.toFixed(2)} deg from a word box (${KEEP})`); }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(wins >= 14 && [...W8].sort((a, b) => a - b).join() === '360,375,390,393,402,412,414,428,430,440', `the iPhone windows walked: ${wins}, widths ${[...W8].sort((a, b) => a - b)}`);
+  assert.ok(n >= 5000, `${n} moments walked (the test is not empty)`);
+  console.log(`# opening moon's whole stay on ${wins} iPhone windows: ${n} moments, the nearest box ${least.toFixed(2)} deg`);
 });
 
 // moonLobes lays out cells the streamer has not reached (the hub's round-4 nit): a layout only, so the late program's
@@ -980,13 +1032,20 @@ test('physics: sky/purple-light: the purple light above the hidden sun, by its d
 // to make room, so the disc stands at the ceiling's L (its table L through fs-comp's shoulder, CEIL_KNEE), parts from the
 // clouds by hue (at least 60 deg from their lit colour's) with low chroma (neutral to faintly warm, C <= 0.015), and
 // its glow adds its own light up to its luminance (no per-channel max of a blue sky and a warm glow, which read olive)
-test('night: the moon\'s disc has a ceiling of its own, MOON_CEIL, lifted in the composite over the open disc alone', () => {
-  const sky = +/moonlit: \{[^\n]*?ceil:([\d.]+)/.exec(WORLD)[1], mc = +/MOON_CEIL = ([\d.]+)/.exec(WORLD)[1], mr = +/MOON_R = ([\d.]+)/.exec(WORLD)[1];
-  assert.ok(mc >= sky && mc <= 0.9, `MOON_CEIL ${mc} against the moonlit sky's ${sky}`);
+test('night: the moon\'s disc alone passes the light ceiling, to its own (the owner, 2026-12-28: "Yes"); all else stays under 0.53', () => {
+  const { WSKY } = skyWorld(1, 'night', 0.5), mc = +/MOON_CEIL = ([\d.]+)/.exec(WORLD)[1], mr = +/MOON_R = ([\d.]+)/.exec(WORLD)[1];
+  const LW = JSON.parse(fs.readFileSync(path.join(ROOT, 'RULES.json'), 'utf8')).rules.find((r) => r.id === 'light-words-only');
+  assert.ok(mc >= 0.8 && mc <= 0.9, `MOON_CEIL ${mc}: about L 0.85`);
+  assert.ok(LW.rule.includes(`the moon's disc alone may pass it, to OKLab L ${mc} (MOON_CEIL)`), 'light-words-only names the disc\'s own ceiling, the value 225 holds');
+  assert.ok(LW.source.some((s) => s.quote === 'Yes' && s.date === '2026-12-28'), 'the owner\'s word for it in the rule\'s sources');
+  for (const id of Object.keys(WSKY)) assert.ok(WSKY[id].ceil <= 0.53, `${id}'s light ceiling ${WSKY[id].ceil}: everything but the disc under 0.53`);
+  const MF = WSKY.moonlit.fx.moon, sky = WSKY.moonlit.ceil;
+  assert.ok(MF.glow[0] <= sky - 0.1, `the glow drawn at L ${MF.glow[0]}: under the sky's ceiling ${sky}, so the disc's lift never reaches it`);
   assert.ok(WORLD.includes('mk = MOON_CEIL / WSKY.moonlit.ceil; SKYN.moonC.set(lchA([MF.L[0] * mk, MF.L[1] * mk, MF.L[2]]));'), 'the disc drawn by its own ceiling');
   assert.ok(WORLD.includes('gl.uniform4f(P.u.uCeil, L.ceil === undefined ? 2 : L.ceil, CEIL_KNEE, Math.max(0, MOON_CEIL - WSKY.moonlit.ceil), MOON_R);') && WORLD.includes('if (P.u.uMoon) gl.uniform4fv(P.u.uMoon, SKYN.moon);'), 'the composite given the disc\'s lift over the sky\'s ceiling and the moon the sky draws');
   const f = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'fs-comp.glsl'), 'utf8'), b = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
-  assert.ok(f.includes('if (uCeil.z > 0.0 && uMoon.w > 0.0 && mf > 0.1) {') && f.includes('cz += uCeil.z * (1.0 - smoothstep(uCeil.w - e, uCeil.w + e, degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);') && f.includes('Kc = cz - uCeil.y;'), 'the lift: the disc, no cloud or land before it');
+  assert.ok(f.includes('if (uCeil.z > 0.0 && uMoon.w > 0.0 && mf > 0.1) {') && f.includes('cz += uCeil.z * (1.0 - smoothstep(uCeil.w - e, uCeil.w + e, degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);') && f.includes('Kc = cz - uCeil.y;'), 'the lift: the disc alone, no cloud or land before it');
+  assert.equal((f.match(/\bcz\b/g) || []).length, 3, 'the lifted ceiling read once, by the ceiling itself');
   assert.ok(b.includes('mr = ' + mr.toFixed(1) + ',') && b.includes('ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;'), 'the composite\'s disc the sky\'s own: the same radius, measured on the image plane');
   assert.ok(!/\b(uMask\w*|uWords|uKeep\w*)\b/.test(f), 'no words input');
 });

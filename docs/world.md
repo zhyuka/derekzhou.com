@@ -200,14 +200,21 @@ at the sky's ceiling; the air dims it low down but no longer tints it), its
 maria at MOON_DARK 0.38 of the highlands, with a soft glow close about it
 (glow L 0.42: at the limb it stands about 0.12 under the disc, so the disc is
 the brightest thing there; a tenth of the glow's light within three of the
-disc's radii). The disc has a ceiling of its own, MOON_CEIL (225), today the
-sky's own 0.525: the composite lifts its ceiling to MOON_CEIL over the open
-disc alone (the moon's direction, the camera and MOON_R, measured on the image
-plane as the sky draws it; no cloud before it, no land: uMoon, never the
-words), and the disc's light is drawn scaled by MOON_CEIL over the sky's
-ceiling so its maria show at either. Raising MOON_CEIL brightens the disc and
-nothing else; light-words-only's ceiling is the owner's, so it moves only by
-his word. Nothing about the sun or
+disc's radii). The disc alone passes the light ceiling, to its own,
+MOON_CEIL 0.85 (225; the owner, 2026-12-28, asked "Can I make the moon
+brighter than your white-text rule allows?": "Yes"; light-words-only): a
+warm cream white, its maria showing at 33 px, the value chosen by eye on
+true-size frames at 402x650 and 402x874 (0.80 read a little grey, 0.88 flat
+white). The composite lifts its ceiling to MOON_CEIL over the open disc alone
+(the moon's direction, the camera and MOON_R, measured on the image plane as
+the sky draws it; no cloud before it, no land: uMoon, never the words), and
+the disc's light is drawn scaled by MOON_CEIL over the sky's ceiling so its
+maria show. The glow, the stars, the clouds and all else stay under 0.53:
+every pixel outside a box the disc's size is the same as with the disc held
+at the sky's ceiling, to 3 levels of 255. test/unit/sky.mjs pins the three:
+the disc's own ceiling as light-words-only states it, every sky's ceiling
+under 0.53, and the opening moon's whole stay clear of the words on every
+iPhone window, the bar in and out. Nothing about the sun or
 the moon is drawn as a ring: the 22 deg halo, its moon dogs, the corona's
 coloured rings and the sun's faint ring are gone (the owner, 2026-12-28:
 "this big circle of light around? Is that intentional?"). The glory and the
@@ -451,12 +458,15 @@ out from a read-back at an eighth fell to 4.27:1 at 1920x1080, a thin lit
 edge under the credit averaged away). W8: on every sky no pixel the world
 draws stands above OKLab L 0.53 outside the moon's footprint (the ink
 birds aside), and the moon's footprint (4.5 degrees about it) stands
-clear of every block of words at the view's own heading (a visitor's drag
-can bring the moon behind them; they still read there, the credit
-at 4.80:1 the lowest measured so, at 1440x900, with the moon's
-route). So 4.5:1 held against every ground pixel measured under
-the words (docs/verify.md; the credit's lowest at the view's own
-heading 4.90:1). The ceiling bounds lightness (OKLab L), not
+clear of every block of words at the view's own heading. So 4.5:1 held
+against every ground pixel measured under the words (docs/verify.md; the
+credit's lowest at the view's own heading 4.90:1). A visitor's drag can
+bring the moon behind them (the owner's yes of 2026-12-28 was given on that
+condition: by itself never, a drag behind a few letters for a moment), and
+it stays where the drag leaves it (the tilt holds; it drifts 0.24 px/s on a
+phone, 0.45 on a 1440x900 window) until the next drag or the sky's first
+change: over the disc's own L 0.85 the letters it stands behind read about
+1.6:1 (1.55:1 over its brightest tenth, measured). The ceiling bounds lightness (OKLab L), not
 luminance, so the margin depends on hue: on a saturated green at the
 ceiling the credit would be about 4.4-4.5:1. A bird passing behind the
 words (since 2026-11-05 nothing masks it there) is not held to these
