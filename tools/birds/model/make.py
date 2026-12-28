@@ -10,8 +10,9 @@ wingmodel.js) so the posed form shows the measured observables; then the served 
 
 The full model, every number with its source, basis, licence and notes, is model_full.json, kept here and never
 served. The served copy keeps every number exactly as the full model has it and drops every note (each string
-property, and the text label at the end of a list of numbers), with one credits comment at its top
-(the owner's choice, 2026-11-06: "Strip notes, keep 1 credit line"). Needs numpy (BSD) and node.
+property, and the text label at the end of a list of numbers), with one credit line, its first property, credits
+(the owner's choice, 2026-11-06: "Strip notes, keep 1 credit line"; a string, read by nothing, since the code holds no
+comment). Needs numpy (BSD) and node.
 """
 import json, os, subprocess, sys, tempfile
 
@@ -21,6 +22,21 @@ REPO = os.path.dirname(REPO)   # (tools/birds/model/ -> the repository)
 FORM = os.path.join(REPO, 'src', 'birds', 'model')
 SERVED = os.path.join(FORM, 'model.js')
 FULL = os.path.join(HERE, 'model_full.json')
+
+CREDITS = (
+    "Data credits, each source by its licence and its DOI or URL. CC BY 4.0: "
+    "doi:10.6084/m9.figshare.c.5503989; doi:10.6084/m9.figshare.c.5275490; "
+    "doi:10.6084/m9.figshare.8856161; doi:10.6084/m9.figshare.11369364; doi:10.3390/biomimetics9090555; "
+    "doi:10.1002/ece3.2585; doi:10.1007/s10336-022-01978-1; doi:10.1371/journal.pbio.3000299; "
+    'doi:10.1098/rsif.2022.0168; doi:10.7554/eLife.44986 (video); doi:10.1098/rspb.2019.1083; "4K Free '
+    'Stock Footage: Seagulls" (https://archive.org/search?query=%224K+Free+Stock+Footage%3A+Seagulls%22); '
+    "doi:10.7554/eLife.45071; and, CC BY: doi:10.1371/journal.pone.0028672; "
+    "doi:10.1371/journal.pbio.0050197; doi:10.1098/rsif.2014.0645; doi:10.1371/journal.pone.0005400; "
+    "doi:10.1242/jeb.249393; doi:10.6084/m9.figshare.4236305.v2. CC BY 3.0: "
+    "doi:10.1371/journal.pone.0063982. CC0: doi:10.5281/zenodo.4963689; doi:10.5441/001/1.78152p3q; "
+    "doi:10.7554/eLife.44986 (data). Public domain: https://ntrs.nasa.gov/citations/20040075526 (NASA). "
+    "Facts cited from study-only sources are listed in tools/birds/model/LICENSES.md."
+)
 
 
 def run(cmd, env=None):
@@ -50,7 +66,7 @@ def make(tmp):
         {'STROKE_SCALE': ss, 'HERON': json.dumps(S['heron'])})
     run(['node', os.path.join(HERE, 'solve.js'), FORM, raw, solved])
     full = open(solved).read()
-    served = 'self.WINGMODEL_DATA = ' + json.dumps(strip(json.loads(full)), separators=(',', ':')) + ';\n'
+    served = 'self.WINGMODEL_DATA = ' + json.dumps(dict(credits=CREDITS, **strip(json.loads(full))), separators=(',', ':')) + ';\n'
     return full, served
 
 
