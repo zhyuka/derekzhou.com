@@ -31,6 +31,5 @@ and streams (## THE WEATHER). docs/verify.md before anything visible ships.
   every assembly writes the spans' stamp in (tools/plan.mjs fillStamp).
 - Forced colours: read them from the world's own media query list (forced()), never from the one it listens on (in
   Chromium a read takes up the change and its event never fires: the world did not come back when they ended); while
-  they hold from the load no render target of the world's is made (docs/world.md, ## FALLBACKS). tools/gpu/forced-off.js
-  (T2's job) checks the world comes back.
+  they hold from the load no render target of the world's is made (docs/world.md, ## FALLBACKS).
 - npm run check:quick after each edit; node --test 'test/unit/*.mjs' before a PR.

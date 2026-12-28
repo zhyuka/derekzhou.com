@@ -29,7 +29,7 @@ whole-cell lattice, (cell + aG) x cell size in one fp32 product, so the rings'
 seams meet to the bit however far the flight has gone: origin metres + aG x
 cell size parted them by 1.6 cm at 100 km and 12.5 cm at 681 km, the owner's
 one-pixel lines (2026-11-14); test/unit/clipmap.mjs replays it in fp32 and
-lints the old form, tools/gpu/seams.js reads both land programs on a GPU), the cloud bodies baked
+lints the old form), the cloud bodies baked
 once each into small 3D textures and marched at half resolution (brought
 up by a cubic interpolating spline clamped to the range of the 2x2 texels it lies
 between: sharp in the distance, never a ring), bloom, and the composite
@@ -100,7 +100,10 @@ rim whose top it stands above. On the world's coast the land's rim stands
 over the sea's top everywhere measured: on the recorded grounds of seeds 3
 and 11 (15.5 km of coast, 200 m landward of the coastline) the rim is
 7-32 m over the sea's top (p10-p90, median 18-22 m), and the sea clears it
-at 1 coast cell of 1,550, by 0.7 m. The physics that would lift it there is
+at 1 coast cell of 1,550, by 0.7 m. Seed 3's recording is no longer kept in
+test/golden/ground/ (nothing reads it); its data is in git's history, at
+main's commit 62400f7fa84c354d7316540bd1c2c4d974bdff66 (test/golden/ground/3.bin
+and 3.json there). The physics that would lift it there is
 an onshore wind piling the marine layer against the coast by U^2 / 2g'
 (g' = g dtheta / theta over an inversion of 5-10 K,
 https://doi.org/10.1175/MWR-D-11-00121.1; the reduced-gravity flow,
@@ -474,9 +477,9 @@ the Apple bench's film, 2026-11-16, Safari 26.6 on an M-series Mac with the gate
 shown after 298-399 ms and the words and the world together at 0.4-0.6 s, where today's path shows the
 world at 1.9 s; a build's first visit compiles the Metal pipelines afresh, about twice the time, and
 past the 1 s the page takes the path below) is the last net: past it
-the link is taken out and the path below goes on. T2 shows the world's
-first frame byte for byte the one without the hold (frame 0: gstep
-counts a world shown in the page's own load as shown at frame 0). The
+the link is taken out and the path below goes on. T2 showed the world's
+first frame byte for byte the one without the hold (a world shown in the
+page's own load counted as shown at frame 0). The
 ink birds stay deferred and join after the show.
 
 ## BOOT
