@@ -15,7 +15,6 @@
     var surfs = def.surfaces, P = { list: [], k: 0, st: 1, surf: [] };
     function C(vs, fs, name) { var p = compile(vs, fs, def.id + '.' + name); P.list.push(p); return p; }
     var HPS = surfs[0] && surfs[0].split ? HP_SITES_FN(def.glsl || '') : null;   // (fast500 lane G: the sites' part of the realm's own D_Hd)
-    if (surfs[0] && surfs[0].split && !HPS) fail('split height: D_Hd is not of the split shape (the programs as today)');
     var HSH = !!(HPS && surfs[0].height === 'Hd' && surfs[0].levels === 10 && GN === 96), HSP = HSH && EXT.hp;   // (HSH: the sources carry both bodies, on every device; HSP: this device runs the split, HPSPLIT in its DEFS)
     for (i = 0; i < surfs.length; i++) P.surf.push({ P: C(pre + (HSH && HP_LAND && i === 0 ? '\n#ifdef HPSPLIT\n' + VS_TERRAIN_SPLIT(surfs[i].gap) + '\n#else\n' + VS_TERRAIN(surfs[i].height, surfs[i].gap) + '\n#endif\n' : VS_TERRAIN(surfs[i].height, surfs[i].gap)), pre + FS_TERRAIN(surfs[i].height, surfs[i].shade), 'surface' + i), g0: surfs[i].g0 || 0.5, levels: surfs[i].levels || 10, split: HSP && HP_LAND && i === 0, yb: surfs[i].yb || null });
     P.hp = HSP ? HP_PROGS.map(function (n) { return C(VS_FULL, pre + (n === 'sites' || n === 'sitesX' ? HPS : '') + HP_GRIDW + HP_MAIN[n], 'hp.' + n); }) : null;

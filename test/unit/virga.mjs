@@ -9,7 +9,9 @@
 // plant: {"file": "src/world/231-cells-resolve.js", "find": "if (C.air && SHOWNT >= 0 && clb &&", "with": "if (SHOWNT >= 0 && clb &&", "why": "virga under the cloud sea's canyon walls"}
 // plant: {"file": "src/world/410-drawing-frame.js", "find": "      if (B.vg && !(EP.virga && EP.virga.ok) && B.fade > 0) B.vg = null;", "with": "", "why": "a body in sight before the late program is made gains its strand in view (a pop)"}
 // plant: {"file": "src/world/073-late-programs.js", "find": "var LATE_HELD = ['engine.creature', 'engine.virga'];", "with": "var LATE_HELD = ['engine.creature'];", "why": "virga's program issued before the show (the boot's frames)"}
-// plant: {"file": "src/world/360-engine-programs.js", "find": "return l[0] !== 'virga' || lateCan();", "with": "return true;", "why": "virga's program made before the show where no program can be late (WebKit's and the byte phones' boots a frame or two longer)"}
+// plant: {"file": "src/world/360-engine-programs.js", "find": "return l[0] !== 'virga' || lateWhere();", "with": "return true;", "why": "virga's program made before the show where no program can be late (WebKit's and the byte phones' boots a frame or two longer)"}
+// plant: {"file": "src/world/360-engine-programs.js", "find": "return l[0] !== 'virga' || lateWhere();", "with": "return l[0] !== 'virga' || lateCan();", "why": "a restored context never makes virga's program again (a restored visit draws no strand)"}
+// plant: {"file": "src/world/073-late-programs.js", "find": "function lateWhere() { return !!EXT.parAll && !STILLMODE && !FRUN; }", "with": "function lateWhere() { return !!EXT.parAll && !STILLMODE && !FRUN && !BOOT.restore; }", "why": "a restored context never makes virga's program again (a restored visit draws no strand)"}
 // plant: {"file": "src/world/213-virga.js", "find": " gl.uniform3fv(P.u.uGP, g.p);", "with": "", "why": "the strand's path never handed to its program (a NaN strip, drawn nowhere)"}
 // plant: {"file": "src/world/213-virga.js", "find": "    if (baseAG - P.end < VIRGA_LONG * 2 * hw) return null;", "with": "", "why": "short strands kept: a round blob under the base that reads as a glow, not falling rain"}
 // plant: {"file": "src/world/213-virga.js", "find": "k = smooth(VIRGA_LONG, VIRGA_LONG + 1, virgaAspect(B, g, CAM.pos, FR.tanX, RES[0]));", "with": "k = 1;", "why": "a strand drawn however short it looks on screen (far, or seen from under it)"}
@@ -73,7 +75,11 @@ test('virga: only on free clouds born after the show; never gained in sight; its
   // (its draw hands the program its top, its path and its width: a strand with no path is a NaN strip, drawn nowhere)
   const dv = WORLD.slice(WORLD.indexOf('  function drawVirga('), WORLD.indexOf('\n  }\n', WORLD.indexOf('  function drawVirga(')));
   for (const u of ['uGA', 'uGP', 'uGW']) assert.ok(dv.replace(/\/\/[^\n]*/g, '').includes('P.u.' + u), `virga's draw never sets ${u}`);
-  assert.ok(WORLD.includes("list = list.filter(function (l) { return l[0] !== 'virga' || lateCan(); });"), 'virga\'s program made where it cannot be late (its boot pays for it)');
+  assert.ok(WORLD.includes("list = list.filter(function (l) { return l[0] !== 'virga' || lateWhere(); });"), 'virga\'s program made where it cannot be late (its boot pays for it), or not made again by a restore');
+  // (SOAK, 2026-12-28, the hub: a restored visit draws what a visit never lost draws) where a first boot makes virga's
+  // program (late), a restore makes it too: lateWhere is lateCan without the restore
+  assert.ok(WORLD.includes('function lateWhere() { return !!EXT.parAll && !STILLMODE && !FRUN; }'), 'virga\'s program not made again by a restore (lateWhere reads BOOT.restore)');
+  assert.ok(WORLD.includes('function lateCan() { return lateWhere() && !BOOT.restore; }'), 'programs late in a restore (lateCan without the restore)');
 });
 
 // (the hub's look, 2026-11-25: a short strand reads as a glow, not falling rain; and a strand is never lighter than its base)

@@ -34,7 +34,7 @@ function fly(drag = testDrag) {
     '    px = s.x; was = s.down;\n' +
     '    CLK[1] = t * 1000 + 0.4; if (typeof inputFrame === "function") inputFrame(dt);\n' +   // (the frame just after the step\'s move)
    // (the drag and its coast drawn in frame time, before the step, a frame a step here: #222)
-    '    applyInput(dt, t, V);\n' +
+    '    applyInput(dt, t);\n' +
     FOLLOW +
     '    out.push({ t: t, view: CS.yawV, psi: CS.psi, rate: CS.yawRate, down: s.down });\n  }\n  return out;\n})')(drag);
 }

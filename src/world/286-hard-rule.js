@@ -9,7 +9,7 @@
     return false;
   }
   /* the view not yet shown: the landing before its first frame (there is no other cover) */
-  function arrivalCovered(V) { return !shown && SIM.t < 1; }
+  function arrivalCovered() { return !shown && SIM.t < 1; }
   /* a step of the slip. (flight-controllers-smooth) The plan is made every SLIP_PLAN s, and sooner only once the
      heading has turned SLIP_REPSI since the last (S.ppsi), and never within SLIP_REGAP s of it: a drag's turn
      re-planned every step, 46-48 plans a second while turning (test/unit/flight-sim.mjs); a few degrees of turn move

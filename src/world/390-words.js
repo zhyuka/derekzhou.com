@@ -45,7 +45,6 @@
   function agL2s(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
   function setWords(kind) {
     if (WORDCOL === kind) return;
-    if (REC && WORDCOL !== null) { REC.flips.push([+SIM.t.toFixed(2), WORDCOL + '>' + kind, 'root', SKYI.id]); if (REC.firstFlip === null && REC.dissolveEnd > 0) REC.firstFlip = +((clockNow() - REC.dissolveEnd) / 1000).toFixed(2); }
     WORDCOL = kind;
     var W = WORDSETS[kind], s = root.style;
     s.setProperty('--color-text', W.text); s.setProperty('--color-selection', W.selection);

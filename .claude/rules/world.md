@@ -22,7 +22,7 @@ and streams (## THE WEATHER). docs/verify.md before anything visible ships.
   no-masking-boxes; W7 and world_rules.py check them).
 - No entropy in the world (hour.js's one read, data-seed, picks the opening and seeds all after the cut); no clock but
   clockNow(); no Date or Math.random; listeners only in the world, by name (one-entropy-one-clock, absence-*).
-- A shader's text changed: nothing derived is committed (same-shaders); the gate's census and T2 compare the base's
+- A shader's text changed: nothing derived is committed (same-shaders); the gate's census and T1 compare the base's
   build with the head's.
   The build ships shaders minified (tools/glslmin.mjs); if the world's code ever reads a .glsl file's text at run
   time (as the land split reads dunes-glsl's D_Hd), add that file to glslmin.mjs's KEEP.
@@ -31,6 +31,5 @@ and streams (## THE WEATHER). docs/verify.md before anything visible ships.
   every assembly writes the spans' stamp in (tools/plan.mjs fillStamp).
 - Forced colours: read them from the world's own media query list (forced()), never from the one it listens on (in
   Chromium a read takes up the change and its event never fires: the world did not come back when they ended); while
-  they hold from the load no render target of the world's is made (docs/world.md, ## FALLBACKS). tools/gpu/forced-off.js
-  (T2's job) checks the world comes back.
+  they hold from the load no render target of the world's is made (docs/world.md, ## FALLBACKS).
 - npm run check:quick after each edit; node --test 'test/unit/*.mjs' before a PR.

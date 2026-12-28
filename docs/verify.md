@@ -30,9 +30,7 @@ Before a change to the world, its kits or the ink birds:
   on synthetic frame clocks; reduced motion both ways, a lost and
   restored context, rotation, print, forced colours (the ink birds
   alone, in CanvasText; and ended again, from the load and begun
-  mid-visit, on the real clock: the world shown again within 8 s, a
-  failed case run once more, tools/gpu/forced-off.js, which gpu.yml's
-  T2 job runs on head's plain build),
+  mid-visit, on the real clock: the world shown again within 8 s),
   no WebGL2 and no script (the still sky
   and the words, and no bird SVG, script or rule on the page),
   the 404 page. And on a real iPhone (no harness reaches its

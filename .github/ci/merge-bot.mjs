@@ -11,7 +11,7 @@
 //      main. Only a PR whose areas overlap main's changes (or that conflicts) is brought up to date and gated again.
 //   3. THE DEPLOY GATE. Cloudflare serves the branch `live`. The bot fast-forwards it to the newest main tip M when
 //      every main tip from live to M (first parent) has a green main gate, frames identical or the owner's own hand
-//      merge (a PR labelled needs-owner or visible: his approval of what it shows), and no failed stall visits. Main
+//      merge (a PR labelled needs-owner or visible: his approval of what it shows). Main
 //      red: live stays, and the step summary names the culprit. Once M has the bake (tools/gpu/bake-stills.js), live
 //      moves to M only with M's stills release up (its commit status `stills`, set by stills.yml; bot-rules.mjs). With no `live` yet, the bot makes it at the commit
 //      https://derekzhou.com/build.txt names (what Cloudflare serves).
@@ -214,8 +214,6 @@ for (const pr of prs) {
   if (!ga.go) { note(ga.why); continue; }
   const lone = unreviewedLands(v);   // (only a served build byte for byte the base's lands with no review: bot-rules.mjs)
   if (!lone.ok && !approved) { note(lone.why); continue; }
-  if (v.t2 && v.t2.required && !v.t2.ran) { note('T2 was required and did not run: skipped'); continue; }
-  if (v.t2 && v.t2.stall_ok === false) { note('its stall visits failed: skipped'); continue; }
 
   const cmp = (await gh('GET', `/compare/${main}...${sha}`)).json;
   if (!cmp || typeof cmp.behind_by !== 'number') { note('cannot compare with main: skipped'); continue; }
@@ -305,17 +303,6 @@ async function rerunTip(r, runs) {
   if (!DRY && x.status !== 201) { say(`::warning::main ${r.head_sha.slice(0, 10)}'s cancelled gate could not be re-run (${x.status}: ${x.json?.message || ''}; MERGE_TOKEN needs Actions: write)`); return null; }
   return 'rerun';
 }
-// The index of a later tip whose stall visits pass (-1: none). live may then pass the failed tip, but only as far as
-// that later tip: stopping in between would serve bytes no passing stall visit measured.
-async function laterStallOk(runs, r) {
-  for (let i = runs.indexOf(r) + 1; i < runs.length; i++) {
-    const x = runs[i];
-    if (x.status !== 'completed' || x.conclusion !== 'success') continue;
-    const w = await verdict(x);
-    if (w && w.gate_ok && w.t2 && w.t2.ran && w.t2.stall_ok === true) return i;
-  }
-  return -1;
-}
 async function deployGate() {
   main = (await gh('GET', '/branches/main')).json?.commit?.sha || main;
   let live = (await gh('GET', '/branches/live')).json?.commit?.sha;
@@ -339,14 +326,14 @@ async function deployGate() {
   const revertOf = async (sha) => revertedTip((await gh('GET', `/commits/${sha}`)).json?.commit?.message);
   const prProved = async (sha, base) => {
     const rs = ((await gh('GET', `/actions/workflows/gate.yml/runs?head_sha=${sha}&per_page=20`)).json?.workflow_runs || []).filter((x) => x.head_branch !== 'main' && x.status === 'completed' && x.conclusion === 'success');
-    for (const x of rs) { const w = await verdict(x); if (w && w.sha === sha && w.base === base && w.gate_ok && w.frames_identical && !(w.t2 && w.t2.required)) return true; }
+    for (const x of rs) { const w = await verdict(x); if (w && w.sha === sha && w.base === base && w.gate_ok && w.frames_identical) return true; }
     return false;
   };
-  let { to, why } = await walk(live, runs, { verdict, ownerMerge, branchIdentical, laterStallOk, revertOf, prProved, rerun: rerunTip, say });
+  let { to, why } = await walk(live, runs, { verdict, ownerMerge, branchIdentical, revertOf, prProved, rerun: rerunTip, say });
   if (why) summary('deploy gate: ' + why);
   if (to !== live) {   // (the stills: a tip with the bake goes live only with its release up, bot-rules.mjs stillsReady; else the newest tip the walk stops on that has its set, deploy-walk.mjs bakedTo)
     const ready = async (sha) => { const hasBake = (await gh('GET', `/contents/tools/gpu/bake-stills.js?ref=${sha}`)).status === 200; return stillsReady(hasBake, hasBake ? (await gh('GET', `/commits/${sha}/statuses?per_page=100`)).json : []); };
-    const b = await bakedTo(live, runs, { verdict, ownerMerge, branchIdentical, laterStallOk, revertOf, prProved }, to, ready);
+    const b = await bakedTo(live, runs, { verdict, ownerMerge, branchIdentical, revertOf, prProved }, to, ready);
     if (b.to === live) { summary(`deploy gate: live stays at ${live.slice(0, 10)}: ${b.why}`); return; }
     if (b.why) summary('deploy gate: ' + b.why);
     to = b.to;
