@@ -6,7 +6,7 @@
   var KW = { data: new Float32Array(KN * KN * 4), ix: new Int32Array(KN * KN).fill(BADK), dx: new Int32Array(KN * KN).fill(BADK), cx: 0, cz: 0, tex: null, dirty: [], pend: 0, baked: 0, derived: 0, ok: false, i0: 0, j0: 0, qi: 0, di: 0 };
   var KG = { v: new Float32Array(KN * KN * 2), ix: new Int32Array(KN * KN).fill(BADK) };
   var KF = { data: new Float32Array(FN * FN * 4), ix: new Int32Array(FN * FN).fill(BADK), dx: new Int32Array(FN * FN).fill(BADK), cx: 0, cz: 0, i0: 0, j0: 0, dirty: false, baked: 0, derived: 0, ok: false };
-  var KW_FRAME = 320, KD_FRAME = 400, KF_FRAME = 48;
+  var KW_FRAME = 320, KD_FRAME = 400, KF_FRAME = 48, KW_NEW = 32;
   function kmod(i, n) { return ((i % n) + n) % n; }
   function kkey(i, j) { return (i * 65536 + j) | 0; }
   function kwBakeTexel(i, j) {
@@ -52,17 +52,17 @@
       for (j = cj - KDH; j <= cj + KDH; j++) KDQ.push(j);
       var near = function (a, b) { return Math.abs(a - cj) - Math.abs(b - cj); };
       KWQ.sort(near); KDQ.sort(near);
-      KW.qi = 0; KW.di = 0;
+      KW.qi = 0; KW.qx = KW.i0 - h; KW.di = 0;
     }
-    var budget = sync ? 1e9 : KW_FRAME;
-    while (KW.qi < KWQ.length && budget > 0) {
-      var jj = KWQ[KW.qi], any = false;
-      for (var ii = KW.i0 - h; ii < KW.i0 + h; ii++) if (kwBakeTexel(ii, jj)) { any = true; budget--; }
+    var budget = sync ? 1e9 : KW_FRAME, nb = sync ? 1e9 : KW_NEW;
+    while (KW.qi < KWQ.length && nb > 0) {
+      var jj = KWQ[KW.qi], any = false, ii;
+      for (ii = KW.qx; ii < KW.i0 + h && nb > 0; ii++) if (kwBakeTexel(ii, jj)) { any = true; budget--; nb--; }
       if (any) KW.dirty.push(kmod(jj, KN));
-      if (budget > 0 || !any) KW.qi++;
-      else break;
+      if (ii < KW.i0 + h) { KW.qx = ii; break; }
+      KW.qi++; KW.qx = KW.i0 - h;
     }
-    if (KW.part && KWR && !sync && budget > 0 && !planRestDue()) budget = kwRestStep(budget);
+    if (KW.part && KWR && !sync && nb > 0 && budget > 0 && !planRestDue()) budget = kwRestStep(budget);
     var db = sync ? 1e9 : KD_FRAME;
     while (KW.di < KDQ.length && db > 0) {
       var jd = KDQ[KW.di], made = false, wait = false;

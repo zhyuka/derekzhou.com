@@ -43,7 +43,11 @@
       var i0 = Math.floor(lo / g), i1 = Math.ceil(hi / g);
       for (var i = i0; i <= i1; i++) {
         var xi = (i + 0.5 * (j & 1)) * g;
-        if (pw > 0 && xi > plo && xi < phi_) continue;
+        if (pw > 0 && xi > plo && xi < phi_) {
+          var ie = Math.floor(phi_ / g - 0.5 * (j & 1)) - 1;
+          if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;
+          continue;
+        }
         this.pos(i, j, p);
         var d = Math.hypot(p[0] - x, p[1] - z);
         if (d <= r && Math.hypot(p[0] - px, p[1] - pz) > r) fn(i, j, p[0], p[1], d);

@@ -36,7 +36,6 @@ jobs:
     outputs:
       bake: ${{ steps.yield.outputs.bake || steps.need.outputs.bake }}
       sides: ${{ steps.need.outputs.sides }}
-      key: ${{ steps.need.outputs.key }}
       served_sha: ${{ steps.pin.outputs.served_sha }}
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +77,6 @@ jobs:
           tip=$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" || true)
           if [ -n "$tip" ] && [ "$tip" != "$SHA" ]; then echo "$SHA is not main's tip ($tip): the tip's own run bakes"; exit 0; fi
           k=$(node -e "import('./tools/stills.mjs').then((m) => console.log(m.worldKey('served/head')))")
-          echo "key=$k" >> "$GITHUB_OUTPUT"
           said=$(node tools/stills-release.mjs --site served/head --have $([ "${{ inputs.measure }}" = true ] || echo --status "$SHA") || true)
           echo "$said"
           if [ "${{ inputs.measure }}" = true ]; then echo "bake=true" >> "$GITHUB_OUTPUT"; echo "measure: baking $k whatever is up, releasing nothing, posting no status"; exit 0; fi

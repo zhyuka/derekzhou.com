@@ -19,6 +19,15 @@ for (const d of FP.DEVICES) {
   if (!bad.length) console.log(`boot: the still in at frame 30: the context at ${A.ctxF}, the batch at ${A.flushF}; no still: the batch at ${B.flushF}`);
 }
 {
+  const d = FP.DEVICES.find((x) => x.id === 'webkit'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
+  const [N, A, B, C] = [await FP.run(V, page, {}), await FP.run(V, page, { clip: 20 }), await FP.run(V, page, { clip: 1e9 }), await FP.run(V, page, { clip: 'refused' })];
+  if (!(A.shown && A.clipF === 20 && A.ctxF > A.clipF && A.ctxF <= A.clipF + 4)) bad.push(`the clip's first frame at ${A.clipF}: the world's context made at frame ${A.ctxF} (it must come in the 4 frames after), shown ${A.shown}`);
+  if (!(B.shown && B.ctxF >= 36 && B.ctxF <= 42)) bad.push(`a clip that never comes: the world's context made at frame ${B.ctxF}, shown ${B.shown} (it must go on by about frame 38)`);
+  if (!(C.shown && C.ctxF <= N.ctxF + 1 && C.shownF <= N.shownF + 1)) bad.push(`a clip refused: the world's context at frame ${C.ctxF}, shown at ${C.shownF}; with no clip ${N.ctxF} and ${N.shownF} (it must not wait)`);
+  for (const [n, R] of [['', A], [' that never comes', B], [' refused', C]]) if (R.errors.length) bad.push(`a clip${n}: page errors: ${R.errors[0].slice(0, 160)}`);
+  if (!bad.length) console.log(`boot: the clip's first frame at 20: the context at ${A.ctxF}, shown at ${A.shownF}; no clip: ${N.ctxF}, ${N.shownF}; one that never comes: ${B.ctxF}, ${B.shownF}; one refused: ${C.ctxF}, ${C.shownF}`);
+}
+{
   const d = FP.DEVICES.find((x) => x.id === 'phone'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
   const A = await FP.run(V, page, {}), B = await FP.run(V, page, { fenceLag: 40 });
   if (!(B.shown && B.statusF >= B.flushF + 40)) bad.push(`a fence 40 frames late: the batch flushed at frame ${B.flushF}, the first status read at ${B.statusF} (it must wait for the fence), shown ${B.shown}`);
@@ -26,6 +35,16 @@ for (const d of FP.DEVICES) {
   const C = await FP.run(V, page, { fenceLag: 40, lateScript: ['inkbirds.js', 10] });
   if (!(C.shown && C.lateF === 10 && C.lateStatusF >= 50 && C.statusF >= 50)) bad.push(`the ink birds in at frame ${C.lateF} with fences 40 frames late: the first status read after them at ${C.lateStatusF}, the first at all at ${C.statusF} (none before 50), shown ${C.shown}`);
   if (!bad.length) console.log(`boot: the first status read ${A.statusF - A.flushF} frame(s) after the batch; with the fence 40 frames late, ${B.statusF - B.flushF}; the ink birds late at frame 10, the first read at ${C.lateStatusF}`);
+}
+{
+  const d = FP.DEVICES.find((x) => x.id === 'webkit'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
+  const LAG = 10, BMS = 6, R = await FP.run(V, page, { compileLag: LAG, buildMs: BMS });
+  const big = BMS * Math.max(...R.programs.map((p) => Math.round((p.vs.length + p.fs.length) / 1024))), ws = R.waits.filter((x) => x[0] <= R.shownF), max = Math.max(0, ...ws.map((x) => x[1]));
+  if (!R.shown) bad.push(`webkit, its GPU process modelled: the world never showed (${R.frames} frames${R.errors.length ? '; ' + R.errors[0].slice(0, 120) : ''})`);
+  if (R.drawsInC.length) bad.push(`webkit, its GPU process modelled: a program's first draw at frame ${R.drawsInC[0][0]} while ${R.drawsInC[0][1]} programs still compiled (the warm table waits for C on WebKit: 455)`);
+  if (max > big) bad.push(`webkit, its GPU process modelled: a query waited ${max} ms for the pipelines' builds (the largest one build is ${big} ms: builds queued behind one another, drawn while wkHold held?)`);
+  if (R.linkWaits) bad.push(`webkit, its GPU process modelled: ${R.linkWaits} synchronous call(s) waited for a program's link (LINK_STATUS or the like asked while it compiled: the filter probe's link is read after C on WebKit, 360's probeOwed)`);
+  if (!bad.length) console.log(`boot: webkit, its GPU process modelled: no first draw while a program compiles, no call waiting on a link; ${ws.length} queries waited for a build before the show, ${ws.reduce((a, x) => a + x[1], 0)} ms in all, the longest ${max} ms (the largest build ${big} ms)`);
 }
 if (WRITE) {
   fs.writeFileSync(GOLD, JSON.stringify(now, null, 1) + '\n'); fs.writeFileSync(GOLDB, JSON.stringify(bakes, null, 1) + '\n');

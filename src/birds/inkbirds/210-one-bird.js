@@ -289,7 +289,7 @@
   }
   var MV = [0, 0, 0];
   function placeVel(F, b) {
-    var L = F.lead, g = slotDrift(F, b), h = TP[3], V = TP[4];
+    var L = F.lead, g = slotDrift(F, b), V = TP[4];
     var ex = TP[0] - b.p[0], ey = TP[1] - b.p[1], ez = TP[2] - b.p[2], k = 0.45, cap = 0.1 * b.K.v;
     var cx = k * ex, cy = k * ey, cz = k * ez, cn = Math.sqrt(cx * cx + cy * cy + cz * cz), cs = cn > cap ? cap / cn : 1;
     cx *= cs; cy *= cs; cz *= cs;

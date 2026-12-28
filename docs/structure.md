@@ -174,8 +174,8 @@ tools/stills-release.mjs     A bake's stills up as the release the Cloudflare bu
 tools/stills-twin.mjs        The still's preload put back in the twin the bake renders (stills.yml)
 tools/stills-merge.mjs       The bake's shards as one set, the whole set or none (stills.yml)
 tools/stills-same.mjs        Whether two builds draw the same first frames: then the base's set goes up again, no bake (stills.yml)
-tools/gpu/                   GPU checks run by hand on a real GPU (no CI job runs them): T2 (t2.js), T3 (t3.js), the ground's recorder
-                             (record-ground.mjs), the stills' bake (bake-stills.js) and their helpers
+tools/gpu/                   The stills' and clips' bakes (bake-stills.js, bake-clips.js: stills.yml, clips.yml), the ground's
+                             recorder (record-ground.mjs) and their helpers
 tools/night/                 The moon's face (moonmap.py): the near side's albedo map resampled to sky-body.glsl's 32 x 32
                              MOONA (its source, NASA's SVS CGI Moon Kit, kept out of the repository: docs/licences.md)
 tools/physics/               The dunes' slope census against the sand's physics (physics: sand/S1): dune-census.mjs
@@ -209,6 +209,14 @@ tools/sound/page.mjs         The sound icon pressed in headless Chromium against
 tools/sound/world.mjs        The world running in headless Chromium for the sound's tools (SwiftShader under a GPU's name)
 tools/sound/cpu.mjs          The score's CPU with the world running: the audio thread's and the score's ticks, the main
                              thread slowed (tools/checks/49-sound-cpu.sh)
+tools/perf/frames.js         One visit after the cut-in, stepped as gstep.js steps it, every frame's CPU (CDP's throttle),
+                             GL calls, bytes uploaded and heap growth; --cheap skips the draws no CPU reads (the visit's
+                             CPU path the same, --digest proves it), --cpuprof names each frame's functions
+tools/perf/readable.sh       The plain build and a readable copy of it with the world's prof() stages given to the page
+tools/perf/report.js         A frames.js run: percentiles, the longest frames, their stages and functions, allocation sites
+tools/perf/causes.js         frames.js runs' long frames grouped by cause (the call the frame's time descends into)
+tools/perf/latency.js        A drag's latency frame by frame (frames.js --drag --probe): the drawn yaw against the
+                             finger at the frame's own time
 tools/footer.mjs             The home page's footer laid out in Chromium on six windows: the sound icon shown or hidden moves
                              nothing, 44 px targets clear, the stack's edges (tools/checks/51-footer.sh)
 tools/still-words.mjs        The words' boxes in each bake window and its band's smallest, measured in Chromium against a

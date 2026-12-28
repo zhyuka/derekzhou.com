@@ -7,7 +7,7 @@
     }
     return false;
   }
-  function arrivalCovered(V) { return !shown && SIM.t < 1; }
+  function arrivalCovered() { return !shown && SIM.t < 1; }
   var SLIP_REPSI = 2 * DEG, SLIP_REGAP = 0.1;
   function slipStep(V, S, dt) {
     var v = V.speed;

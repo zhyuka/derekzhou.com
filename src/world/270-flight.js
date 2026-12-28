@@ -27,14 +27,9 @@
     var cl = V.clear;
     if (!SIM.inited) {
       CS.psi = CS.yawV = airHeading0(); SIM.inited = true;
-      if (DEVMODE && POSE) CS.psi = CS.yawV = POSE[2] * DEG;
     }
     CS.x = 0; CS.z = 0; CS.c = cl[1]; CS.vy = 0; CS.ay = 0; CS.thU = clamp(CS.thU, -TH_MAX, TH_MAX); CS.om = 0; CS.omP = 0; CS.sv = 0; CS.lat = 0; CS.latT = 0; CS.latT2 = 0; CS.tsw = -1; CS.fpsi = CS.psi; CS.ppsi = CS.psi; CS.vs = 0; CS.acc = 0; CS.pt = -1e9; if (CS.climbs) CS.climbs.length = 0;
-    if (DEVMODE && POSE) { CS.x = POSE[0]; CS.z = POSE[1]; }
-    if (CS.x || CS.z) { kwFollow(CS.x, CS.z, true); if (V.G) kwUpload(); }
     CS.cw = NaN; cruiseStep(CS, 0); flightParams(V, CS.cw); CS.c = cl[1];
-    if (DEVMODE && POSE && POSE[3] !== undefined && POSE[3] >= 0) CS.c = clamp(POSE[3], cl[0], cl[2]);
-    if (DEVMODE && POSE && (CS.x || CS.z)) groundCache(V, CS.x, CS.z, true);
     CS.y = (V.g0max !== undefined && !CS.x && !CS.z ? V.g0max : groundAt(V, CS.x, CS.z, true)) + CS.c;
     CS.yawV = CS.psi;
     var pk = typeof PRE === 'object' && PRE.keep;
@@ -55,13 +50,12 @@
     var t = SIM.t + SIM_DT, j = worldAt(t), V = j.V;
     if (!V) return false;
     if (V !== SIM.V) {
-      if (V.st < VSTAGES.length && !(STILLMODE && visitStep(V, true))) { SIM.waits++; return false; }
+      if (V.st < VSTAGES.length) { SIM.waits++; return false; }
       arrive(V); SIM.V = V;
     }
     SIM.t = t; SIM.u = j.u; SIM.steps++;
-    var dt = SIM_DT, u = j.u, cl = V.clear, v = V.speed;
-    if (DEVMODE && SW.camhold) { CS.vy = 0; CS.yawRate = 0; return true; }
-    applyInput(dt, t, V);
+    var dt = SIM_DT, cl = V.clear, v = V.speed;
+    applyInput(dt, t);
     var idle = t - CS.lastIn;
     if (idle > CS.idleAfter) CS.auto = Math.min(1, CS.auto + dt / 3); else CS.auto = 0;
     slipStep(V, CS, dt);
@@ -76,7 +70,7 @@
     CS.c = clamp(CS.c, leastAt(V, cl), cl[2]);
     pitchLook(V, CS, dt);
     CS.y -= CS.lift; liftStep(V, dt);
-    var yT = heightTarget(V, t), w = VY_W, aW = clamp(w * w * (yT - CS.y) - 2 * w * CS.vy, -VY_ACC, yT > CS.y ? VY_ACCU : VY_ACC);
+    var yT = heightTarget(V), w = VY_W, aW = clamp(w * w * (yT - CS.y) - 2 * w * CS.vy, -VY_ACC, yT > CS.y ? VY_ACCU : VY_ACC);
     aW = clamp(aW, (-VY_DN - CS.vy) / VY_TV, (VY_UP - CS.vy) / VY_TV);
     CS.ay += clamp(aW - CS.ay, -VY_J * dt, VY_J * dt);
     CS.vy = clamp(CS.vy + CS.ay * dt, -VY_DN, VY_UP);
@@ -90,7 +84,6 @@
     if (CS.y > ceil) { CS.y = Math.max(ceil, CS.y - PUSH_V * dt); if (CS.vy > 0) CS.vy = 0; if (CS.ay > 0) CS.ay = 0; SIM.fixC++; }
     directorStep(t);
     climateLight(V);
-    if (DEVMODE && DEVTRACE) devTrace(V);
     return true;
   }
 

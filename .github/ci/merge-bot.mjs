@@ -177,8 +177,6 @@ for (const pr of prs) {
   if (!ga.go) { note(ga.why); continue; }
   const lone = unreviewedLands(v);
   if (!lone.ok && !approved) { note(lone.why); continue; }
-  if (v.t2 && v.t2.required && !v.t2.ran) { note('T2 was required and did not run: skipped'); continue; }
-  if (v.t2 && v.t2.stall_ok === false) { note('its stall visits failed: skipped'); continue; }
 
   const cmp = (await gh('GET', `/compare/${main}...${sha}`)).json;
   if (!cmp || typeof cmp.behind_by !== 'number') { note('cannot compare with main: skipped'); continue; }
@@ -252,15 +250,6 @@ async function rerunTip(r, runs) {
   if (!DRY && x.status !== 201) { say(`::warning::main ${r.head_sha.slice(0, 10)}'s cancelled gate could not be re-run (${x.status}: ${x.json?.message || ''}; MERGE_TOKEN needs Actions: write)`); return null; }
   return 'rerun';
 }
-async function laterStallOk(runs, r) {
-  for (let i = runs.indexOf(r) + 1; i < runs.length; i++) {
-    const x = runs[i];
-    if (x.status !== 'completed' || x.conclusion !== 'success') continue;
-    const w = await verdict(x);
-    if (w && w.gate_ok && w.t2 && w.t2.ran && w.t2.stall_ok === true) return i;
-  }
-  return -1;
-}
 async function deployGate() {
   main = (await gh('GET', '/branches/main')).json?.commit?.sha || main;
   let live = (await gh('GET', '/branches/live')).json?.commit?.sha;
@@ -283,14 +272,14 @@ async function deployGate() {
   const revertOf = async (sha) => revertedTip((await gh('GET', `/commits/${sha}`)).json?.commit?.message);
   const prProved = async (sha, base) => {
     const rs = ((await gh('GET', `/actions/workflows/gate.yml/runs?head_sha=${sha}&per_page=20`)).json?.workflow_runs || []).filter((x) => x.head_branch !== 'main' && x.status === 'completed' && x.conclusion === 'success');
-    for (const x of rs) { const w = await verdict(x); if (w && w.sha === sha && w.base === base && w.gate_ok && w.frames_identical && !(w.t2 && w.t2.required)) return true; }
+    for (const x of rs) { const w = await verdict(x); if (w && w.sha === sha && w.base === base && w.gate_ok && w.frames_identical) return true; }
     return false;
   };
-  let { to, why } = await walk(live, runs, { verdict, ownerMerge, branchIdentical, laterStallOk, revertOf, prProved, rerun: rerunTip, say });
+  let { to, why } = await walk(live, runs, { verdict, ownerMerge, branchIdentical, revertOf, prProved, rerun: rerunTip, say });
   if (why) summary('deploy gate: ' + why);
   if (to !== live) {
     const ready = async (sha) => { const hasBake = (await gh('GET', `/contents/tools/gpu/bake-stills.js?ref=${sha}`)).status === 200; return stillsReady(hasBake, hasBake ? (await gh('GET', `/commits/${sha}/statuses?per_page=100`)).json : []); };
-    const b = await bakedTo(live, runs, { verdict, ownerMerge, branchIdentical, laterStallOk, revertOf, prProved }, to, ready);
+    const b = await bakedTo(live, runs, { verdict, ownerMerge, branchIdentical, revertOf, prProved }, to, ready);
     if (b.to === live) { summary(`deploy gate: live stays at ${live.slice(0, 10)}: ${b.why}`); return; }
     if (b.why) summary('deploy gate: ' + b.why);
     to = b.to;

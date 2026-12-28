@@ -46,7 +46,7 @@
   function bootSoon() {
     if (booted || bootRaf) return;
     if (!DEVMODE && document.readyState === 'loading' && holdLink()) { holdRun(); return; }
-    bootRaf = requestAnimationFrame(function () { afterPaint(function () { STILLHOLD = true; afterStill(function () { STILLHOLD = false; }); bootOnce(); }); });
+    bootRaf = requestAnimationFrame(function () { afterPaint(function () { STILLHOLD = true; afterStill(function () { STILLHOLD = false; }); clipFirst(bootOnce); }); });
   }
   var PAINT_WAIT = 1000;
   var STILL_WAIT = 1000, STILL_SHOW = 150;

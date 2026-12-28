@@ -77,19 +77,11 @@
       f.tab.set(key(i, j), rec); famPut(f, i, j, rec);
       f.n++;
     }
-    function commitN(i, j) {
-      var f = D.fam.N, h = hash2(i, j, mix32(D.seed ^ 0x4E4E));
-      var v = new Float32Array(2), bm = -1;
-      for (var k = 0; k < 4; k++) { var a = u01(mix32(h + k)), b = u01(mix32(h ^ (k * 977))); var d = Math.abs(a - D.nMean[0]) + Math.abs(b - D.nMean[1]); if (d > bm) { bm = d; v[0] = a; v[1] = b; } }
-      D.nMean[0] = 0.999 * D.nMean[0] + 0.001 * v[0]; D.nMean[1] = 0.999 * D.nMean[1] + 0.001 * v[1];
-      f.tab.set(key(i, j), { v: v, r: f.R, t: D.t }); f.n++;
-    }
-    D.nMean = [0.5, 0.5];
     D.key = key;
     D.rest = null;
     function commitList(n, f, list, k0, k1, t) {
       for (var k = k0; k < k1; k++) {
-        if (n === 'N') commitN(list[k][1], list[k][2]); else commitAnchor(f, list[k][1], list[k][2], list[k][3], list[k][4]);
+        commitAnchor(f, list[k][1], list[k][2], list[k][3], list[k][4]);
       }
     }
     D.tickRest = function (budget) {
@@ -105,7 +97,7 @@
       var prev = D.cam;
       D.cam = [cam[0], cam[1]];
       var n0 = D.fam.S.n + D.fam.B.n;
-      ['B', 'S', 'N'].forEach(function (n) {
+      ['B', 'S'].forEach(function (n) {
         var f = D.fam[n], list = [];
         var add = function (i, j, sx, sz, d) { if (!f.tab.has(key(i, j))) list.push([d, i, j, sx, sz]); };
         if (!prev) f.lat.each(cam[0], cam[1], f.Rc, add); else f.lat.eachNew(cam[0], cam[1], prev[0], prev[1], f.Rc, add);
@@ -120,12 +112,12 @@
     D.see = function (t, look) { D.seen.push({ t: t, look: Float64Array.from(look) }); if (D.seen.length > 4000) D.seen.shift(); };
     D.exportState = function () {
       var fam = {};
-      ['B', 'S', 'N'].forEach(function (n) { var f = D.fam[n]; fam[n] = { tab: Array.from(f.tab), n: f.n, nActive: f.nActive }; });
-      return { fam: fam, cam: D.cam, t: D.t, log: D.log, seen: D.seen, nMean: D.nMean, land0: D.land0, landScore: D.landScore, scale: D.scale };
+      ['B', 'S'].forEach(function (n) { var f = D.fam[n]; fam[n] = { tab: Array.from(f.tab), n: f.n, nActive: f.nActive }; });
+      return { fam: fam, cam: D.cam, t: D.t, log: D.log, seen: D.seen, land0: D.land0, landScore: D.landScore, scale: D.scale };
     };
     D.importState = function (q) {
-      ['B', 'S', 'N'].forEach(function (n) { var f = D.fam[n], e = q.fam[n]; f.tab = new Map(e.tab); f.n = e.n; f.nActive = e.nActive; });
-      D.cam = q.cam; D.t = q.t; D.log = q.log; D.seen = q.seen; D.nMean = q.nMean;
+      ['B', 'S'].forEach(function (n) { var f = D.fam[n], e = q.fam[n]; f.tab = new Map(e.tab); f.n = e.n; f.nActive = e.nActive; });
+      D.cam = q.cam; D.t = q.t; D.log = q.log; D.seen = q.seen;
     };
   }
   var api = { Director: Director, phi: phi, dphi: dphi, plat: plat, Lattice: Lattice };

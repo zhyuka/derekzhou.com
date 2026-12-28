@@ -11,23 +11,21 @@
   }
   var BIRDF = null;
   function registerBirds(factory) {
-    if (REC) REC.regs.push(['inkbirds', +clockNow().toFixed(1)]);
     HW.boxes = WORDS; HW.lines = WLINES;
     if (BIRDS || BIRDF || typeof factory !== 'function') return;
     BIRDF = factory;
-    if (gl && STILLMODE) makeBirds();
     bootSoon();
     if (booted && !FRUN && forced()) { DOMQ.fc = true; domNext(); }
   }
   function makeBirds() {
     if (BIRDS || BIRDL || !BIRDF || !gl || LATEB.dead) return;
     HOST.gl = gl;
-    var late = BOOT.st === 'C' && !STILLMODE, M = null;
+    var late = BOOT.st === 'C', M = null;
     LATEB.on = late; LATEB.P.length = 0; LATEB.W.length = 0;
-    try { M = BIRDF(HOST) || null; if (M && late && M.boot) M.boot(); } catch (e) { M = null; fail('birds: ' + (e && e.message)); }
+    try { M = BIRDF(HOST) || null; if (M && late && M.boot) M.boot(); } catch (e) { M = null; }
     LATEB.on = false;
     if (!M) { LATEB.dead = true; INKWAIT = false; return; }
-    if (late) { BIRDL = M; LATEB.gen = MEMN.restored; recMark('ink birds: made late (' + (shown ? 'after the show' : 'in the boot') + ')'); }
+    if (late) { BIRDL = M; LATEB.gen = MEMN.restored; }
     else BIRDS = M;
   }
   var BIRDL = (null), LATEB = { on: false, P: [], W: [], dead: false, gen: 0, fin: -1, wf: -1 }, INKWAIT = true, LATE_WAIT = 30;
@@ -39,7 +37,7 @@
   function birdsLate() {
     if (!BIRDL) { makeBirds(); if (!BIRDL) return; }
     if (LOST || gl.isContextLost()) return;
-    if (LATEB.gen !== MEMN.restored) { var M = BIRDL; BIRDL = null; BIRDS = M; BIRDPL.length = 0; if (M.lost) M.lost(); recMark('ink birds: the boot\'s after a restore'); return; }
+    if (LATEB.gen !== MEMN.restored) { var M = BIRDL; BIRDL = null; BIRDS = M; BIRDPL.length = 0; if (M.lost) M.lost(); return; }
     var i, P, n = LATEB.P.length, done = 0;
     for (i = 0; i < n; i++) {
       P = LATEB.P[i];
@@ -51,7 +49,7 @@
         var tf = clockNow(), r = finish(P);
         if (r === LOSTP) return;
         P.fms = +(clockNow() - tf).toFixed(2); P.doneAt = +clockNow().toFixed(1); P.doneF = FRAMEN; LATEB.fin = FRAMEN;
-        if (!r) { LATEB.dead = true; BIRDL = null; INKWAIT = false; recMark('ink birds: ' + P.name + ' will not link here'); return; }
+        if (!r) { LATEB.dead = true; BIRDL = null; INKWAIT = false; return; }
         continue;
       }
       if (P.st === 3) done++;
@@ -59,7 +57,7 @@
     if (done < n) return;
     if (LATEB.wf < 0) { if (FRAMEN > LATEB.fin) { lateWarm(); LATEB.wf = FRAMEN; } return; }
     if (FRAMEN <= LATEB.wf || reduced()) return;
-    BIRDS = BIRDL; BIRDL = null; recMark('ink birds: linked late, warmed, flying');
+    BIRDS = BIRDL; BIRDL = null;
   }
   function lateWarm() {
     var T = WARM.tg && WARM.tg.rgba8, i, e, t0;

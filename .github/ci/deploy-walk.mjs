@@ -1,10 +1,10 @@
 export async function walk(live, runs, d) {
-  let to = live, prev = live, mustReach = -1, safe = live, why = '';
+  let to = live, prev = live, why = '';
   for (let i = 0; i < runs.length; i++) {
     const r = runs[i];
     const tip = r.head_sha.slice(0, 10);
     if (r.status !== 'completed') {
-      if (d.prProved && (await d.prProved(r.head_sha, prev))) { d.say(`deploy gate: main ${tip}'s gate is ${r.status}, but its PR's gate passed this very tree on ${prev.slice(0, 10)} with no T2: live goes on`); to = prev = r.head_sha; continue; }
+      if (d.prProved && (await d.prProved(r.head_sha, prev))) { d.say(`deploy gate: main ${tip}'s gate is ${r.status}, but its PR's gate passed this very tree on ${prev.slice(0, 10)}: live goes on`); to = prev = r.head_sha; continue; }
       why = `main ${tip}'s gate is ${r.status}: live waits there`; break;
     }
     if (r.conclusion === 'cancelled') {
@@ -22,7 +22,7 @@ export async function walk(live, runs, d) {
     const v = r.conclusion === 'success' ? await d.verdict(r) : null;
     if (!v || !v.gate_ok) {
       let j = -1;
-      if (d.revertOf && mustReach < 0 && i + 1 < runs.length && (await d.revertOf(runs[i + 1].head_sha)) === r.head_sha) j = i + 1;
+      if (d.revertOf && i + 1 < runs.length && (await d.revertOf(runs[i + 1].head_sha)) === r.head_sha) j = i + 1;
       const rv = j >= 0 && runs[j].status === 'completed' && runs[j].conclusion === 'success' ? await d.verdict(runs[j]) : null;
       if (rv && rv.gate_ok) { d.say(`deploy gate: main ${tip} was red and the bot reverted it at ${runs[j].head_sha.slice(0, 10)} (green): stepped over`); to = prev = runs[j].head_sha; i = j; continue; }
       if (await d.ownerMerge(r.head_sha) || (await d.branchIdentical(r.head_sha))) {
@@ -33,16 +33,8 @@ export async function walk(live, runs, d) {
       }
       why = `**main is red at ${tip}** (${r.conclusion}): ${r.html_url}. live stays at ${to.slice(0, 10)}.`; break; }
     if (!v.frames_identical && !(await d.ownerMerge(r.head_sha)) && !(v.base !== prev && (await d.branchIdentical(r.head_sha)))) { why = `main ${tip} changes what a visitor sees (${v.reason}) without the owner's own merge: live stays at ${to.slice(0, 10)}`; break; }
-    if (v.t2 && v.t2.stall_ok === false) {
-      const j = await d.laterStallOk(runs, r);
-      if (j < 0) { why = `main ${tip}'s stall visits failed, and no later tip's pass: ${r.html_url}. live stays at ${to.slice(0, 10)}.`; break; }
-      if (mustReach < 0) safe = to;
-      mustReach = Math.max(mustReach, j);
-    }
     to = prev = r.head_sha;
-    if (i >= mustReach) mustReach = -1;
   }
-  if (mustReach >= 0) { why = `a tip's failed stall visits are cleared only at ${runs[mustReach].head_sha.slice(0, 10)}, not reached: live goes no further than ${safe.slice(0, 10)}`; to = safe; }
   return { to, why };
 }
 
@@ -52,7 +44,7 @@ export async function bakedTo(live, runs, d, to, ready, cap = 20) {
   if (top.ok) return { to, why: '' };
   const memo = new Map(), m = (k, f) => async (...a) => { const key = k + ':' + a.map((x) => Array.isArray(x) ? 'n' + x.length : (x && x.head_sha) || String(x)).join(','); if (!memo.has(key)) memo.set(key, f(...a)); return memo.get(key); };
   const q = { say: () => {}, rerun: null };
-  for (const k of ['verdict', 'ownerMerge', 'branchIdentical', 'laterStallOk', 'revertOf', 'prProved']) if (d[k]) q[k] = m(k, d[k]);
+  for (const k of ['verdict', 'ownerMerge', 'branchIdentical', 'revertOf', 'prProved']) if (d[k]) q[k] = m(k, d[k]);
   const at = runs.findIndex((r) => r.head_sha === to);
   for (let k = at - 1, n = 0; k >= 0 && n < cap; k--, n++) {
     const sha = runs[k].head_sha;

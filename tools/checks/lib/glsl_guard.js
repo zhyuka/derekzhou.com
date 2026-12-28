@@ -7,8 +7,7 @@ if (!SITE || !fs.existsSync(path.join(SITE, 'index.html'))) { console.error('usa
 if (!vm.constants || vm.constants.DONT_CONTEXTIFY === undefined) { console.error('glsl_guard.js needs node 22.8 or later (vm.constants.DONT_CONTEXTIFY)'); process.exit(2); }
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 24);
 
-const FP = require('../../../test/fakepage.cjs'), { UA, EXT, DEVICES, HOURS, scriptsOf, loadScripts } = FP;
-const run = (V, page) => FP.run(V, page, { reduced: !!A.reduced });
+const FP = require('../../../test/fakepage.cjs'), { DEVICES, HOURS, scriptsOf, loadScripts } = FP;
 
 function visits() {
   const out = []; let k = 0;

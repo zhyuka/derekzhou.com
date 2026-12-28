@@ -58,6 +58,7 @@
   function frameBody(ts) {
     var dt = CLK[1] === -2 ? HOLD_P : CLK[1] < 0 ? 0 : ts - CLK[1]; CLK[1] = ts; FRAMEN++;
     var dtRaw = dt;
+    if (dt > 1000) dt = 0;
     if (TSCALE !== 1) dt *= TSCALE;
     if (SUPPRESS && FRAMEN > SUPPRESS_F + 3) SUPPRESS = false;
     if (gl.isContextLost()) return;

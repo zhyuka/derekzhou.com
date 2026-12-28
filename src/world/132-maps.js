@@ -3,7 +3,7 @@
   var isNode = typeof module !== 'undefined' && module.exports;
   var Hs = isNode ? require('./hash.js') : root.CWHash;
   var Nz = isNode ? require('./noise.js') : root.CWNoise;
-  var mix32 = Hs.mix32, fbm = Nz.fbm, grad2 = Nz.grad2;
+  var mix32 = Hs.mix32, fbm = Nz.fbm;
 
   function logi(t) { return 1 / (1 + Math.exp(-4.394 * t)); }
   function L(v, c, w) { return logi((v - c) / w); }

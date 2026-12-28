@@ -51,7 +51,6 @@
       return 1 - smooth(0.04, 0.12, y);
     },
     rng: function (salt) { return splitmix32(subseed(AFTER ? SEEDR : J.seed, salt)); },
-    reduced: function () { return reduced() && !STILLMODE; },
-    dev: DEVMODE,
+    reduced: function () { return reduced(); },
     count: function (draws, inst) { ST.draws += draws; ST.inst += inst; ST.tris += 2 * inst; }
   };

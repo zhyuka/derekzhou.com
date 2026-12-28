@@ -19,7 +19,7 @@
   var SPOFF = 0, SLIPO = new Float64Array(3);
   function slipMeet(s, v, wh) { var cl = v - wh; return s > 0 && cl > 0.5 ? s / cl : s / v; }
   function slipGather(V, S, wide) {
-    var v = V.speed, cl = V.clear, m = V.margin || V.def.margin || 14, hx = Math.sin(S.psi), hz = Math.cos(S.psi), rx = -hz, rz = hx, i;
+    var v = V.speed, m = V.margin || V.def.margin || 14, hx = Math.sin(S.psi), hz = Math.cos(S.psi), rx = -hz, rz = hx, i;
     var x0 = S.x, z0 = S.z, climbs = S.climbs || (S.climbs = []); climbs.length = 0; SPN = 0;
     var T0 = Math.max(SLIP_T, SLIP_REACH / v), T = T0, O = nearObstaclesAt(V, x0, z0, SLIP_FAR, SLIP_O);
     for (i = 0; i < O.length; i++) {

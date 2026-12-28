@@ -28,7 +28,7 @@
   var HT_W = 6, HT_LEAST = 2;
   var MIST_OVER = 5;
   function leastAt(V, cl) { return Math.max(cl[0], ((V.L && V.L.mist) || 0) + 1 + MIST_OVER); }
-  function heightTarget(V, t) {
+  function heightTarget(V) {
     var v = V.speed, cl = V.clear, hx = Math.sin(CS.psi), hz = Math.cos(CS.psi), T = HT_T, i, s, sw = 0, sy = 0;
     var g0 = groundAt(V, CS.x, CS.z, true), lc = leastAt(V, cl);
     for (i = 0; i <= 16; i++) { s = v * HT_W * i / 16; var wi = 1 - i / 20; sw += wi; sy += wi * groundAt(V, CS.x + hx * s, CS.z + hz * s, true); }

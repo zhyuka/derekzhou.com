@@ -9,8 +9,6 @@ const { map } = JSON.parse(fs.readFileSync(path.join(here, 'areas.json'), 'utf8'
 const glob = (g) => new RegExp('^' + g.split('**').map((p) => p.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$');
 const RULES = map.map(([g, a]) => [glob(g), a]);
 
-export const NOT_T2 = new Set(['tools/gpu/record-ground.mjs', 'tools/gpu/bake-stills.js', 'tools/gpu/bake-clips.js', 'tools/gpu/bake-page.js']);
-
 export function areasOf(files) {
   const out = new Set(['static']); const unknown = [];
   for (const f of files) {
@@ -18,7 +16,7 @@ export function areasOf(files) {
     if (!r) { unknown.push(f); continue; }
     for (const a of r[1]) out.add(a);
   }
-  if (unknown.length) ['frames', 'gpu', 'harness'].forEach((a) => out.add(a));
+  if (unknown.length) ['frames', 'harness'].forEach((a) => out.add(a));
   out.delete('none');
   return { areas: [...out].sort(), unknown };
 }
@@ -61,12 +59,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const changedServed = [...new Set([...B.keys(), ...H.keys()])].filter((f) => B.get(f) !== H.get(f)).sort();
   const siteChanged = changedServed.length > 0;
   const harness = files.some((f) => f.startsWith('.github/ci/') || f.startsWith('.github/actions/') || f === '.github/workflows/gate.yml');
-  const gpuJs = changedServed.some((f) => areasOf(['site/' + f]).areas.includes('gpu'));
-  const t2Self = files.some((f) => f === '.github/workflows/gpu.yml' || (f.startsWith('tools/gpu/') && !NOT_T2.has(f)));
   const input = inputChanges(base, head, git);
   if (input.length) console.log(`input handling changed in: ${input.join(' ')}`);
-  const domChanged = changedServed.some((f) => !areasOf(['site/' + f]).areas.includes('gpu') && !f.startsWith('assets/still/'));
-  const o = { areas: areas.join(','), site_changed: siteChanged, run_t1: siteChanged || harness, dom_changed: domChanged, gpu_js: gpuJs, t2_self: t2Self, input_changed: input.length > 0, input_files: input.join(' ').slice(0, 900), files: files.length };
+  const o = { areas: areas.join(','), site_changed: siteChanged, run_t1: siteChanged || harness, input_changed: input.length > 0, input_files: input.join(' ').slice(0, 900), files: files.length };
   console.log(`${files.length} files changed${unknown.length ? '; unmapped (ALL): ' + unknown.join(' ') : ''}`);
   console.log(`served: ${changedServed.length ? changedServed.length + ' files differ: ' + changedServed.join(' ') : 'byte for byte the base\'s (' + H.size + ' files)'}`);
   for (const [k, v] of Object.entries(o)) console.log(`${k}=${v}`);

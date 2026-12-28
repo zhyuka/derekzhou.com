@@ -2,7 +2,7 @@
     var v = V.speed, a = ak * v, i, k, K = slipGather(V, S, 0), T = K * SDT;
     var e0 = S.latT - S.lat, dstop = S.sv * Math.abs(S.sv) / (2 * a * 0.72);
     if (!SPN) { if (Math.abs(e0) > Math.abs(dstop) + 0.5) S.latT = S.lat + dstop; S.latT2 = S.latT; S.tsw = -1; return 0; }
-    if (arrive && S === CS && arrivalCovered(V)) {
+    if (arrive && S === CS && arrivalCovered()) {
       for (k = 0; k <= K; k++) SPX[k] = dstop * Math.min(1, k * SDT / 4);
       if (slipCost(V, K, 1e18) >= SLIP_WIN * 0.5) {
         var bo = 0, bc = 1e18, lad2 = SLIP_LAD2;

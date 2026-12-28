@@ -1,5 +1,4 @@
   var INP = { dx: 0, dy: 0, down: false, rel: false, n: 0, lastDx: 0, evT0: 0, fx: 0, fy: 0, relAny: false, qx: 0, qy: 0 };
-  var INPLOG = [];
   var DRAG = { id: -1, x0: 0, y0: 0, x: 0, y: 0, on: false, type: '', multi: false, cap: false, t0: 0, ts: 0 };
   var HOVER = { x: -1, y: -1, n: 0, gone: true, down: false, type: '' }, HOVERON = false, HOLD_S = 0.8, HOLD_UP = 50;
   function onHover(e) {
@@ -7,7 +6,7 @@
     HOVER.x = e.clientX; HOVER.y = e.clientY; HOVER.n++; HOVER.gone = false; HOVER.down = e.buttons !== 0; HOVER.type = e.pointerType || 'mouse';
   }
   function onHoverOut(e) { if (!e.relatedTarget && e.pointerType !== 'touch') HOVER.gone = true; }
-  var SUPPRESS = false, SUPPRESS_N = 0;
+  var SUPPRESS = false;
   var CLICKQ = [];
   function inert() { return reduced() || DEAD || LOST; }
   function onLink(el) { for (var e = el; e && e !== root; e = e.parentNode) if (e.tagName === 'A' || e.tagName === 'BUTTON') return true; return false; }
@@ -33,7 +32,6 @@
       INP.down = true; DRAG.x = DRAG.x0; DRAG.y = DRAG.y0; REL.n = 0; REL.dwx = REL.sx = DRAG.x0; REL.dwy = REL.sy = DRAG.y0; REL.rs = true; REL.st = DRAG.type === 'mouse' ? Infinity : e.timeStamp - RS_TOUCH; if (DRAG.type !== 'mouse') REL.lat = Math.max(REL.lat, RS_TOUCH);
     }
     INP.dx += x - DRAG.x; INP.dy += y - DRAG.y; DRAG.x = x; DRAG.y = y; relAdd(x, y, e.timeStamp);
-    if (REC && !INP.evT0) INP.evT0 = e.timeStamp;
   }
   function onUp(e) {
     if (e.pointerId !== DRAG.id) return;
@@ -42,7 +40,7 @@
     var held = DRAG.type === 'touch' && e.timeStamp - DRAG.ts >= HOLD_S * 1000;
     if (!was && !held && !onLink(e.target) && !FCOL.on && CLICKQ.length < 16) CLICKQ.push(e.clientX, e.clientY);
     endDrag(true);
-    if (was) { SUPPRESS = true; SUPPRESS_F = FRAMEN; SUPPRESS_N++; }
+    if (was) { SUPPRESS = true; SUPPRESS_F = FRAMEN; }
   }
   function onCancel(e) { if (e.pointerId === DRAG.id) endDrag(false); }
   function endDrag(release) {

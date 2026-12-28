@@ -43,11 +43,12 @@
       }
     }
     if (!NOISE.done) { var noised = EXT.parWK ? noiseStep(false, afterC ? dl : 0) : noiseStep(afterC); label += ' noise' + NOISE.z; if (noised) bootMark('E noise baked'); }
-    var gpuFree = afterC && !wkWait && NOISE.done && (WARM.done || reduced());
-    if ((EXT.parAll || (EXT.parWK && !noised && !wkWait)) && WARM.tg && !WARM.done && !reduced()) {
+    if (PFW && BOOT.cDone && !wkWait && !noised && probeOwed()) label += ' probe';
+    var gpuFree = afterC && !wkWait && NOISE.done && (WARM.done || reduced()) && !PFW;
+    if ((EXT.parAll || (EXT.parWK && BOOT.cDone && !noised && !wkWait && !PFW)) && WARM.tg && !WARM.done && !reduced()) {
       var wj = WARM.ms.length; warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
       if (WARM.done) bootMark('F warmed (' + WARM.list.length + ' keys)');
-    } else if (!EXT.parAll && afterC && NOISE.done && !WARM.done && !reduced() && !noised) {
+    } else if (!EXT.parAll && !EXT.parWK && afterC && NOISE.done && !WARM.done && !reduced() && !noised) {
       var wi = WARM.ms.length; warmStep(false, dl); label += ' F';
       for (var wk = wi; wk < WARM.ms.length; wk++) label += (wk === wi ? ':' : ',') + WARM.ms[wk][0];
       if (WARM.done) bootMark('F warmed (' + WARM.list.length + ' keys)');

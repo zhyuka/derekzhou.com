@@ -151,7 +151,8 @@ run out, every job ran on the PC: Linux ones in WSL2 labelled pc-wsl, the GPU on
 gpu-4090 / gpu-exclusive.) With the PC went T2 and T3 (gpu.yml: base against head on Direct3D 11, the changed
 shaders read back bit for bit, the stall visits, forced colours off; T3's timings) and the stills bake (below). The
 gate is T0 and T1, T1 rendering the canvas in full under SwiftShader, as it already did whenever the 4090 was
-offline. tools/gpu/ stays, for a GPU check run by hand. Forks: every `pull_request_target` or `workflow_run` job
+offline. T2's and T3's scripts have left tools/gpu/ (git's history keeps them); the bakes and the ground's recorder
+stay there. Forks: every `pull_request_target` or `workflow_run` job
 skips unless the head repository is this one, so the merge bot runs only for this repository's own branches and
 stills.yml only after this repository's own Gate runs (a fork's own workflow named Gate could otherwise start it, with
 main's write token). A fork's PR that adds or edits a `pull_request` workflow runs its own copy, on GitHub's runners:

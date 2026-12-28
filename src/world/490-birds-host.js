@@ -4,11 +4,11 @@
   var HOST = {
     gl: null,
     glsl: { HEAD: HEAD, FRAME_U: FRAME_U, LIB: LIB, AIR: LIB_AIR },
-    program: function (vs, fs, name) { var P = LATEB.on ? lateProg(vs, fs, 'birds:' + name) : compile(vs, fs, 'birds:' + name); BIRDPL.push(P); if (!LATEB.on && (STILLMODE || FRUN)) { if (STILLMODE) progStep(true, 0); else fprog(P); } return P; },
+    program: function (vs, fs, name) { var P = LATEB.on ? lateProg(vs, fs, 'birds:' + name) : compile(vs, fs, 'birds:' + name); BIRDPL.push(P); if (!LATEB.on && FRUN) fprog(P); return P; },
     linked: function (P) {
       if (gl.isContextLost()) return 'lost';
-      if (P.st !== 3 && (STILLMODE || FRUN)) { if (STILLMODE) progStep(true, 0); else fprog(P); }
-      return P.st === 3 ? P.ok && (FRUN && !STILLMODE || lateReady(P)) : false;
+      if (P.st !== 3 && FRUN) fprog(P);
+      return P.st === 3 ? P.ok && (FRUN || lateReady(P)) : false;
     },
     warm: function (e) { if (LATEB.on) LATEB.W.push(e); else WARMX.push(e); },
     frameUniforms: function (P) { if (PRE.on) preUniforms(P); else if (SIM.V) setFrameUniforms(P, SIM.V); },
@@ -62,7 +62,7 @@
       return true;
     },
     target: function () { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, FULL.w || OUT.w, FULL.h || OUT.h); },
-    budget: function () { if (STILLMODE) return Infinity; return BIRDB.ms - BIRDB.spent - (BIRDB.at ? clockNow() - BIRDB.at : 0); },
+    budget: function () { return BIRDB.ms - BIRDB.spent - (BIRDB.at ? clockNow() - BIRDB.at : 0); },
     under: function (B, n) {
       if (!DIRECT || !TG) return;
       var k = OUT.w / Math.max(OUT.cssW || OUT.w, 1), i, x0, y0, x1, y1;

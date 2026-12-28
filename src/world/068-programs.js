@@ -1,7 +1,6 @@
   var PROGS = [];
   var PROGX = { compiled: 0, linked: 0, finished: 0, broken: 0, cur: null };
   function compile(vs, fs, name) {
-    if (shown && !STILLMODE) { fail('program ' + name + ' asked for after the world showed (S1)'); if (DEVMODE) throw new Error('S1: program ' + name + ' after show'); }
     var P = { p: null, name: name, u: null, ok: false, vs: vs, fs: fs, v: null, f: null, st: 0 };
     PROGS.push(P);
     return P;
@@ -59,10 +58,9 @@
   }
   var CLA = null;
   function claCompute() {
-    var c = { twilight: false, dev: false }, id, ws = {}, nw = 0;
+    var c = { twilight: false }, id, ws = {}, nw = 0;
     for (id in WSKY) { var S = WSKY[id]; if (!ws[S.w]) { ws[S.w] = 1; nw++; } }
     c.twilight = nw > 1;
-    c.dev = !!DEVMODE && (DBG !== 0 || SS > 1 || /(^|[\s,;])dbg(=|[\s,;]|$)/.test(String(OPT.sw || '')));
     return c;
   }
   function defsA() {

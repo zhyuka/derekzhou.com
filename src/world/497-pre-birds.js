@@ -2,7 +2,7 @@
   var PRE = { req: false, want: false, name: '', asked: false, wf: null, wd: false, side: null, on: false, ran: false, keep: false, cam: null, dT: null, cT: null, acc: 0, clk: -1, alpha: 0, yaw: 0 };
   function preWant() {
     if (PRE.req) return; PRE.req = true;
-    if (STILLMODE || reduced() || forced() || typeof fetch !== 'function') return;
+    if (reduced() || forced() || typeof fetch !== 'function') return;
     var m = /\/assets\/still\/([a-z]+-\d+-(?:hi|lo)-\d+x\d+)\.avif/.exec(root.style.getPropertyValue('--still') || '');
     PRE.name = m ? m[1] : ''; if (PRE.name) PRE.want = true;
   }

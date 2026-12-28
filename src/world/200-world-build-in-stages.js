@@ -1,6 +1,5 @@
   function firstYaw() {
     if (SIM.inited) return CS.yawV;
-    if (DEVMODE && POSE) return POSE[2] * DEG;
     return airHeading0();
   }
   function planVisit(V) {

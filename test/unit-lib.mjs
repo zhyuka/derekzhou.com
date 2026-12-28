@@ -23,7 +23,7 @@ function cut(s, a, b, withEnd = false) {
   return s.slice(i, withEnd ? j + b.length : j);
 }
 const STREAMS = cut(WORLD, '  function mix32(a)', '  function s2l(c)');
-const VEC = cut(WORLD, '  function add(a', '  var BUILD = ');
+const VEC = cut(WORLD, '  function add(a', '  var gl = null, EXT = ');
 
 const GOLDS = {};
 const goldFile = (key) => path.join(ROOT, 'test', 'golden', 'unit', key.split('.')[0] + '.json');

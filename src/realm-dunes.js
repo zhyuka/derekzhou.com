@@ -22,7 +22,7 @@
   var D_BIRD_L = lch(0.40, 0.04, 300), D_BIRD_S = lch(0.22, 0.035, 288);
   function sRng(s, k) { return K.RNG(K.hk(s.h, k)); }
   function dGreat(C, s) {
-    var R, it, k, a, i;
+    var R, it, k, a;
     if (s.kind === 1) {
       R = sRng(s, 11); var gh = R.r(34, 46), gw = R.r(7, 10);
       it = C.add({ kind: 'giantShard', x: s.x, z: s.z, foot: 9, dy: -1.5, yaw: R.r(0, 360), h: gh, w: gw, seed: K.hk(s.h, 12), solid: [gw + 0.42 * gh + 4, gh] });

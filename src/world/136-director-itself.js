@@ -4,7 +4,7 @@
     var F = K.family, NV = K.pvec.length, PB = K.pbound;
     D.NV = NV;
     D.fam = {};
-    ['B', 'S', 'N'].forEach(function (n, k) {
+    ['B', 'S'].forEach(function (n, k) {
       var f = F[n];
       var wA = f.wA || 0, wL = f.wL || 1000;
       var Reff = (n === 'B' ? 1.3 : 1) * f.R + wA;

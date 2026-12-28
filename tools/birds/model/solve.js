@@ -20,13 +20,6 @@ function obsFront(kind, pose, out) {
   out[4] = Math.atan2(V[26] - V[32], V[24] - V[30]) * R2D;
   return out;
 }
-function elev(dx, dy, dz) { return Math.atan2(dz, Math.hypot(dx, dy)) * R2D; }
-function obsMocap(kind, pose, out) {
-  P.verts(kind, pose, V);
-  var a = elev(V[12] - V[0], V[13] - V[1], V[14] - V[2]), h = elev(V[48] - V[12], V[49] - V[13], V[50] - V[14]);
-  out[0] = a; out[1] = h - a; out[2] = Math.abs(V[49]); out[3] = 0; out[4] = 0;
-  return out;
-}
 function fitF(y, maxN, tol) {
   var n = y.length, best = null;
   for (var N = 1; N <= maxN; N++) {
@@ -52,7 +45,7 @@ Object.keys(MODEL.kinds).forEach(function (kind) {
     return reach(rows[iu]) / reach(rows[id]);
   }
   if (deepen) {
-    var Dk = mk.D, q0 = P.pose(), tW = mk.meta.wristspan_ratio_target[1], tS = mk.meta.span_ratio_target[1];
+    var q0 = P.pose(), tW = mk.meta.wristspan_ratio_target[1], tS = mk.meta.span_ratio_target[1];
     mk.meta.fold_depth_rule = 'the deepest fold\'s lateral reach over the spread reach = the measured ratio (tip: span; wrist: wrist span)';
     function ratio(vi) {
       var W2 = WINGMODEL(MODEL, P), mn = 1e9, mx = 0; for (var t = 0; t < 120; t++) { W2.flap(kind, t / 120, null, q0, null); P.verts(kind, q0, V); var u = Math.abs(V[vi]); mn = Math.min(mn, u); mx = Math.max(mx, u); } return mn / mx; }

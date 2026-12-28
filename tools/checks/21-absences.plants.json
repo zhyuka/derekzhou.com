@@ -5,7 +5,7 @@
     {"file": "build/src/world.js", "find": "fetch(PRE_SIDE + name + '.side.json')", "with": "fetch('/x.json')", "why": "a fetch by the world of anything but the opening still's sidecar"},
     {"expect": "pass", "file": "build/src/world.js", "find": "fetch(PRE_SIDE + name + '.side.json')", "with": "fetch(PRE_SIDE + 'b.side.json')", "why": "the world's one allowed fetch in another form: a literal path under /assets/still/ (the owner, 2026-12-09)"},
     {"file": "build/src/world.js", "find": "  var PRE_SIDE = '/assets/still/';", "with": "  var PRE_SIDE = 'https://x.example/';", "why": "the sidecar's path not a literal under /assets/still/ on this site"},
-    {"file": "build/src/world.js", "find": "  var EVAL0 = clockNow();", "with": "  var EVAL0 = clockNow(); fetch(PRE_SIDE + 'b');", "why": "a second fetch by the world"},
+    {"file": "build/src/world.js", "find": "  var root = document.documentElement;", "with": "  var root = document.documentElement; fetch(PRE_SIDE + 'b');", "why": "a second fetch by the world"},
     {"file": "build/site/hour.js", "find": "url.replace(/\\.avif$/, '.side.json')", "with": "url.replace(/\\.avif$/, '.x.json')", "why": "hour.js's preload of another path than the still's sidecar"},
     {"file": "build/site/hour.js", "find": "url.replace(/\\.avif$/, '.side.json')", "with": "url.replace(/\\.avif$/, SIDE_EXT)", "why": "hour.js's sidecar path not a literal"},
     {"file": "build/site/hour.js", "find": "pre.href = url;", "with": "pre.href = url; document.querySelector('link.side').href = '/assets/still/b.side.json';", "why": "a second request by hour.js: another href set"},

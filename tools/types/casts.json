@@ -18,8 +18,6 @@
     ["v = (document", "v = /** @type {HTMLVideoElement | null} */ (document"],
     ["var BIRDS = (", "var BIRDS = /** @type {BirdsModule} */ ("],
     ["var BIRDL = (", "var BIRDL = /** @type {BirdsModule} */ ("],
-    ["DIAGEV = (", "DIAGEV = /** @type {any} */ ("],
-    ["scripts = (", "scripts = /** @type {NodeListOf<HTMLScriptElement>} */ ("],
     ["    var l = (", "    var l = /** @type {HTMLLinkElement} */ ("],
     ["= (window.", "= /** @type {Screen | {width?: number, height?: number}} */ (window."]
   ],

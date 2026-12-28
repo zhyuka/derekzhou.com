@@ -3,7 +3,7 @@ import { loadGround } from '../ground.mjs';
 
 const G = loadGround(11);
 const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15');
-const SPRING = cut(WORLD, '    var yT = heightTarget(V, t), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
+const SPRING = cut(WORLD, '    var yT = heightTarget(V), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
 const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
 const CRUISE = cut(WORLD, '  var CW_S = [', '\n  function flightParams') + '\n' + cut(WORLD, '  function flightParams(V, cw) {', '\n  }\n', true);
 const MAKE = (G) => vm.runInThisContext('(function (G) {\n  \'use strict\';\n  var DEG = Math.PI / 180, CLIMB_LEAD = 2.2, SLIP_T = 90, SLIP_REACH = 1200;\n' +

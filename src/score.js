@@ -286,7 +286,7 @@
       S.V = { low: { k: 'low', next: now + R.r(3, 5), last: 45 }, mid: { k: 'mid', next: now + R.r(0.1, 0.4), last: 60 }, high: { k: 'high', next: now + R.r(7, 11), last: 70 }, col: { k: 'col', next: now + R.r(4.5, 8), last: 72 } };
     }
 
-    function commit(now) {
+    function commit() {
       var a = lastEnd(), sk = SKIES[S.sky], X, Y, M, P, c0, p, d, rem, notes, bm = false, to, sx, sy, both, r1, r2, r3, mc;
       if (a === null) a = S.a0;
       if (S.next && a >= S.next.at - 6) {
@@ -546,7 +546,7 @@
       if (!S.sky) start(now);
       sync(now);
       var guard = 0;
-      while ((lastEnd() === null || lastEnd() < now + H + 16) && guard++ < 8) commit(now);
+      while ((lastEnd() === null || lastEnd() < now + H + 16) && guard++ < 8) commit();
       plan(now); under(now);
       S.N = S.N.filter(function (e) { return e.t1 > now - 5; }); S.B = S.B.filter(function (b) { return b[1] > now - 5; });
       wind(now);

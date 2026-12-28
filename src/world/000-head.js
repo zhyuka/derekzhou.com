@@ -1,7 +1,6 @@
 (function () {
   'use strict';
   function clockNow() { return performance.now(); }
-  var EVAL0 = clockNow();
   var root = document.documentElement;
   var SKYTOP = { dawn: '#173a63', day: '#173a63', rain: '#5f3d62', sunset: '#5f3d62', dusk: '#38396a', night: '#17234f' };
   var SKYTOPW = { dawn: '#173b65', day: '#173b65', rain: '#603e63', sunset: '#603e63', dusk: '#3b3a6c', night: '#1b2552' };

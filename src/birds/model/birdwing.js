@@ -174,7 +174,6 @@
       return -1;
     }
     function flAtStep(b, i) { return boutAt(b, i, false) >= 0 ? 1 : 0; }
-    function envAt(b, i, which) { return envOf(b, boutAt(b, i, true), psiAtI(b, i), which); }
     function envOf(b, k, psi, which) {
       if (k < 0) return 0;
       var x = psi - b.BO[k + 2], nb = b.BO[k + 3];

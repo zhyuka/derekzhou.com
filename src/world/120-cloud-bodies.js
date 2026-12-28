@@ -33,8 +33,7 @@
     }
     return b;
   }
-  function range(PF, rng, x0, y0, z0, dir, len, W, H, o) {
-    o = o || {};
+  function range(PF, rng, x0, y0, z0, dir, len, W, H) {
     var b = PF.body(); b.vol = true; b.seed = rng.f() * 10; b.erode = 0.85; b.yaw = dir;
     var dx = Math.sin(dir), dz = Math.cos(dir), px = -dz, pz = dx;
     b.cx = x0 + dx * len / 2; b.cz = z0 + dz * len / 2; b.cy = y0 + H * 0.3; b.y0 = y0; b.y1 = y0 + H;
@@ -92,12 +91,4 @@
       }
     }
     return b0;
-  }
-  function bank(PF, rng, x, y, z, W, H, D, R0, n) {
-    var b = PF.body(); b.cx = x; b.cy = y; b.cz = z; b.y0 = y - H * 0.5; b.y1 = y + H * 0.5; b.vol = true; b.seed = rng.f() * 10;
-    for (var i = 0; i < n; i++) {
-      var u = rng.f() * 2 - 1, v = rng.f() * 2 - 1, w = rng.f() * 2 - 1, R = R0 * (0.7 + 0.6 * rng.f());
-      PF.add(x + u * W * 0.5, y + v * H * 0.5, z + w * D * 0.5, R, rng.f(), 1);
-    }
-    return b;
   }

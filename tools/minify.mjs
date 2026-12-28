@@ -26,8 +26,6 @@ let SWLINE = null; const SWDEFS = {};
 function cutRecord(s) {
   let L = s.split('\n');
   const log = [];
-  if (!L.some((l) => l.startsWith('  function recMark() {}'))) die('the world is not the shipped build (no recMark stub): node tools/parts.mjs assemble --ship src DIR, then minify DIR');
-  if (L.some((l) => l.startsWith('  var REC = null'))) die('the world has the record in it (REC declared): minify the shipped build (node tools/parts.mjs assemble --ship)');
   { const k = L.map((l, n) => (l.startsWith('  var SW = {') ? n : -1)).filter((n) => n >= 0);
     if (k.length !== 1) die('cut SW: the line "  var SW = {" found ' + k.length + ' times (want 1)');
     SWLINE = L[k[0]]; L.splice(k[0], 1); }
@@ -52,7 +50,7 @@ function cutRecord(s) {
   return { code, log };
 }
 const DECLS = [
-  { name: 'REC' },
+  { name: 'REC', line: '  var REC = null;' },
   { name: 'STILLMODE', line: '  var STILLMODE = false;' },
   { name: 'DEVMODE', line: '  var DEVMODE = false;' },
   { name: 'DEVKEEP', line: '  var DEVKEEP = false;' }];

@@ -39,6 +39,7 @@
     var d = vb.dims, T3 = pTake('tex3'); if (vb.G) vb.G.texs.push(T3);
     gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_3D, T3);
     gl.texImage3D(gl.TEXTURE_3D, 0, VOL16 ? gl.RGBA16F : gl.RGBA8, d[0], d[1], d[2], 0, gl.RGBA, VOL16 ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); tex3params();
+    vb.out.bytes = d[0] * d[1] * d[2] * (VOL16 ? 8 : 4);
     gl.activeTexture(gl.TEXTURE0);
     vb.out.t = T3;
   }

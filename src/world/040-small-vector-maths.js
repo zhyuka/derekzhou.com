@@ -10,5 +10,4 @@
   function dirAzEl(az, el) { var a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]; }
   function angDiff(a, b) { var d = a - b; d -= Math.floor((d + Math.PI) / (2 * Math.PI)) * 2 * Math.PI; return d; }
   var PI = Math.PI, DEG = Math.PI / 180;
-  var BUILD = 'b0300e91';
 

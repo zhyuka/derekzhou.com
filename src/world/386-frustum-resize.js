@@ -36,7 +36,7 @@
     if (LOST) return false;
     var r = canvas.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
-    var dmax = SW.dpr1 ? 1 : 1.25, fmax = SW.dpr1 ? 1 : FULL_DPR;
+    var fmax = SW.dpr1 ? 1 : FULL_DPR;
     var area = Math.max(r.width * r.height, 1), dpr = worldDpr(r.width, r.height);
     var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
     var fdpr = Math.max(dpr, Math.min(window.devicePixelRatio || 1, fmax, Math.sqrt(FULL_PX / area)));

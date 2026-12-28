@@ -102,7 +102,6 @@
         C.poi({ kind: 'canyon', x: m1[0], z: m1[1], y: CRUISE, pass: 0 });
         if (Rs.f() < 0.85) C.flock({ kind: 'bird', n: 20 + Rs.i(10), x: s.x, z: s.z, y: CRUISE + Rs.r(-10, 25), orbit: Rs.r(36, 60), wheel: Rs.sign() * Rs.r(0.18, 0.3), size: Rs.r(2.4, 3.1), flap: 2.6, spread: Rs.r(12, 20), lit: A_WL, shade: A_WS });
       } else if (s.kind === 2) {
-        Rs = aRng(s, 21); var nt = 2 + Rs.i(2);
       } else if (s.kind === 3) {
         Rs = aRng(s, 31); var ni = 2 + Rs.i(3);
         for (k = 0; k < ni; k++) { a = Rs.r(0, 2 * PI); d = Rs.r(0, 480); aIsland(C, Rs, s.x + Math.sin(a) * d, s.z + Math.cos(a) * d, Rs.r(170, 430), Rs.r(28, 60), 0.6); }
@@ -123,7 +122,7 @@
         var rx = C.x0 + R.r(0.1, 0.9) * C.size, rz = C.z0 + R.r(0.1, 0.9) * C.size, rp = R.f(), rn = 1 + R.i(2), ry = CRUISE - R.r(25, 60), ro = R.r(60, 120), rw = R.sign() * R.r(0.03, 0.05), rs = R.r(10, 14);
         if (rp < 0.45) C.flock({ kind: 'ray', n: rn, x: rx, y: ry, z: rz, orbit: ro, wheel: rw, size: rs, flap: 0.22, spread: 14, lit: lch(0.52, 0.07, 258), shade: lch(0.3, 0.07, 265) });
       }
-      if (R.f() < 0.2) { var Wf = R.r(700, 1100), fx = C.x0 + R.r(0.15, 0.85) * C.size, fz = C.z0 + R.r(0.15, 0.85) * C.size, dd = Math.sqrt((fx - s.x) * (fx - s.x) + (fz - s.z) * (fz - s.z)); R.r(0.8, 1.3); R.seed(); void dd; }
+      if (R.f() < 0.2) { R.r(700, 1100); R.r(0.15, 0.85); R.r(0.15, 0.85); R.r(0.8, 1.3); R.seed(); }
     },
     build: function (it, B, R) {
       if (it.kind === 'island') return (function* () { yield* floatIslandG(B, R, it.r, it.depth, A_ROCK, A_GRASS); if (it.stupa) { B.xf(0, it.r * 0.05, 0); stupa(B, R, it.r * R.r(0.6, 0.9), A_STONE, A_HI); } })();

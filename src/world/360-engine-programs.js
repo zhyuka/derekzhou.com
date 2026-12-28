@@ -6,15 +6,25 @@
     poolPre();
     for (var k = 0; k < ORDER.length; k++) { var d = REALMS[ORDER[k]]; if (!d.bad) realmProgs(d); }
   }
-  var VOL16 = false, FILTERR = -1;
-  function probeFilter() {
-    VOL16 = false; FILTERR = -1;
+  var VOL16 = false, FILTERR = -1, PFW = null;
+  function probeFilter(defer) {
+    VOL16 = false; FILTERR = -1; PFW = null;
     if (!FLOAT_RT) return;
-    var P = null, vs = null, fs = null, T = null, R = null, F = null;
+    var Q = { P: null, vs: null, fs: null };
     try {
-      vs = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(vs, '#version 300 es\nvoid main() { gl_Position = vec4(float((gl_VertexID & 1) * 4 - 1), float((gl_VertexID >> 1) * 4 - 1), 0.0, 1.0); }'); gl.compileShader(vs);
-      fs = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs, '#version 300 es\nprecision highp float; uniform sampler2D uT; out vec4 o;\nvoid main() { float f = (gl_FragCoord.x - 0.5) / 63.0; o = texture(uT, vec2((0.5 + f) * 0.5, 0.5)); }'); gl.compileShader(fs);
-      P = gl.createProgram(); gl.attachShader(P, vs); gl.attachShader(P, fs); gl.linkProgram(P);
+      Q.vs = gl.createShader(gl.VERTEX_SHADER); gl.shaderSource(Q.vs, '#version 300 es\nvoid main() { gl_Position = vec4(float((gl_VertexID & 1) * 4 - 1), float((gl_VertexID >> 1) * 4 - 1), 0.0, 1.0); }'); gl.compileShader(Q.vs);
+      Q.fs = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(Q.fs, '#version 300 es\nprecision highp float; uniform sampler2D uT; out vec4 o;\nvoid main() { float f = (gl_FragCoord.x - 0.5) / 63.0; o = texture(uT, vec2((0.5 + f) * 0.5, 0.5)); }'); gl.compileShader(Q.fs);
+      Q.P = gl.createProgram(); gl.attachShader(Q.P, Q.vs); gl.attachShader(Q.P, Q.fs); gl.linkProgram(Q.P);
+    } catch (err) { Q.err = true; }
+    if (defer && !Q.err) { PFW = Q; return; }
+    probeRead(Q);
+  }
+  function probeRead(Q) {
+    PFW = null;
+    var P = Q.P, T = null, R = null, F = null, t2 = null, au = 0;
+    if (Q.late) { au = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE0); t2 = gl.getParameter(gl.TEXTURE_BINDING_2D); }
+    try {
+      if (Q.err) throw new Error('probe');
       if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error('probe');
       gl.activeTexture(gl.TEXTURE0);
       T = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T);
@@ -31,14 +41,27 @@
       var e = 0; for (var i = 0; i < 64; i++) e = Math.max(e, Math.abs(px[i * 4] - i / 63 * 4 / 255));
       FILTERR = e; VOL16 = !(e < 0.0008);
     } catch (err) { VOL16 = true; FILTERR = -2; }
-    if (F) gl.deleteFramebuffer(F); if (R) gl.deleteTexture(R); if (T) gl.deleteTexture(T); if (P) gl.deleteProgram(P); if (vs) gl.deleteShader(vs); if (fs) gl.deleteShader(fs);
+    if (F) gl.deleteFramebuffer(F); if (R) gl.deleteTexture(R); if (T) gl.deleteTexture(T); if (P) gl.deleteProgram(P); if (Q.vs) gl.deleteShader(Q.vs); if (Q.fs) gl.deleteShader(Q.fs);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.useProgram(null);
+    if (Q.late) { gl.bindTexture(gl.TEXTURE_2D, t2); gl.activeTexture(au); }
     if (SW.vol16 === 0) VOL16 = false; else if (SW.vol16 === 1) VOL16 = true;
+  }
+  function probeOwed() {
+    if (!PFW) return true;
+    if (EXT.parWK && !gl.getProgramParameter(PFW.P, EXT.parWK.COMPLETION_STATUS_KHR)) return false;
+    var tq = clockNow(); PFW.late = true; probeRead(PFW); vtmpMake(); BOOT.probe1 = clockNow() - tq;
+    return true;
+  }
+  function vtmpMake() {
+    VTMP = { t: gl.createTexture(), f: gl.createFramebuffer() };
+    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_3D, VTMP.t);
+    gl.texImage3D(gl.TEXTURE_3D, 0, VOL16 ? gl.RG16F : gl.RG8, 64, 64, 64, 0, gl.RG, VOL16 ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+    tex3params(); gl.activeTexture(gl.TEXTURE0);
   }
   function buildEngine() {
     GRID = makeGrid();
     FULLVAO = gl.createVertexArray();
-    var tq = clockNow(); probeFilter(); BOOT.probe0 = clockNow() - tq;
+    var tq = clockNow(); probeFilter(!!EXT.parWK); BOOT.probe0 = clockNow() - tq;
     var sv = [], i; for (i = 0; i <= 32; i++) sv.push(i / 32, -1, i / 32, 1);
     STRIP = { vb: gl.createBuffer(), vaoR: gl.createVertexArray(), n: 66 };
     gl.bindBuffer(gl.ARRAY_BUFFER, STRIP.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(sv), gl.STATIC_DRAW);
@@ -55,10 +78,7 @@
       F.forEach(function (f) { f.forEach(function (i) { out.push(V3[i][0] / l, V3[i][1] / l, V3[i][2] / l); }); });
       ICO = { vb: gl.createBuffer() }; gl.bindBuffer(gl.ARRAY_BUFFER, ICO.vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW);
     })();
-    VTMP = { t: gl.createTexture(), f: gl.createFramebuffer() };
-    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_3D, VTMP.t);
-    gl.texImage3D(gl.TEXTURE_3D, 0, VOL16 ? gl.RG16F : gl.RG8, 64, 64, 64, 0, gl.RG, VOL16 ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
-    tex3params(); gl.activeTexture(gl.TEXTURE0);
+    if (!PFW) vtmpMake(); else VTMP = null;
     var list = [
       ['sky', VS_FAR, FS_SKY], ['depth', VS_FULL, FS_DEPTHDOWN],
       ['pre', VS_FULL, FS_PRE], ['down', VS_FULL, FS_DOWN], ['up', VS_FULL, FS_UP], ['comp', VS_FULL, FS_COMP], ['blit', VS_FULL, FS_BLIT],
@@ -68,7 +88,7 @@
     ];
     EP = {};
     noiseInit();
-    list = list.filter(function (l) { return l[0] !== 'virga' || lateCan(); });
+    list = list.filter(function (l) { return l[0] !== 'virga' || lateWhere(); });
     list.forEach(function (l) { EP[l[0]] = compile(l[1], l[2], 'engine.' + l[0]); });
     BAKEFB = gl.createFramebuffer();
     makeCreatures();

@@ -23,7 +23,7 @@ function fly(drag = testDrag) {
     '    if (s.down) { if (!was && typeof REL !== "undefined") REL.n = 0; INP.down = true; INP.dx += s.x - px; if (typeof relAdd === "function") relAdd(s.x, 0, t * 1000); } else if (was) { INP.down = false; INP.rel = true; if (typeof relAdd === "function") { REL.tl = t * 1000; relAdd(px, 0, REL.t[(REL.i + REL_N - 1) % REL_N]); } }\n' +
     '    px = s.x; was = s.down;\n' +
     '    CLK[1] = t * 1000 + 0.4; if (typeof inputFrame === "function") inputFrame(dt);\n' +
-    '    applyInput(dt, t, V);\n' +
+    '    applyInput(dt, t);\n' +
     FOLLOW +
     '    out.push({ t: t, view: CS.yawV, psi: CS.psi, rate: CS.yawRate, down: s.down });\n  }\n  return out;\n})')(drag);
 }
