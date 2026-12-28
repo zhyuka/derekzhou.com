@@ -9,7 +9,7 @@
      light and their pen are all of it, as in the air, so the flying stroke is seen to fold into this one (picked from
      strokes drawn at 75 and 25 px beside the flying bird, tools/birds/strip.mjs, and on the page at 402x874 at 3x; its
      top kept narrow, its first two stations: wider, .09 and .11, it read on the page as a square end, a bar).
-     Its feet are FOOT_K of the way down the stroke from its wings' root to its point (strokeFoot, 230 footOf): part of
+     It hangs from its feet, where they were (230 footOf), two fifths of it below them on the name (strokeAnchor): part of
      it hangs below where it lands.
 
      The stroke in the bird's own frame (x forward: up its body when perched; y left; z up: its back), in shares of its
@@ -45,24 +45,32 @@
   function strokeDef(kind, ro) {
     var M = ro ? SDEFR : SDEF, d = M[kind]; if (d) return d;
     var Q = ro ? ROOST : STROKE, o = STROKE.kinds[kind] || {}, L = Q.L * (o.k || 1), sl = o.slim || 1, i;
-    d = M[kind] = strokeBlank(); d.L = L; d.ru = Q.ru; d.T = -STROKE.tip * STROKE.L * (o.k || 1);   // (its point where the awake one's is: a roost sinks its top)
+    d = M[kind] = strokeBlank(); d.L = L; d.ru = Q.ru;
     for (i = 0; i < NST; i++) { d.S[3 * i] = Q.st[i][0]; d.S[3 * i + 1] = -Q.st[i][1] * L; d.S[3 * i + 2] = Q.st[i][2] * L * sl; }
     var G = touchGeom(kind); d.x0 = 0.5 * (G[3 * 4] + G[3 * 17]); d.xs = (STROKE.tip - STROKE.uw) / (Math.min(G[3 * 16], G[3 * 29]) - d.x0);
     if (!WSG) { WSG = strokeBlank(); chordShares('gull', WSG); }
     d.ws = WSG.ws; d.wd = WSG.wd;
     return d;
   }
-  function strokeBlank() { return { L: 0, ru: 0, T: 0, x0: 0, xs: 1, S: new Float64Array(3 * NST), ws: new Float64Array(NV), wd: new Int8Array(NV) }; }
-  /* the place down its axis (its frame's x) of the share u down a stroke: from its point, fixed (T), up its length */
-  function strokeX(d, u) { return d.T + (STROKE.tip - u) * d.L; }
-  /* its feet (230 footOf): fk of the way down its awake stroke from its wings' root to its point, on its axis */
-  function strokeFoot(kind, fk, o) { var d = strokeDef(kind), u = d.ru + fk * (STROKE.tip - d.ru); sectionAt(d, u); o[0] = strokeX(d, u); o[1] = 0; o[2] = SQ3[0]; return o; }
+  function strokeBlank() { return { L: 0, ru: 0, x0: 0, xs: 1, S: new Float64Array(3 * NST), ws: new Float64Array(NV), wd: new Int8Array(NV) }; }
+  /* the place down its axis (its frame's x) of the share u down a stroke: up its length from its point, at T (a roost,
+     shorter, keeps its point there and sinks its top) */
+  function strokeX(d, u, T) { return T + (STROKE.tip - u) * d.L; }
+  /* where a kind's stroke hangs (T: its point's x in its frame): from its feet, its perch's share fk of the way down its
+     fold (230 footOf, so where it rests and when it lands are as they were) and the same share down its awake stroke from
+     its wings' root, at most its point: FOOT_K on the name and the pointer (two fifths of it below them), its point on
+     the small text (260 FOOT_TOP, past it). Laid from its fold's own root, its point fell a third of it below the old
+     tail's end (two thirds of it below its feet) */
+  function strokeAnchor(kind, fk) {
+    var d = strokeDef(kind); if (fk === undefined) fk = FOOT_K;
+    return footOf(kind, fk)[0] - (1 - Math.min(fk, 1)) * (STROKE.tip - d.ru) * d.L;
+  }
   /* a bird's stroke now: its kind's awake one, its roosting one, or each number between them by its roost's share */
   function strokeNow(s) {
     var r = s.roY || 0, A = strokeDef(s.kind); if (!(r > 0)) return A;
     var Z = strokeDef(s.kind, 1); if (r >= 1) return Z;
     var d = s.SDF || (s.SDF = strokeBlank()), i;
-    d.L = A.L + (Z.L - A.L) * r; d.ru = A.ru + (Z.ru - A.ru) * r; d.T = A.T; d.x0 = A.x0; d.xs = A.xs;
+    d.L = A.L + (Z.L - A.L) * r; d.ru = A.ru + (Z.ru - A.ru) * r; d.x0 = A.x0; d.xs = A.xs;
     for (i = 0; i < 3 * NST; i++) d.S[i] = A.S[i] + (Z.S[i] - A.S[i]) * r;
     d.ws = A.ws; d.wd = A.wd;
     return d;
@@ -114,11 +122,11 @@
      gull's hand, whose own coincide), so the folded fingers leave no slot of sky; folded wholly, its slotted mesh is the
      closed one (240 packBird draws it so) */
   var SLOT = [34, 14, 35, 15, 36, 31, 37, 32, 42, 27, 43, 28, 44, 39, 45, 40], ONTO = (function () { var o = new Int8Array(NV), i; for (i = 0; i < NV; i++) o[i] = i; for (i = 0; i < SLOT.length; i += 2) o[SLOT[i]] = SLOT[i + 1]; return o; })();
-  function wingWrap(d, i, V, w, o) {
+  function wingWrap(d, i, V, w, o, T) {
     var j = ONTO[i], sd = d.wd[j], X, Y, Z, u, tk, th, R;
-    if (!sd) { X = strokeX(d, d.ru); sectionAt(d, d.ru); Y = 0; Z = SQ3[0]; }   // (its wings' root, the pen's turn, and the body's own points: on the axis, the stroke's top)
+    if (!sd) { X = strokeX(d, d.ru, T); sectionAt(d, d.ru); Y = 0; Z = SQ3[0]; }   // (its wings' root, the pen's turn, and the body's own points: on the axis, the stroke's top)
     else {
-      u = STROKE.uw + (V[3 * j] - d.x0) * d.xs; X = strokeX(d, u); sectionAt(d, u); R = SQ3[1];
+      u = STROKE.uw + (V[3 * j] - d.x0) * d.xs; X = strokeX(d, u, T); sectionAt(d, u); R = SQ3[1];
       tk = ease(clamp((u - STROKE.tq) / (STROKE.tip - STROKE.tq), 0, 1)); th = (STROKE.le + (STROKE.te - STROKE.le) * Math.pow(d.ws[j], STROKE.wp)) * (1 - tk) * DEG;
       Y = sd * R * Math.cos(th) * (1 - tk); Z = SQ3[0] + R * Math.sin(th);
     }

@@ -209,7 +209,7 @@
   }
   /* ... the same geometry V moved to (px, py, pz): the rest rule's tries rebuild nothing */
   function placeAt(b, s, C, px, py, pz, V) {
-    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.foldG = foldGrow(b, s), wq = s.foldW = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? strokeNow(s) : null;   // (its wings folded: laid onto its stroke, 235 wingWrap; let off it as they stretch)
+    var i, sp = b.sz, B = s.B, q = s.flat || 0, g = s.foldG = foldGrow(b, s), wq = s.foldW = g * (1 - (b.st === 'perch' && s.wOut || 0)), bd = wq > 0 ? strokeNow(s) : null, wt = bd ? strokeAnchor(b.kind, b.P ? (s.wFk = b.P.fk) : s.wFk) : 0;   // (its wings folded: laid onto its stroke, 235 wingWrap, hung from its feet, 235 strokeAnchor (its perch's share, kept as it takes off); let off it as they stretch)
     var ox = px - C.pos[0], oy = py - C.pos[1], oz = pz - C.pos[2], X = s.X46;
     /* (perched, and into it over the flare: s.flat) its depth along the view drawn at a tenth about its shoulder (the
        wings' root, vertex 0), as seen, nothing: a bird is near flat at its distance, so at any yaw its form is its own,
@@ -218,7 +218,7 @@
     var d0 = B[0] * C.f[0] + B[1] * C.f[1] + B[2] * C.f[2], d1 = B[3] * C.f[0] + B[4] * C.f[1] + B[5] * C.f[2], d2 = B[6] * C.f[0] + B[7] * C.f[1] + B[8] * C.f[2];
     for (i = 0; i < NV; i++) {
       var vx = V[3 * i], vy = V[3 * i + 1], vz = V[3 * i + 2];
-      if (bd) { wingWrap(bd, i, V, wq, WO3); vx = WO3[0]; vy = WO3[1]; vz = WO3[2]; }
+      if (bd) { wingWrap(bd, i, V, wq, WO3, wt); vx = WO3[0]; vy = WO3[1]; vz = WO3[2]; }
       var x = vx * sp, y = vy * sp, z = vz * sp, e = q * ((vx - V[0]) * d0 + (vy - V[1]) * d1 + (vz - V[2]) * d2) * sp;
       x -= e * d0; y -= e * d1; z -= e * d2;
       X[3 * i] = ox + x * B[0] + y * B[3] + z * B[6]; X[3 * i + 1] = oy + x * B[1] + y * B[4] + z * B[7]; X[3 * i + 2] = oz + x * B[2] + y * B[5] + z * B[8];
@@ -252,17 +252,18 @@
   var RQ = [0, 0, 0], PFD = [0, 0], F0V = [0, 0, 0], L0V = [0, 0, 0], U0V = [0, 0, 0], TCE = 1, TSE = 0;
   function tilt(C, v0, v1, v2, o, j) { var a = v0 * C.u[0] + v1 * C.u[1] + v2 * C.u[2], bb = v0 * C.f[0] + v1 * C.f[1] + v2 * C.f[2], c = v0 * C.r[0] + v1 * C.r[1] + v2 * C.r[2], a2 = a * TCE + bb * TSE, b2 = bb * TCE - a * TSE; for (var i = 0; i < 3; i++) o[j + i] = C.r[i] * c + C.u[i] * a2 + C.f[i] * b2; }
   /* the rest rule (the owner, 2026-12-25: "part of body below where they land"): its feet, a point of its own form
-     (FOOT_K of the way down its stroke, from its wings' root to its point, 235 strokeFoot: the same point whatever its
-     wings do, a breath, a rouse, the stretch, the crouch or a roost, so none of them lifts or drops it), on the surface at the perch's foot (a
+     (FOOT_K of the way from its shoulder to its tail's end in its perched pose: the same point whatever its wings do, a
+     breath, a rouse, the stretch, the crouch or a roost, so none of them lifts or drops it; its stroke hangs from it, 235
+     strokeAnchor), on the surface at the perch's foot (a
      letter's ink under it, or the tip), its body over and beside them as its basis draws it: two fifths of its height
      below the ink, the belly and the tail behind the letter as a wire passes before a bird. Solved on the window: into
      RX its body's place beside its feet (CSS px across), returned its height over them (CSS px up) */
   var FOOTB = {}, RX = 0, FTW = [0, 0];
   function footOf(kind, fk) {   // (cached by kind, then a scan of its few shares: no key made a call)
-    if (fk === undefined) fk = FOOT_K; var A = FOOTB[kind] || (FOOTB[kind] = []), f, i;
+    if (fk === undefined) fk = FOOT_K; var A = FOOTB[kind] || (FOOTB[kind] = []), f, g, i;
     for (i = 0; i < A.length; i += 2) if (A[i] === fk) return A[i + 1];
-    f = strokeFoot(kind, fk, new Float64Array(3)); A.push(fk, f); return f;
-  }   // (fk: its perch's, 260 FOOT_TOP on the small text)
+    g = touchGeom(kind); f = new Float64Array(3); for (i = 0; i < 3; i++) f[i] = g[i] + fk * (0.5 * (g[48 + i] + g[87 + i]) - g[i]); A.push(fk, f); return f;
+  }   // (fk: its perch's, 260 FOOT_TOP on the small text)   // (the tail's end: the two tips, vertices 16 and 29)
   /* its feet on the window (o: CSS px) with its body at the world point p, on its basis and depth's flattening (placeAt's) */
   function footWin(b, s, C, p, o) {
     var F = footOf(s.kind, b.P ? b.P.fk : FOOT_K), B = s.B, q = s.flat || 0, sp = b.sz, i;

@@ -437,8 +437,9 @@ on its enclosed sky: every 2-3 deg of yaw, 52-120 px, its own rest's pleats and 
 offsets. The gull's and the finch's show none anywhere, folded or stretched; the swallow's 1 px in under 1 % of those
 cases, the crow's 2-4 device px in about 1.5 % (from 2,806 px over the sweep in the gull's fold).
 It stands on its feet (230 restSolve, solved every frame from where the perch is drawn, no easing): FOOT_K 0.6 of the way
-down its stroke from its wings' root to its point (235 strokeFoot; on its fold, from its shoulder to its tips, until
-2026-12-28, which put them two thirds up the stroke), so two fifths of it hangs below where it lands, its belly and its tail, behind the letter's stroke as a wire passes before a bird. The ledge's slope no longer
+from its shoulder (the wings' root) to its tail's end (the two tips), on its fold, and its stroke hung from them by the
+same share down it from its wings' root (235 strokeAnchor: laid from the fold's own root, its point fell a third of it
+below the old tail's end, two thirds of it below its feet), so two fifths of it hangs below where it lands, its belly and its tail, behind the letter's stroke as a wire passes before a bird. The ledge's slope no longer
 tilts it (ledgeTilt gone): it stands to the air's up, as a bird on a wire does, on any stroke (15 deg at most).
 Each bird's own rest (230 perchPose; the by-eye review, 3b: two neighbours never one stamp) is a spread of its pleats,
 its arms' own lie (+-4 deg, both alike: with one spread for both wings, a crow turning past its neighbour's facing stood
@@ -516,14 +517,14 @@ for the roosting one; --json for the measures): the real module's frames drawn a
 outline at the page's own size, landing and leaving, against main's.
 Pinned (test/birds-motion.mjs, every perched frame of the perch, drop and click scenes, the four CI windows): its long axis
 at least 40 deg from level and no flatter than its own pitch less 10, and solid (as drawn: its triangles and its pen; an
-opening of 1 CSS px keeping 60 % of it, a swallow 45 %), 16 seeds (146,162 frames: the least 48 deg; solid at least 77 %;
+opening of 1 CSS px keeping 60 % of it, a swallow 45 %), 16 seeds (146,207 frames: the least 48 deg; solid at least 78 %;
 on the small text, 9-12 px tall, its triangles alone are about 2 px across and keep 8 %: its pen, 2 px there, is a third
-of it as drawn); 30-50 % of its drawn height under its feet, 6 seeds (39.7-47.3 % on 109,847 frames on the name and the
-pointer; at most 0.2 % on 32,608 on the small text); its feet never over 1 px in the air above the ink for more than 0.15
-s (none on 139,284 frames; into the ink at most 0.31 px); asked to stretch at every 10 deg, on a link it stretches at
+of it as drawn); 30-50 % of its drawn height under its feet, 6 seeds (39.9-47.7 % on 109,844 frames on the name and the
+pointer; -0.4 to 0.2 % on 32,410 on the small text); its feet never over 1 px in the air above the ink for more than 0.15
+s (none on 139,088 frames; into the ink at most 0.31 px); asked to stretch at every 10 deg, on a link it stretches at
 every yaw (144 of 144; its long axis at least 81 deg, solid at least 98 %), on the name never. Its plants: the flat
-seat back (pitch 18, the wrists along its back) fails the upright test; its feet at its point (FOOT_K 1), and each
-stroke anchored at its own point (a roost lifting its point off its feet), the part-below test. No background pixel
+seat back (pitch 18, the wrists along its back) fails the upright test; its feet at its tail's end (FOOT_K 1), and a roost
+hung by its top (its point lifted off its feet), the part-below test. No background pixel
 is enclosed by its facets on any settled frame, nor leaving, and a gull or a swallow set down on a name ledge at every
 6 deg of yaw shows none with the seal or without it: the seal was made for (a gull seated at yaw 172-190, 39 px on the laptop) are gone. The seal (fs-paper-2's 1-device-px
 close) stays for the stretch's and the crouch's cracks; on the crow's fold it closes a gap's mouth into a pocket about as
@@ -584,8 +585,8 @@ one perched bird in four (RO_DAY) roosts after 15-40 s down (RO_AFTER), its stay
 roosting); at afterglow, blue hour and moon 0.8 of them (RO_DARK), any perching kind, 60-150 s. No turns and no comfort
 moves while roosting. The roosting stroke is 0.85 of the awake one's length and fuller (its widest station .155 of it
 against .124), its top round: every kind's shorter and rounder (the roosting test; the gull's widest 0.31 of its length across
-against 0.25 awake). Its point stays where the awake one's is (235 strokeX, d.T) and its top comes down: its feet stay on
-its letter, the share of it under them on the name rising to 0.47 at most.
+against 0.25 awake). Its point stays where the awake one's is (235 strokeAnchor, from the awake stroke) and its top comes down: its feet stay on
+its letter, the share of it under them on the name rising to 0.48 at most.
 Ledges on every word (260 ledges). The sentence's lines, the credit and the links, from the page's own laid-out boxes
 (the sentence's span's getClientRects, which wrap by window: WLINES) and the font's glyph tops (PERCH_INK), as the links'
 always were; never on an underline. Each ledge carries its block (name, line, credit, links), its word (numbered across
@@ -656,10 +657,10 @@ to 6 perched birds more in it, is not measured here (no GPU on this machine): a 
 read (docs/verify.md).
 The small text (260 ledgeSize, FOOT_TOP). A bird on the sentence, the credit or a link is smaller, its line's gap setting
 it: its top at most the gap less 1.5 px into the line above (INK_GAP 1 px clear of it), 0.66 of a gull's span tall
-(HK_TOP); on a phone about 4-11 px tall, 40 m out. It stands on its letter's top, not hung below it: its feet its
-stroke's point (FOOT_TOP 1, every kind; the old body's tail, past its tips, needed a share for each), at most 5 % of it
-below them and its point no more than that above them, roosting too (a roost sinks its top: its point stays where the
-awake one's is, 235 strokeX); a ledge whose bird would touch another
+(HK_TOP); on a phone about 4-11 px tall, 40 m out. It stands on its letter's top, not hung below it: its feet the share
+FOOT_TOP of the way from its shoulder to its tail's end (gull 1.23, crow 1.37, finch 1.24, swallow 1.12: where the old
+body's tail ended, so it stands where it did) and its stroke's point at them (235 strokeAnchor), at most 5 % of it below
+them and its point no more than that above them, roosting too (a roost sinks its top, its point kept); a ledge whose bird would touch another
 glyph's box is dropped; on the links, whose birds are the links' size (30-42 px tall), the stand line is UP_BELOW
 (3.2 %) of the bird's reach over the glyph's box where that is more than the ledge's 1.5 px less the overshoot (a link's
 gull put its tail's end 1.07 px under its line, 2.84 % of 42 px, onto the glyph's box); it turns round on its feet, no hop (a hop lifted it into the line above); no rouse or stretch on

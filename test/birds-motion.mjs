@@ -360,7 +360,7 @@ test('every landing starts its flare from none (a second landing keeps nothing o
   assert.equal(stale, 0, `${stale} landings began with the last landing's flare (${at})`);
 });
 
-/* its feet as drawn on the window (CSS px): its perch's share of the way (P.fk: FOOT_K on the name, 260 FOOT_TOP on the small text) down its stroke, from its wings' root to its point (235 strokeFoot) in its perched pose (230
+/* its feet as drawn on the window (CSS px): its perch's share of the way (P.fk: FOOT_K on the name, 260 FOOT_TOP on the small text) from its shoulder to its tail's end in its perched pose (its stroke hung from them, 235 strokeAnchor) (230
    footOf, the same point whatever its wings do), placed with its body and its basis and flattened as 230 placeAt draws it */
 function footAt(sim, b) {
   const B = sim.B, C = sim.C, W = sim.W, H = sim.H, s = b.s, F = B.footOf(s.kind, b.P ? b.P.fk : undefined), M = s.B, q = s.flat || 0, sp = b.sz;
@@ -825,7 +825,7 @@ test('144 Hz: a bird leaving in the middle of a hop-turn holds its turn (no snap
    that every word a bird stands behind stays readable (4.5:1 for the small text)") on the small text (the line, the
    credit and the links: 260 FOOT_TOP) it stands on its letter's top, at most TOP_BELOW of it under its feet (its stroke's
    point), so none of it is behind the letters' ink, and its point no more than that over them (roosting too: a roost
-   sinks its top, 235 strokeX, never lifts its point off the letter); on the name and the pointer, as the owner asked */
+   sinks its top, 235 strokeX and strokeAnchor, never lifts its point off the letter); on the name and the pointer, as the owner asked */
 const TOP_BELOW = 0.05;
 test('a perched bird stands with part of it below its ledge on the name (30-50 % of its drawn height under its feet), on the small text on its letter\'s top (at most 5 %), on every perched frame', () => {
   let n = 0, out = 0, nt = 0, outT = 0; const lo = [1, ''], hi = [0, ''], hiT = [0, ''], loT = [1, ''];

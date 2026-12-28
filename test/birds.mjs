@@ -810,12 +810,18 @@ test('the visit\'s first arrival: a gull moving in view by 2 s and down on a let
    axis under a quarter of its length) than the world's own gulls in flight, drawn and measured the same way in the same
    runs; and its landing on a flying eye (tail-on, accepted) no flatter than the world's own landings there. Phone and
    laptop, the eye flying and held, 16 seeds of 30 s */
-function flatQ(D) {
+function flatQ(D) { return flatAx(D)[0]; }
+/* (2026-12-28) a landing's frame is a flat dash when it is flat as above and lies within 45 deg of level: its wings
+   closing into the perched stroke stand upright, slender (under a quarter as wide as long), a stroke, not a dash (the
+   first arrival's landing at 960x600, 16 seeds: its 651 frames before the fold as before the stroke, 545 flat; of the 105
+   folding or folded, 60 flat by the ratio alone, 45 of them steeper than 45 deg) */
+function flatDash(D) { const [q, a] = flatAx(D); return q < 0.25 && Math.abs(a) <= 45; }
+function flatAx(D) {
   const n = D.length / 2; let mx = 0, my = 0; for (let j = 0; j < n; j++) { mx += D[2 * j]; my += D[2 * j + 1]; } mx /= n; my /= n;
   let sxx = 0, syy = 0, sxy = 0; for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my; sxx += x * x; syy += y * y; sxy += x * y; }
   const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ca = Math.cos(a), sa = Math.sin(a); let l0 = Infinity, l1 = -Infinity, h0 = Infinity, h1 = -Infinity;
   for (let j = 0; j < n; j++) { const x = D[2 * j] - mx, y = D[2 * j + 1] - my, u = x * ca + y * sa, v = -x * sa + y * ca; l0 = Math.min(l0, u); l1 = Math.max(l1, u); h0 = Math.min(h0, v); h1 = Math.max(h1, v); }
-  return (h1 - h0) / Math.max(l1 - l0, 1e-6);
+  return [(h1 - h0) / Math.max(l1 - l0, 1e-6), a * 180 / Math.PI];
 }
 function uprightPx(D, W = Infinity, H = Infinity) {   // (the hub, 2026-12-11 17:57Z: only what lies in the window, each line clipped to it: a part drawn past the edge is never seen)
   let best = 0, bx = 0; const n = D.length / 2;
@@ -854,7 +860,7 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
         for (const b of B.BIRDS) {
           const s = b.s; if (b.kind !== 'gull' || !s || s.seenF !== DF || !s.D46 || s.spanPx < 12) continue;
           const k = b.fa ? (b.st === 'appr' ? 'faE' : b.st === 'land' ? 'faL' : null) : (b.st === 'fly' ? 'wF' : b.st === 'land' ? 'wL' : null); if (!k) continue;
-          c[k][0]++; if (flatQ(s.D46) < 0.25) c[k][1]++;
+          c[k][0]++; if (k === 'faL' || k === 'wL' ? flatDash(s.D46) : flatQ(s.D46) < 0.25) c[k][1]++;
           if (k !== 'faE') continue;
           const v = [0, 1, 2].map((i) => b.v[i] - cv[i]), q = [0, 1, 2].map((i) => b.p[i] - C.pos[i]);
           const a = Math.acos(Math.min(1, Math.abs(v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) / ((Math.hypot(...v) * Math.hypot(...q)) || 1))) * 180 / Math.PI, u = uprightPx(s.D46, sim.W, sim.H);
@@ -866,7 +872,7 @@ test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s
     if (!held) for (let seed = 1; seed <= 16; seed++) {   // (and gulls sent to the name and the links, the eye flying: FAL_NAMED's reason)
       const sc = SCENES.perch(seed, size); sc.opt.sky = 'fair'; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); landOn(sim, seed, ['name', 'link']);
       const [b] = sc.setup(sim); if (!b) continue; const T = sim.t;
-      while (sim.t - T < 40 && b.st !== 'perch') { sim.step(); const s = b.s; if (b.kind === 'gull' && s && s.seenF === sim.B.DF() && s.D46 && s.spanPx >= 12 && b.st === 'land') { c.wL[0]++; if (flatQ(s.D46) < 0.25) c.wL[1]++; } }
+      while (sim.t - T < 40 && b.st !== 'perch') { sim.step(); const s = b.s; if (b.kind === 'gull' && s && s.seenF === sim.B.DF() && s.D46 && s.spanPx >= 12 && b.st === 'land') { c.wL[0]++; if (flatDash(s.D46)) c.wL[1]++; } }
     }
     const sh = (k) => c[k][1] / Math.max(c[k][0], 1), pc2 = (k) => `${(100 * sh(k)).toFixed(1)} % of ${c[k][0]}`;
     console.log(`# ${size}${held ? ', the eye held' : ''}: the first arrival's entry, ${c.faE[0]} frames: its least angle to the ray ${worstRay.toFixed(0)} deg (under 45: ${ray}), its tallest upright line ${worstUp.toFixed(0)} px (over 16: ${up}); flat ${pc2('faE')} against the world's gulls in flight ${pc2('wF')}; its landing flat ${pc2('faL')} against the world's landings ${pc2('wL')}`);
