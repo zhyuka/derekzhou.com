@@ -95,3 +95,87 @@ test('plan: the worker\'s plan, adopted, is the page\'s', async () => {
     assert.deepEqual(snap(W), snap(P), `seed ${seed}: and so is the flight after it`);
   }
 });
+
+// ------------------------------------------------------------------ the far field's follow: the plain scan's texels, at a fraction of its work
+// (flight lane, 2026-12-28) kfFollow tested every cell of each ring's square (about 36,000 a call for 3,721 cells) and ran
+// its derived pass (3,025 cells) every frame. It now visits each ring's cells only, in the same order, and runs the
+// derived pass again only once what it reads has changed. KF_PLAIN is the function as it was: flown side by side with
+// it, every frame, the grids are the same bytes; a steady call (nothing to bake) does no square's tests and no derived pass.
+const KF_PLAIN = [
+  "  function kfFollow(x, z, sync) {",
+  "    var ci = Math.floor(x / FSTEP), cj = Math.floor(z / FSTEP), i, j, budget = sync ? 1e9 : KF_FRAME;",
+  "    KF.i0 = ci; KF.j0 = cj;",
+  "    for (var r = 0; r <= FH && budget > 0; r++) for (j = cj - r; j <= cj + r && budget > 0; j++) for (i = ci - r; i <= ci + r; i++) {   // (rings, the nearest first)",
+  "      if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;",
+  "      var q = kmod(j, FN) * FN + kmod(i, FN), key = kkey(i, j);",
+  "      if (KF.ix[q] === key) continue;",
+  "      var tx = (i + 0.5) * FSTEP, tz = (j + 0.5) * FSTEP;",
+  "      if ((tx - x) * (tx - x) + (tz - z) * (tz - z) > KF_RAW * KF_RAW) continue;",
+  "      var k = kitAt(tx, tz);",
+  "      KF.data[q * 4] = k.wD; KF.data[q * 4 + 1] = k.wC; KF.data[q * 4 + 2] = SEA_LO; KF.data[q * 4 + 3] = SINK;",
+  "      KF.ix[q] = key; KF.dx[q] = BADK; KF.baked++; KF.dirty = true;",
+  "      if (--budget <= 0) break;",
+  "    }",
+  "    for (j = cj - FDH; j <= cj + FDH; j++) for (i = ci - FDH; i <= ci + FDH; i++) {",
+  "      var q2 = kmod(j, FN) * FN + kmod(i, FN), key2 = kkey(i, j);",
+  "      if (KF.dx[q2] === key2 || KF.ix[q2] !== key2) continue;",
+  "      var lv = 1e9, sk = -1e9, ok = true;",
+  "      for (var b = -FAR_R; b <= FAR_R && ok; b++) for (var a = -FAR_R; a <= FAR_R; a++) {",
+  "        var qa = kmod(j + b, FN) * FN + kmod(i + a, FN);",
+  "        if (KF.ix[qa] !== kkey(i + a, j + b)) { ok = false; break; }",
+  "        var w = KF.data[qa * 4 + 1], d = KLIP * FSTEP * (Math.abs(a) + Math.abs(b));",
+  "        lv = Math.min(lv, SEA_LO + RISE * w + d); sk = Math.max(sk, SINK * w - d);",
+  "      }",
+  "      if (!ok) continue;",
+  "      KF.data[q2 * 4 + 2] = lv; KF.data[q2 * 4 + 3] = sk; KF.dx[q2] = key2; KF.derived++; KF.dirty = true;",
+  "    }",
+  "    KF.ok = true;",
+  "    KF.cx = (KF.i0 + 0.5) * FSTEP; KF.cz = (KF.j0 + 0.5) * FSTEP;",
+  "  }"
+].join('\n') + '\n';
+const KF_AT = '  function kfFollow(x, z, sync) {';
+function kfPage(plain) {   // the plan's spans, kfFollow the shipped one or the plain one; Math and kmod counted
+  const i = PLANCODE.indexOf(KF_AT), e = PLANCODE.indexOf('\n  }\n', i) + 5;
+  assert.ok(i > 0 && e > i, 'kfFollow not found in the plan\'s spans');
+  const code = plain ? PLANCODE.slice(0, i) + KF_PLAIN + PLANCODE.slice(e) : PLANCODE;
+  const C = { math: 0, kmod: 0, on: false }, M = Object.create(Math);   // (counted only while C.on: the flight runs at speed)
+  C.count = (on) => { C.on = on; C.math = 0; C.kmod = 0; for (const k of ['max', 'min', 'abs']) M[k] = on ? function () { C.math++; return Math[k].apply(Math, arguments); } : Math[k]; };
+  C.count(false);
+  const f = vm.runInThisContext('(function (G, CS, Math, C) {\n  \'use strict\';\n' + PRE + code +
+    '\n  function kmod(i, n) { if (C.on) C.kmod++; return ((i % n) + n) % n; }\n' + EXPOSE + '  G.BADK = BADK; G.FH = FH;\n})');
+  const G = {}, CS = { x: 0, z: 0 }; f(G, CS, M, C); G.CS = CS; G.C = C; return G;
+}
+test('maps: the far field\'s follow is the plain scan\'s, byte for byte, every frame', () => {
+  for (const seed of [11]) {   // (one seed: the scan's order and budget are the same on every seed; a second added 3 s)
+    const P = kfPage(true), N = kfPage(false), both = [P, N];
+    for (const G of both) { G.mapsInit(seed); G.kwFollow(0, 0, true); }
+    const same = (k, why) => {
+      for (const n of ['data', 'ix', 'dx']) assert.ok(Buffer.from(P.KF[n].buffer).equals(Buffer.from(N.KF[n].buffer)), `seed ${seed}, frame ${k}: KF.${n} (${why})`);
+      for (const n of ['baked', 'derived', 'i0', 'j0', 'ok', 'cx', 'cz', 'dirty']) assert.equal(N.KF[n], P.KF[n], `seed ${seed}, frame ${k}: KF.${n} (${why})`);
+    };
+    same(0, 'the plan');
+    // a flight that turns, runs fast and jumps (the slice's budget spent), and turns back over what it baked
+    const dt = 1 / 60; let t = 0, psi = 0.7, x = 0, z = 0, spent = 0;
+    for (let k = 1; k <= 3000; k++) {
+      t += dt; const v = k < 900 ? 30 : k < 1500 ? 400 : 60; psi += k % 900 < 150 ? 0.01 : 0.0004 * Math.sin(t / 40);
+      x += v * dt * Math.sin(psi); z += v * dt * Math.cos(psi);
+      if (v === 400 && k % 150 === 0) { x += 4000 * Math.sin(psi); z += 4000 * Math.cos(psi); }   // (a jump of 4 km: more texels in reach than one slice's budget)
+      if (k === 2600) for (const G of both) Object.assign(G.KF, { ix: G.KF.ix.slice(), dx: new Int32Array(G.KF.dx.length).fill(G.BADK) });   // (new arrays, as planAdopt's: the derived pass runs again)
+      const b0 = N.KF.baked;
+      for (const G of both) {   // (the director's step, then kwFollow's first line and its last: KW's own work reads nothing of KF's)
+        G.CS.x = x; G.CS.z = z; G.KF.dirty = false; G.directorStep(t);
+        if (G.MAPS.D && G.MAPS.D.rest) G.MAPS.D.tickRest(Infinity);
+        G.kfFollow(x, z, false);
+      }
+      if (N.KF.baked - b0 === 48) spent++;
+      same(k, k < 900 ? 'cruise' : k < 1500 ? 'fast' : k < 2600 ? 'back' : 'the arrays replaced');
+    }
+    assert.ok(N.KF.baked > 3000 && N.KF.derived > 3000 && spent > 5, `seed ${seed}: the flight baked, derived and spent the slice's budget (${N.KF.baked}, ${N.KF.derived}, ${spent} frames)`);
+    // a steady call (the camera where it was: nothing to bake): each ring cell visited once, no square's tests, no derived pass
+    for (const G of both) { G.C.count(true); G.kfFollow(x, z, false); G.C.on = false; }
+    const cells = (2 * N.FH + 1) ** 2;
+    assert.equal(N.C.kmod, 2 * cells, `seed ${seed}: a steady call visits the ${cells} ring cells once each and derives nothing`);
+    assert.equal(N.C.math, 0, `seed ${seed}: and tests no square's cells (the plain scan: ${P.C.math} Math calls)`);
+    assert.ok(P.C.kmod > 3 * cells, 'the plain scan, counted, is the slower one');
+  }
+});

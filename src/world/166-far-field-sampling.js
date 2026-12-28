@@ -1,10 +1,12 @@
   /* the far field (KF): raw texels within FH and KF_RAW of the camera (the director's settled reach), derived within FDH
-     once their neighbours are */
+     once their neighbours are. (flight lane: each ring's cells only, in the same order, not every cell of its square
+     tested; and the derived pass not run again while nothing it reads has changed: KFD, the window it last ran on, the
+     grid's arrays then (planAdopt replaces them) and KF.baked then. The same texels, the same values) */
+  var KFD = { ci: 0, cj: 0, ix: null, baked: -1 };
   function kfFollow(x, z, sync) {
     var ci = Math.floor(x / FSTEP), cj = Math.floor(z / FSTEP), i, j, budget = sync ? 1e9 : KF_FRAME;
     KF.i0 = ci; KF.j0 = cj;
-    for (var r = 0; r <= FH && budget > 0; r++) for (j = cj - r; j <= cj + r && budget > 0; j++) for (i = ci - r; i <= ci + r; i++) {   // (rings, the nearest first)
-      if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+    for (var r = 0; r <= FH && budget > 0; r++) for (j = cj - r; j <= cj + r && budget > 0; j++) for (i = ci - r; i <= ci + r; i += (j === cj - r || j === cj + r || r === 0 ? 1 : 2 * r)) {   // (rings, the nearest first: a ring's first and last rows whole, its other rows' two ends)
       var q = kmod(j, FN) * FN + kmod(i, FN), key = kkey(i, j);
       if (KF.ix[q] === key) continue;
       var tx = (i + 0.5) * FSTEP, tz = (j + 0.5) * FSTEP;
@@ -14,6 +16,8 @@
       KF.ix[q] = key; KF.dx[q] = BADK; KF.baked++; KF.dirty = true;
       if (--budget <= 0) break;
     }
+    if (!sync && KFD.ix === KF.ix && KFD.ci === ci && KFD.cj === cj && KFD.baked === KF.baked) { KF.ok = true; KF.cx = (ci + 0.5) * FSTEP; KF.cz = (cj + 0.5) * FSTEP; return; }
+    KFD.ci = ci; KFD.cj = cj; KFD.ix = KF.ix; KFD.baked = KF.baked;
     for (j = cj - FDH; j <= cj + FDH; j++) for (i = ci - FDH; i <= ci + FDH; i++) {
       var q2 = kmod(j, FN) * FN + kmod(i, FN), key2 = kkey(i, j);
       if (KF.dx[q2] === key2 || KF.ix[q2] !== key2) continue;
