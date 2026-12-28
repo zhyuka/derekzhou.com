@@ -18,6 +18,21 @@
   if (/#none/.test(location.hash)) document.documentElement.style.removeProperty('--clip');   // (BENCH, never to land: Android keeps the clip; #none takes it back, as main does on Android)
 })();
 
+/* BENCH (never to land): the video's events and every play()'s answer, from before its source is set */
+(function () {
+  var v = document.querySelector('video'), ev = window.__ev = [], t0 = function () { return Math.round(performance.now()); };
+  if (!v) return;
+  'loadstart loadedmetadata loadeddata canplay canplaythrough playing pause waiting stalled suspend error emptied abort ended'.split(' ').forEach(function (n) {
+    v.addEventListener(n, function () { if (ev.length < 40) ev.push(t0() + ' ' + n + (n == 'error' && v.error ? '(' + v.error.code + ': ' + (v.error.message || '').slice(0, 60) + ')' : '')); });
+  });
+  var play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    var at = t0(), p = play.apply(this, arguments);
+    if (p && p.then) p.then(function () { ev.push(at + ' play() ok'); }, function (e) { ev.push(at + ' play() refused: ' + (e && e.name) + ' ' + String(e && e.message).slice(0, 70)); });
+    return p;
+  };
+})();
+
 /* (SPEED, 2026-12-26; the owner: "make truly instant") the clip started here, as soon as the page's body is parsed: its
    fetch and play no longer wait for world.js's bytes and its parse. Its first presented frame marks it on (it stands over
    the still, which is its own first frame); world.js then takes over the playing video (456 clipInit: the catch-up and
@@ -126,6 +141,7 @@
     t += 'frames (rAF) before the show: longest gap ' + R(raf.max) + ' at ' + R(raf.at) + ', ' + raf.n100 + ' over 100 ms\n';
     t += 'long tasks before the show: ' + (lt.n < 0 ? 'not observed' : lt.n + ', ' + R(lt.sum) + ' ms, longest ' + R(lt.max) + (lt.at ? ' at ' + R(lt.at) : '')) + '\n';
     t += (shown < 0 ? 'world not shown' : 'WORLD SHOWN ' + R(shown) + ' ms') + '\n';
+    t += 'video: ready ' + v.readyState + ', network ' + v.networkState + ', paused ' + v.paused + ', src ' + (v.getAttribute('src') ? 'set' : 'none') + (v.error ? ', error ' + v.error.code : '') + '\nE ' + (window.__ev || []).join('\nE ') + '\n';
     for (i = 0; i < m.length; i++) if (!/^ext:/.test(m[i][0])) t += 'M ' + R(m[i][1]) + ' ' + m[i][0] + '\n';
     pre.textContent = t;
   }
