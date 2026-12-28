@@ -6,7 +6,7 @@ function world({ shown = false, lost = false } = {}) {
   return vm.runInThisContext('(function (shown, LOST) {\n  \'use strict\';\n' +
     '  var DEAD = false, GAVEUP = false, RUNG = 3, BOOT = {}, GS = { pick: -1, med: [null] }, running = true, marked = 0;\n' +
     '  var canvas = { classList: { remove: function () { canvas.on = false; } }, on: true };\n' +
-    '  function bootMark() {} function recMark() {} function fail() {} function clearWords() {}\n' +
+    '  function bootMark() {} function fail() {} function clearWords() {}\n' +
     '  function stop() { running = false; } function markStill() { marked++; }\n' + HOLD + FLOOR +
     '\n  return { hold: hold, giveUp: giveUp, decline: decline, gFloor: gFloor, GS: GS,\n' +
     '    st: function () { return { held: HELD, draw: HDRAW, dead: DEAD, still: marked > 0, rung: RUNG, running: running, canvas: canvas.on, why: BOOT.held || BOOT.declined || \'\' }; } };\n})')(shown, lost);
@@ -40,15 +40,15 @@ test('held: the governor\'s floor holds a shown world at the tier\'s top; before
   assert.equal(s.held, false); assert.equal(s.dead, true); assert.equal(s.still, true);
 });
 test('held: the GPU named too slow is held from the start; a CPU renderer keeps the still sky', () => {
-  assert.match(WORLD, /if \(!DEVMODE && SLOW_GPU\.test\(EXT\.renderer\)\) hold\(/, 'SLOW_GPU holds');
-  assert.match(WORLD, /function cpuGL\(\) \{ return !DEVMODE && \/SwiftShader\|llvmpipe\|Software\/i\.test\(EXT\.renderer\); \}/, 'one test for a CPU renderer');
+  assert.match(WORLD, /if \(SLOW_GPU\.test\(EXT\.renderer\)\) hold\(/, 'SLOW_GPU holds');
+  assert.match(WORLD, /function cpuGL\(\) \{ return \/SwiftShader\|llvmpipe\|Software\/i\.test\(EXT\.renderer\); \}/, 'one test for a CPU renderer');
   assert.match(WORLD, /if \(cpuGL\(\)\) \{ DEAD = true; return; \}/, 'a CPU renderer stays dead');
   assert.match(WORLD, /if \(cpuGL\(\)\) \{ DEAD = true; return; \}\n    preFetch\(\);/, 'and no birds over the still: the sidecar asked for only past the same test');
   assert.equal((WORLD.match(/\bpreFetch\(\);/g) || []).length, 1, 'the sidecar asked for in one place');
   assert.equal((WORLD.match(/SwiftShader\|llvmpipe\|Software/g) || []).length, 1, 'the CPU renderers named once');
-  assert.match(WORLD, /if \(GS\.hT \|\| !GS\.pinned \|\| BOOT\.restore \|\| reduced\(\) \|\| DEVMODE \|\| HELD\) return true;/, 'no trial once held');
+  assert.match(WORLD, /if \(GS\.hT \|\| !GS\.pinned \|\| BOOT\.restore \|\| reduced\(\) \|\| HELD\) return true;/, 'no trial once held');
 });
 test('held: reduced motion keeps its own still (its branch comes before the held one)', () => {
-  const i = WORLD.indexOf('    if (reduced() && !STILLMODE) {\n'), j = WORLD.indexOf('    if (HELD) {\n');
+  const i = WORLD.indexOf('    if (reduced()) {\n'), j = WORLD.indexOf('    if (HELD) {\n');
   assert.ok(i > 0 && j > i, 'the reduced-motion still is decided first');
 });

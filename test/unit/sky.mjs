@@ -7,7 +7,7 @@ const HEAD0 = cut(WORLD, '  function airHeading0()', '\n', true)
   + cut(WORLD, '  var AIR_LAT = ', '\n', true) + cut(WORLD, '  function airEq(', '\n', true);
 function skyWorld(seed, hour, at) {
   return vm.runInThisContext('(function (SEED, HOURV, AT) {\n  \'use strict\';\n' +
-    '  var DEVMODE = false, OPT = { skyScene: null, skyNext: null, skyDt: null }, HOUR = HOURV, J = { seed: SEED };\n' +
+    '  var HOUR = HOURV, J = { seed: SEED };\n' +
     '  function attr(n) { return n === \'data-sky-at\' ? String(AT) : null; }\n' +
     '  function lin2lab(c) { return [0, 0, 0]; } function lab2linA() { return [0, 0, 0]; } function lin2lab3() { return [0, 0, 0]; }\n' +
     '  var PI = Math.PI, DEG = Math.PI / 180;\n' + STREAMS + VEC +
@@ -543,7 +543,7 @@ test('night: the evening star stands by the drawn sun (its elongation, on the ec
 });
 const SUNWALK = cut(WORLD, '  function skyArc(', '\n  }\n', true) + cut(WORLD, '  var SUN_BAND = ', '  function skyEndCol(') + cut(WORLD, '  function skySun(V, w, L) {', '\n  }\n', true);
 test('night: Venus keeps its elongation from the drawn sun through every hold and change (by the glow)', () => {
-  const src = '(function (SEED, KEYAZ) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SKY_RATE = ' + SKYR + ', DEVMODE = false, MOONF = { sunOff: false };\n' +
+  const src = '(function (SEED, KEYAZ) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SKY_RATE = ' + SKYR + ';\n' +
     '  var SKY = { seq: [], dt: 0, skyS: new Float32Array(3), fx: new Float32Array(8), far: false, half: 0, q: 0, A: null, B: null, k: 0 };\n' +
     '  var SIM = { t: 0, V: { seed: SEED, light: { sunAz: KEYAZ } } }, KEY = [0.3, 0.8, 0.52];\n  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function ss01(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }\n' +
     '  function keyAt() { return KEY; }\n  function skyEndCol(O, k, w, out) { return out; }\n  function skyEndNum(O, k, w, out) { return out; }\n  function airSkySun(V, el) { return el === null ? KEY.slice() : dirAzEl(V.light.sunAz, el); }\n' +

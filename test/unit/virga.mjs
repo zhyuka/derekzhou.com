@@ -54,7 +54,7 @@ test('virga: only on free clouds born after the show; never gained in sight; its
   const dv = WORLD.slice(WORLD.indexOf('  function drawVirga('), WORLD.indexOf('\n  }\n', WORLD.indexOf('  function drawVirga(')));
   for (const u of ['uGA', 'uGP', 'uGW']) assert.ok(dv.replace(/\/\/[^\n]*/g, '').includes('P.u.' + u), `virga's draw never sets ${u}`);
   assert.ok(WORLD.includes("list = list.filter(function (l) { return l[0] !== 'virga' || lateWhere(); });"), 'virga\'s program made where it cannot be late (its boot pays for it), or not made again by a restore');
-  assert.ok(WORLD.includes('function lateWhere() { return !!EXT.parAll && !STILLMODE && !FRUN; }'), 'virga\'s program not made again by a restore (lateWhere reads BOOT.restore)');
+  assert.ok(WORLD.includes('function lateWhere() { return !!EXT.parAll && !FRUN; }'), 'virga\'s program not made again by a restore (lateWhere reads BOOT.restore)');
   assert.ok(WORLD.includes('function lateCan() { return lateWhere() && !BOOT.restore; }'), 'programs late in a restore (lateCan without the restore)');
 });
 

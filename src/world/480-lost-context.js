@@ -1,7 +1,7 @@
   canvas.addEventListener('webglcontextlost', onLost);
   function onLost(e) {
     e.preventDefault(); if (!gl) return;
-    LOST = true; MEMN.lost++; stop(); FRUN = false; if (FRAF) cancelAnimationFrame(FRAF); FRAF = 0; shown = false; STILLTS = -1; DOMQ.hide = true; domNext(); recMark('context lost');
+    LOST = true; MEMN.lost++; stop(); FRUN = false; if (FRAF) cancelAnimationFrame(FRAF); FRAF = 0; shown = false; STILLTS = -1; DOMQ.hide = true; domNext();
     BOOT.hOk = false;
     if (RESTORERAF) { cancelAnimationFrame(RESTORERAF); RESTORERAF = 0; }
   }
@@ -17,13 +17,13 @@
     NOISE.done = false; NOISE.t = null; WARM.list = null; WARM.done = false; WARMX.length = 0; BOOT.thumb = null;
     ORDER.forEach(function (id) { REALMS[id].P = null; });
     J.visits.forEach(forgetVisit); kwForget();
-    if (BIRDL && forced()) { BIRDS = BIRDL; BIRDL = null; recMark('ink birds: the boot\'s after a restore (forced colours)'); }
+    if (BIRDL && forced()) { BIRDS = BIRDL; BIRDL = null; }
     BIRDPL.length = 0; if (BIRDS) BIRDS.lost();
     if (!GAVEUP) DEAD = false;
     if (BIRDS && BIRDS.visit) BIRDS.visit(-1);
-    MEMN.restored++; recMark('context restored');
+    MEMN.restored++;
     bootReset(true);
     resize();
-    if (forced() && !STILLMODE) { DOMQ.fc = true; domNext(); return; }
+    if (forced()) { DOMQ.fc = true; domNext(); return; }
     start();
   }

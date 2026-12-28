@@ -11,11 +11,9 @@
     ST.draws = 0; ST.tris = 0; ST.inst = 0; ST.cellsDrawn = 0;
     camPose(V, u, SIM.alpha, CAM);
     if (KW.part && KWR) kwGuard(CAM.pos[0], CAM.pos[2], CAM.yaw);
-    if (SW.look) devLook(CAM, SW.look * DEG);
     viewProj(CAM);
-    if (shown && !TRIAL && V === SIM.V && SW.stream) cellGuard(V);
+    if (shown && !TRIAL && V === SIM.V) cellGuard(V);
     UT[0] = u + AIR_UT0;
-    if (SW.frz) { if (FRZT === null) FRZT = UT[0]; UT[0] = FRZT; } else FRZT = null;
     airFrameU(UT[0] - AIR_UT0);
     var sc = TRIALSC > 0 ? TRIALSC : RUNGS[RUNG], W = Math.max(1, Math.round(TG.W * sc)), H = Math.max(1, Math.round(TG.H * sc));
     var w2 = Math.max(1, Math.ceil(W / 2)), h2 = Math.max(1, Math.ceil(H / 2));
@@ -29,7 +27,7 @@
     drawScene(V, u); drawHalfDepth(V, u); drawClouds(V, u); drawBloom(V, u); drawComposite(V, u);
     var E = DFR.E, bl = DFR.bl, shaftK = DFR.shaftK;
     LASTE = E; LASTU = u; LASTBL[0] = bl[2]; LASTBL[1] = BDIM[0] / TG.bu[0].w; LASTBL[2] = BDIM[1] / TG.bu[0].h;
-    if (BIRDS && SW.birds && !SW.noanim && !TRIAL) { BIRDS.draw(); gl.bindVertexArray(null); prof('birds'); }
+    if (BIRDS && !TRIAL) { BIRDS.draw(); gl.bindVertexArray(null); prof('birds'); }
     ST.shaftK = shaftK;
     REPTG = TG;
     if (TG.sceneH) {

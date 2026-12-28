@@ -10,7 +10,6 @@
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, DIRECT ? null : TG.win.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.f);
     gl.blitFramebuffer(0, 0, OUT.w, OUT.h, 0, 0, 16, 16, gl.COLOR_BUFFER_BIT, gl.LINEAR);
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.f); gl.readPixels(0, 0, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    if (DEVMODE && SW.hblack) px.fill(0);
     var sum = 0, same = true, i;
     for (i = 0; i < 256; i++) { var y = 0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]; sum += y; if (px[i * 4] !== px[0] || px[i * 4 + 1] !== px[1] || px[i * 4 + 2] !== px[2]) same = false; }
     var mean = sum / 256, doubt = mean < 3 || mean > 252 || same;
@@ -36,14 +35,11 @@
     if (!running) return;
     rafId = requestAnimationFrame(frame);
     domFlush();
-    if (REC) recStart(ts);
     if (BIRDF && !BIRDS && !LATEB.dead) birdsLate();
     frameBody(ts);
     if (CLIP.on && reduced()) clipEnd();
     if (!CLIP.on && (!shown || PRE.side)) preFrame(ts);
-    if (REC) recEnd(ts);
   }
-  function fenceDue() { var f = SW.fence; return f === 1 || f === 3 ? true : f === 2 ? FRAMEN % 2 === 0 : FRAMEN % 8 === 0; }
   function bootTail() {
     if (!WARM.done) { warmStep(false, clockNow() + BOOT_MS); if (WARM.done) bootMark('F warmed (after the still)'); if (!represent()) render(); return false; }
     if (!GS.done) { var ok = stageG(); if (!represent()) render(); return ok; }
@@ -64,10 +60,10 @@
     if (shown && !AFTER) afterCut();
     prof('frame');
     if (!READY && !TG) resize();
-    if (!READY) { if (REC && REC.bootStartAt < 0) { REC.bootStartAt = clockNow(); recMark('boot: first frame'); } bootFrame(ts); prof('boot'); if (!READY || reduced()) return; }
+    if (!READY) { bootFrame(ts); prof('boot'); if (!READY || reduced()) return; }
     if (dt0) { dt0 = false; dt = 0; }
-    if (reduced() && !STILLMODE) {
-      var fresh = false; if (NEEDSIZE) { NEEDSIZE = false; resize(); fresh = true; if (REC) recResized(); } if (!SIM.V) simAdvance(SIM_DT);
+    if (reduced()) {
+      var fresh = false; if (NEEDSIZE) { NEEDSIZE = false; resize(); fresh = true; } if (!SIM.V) simAdvance(SIM_DT);
       if (STILLTS < 0 && BIRDS && BIRDS.prepare) {
         BIRDB.spent = BIRDB.ms - BIRDB.prep; BIRDB.at = clockNow(); var prepared = BIRDS.prepare(); BIRDB.at = 0; BIRDB.spent = 0;
         if (!prepared && FRAMEN - PREP0 < 120) return;
@@ -82,8 +78,8 @@
     if (HELD) {
       if (!shown && !BOOT.hOk) { stageH(); return; }
       var hf = HDRAW; HDRAW = false;
-      if (NEEDSIZE) { NEEDSIZE = false; resize(); hf = true; if (REC) recResized(); }
-      if (shown && BIRDS && SW.birds && !SW.noanim && lateBirds()) {
+      if (NEEDSIZE) { NEEDSIZE = false; resize(); hf = true; }
+      if (shown && BIRDS && lateBirds()) {
         HACC += Math.min(dt, 100) / 1000; var hn = 0; BIRDB.spent = 0;
         while (HACC >= SIM_DT && hn < NMAX) { BIRDB.at = clockNow(); BIRDS.step(SIM_DT); BIRDB.spent += clockNow() - BIRDB.at; BIRDB.at = 0; HACC -= SIM_DT; hn++; }
         if (hn >= NMAX) HACC = 0;
@@ -94,26 +90,23 @@
       return;
     }
     if (shown && (!WARM.done || !GS.done)) { bootTail(); return; }
-    var fd = fenceDue();
-    if (fd) rbPoll();
-    if (shown) bakeLearn(fd, dtRaw);
-    if (fd && SW.fence !== 3) rbFence();
+    rbPoll();
+    if (shown) bakeLearn(dtRaw);
+    rbFence();
     prof('poll');
-    if (!shown && !BOOT.hOk) { if (stageH()) recMark('H passed (the world shows next frame)'); return; }
+    if (!shown && !BOOT.hOk) { stageH(); return; }
     if (!shown && CLIP.on) { if (!clipCatch()) return; dt = 0; }
     governor(dt);
-    if (NEEDSIZE) { NEEDSIZE = false; resize(); if (REC) recResized(); }
+    if (NEEDSIZE) { NEEDSIZE = false; resize(); }
     easeFrustum(Math.min(dt, 100) / 1000);
     moonEase(Math.min(dt, 100) / 1000);
     WORK.verts = WORK.layers = WORK.layouts = WORK.uploads = WORK.resolves = 0;
     BIRDB.spent = 0;
-    if (SW.order === 0) { gpuJobs(); prof('jobs'); }
+    gpuJobs(); prof('jobs');
     simAdvance(dt / 1000); prof('sim');
     CLK[0] = SIM.t;
     render(); prof('end');
     gl.flush();
-    if (SW.order === 1) { gpuJobs(); gl.flush(); prof('jobs'); }
-    if (fd && SW.fence === 3) rbFence();
     cpuSlice(); prof('slice');
   }
   function start() {

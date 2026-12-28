@@ -93,7 +93,7 @@ function cellPlacesBoth(L, kits, kind, ix, iz, size) {
 
 function skyOrder(seed0, hour, at, read, secs) {
   const W = vm.runInThisContext('(function (SEED, HOURV, AT) {\n  \'use strict\';\n' +
-    '  var DEVMODE = false, OPT = { skyScene: null, skyNext: null, skyDt: null }, HOUR = HOURV, J = { seed: SEED }, SEED0 = SEED;\n' +
+    '  var HOUR = HOURV, J = { seed: SEED }, SEED0 = SEED;\n' +
     '  function attr(n) { return n === \'data-sky-at\' ? String(AT) : null; }\n' +
     '  function lin2lab(c) { return [0, 0, 0]; } function lab2linA() { return [0, 0, 0]; } function lin2lab3() { return [0, 0, 0]; }\n' +
     '  var PI = Math.PI, DEG = Math.PI / 180;\n' + STREAMS + VEC + '  function lch() { return [0, 0, 0]; }\n' + SKYDEF + HEAD0 + SKYORD +

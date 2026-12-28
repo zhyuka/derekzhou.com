@@ -2,7 +2,7 @@ import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD,
 
 const GOV = cut(WORLD, '  var GOVD = new Float32Array(120)', '  function markStill');
 function governed(rungs = [1, 0.85, 0.72, 0.6, 0.5]) {
-  return vm.runInThisContext('(function (RUNGS) {\n  \'use strict\';\n  var STILLMODE = false, OPT = {}, RUNG = 0, gave = 0;\n' +
+  return vm.runInThisContext('(function (RUNGS) {\n  \'use strict\';\n  var RUNG = 0, gave = 0;\n' +
     '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function giveUp() { gave++; }\n' + GOV +
     '\n  return { step: governor, rung: function () { return RUNG; }, pace: function () { return GOVN[13]; }, gave: function () { return gave; } };\n})')(rungs);
 }

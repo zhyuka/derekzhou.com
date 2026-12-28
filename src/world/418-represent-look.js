@@ -18,14 +18,7 @@
     gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(FULLVAO); dc(gl.TRIANGLES, 3);
     gl.bindVertexArray(null); gl.depthMask(true);
-    if (BIRDS && SW.birds && !SW.noanim) { BIRDS.draw(); gl.bindVertexArray(null); }
+    if (BIRDS) { BIRDS.draw(); gl.bindVertexArray(null); }
     return true;
-  }
-  var NOOCC = false;
-  var FRZT = null;
-  function devLook(c, a) {
-    var ca = Math.cos(a), sa = Math.sin(a);
-    function r(v) { var x = v[0] * ca + v[2] * sa, z = -v[0] * sa + v[2] * ca; v[0] = x; v[2] = z; }
-    r(c.f); r(c.r); r(c.u);
   }
 

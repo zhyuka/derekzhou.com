@@ -3,10 +3,10 @@
   var BOOT = { st: 'A', marks: [], frames: 0, slices: [], sliceMax: 0, sliceOver: 0, ts: [], cDone: false, cDoneF: -1, world: false, bake: 1024, dBaked: 0, dr: 0, guarded: 0, gq: [], g0: false, hOk: false, hFails: 0, thumb: null, declined: null, restore: false, shownAt: -1, startAt: -1,
     fts: [] };
   var CORE_LATE = ['birds:ink', 'birds:paper', 'engine.creature'];
-  function bootMark(name) { BOOT.marks.push([name, +clockNow().toFixed(1), FRAMEN]); recMark('boot ' + name); }
+  function bootMark(name) { BOOT.marks.push([name, +clockNow().toFixed(1), FRAMEN]); }
   function bootReset(restore) {
     BOOT.st = 'B'; BOOT.cDone = false; BOOT.cDoneF = -1; BOOT.world = false; BOOT.bake = BOOT_BAKE0; BOOT.dBaked = 0; BOOT.gq = []; BOOT.g0 = false; BOOT.hOk = false; BOOT.hFails = 0; BOOT.restore = !!restore;
-    PROGX.compiled = PROGX.linked = PROGX.finished = PROGX.broken = 0; PROGX.cur = null; PORDER = null;
+    PROGX.compiled = PROGX.linked = PROGX.broken = 0; PROGX.cur = null; PORDER = null;
   }
   function bootSlice(t0, label) {
     var ms = clockNow() - t0;
@@ -38,7 +38,7 @@
       if (r === true) {
         BOOT.cDone = true; BOOT.cDoneF = FRAMEN; bootMark('C done (' + PROGS.length + ' programs, ' + PROGX.broken + ' broken)');
         if (!engineOk()) { decline('an engine program will not link here'); return; }
-        var Vw = theWorld(); if (Vw && (linkStep(Vw.def) || realmProgs(Vw.def).st !== -1)) { } else if (Vw) { setAside(Vw); recMark('the world will not link here'); }
+        var Vw = theWorld(); if (Vw && (linkStep(Vw.def) || realmProgs(Vw.def).st !== -1)) { } else if (Vw) setAside(Vw);
         if (!ORDER.some(function (x) { return !REALMS[x].bad; })) { decline('no realm will link here'); return; }
       }
     }
@@ -86,7 +86,6 @@
       if (!SIM.V) { for (var pr = 0; pr < PREROLL; pr++) simAdvance(SIM_DT); CLK[0] = SIM.t; bootMark('flight: pre-roll done (' + SIM.steps + ' steps; the inputs in ' + (BOOT.fwait || 0) + ' frames after D)'); }
       if (SIM.V && (reduced() || BOOT.restore || stageG())) {
         READY = true; dt0 = true; PREP0 = FRAMEN; bootMark('G done: ready'); budgets(false);
-        if (REC) REC.readyAt = clockNow();
       } else label += ' G';
     }
     bootSlice(t0, label);

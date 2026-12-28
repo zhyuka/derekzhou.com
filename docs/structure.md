@@ -295,11 +295,11 @@ each folder's parts.json names the served file): edit the section you need;
 a new section is a new NNN between two others (they join in name order,
 nothing between). node tools/parts.mjs assemble src build/src writes the
 whole scripts under their served names into build/src/ (never committed:
-the dev build, as written). The record, the switches and the dev harness
-are dev-only parts, in src/dev/world/: each has a stub beside the world's
-parts (src/world/NNN-slug.ship.js: the switches' defaults, and the four
-functions called without a guard as empty ones), and assemble --ship src
-build/ship writes the shipped build, the dev parts left out by file.
+the dev build, as written), and assemble --ship src build/ship writes the
+shipped build: a dev-only part in src/dev/ is left out by file, its stub
+(NNN-slug.ship.js) in its place. None is left (the record, the switches and
+the dev harness have gone, their flags and stubs with them: git's history
+keeps them), so the two builds are the same files.
 A plain GLSL literal (no ${...}) is kept as a file in its folder's glsl/
 (src/world/glsl/, src/birds/inkbirds/glsl/, src/glsl/ for the realms):
 the script has `@glsl NAME` where it was, and assemble writes the text
@@ -324,9 +324,8 @@ minInline, 2026-11-25: world.js -1,661 B). So the world issues and the browser
 compiles the short text; src/ keeps the readable one. Edit a shader in its
 .glsl file; nothing derived from it is committed (2026-11-06): the gate's
 census and T1 compare the base's build with the head's.
-tools/minify.mjs makes the served seven from build/ship/: the switches'
-line cut out of the world (an exact, counted cut; every switch then read
-as its default; the ink birds read no dev flag: checked), then terser
+tools/minify.mjs makes the served seven from build/ship/ (the ink birds
+read no dev flag: checked): terser
 (pinned in package.json) compresses (the ink birds in three passes) and
 mangles (and in the ink birds their own properties too: every name another
 served file or a string of theirs has kept; tools/props.mjs checks the list), every string's value and every shader's text (as assemble gave it) the same, every
@@ -381,12 +380,10 @@ The shipped scripts have no development harness: the world is built and
 measured in a dev build with hooks on `<html>` (a seed, a moment, a still,
 switches, a record), and src/'s files are that build with every
 hook cut out by counted edits (docs/verify.md), the served copies built
-from them. Nothing on the page reads such a hook. The record's code and
-the dev helpers those hooks called are in src/dev/world/, in the dev
-build only, unreachable (the switches keep their defaults); the served
-copy is built without them (assemble --ship: the four functions called
-without a guard kept as empty ones; tools/minify.mjs: every switch read
-as its default; the ink birds read no dev flag). The
+from them. Nothing on the page reads such a hook, and what those hooks
+reached has gone from src/ too (the record, the switches, the dev helpers
+and the flags that guarded them: git's history keeps them; the ink birds
+read no dev flag, tools/minify.mjs checks). The
 sources carry no comments (no-comments, 2026-12-28); the comments git's
 history keeps cite the world's development record (design-v5 and its
 sections, rounds, fixes and judges; notes.md, w04b_sky.js, diag.js and the

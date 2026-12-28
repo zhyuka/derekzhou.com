@@ -12,7 +12,7 @@ const worlds = fs.readdirSync(ship).filter((f) => /^world(\.v\d+)?\.js$/.test(f)
 if (worlds.length !== 1) { console.error('twin: want one world script in the shipped build, found ' + worlds.join(', ')); process.exit(1); }
 console.log(node([path.join(__dirname, 'settle.js'), path.join(ship, worlds[0])]).trim());
 if (SIDE) {
-  const wf = path.join(ship, worlds[0]), w = fs.readFileSync(wf, 'utf8'), A = 'SHOWNT = SIM.t; recShown();';
+  const wf = path.join(ship, worlds[0]), w = fs.readFileSync(wf, 'utf8'), A = 'SHOWNT = SIM.t;';
   if (w.split(A).length !== 2) { console.error('twin --side: the show\'s anchor found ' + (w.split(A).length - 1) + ' times (want 1)'); process.exit(1); }
   const X = A + ' try { if (TG && TG.lind && FLOAT_RT && DFR.w2) { var sw2 = DFR.w2, sh2 = DFR.h2, spx = new Float32Array(sw2 * sh2 * 4), sd = []; ' +
     'gl.bindFramebuffer(gl.FRAMEBUFFER, TG.lind.f); gl.readPixels(0, 0, sw2, sh2, gl.RGBA, gl.FLOAT, spx); gl.bindFramebuffer(gl.FRAMEBUFFER, null); ' +

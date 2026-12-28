@@ -186,7 +186,7 @@ test('drift: no cloud body shows when its cell is made or freed, air cells and w
   const fs = await import('node:fs'), path = await import('node:path'), { ROOT, STREAMS } = await import('../unit-lib.mjs');
   const DUNES = fs.readFileSync(path.join(ROOT, 'src/realm-dunes.js'), 'utf8'), ABOVE = fs.readFileSync(path.join(ROOT, 'src/realm-above.js'), 'utf8');
   const AIR2 = AIRSRC + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(');
-  const W = vm.runInThisContext(`(function () { var PI = Math.PI, SIM = { V: null, t: 0, alpha: 1 }, SIM_DT = 1 / 60, shown = true, DEVMODE = false, SW = {}, VOL16 = false, LOOKD = false, J = { seed: 1 }, CAM = { pos: [0, 0, 0] };
+  const W = vm.runInThisContext(`(function () { var PI = Math.PI, SIM = { V: null, t: 0, alpha: 1 }, SIM_DT = 1 / 60, shown = true, VOL16 = false, LOOKD = false, J = { seed: 1 }, CAM = { pos: [0, 0, 0] };
     function clamp(x, a, b) { return Math.min(Math.max(x, a), b); } function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
     function memTier() { return 'desktop'; } function volDetail() { return new Float32Array([96, 4.6]); } function cellLift() { return 0; }
     ${STREAMS}${AIR2}${SRC}${cut(WORLD, '  function Puffs() {', '  var CW = (function () {')}${cut(WORLD, '  function volPrep(', '  function volTex(vb) {')}

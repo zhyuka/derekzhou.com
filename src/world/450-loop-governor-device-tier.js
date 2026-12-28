@@ -6,8 +6,7 @@
   var QUP = new Float64Array([0, 1]), QUP_S = 20, QUP_EASE = 3;
   function govReset() { GOVN.fill(0); GOVN[10] = 60; GOVN[11] = 20; GOVN[12] = 1e9; GOVN[13] = FRAME60; QUP[0] = 0; QUP[1] = 1; }
   govReset();
-  function governor(dtMs, force) {
-    if ((STILLMODE || OPT.nogov) && !force) return;
+  function governor(dtMs) {
     if (!(dtMs > 0) || dtMs > 1000) return;
     GOVD[GOVN[1]] = dtMs; GOVN[1] = (GOVN[1] + 1) % 120; GOVN[0] = Math.min(GOVN[0] + 1, 120);
     GOVN[5] += dtMs;
@@ -21,7 +20,7 @@
     if (GOVN[13] > FRAME60 && p10 < GOVN[13] * 0.8) { GOVN[15] += 1; if (GOVN[15] >= 5) { GOVN[13] = Math.max(FRAME60, p50); GOVN[15] = 0; } } else GOVN[15] = 0;
     var PER = GOVN[13];
     var stuck = (RUNG === RUNGS.length - 1 && p50 > 2 * PER) || (PER >= 49.9 && p50 > 1.3 * PER);
-    if (stuck) { GOVN[14] += 1; if (GOVN[14] >= 10) { GOVN[14] = force ? -1e9 : 0; if (!force) giveUp(); return; } } else if (GOVN[14] > 0) GOVN[14] = 0;
+    if (stuck) { GOVN[14] += 1; if (GOVN[14] >= 10) { GOVN[14] = 0; giveUp(); return; } } else if (GOVN[14] > 0) GOVN[14] = 0;
     if (GOVN[9] === 1 && GOVN[8] >= 3) {
       GOVN[9] = 0;
       if (p50 > GOVN[7] * 0.85 && RUNG > 0) {
@@ -44,7 +43,7 @@
   }
   function markStill() { if (SKYMARK && root.getAttribute('data-sky') !== SKYMARK) root.setAttribute('data-sky', SKYMARK); skyThemeStill(SKYMARK || root.getAttribute('data-sky')); }
   var HELD = false, HDRAW = false, HACC = 0, HALPHA = 1;
-  function hold(why) { if (!HELD) { HELD = true; HDRAW = true; HACC = 0; BOOT.held = why; bootMark('held: ' + why); recMark('held: ' + why); } }
+  function hold(why) { if (!HELD) { HELD = true; HDRAW = true; HACC = 0; BOOT.held = why; bootMark('held: ' + why); } }
   function heldFree() {
     if (DIRECT || !TG || TG.held) return;
     TG.held = true;
@@ -55,8 +54,8 @@
     bootMark('held: targets freed');
   }
   function heldDraw() { if (TG && TG.held) allocTargets(); if (render()) heldFree(); }
-  function giveUp() { if (shown && !LOST) { RUNG = 0; hold('the governor gave up'); return; } DEAD = true; GAVEUP = true; stop(); shown = false; canvas.classList.remove('on'); markStill(); clearWords(); recMark('gave up'); }
-  function decline(why) { canvas.classList.remove('pre'); DEAD = true; GAVEUP = true; BOOT.declined = why; stop(); shown = false; canvas.classList.remove('on'); markStill(); clearWords(); recMark('declined: ' + why); fail('declined: ' + why); }
+  function giveUp() { if (shown && !LOST) { RUNG = 0; hold('the governor gave up'); return; } DEAD = true; GAVEUP = true; stop(); shown = false; canvas.classList.remove('on'); markStill(); clearWords(); }
+  function decline(why) { canvas.classList.remove('pre'); DEAD = true; GAVEUP = true; BOOT.declined = why; stop(); shown = false; canvas.classList.remove('on'); markStill(); clearWords(); fail('declined: ' + why); }
   function render() {
     if (LOST || DEAD || gl.isContextLost() || !TG) return false;
     var V = SIM.V; if (!V || !visitBuilt(V) || !V.def.P || V.def.P.st !== 2) return false;
@@ -67,6 +66,6 @@
     drawFrame(V, ur);
     SKYMARK = SKYI.group || V.def.still;
     skyTheme(false);
-    if (!shown) { shown = true; canvas.classList.add('on'); clipEnd(); root.style.setProperty('--still', 'none'); SHOWNT = SIM.t; recShown(); BOOT.shownAt = clockNow(); }
+    if (!shown) { shown = true; canvas.classList.add('on'); clipEnd(); root.style.setProperty('--still', 'none'); SHOWNT = SIM.t; BOOT.shownAt = clockNow(); }
     return true;
   }

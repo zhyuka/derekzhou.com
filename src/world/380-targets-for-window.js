@@ -1,7 +1,7 @@
   var FULL_DPR = 2, FULL_PX = 2.5e6, DIRECT = false;
   var QDPR = { desktop: [2, 6e6], full: [2, 1.4e6], low: [1.5, 1.6e6], lowA: [1.25, 1.3e6] }, QK = 1, QRUNGS = [1, 0.85, 0.72, 0.6, 0.5], QTOP = [1, 0.85, 0.72, 0.6];
-  function baseDpr(cw, ch) { var a = Math.max(cw * ch, 1); return Math.min(window.devicePixelRatio || 1, SW.dpr1 ? 1 : 1.25, Math.sqrt(1.3e6 / a)); }
-  function worldDpr(cw, ch) { var a = Math.max(cw * ch, 1), T = QDPR[memTier()] || QDPR.lowA; return SW.dpr1 ? baseDpr(cw, ch) : Math.min(window.devicePixelRatio || 1, T[0], Math.sqrt(T[1] / a)); }
+  function baseDpr(cw, ch) { var a = Math.max(cw * ch, 1); return Math.min(window.devicePixelRatio || 1, 1.25, Math.sqrt(1.3e6 / a)); }
+  function worldDpr(cw, ch) { var a = Math.max(cw * ch, 1), T = QDPR[memTier()] || QDPR.lowA; return Math.min(window.devicePixelRatio || 1, T[0], Math.sqrt(T[1] / a)); }
   function qLadder(k) {
     var R = [], i;
     for (i = 0; i < QTOP.length; i++) if (QTOP[i] > k * 1.08) R.push(QTOP[i]);
@@ -10,13 +10,12 @@
   }
   function gsScales(k) {
     GS.sc = (k < 0.98 ? [0.35 * k, 0.5 * k, 0.7 * k, k, 1] : [0.35, 0.5, 0.7, 1]).map(function (v) { return +v.toFixed(4); });
-    GS.i = GS.sc.length - 1; GS.tr = GS.sc.map(function () { return []; }); GS.med = GS.sc.map(function () { return null; });
+    GS.tr = GS.sc.map(function () { return []; }); GS.med = GS.sc.map(function () { return null; });
   }
   var MEMGIVE = 0.15, MEMP = null, TWIN0 = false, MEMALL = { full: 1, desktop: 1 };
   var MEMN = { lost: 0, restored: 0, msFail: 0 };
   var MEMTIERS = { full: [115, 76], low: [80, 35], lowA: [64, 35], desktop: [160, 104] };
   function memTier() {
-    if (SW.memtier && MEMTIERS[SW.memtier]) return SW.memtier;
     var nav = navigator, dpr = window.devicePixelRatio || 1, sw = Math.min(screen.width || 0, screen.height || 0), coarse = false;
     try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { coarse = false; }
     var apple = /Apple/i.test(EXT.renderer || '') || /iPhone|iPad|Macintosh/.test(nav.userAgent || '');
@@ -26,7 +25,7 @@
   }
   function memWorld(cw, ch) {
     var dpr0 = window.devicePixelRatio || 1, area = Math.max(cw * ch, 1), d = worldDpr(cw, ch);
-    var W = Math.max(1, Math.round(cw * d)), H = Math.max(1, Math.round(ch * d)), fd = Math.max(d, Math.min(dpr0, SW.dpr1 ? 1 : FULL_DPR, Math.sqrt(FULL_PX / area)));
+    var W = Math.max(1, Math.round(cw * d)), H = Math.max(1, Math.round(ch * d)), fd = Math.max(d, Math.min(dpr0, FULL_DPR, Math.sqrt(FULL_PX / area)));
     return [W, H, Math.max(W, Math.round(cw * fd)), Math.max(H, Math.round(ch * fd))];
   }
   function memTargets(W, H) {

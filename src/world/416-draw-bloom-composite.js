@@ -33,7 +33,7 @@
     var W = DFR.W, H = DFR.H, P, sUx = DFR.sUx, sUy = DFR.sUy, MS = DFR.MS, hUx = DFR.hUx, hUy = DFR.hUy, w2 = DFR.w2, h2 = DFR.h2, bl = DFR.bl, shaftK = DFR.shaftK, qw = DFR.qw, qh = DFR.qh, E = DFR.E, L = DFR.L;
     useTarget(DIRECT && !TRIAL ? null : TG.win, OUT.w, OUT.h); RES[0] = W; RES[1] = H;
     P = EP.comp; gl.useProgram(P.p); setFrameUniforms(P, V);
-    gl.uniform4f(P.u.uSc, sUx, sUy, RUNG === 0 ? SS : 1, SW.fxaa > 0 || (SW.fxaa < 0 && !MS) ? 1 : 0);
+    gl.uniform4f(P.u.uSc, sUx, sUy, RUNG === 0 ? SS : 1, MS ? 0 : 1);
     gl.uniform4f(P.u.uClS, hUx, hUy, w2, h2);
     gl.uniform4f(P.u.uBlK, bl[2], shaftK, BDIM[0] / TG.bu[0].w, BDIM[1] / TG.bu[0].h);
     gl.uniform4f(P.u.uShK, qw / TG.sb.w, qh / TG.sb.h, E.exposure, E.sat);
@@ -41,7 +41,7 @@
     if (P.u.uCeil) gl.uniform4f(P.u.uCeil, L.ceil === undefined ? 2 : L.ceil, CEIL_KNEE, Math.max(0, MOON_CEIL - WSKY.moonlit.ceil), MOON_R);
     if (P.u.uMoon) gl.uniform4fv(P.u.uMoon, SKYN.moon);
     gl.uniform2f(P.u.uOut, OUT.w, OUT.h);
-    if (P.u.uHC) { gl.uniformMatrix4fv(P.u.uHVP, false, SHIST.uvp); gl.uniform4f(P.u.uHC, SHIST.ucam[0], SHIST.ucam[1], SHIST.ucam[2], TG.sceneH ? SHIST.use : 0); if (P.u.uStb) gl.uniform1f(P.u.uStb, SW.stb > 0 ? 1 : 0); if (P.u.uLay) gl.uniform1f(P.u.uLay, SW.lay > 0 ? 1 : 0); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, TG.sceneH ? TG.sceneH.t : TG.scene.t); gl.activeTexture(gl.TEXTURE0); }
+    if (P.u.uHC) { gl.uniformMatrix4fv(P.u.uHVP, false, SHIST.uvp); gl.uniform4f(P.u.uHC, SHIST.ucam[0], SHIST.ucam[1], SHIST.ucam[2], TG.sceneH ? SHIST.use : 0); if (P.u.uStb) gl.uniform1f(P.u.uStb, 1); if (P.u.uLay) gl.uniform1f(P.u.uLay, 1); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, TG.sceneH ? TG.sceneH.t : TG.scene.t); gl.activeTexture(gl.TEXTURE0); }
     if (P.u.uMi) { gl.uniform4f(P.u.uMi, 0, 0, 0, MS ? AAS : 0); }
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, TG.scene.d);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, TG.scene.t);

@@ -1,6 +1,6 @@
   var LATEP = { on: false, decided: false, sand: -1, R: 0, names: [], done: [], warmed: [], miss: 0, misses: [], birdWait: 0, birdsAt: -1, ready: -1 };
   var LATE_T = 30, LATE_SAND = 0.0005, LATE_ALWAYS = ['birds:ink', 'birds:paper', 'engine.creature', 'engine.virga'];
-  function lateWhere() { return !!EXT.parAll && !STILLMODE && !FRUN; }
+  function lateWhere() { return !!EXT.parAll && !FRUN; }
   function lateCan() { return lateWhere() && !BOOT.restore; }
   function lateSand(V) {
     var R = 1.5 * Math.max(V.speed, 32) * LATE_T + 2 * KSTEP, st = KSTEP / 2, m = 0, x, z, k, s;

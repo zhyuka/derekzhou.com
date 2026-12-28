@@ -7,8 +7,8 @@ Before a change to the world, its kits or the ink birds:
 - CI, every step, locally as the runner runs it (each `run:` step in
   `bash -eo pipefail` from the repository's root; W7's step needs
   playwright-core and a Chrome: PW_CORE and CHROME_PATH name them).
-- The world is measured in its dev build (the same source with
-  its harness: a seed, a moment, a still, the switches): stills
+- The world is measured as built (node tools/build.mjs --plain
+  build/site): stills
   of every sky at 393x852, 430x932, 768x1024, 1024x768, 1366x768,
   1440x900, 1920x1080 and 2560x1440 (Chrome on a GPU through ANGLE, or
   Chromium on Mesa llvmpipe or SwiftShader); the words' contrast, every

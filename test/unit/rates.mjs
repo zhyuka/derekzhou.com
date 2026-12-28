@@ -1,9 +1,9 @@
 import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from '../unit-lib.mjs';
 
-const SHARE = /\? (1 - Math\.pow\(1 - Math\.min\(1, SW\.cacc\), dA \* 60\)) : 1;/.exec(WORLD);
+const SHARE = /\? (1 - Math\.pow\(0\.5, dA \* 60\)) : 1;/.exec(WORLD);
 const TURN = cut(WORLD, '        var k60 = ', '        pb[0] = R0[0];');
-const CLOUD = SHARE && vm.runInThisContext('(function () {\n  \'use strict\';\n  var SW = { cacc: 0.5 }, CACC = { turn: 0, mid: 0 }, w2 = 491, h2 = 668, M = new Float32Array(9);\n' +
+const CLOUD = SHARE && vm.runInThisContext('(function () {\n  \'use strict\';\n  var CACC = { turn: 0, mid: 0 }, w2 = 491, h2 = 668, M = new Float32Array(9);\n' +
   '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }\n' +
   '  return function (dA, pxs) {\n    var ca = ' + SHARE[1] + ';\n    M[8] = 1; M[6] = pxs * dA / (0.5 * w2); M[7] = 0;\n' + TURN + '    return { ca: ca, turn: CACC.turn, mid: CACC.mid };\n  };\n})');
 function run(hz, secs, pxs) {
