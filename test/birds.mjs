@@ -590,28 +590,35 @@ test('the step and the draw make no objects a frame; wing histories stay short',
   assert.ok(worstWing <= 1, 'a wing history grew past its bar');
 });
 
-/* the birds' share of a frame: the step and the draw (on the GL stub) at the page's 1/60 s, in the world left to
-   itself, printed against the phone's 1 ms (a desktop core's time x 4 models the slowest phone the tools have: 0.25 ms
-   here; alone 0.06-0.1 ms, 0.2 ms with the other checks on the same cores). The bar, 0.5 ms, fails a regression the
-   size of the contextified sandbox's (every global read some 60 times slower: the sim now runs on a plain global, as
-   the page does), never a busy runner. (The hub, 2026-12-10 16:16Z) measured on the 12,000 steps in batches of 500, the
-   lowest batch's mean against the bar: other work on the same cores only ever adds time, so the quietest batch is the
-   birds' own cost (the whole mean, 0.1 ms alone, read 0.718 ms once under the full check's parallel load). Measured
-   at bbc0c076: the quietest batch 0.041 ms, and with the sim back in a contextified sandbox 0.138 ms (its whole mean
-   0.338 ms). The gate's runners read 0.068 (3a453c49) and 0.056 ms (f46d5f06): so the bar is 0.12 ms (the hub, 2026-12-10
-   19:58Z), 1.7x the runners' worst and under the sandbox's 0.138, a regression of its size failing it */
+const KN = 4096, KA = new Float64Array(KN * 3), KB = new Float32Array(KN * 4), KO = Array.from({ length: 64 }, (_, i) => ({ x: i, y: 1 - i, z: 0.5 * i, k: i & 3, a: [i, 2, 3] }));
+function yardstick() {
+  let s = 0.5;
+  for (let i = 0; i < KN; i++) {
+    const o = KO[i & 63], x = KA[3 * i] + o.x * 0.01, y = KA[3 * i + 1] + o.y * 0.02, z = KA[3 * i + 2] + o.z;
+    const l = Math.sqrt(x * x + y * y + z * z) + 1e-6, a = Math.atan2(y, x), c = Math.cos(a + s * 1e-3), d = Math.sin(a);
+    KA[3 * i] = 0.9 * x / l + 0.1 * c; KA[3 * i + 1] = 0.9 * y / l + 0.1 * d; KA[3 * i + 2] = 0.9 * z / l;
+    KB[4 * i + o.k] = l; o.y += o.k === 1 ? 1e-9 : -1e-9; o.a[i % 3] = c; s = s * 0.5 + Math.exp(-l) + (l > 1 ? d : c) * 0.01;
+  }
+  return s;
+}
+const COST_BAR = 0.6, COST_MS = 0.25;
 test('the birds take well under a millisecond of a slow phone\'s frame', () => {
-  const F = [], BATCH = 500;
+  const F = [], K = [], BATCH = 500, EVERY = 10;
   for (const [size, seed] of [['390x844', 1], ['390x844', 2], ['390x844', 3], ['960x600', 1]]) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 60; sc.opt.draw = {}; const sim = makeSim(sc.opt); sc.setup(sim);
     sim.run(20);
-    for (let i = 0; i < 3000; i++) { const a = performance.now(); sim.step(); F.push(performance.now() - a); }
+    for (let i = 0; i < 3000; i++) {
+      let a = performance.now(); sim.step(); F.push(performance.now() - a);
+      if (i % EVERY === 0) { a = performance.now(); yardstick(); K.push(performance.now() - a); }
+    }
   }
-  const M = []; for (let i = 0; i + BATCH <= F.length; i += BATCH) M.push(F.slice(i, i + BATCH).reduce((x, y) => x + y, 0) / BATCH);
-  const low = Math.min(...M), mean = F.reduce((x, y) => x + y, 0) / F.length, p99 = [...F].sort((x, y) => x - y)[Math.floor(0.99 * (F.length - 1))];
-  console.log(`# cost: ${low.toFixed(3)} ms a frame, the lowest of ${M.length} batches of ${BATCH} (bar 0.12; the phone's 1 ms is 0.25; x 4 on a slow phone: ${(4 * low).toFixed(2)} ms); the whole mean ${mean.toFixed(3)} ms, p99 ${p99.toFixed(3)} ms`);
-  assert.equal(M.length, 24, 'the batches');
-  assert.ok(low < 0.12, `the birds took ${low.toFixed(3)} ms a frame at their quietest batch of ${BATCH} (bar 0.12)`);
+  const least = (Q, n) => { const M = []; for (let i = 0; i + n <= Q.length; i += n) M.push(Q.slice(i, i + n).reduce((x, y) => x + y, 0) / n); return [Math.min(...M), M.length]; };
+  const [low, batches] = least(F, BATCH), [ref] = least(K, BATCH / EVERY), share = low / ref;
+  const mean = F.reduce((x, y) => x + y, 0) / F.length, p99 = [...F].sort((x, y) => x - y)[Math.floor(0.99 * (F.length - 1))];
+  console.log(`# cost: ${low.toFixed(3)} ms a frame, the lowest of ${batches} batches of ${BATCH} (bar ${COST_MS}); the yardstick ${ref.toFixed(3)} ms on this machine, the birds ${share.toFixed(2)} of it (bar ${COST_BAR}); the whole mean ${mean.toFixed(3)} ms, p99 ${p99.toFixed(3)} ms`);
+  assert.equal(batches, 24, 'the batches');
+  assert.ok(share < COST_BAR, `the birds took ${share.toFixed(2)} of the yardstick's time at their quietest batch of ${BATCH} (bar ${COST_BAR})`);
+  assert.ok(low < COST_MS, `the birds took ${low.toFixed(3)} ms a frame at their quietest batch of ${BATCH} (bar ${COST_MS})`);
 });
 
 /* (the owner, 2026-11-13: "there shouldnt be any limit") every click that is not a drag and not on a link lets a bird
