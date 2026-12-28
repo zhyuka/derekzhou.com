@@ -43,7 +43,7 @@
   function WINGMODEL(MODEL, P) {
     var KM = MODEL.kinds, K = {}, kind;
     for (kind in KM) {
-      var m = KM[kind], c = m.channels, ks = { D: m.D, real: m.real, a0: new Float64Array(CH.length), A: [], B: [], N: new Int32Array(CH.length), mean: null };
+      var m = KM[kind], c = m.channels, ks = { D: m.D, real: m.real, a0: new Float64Array(CH.length), A: [], B: [], N: new Int32Array(CH.length), mean: null, mp: null };
       for (i = 0; i < CH.length; i++) {
         var s = c[CH[i]];
         if (!s) { ks.a0[i] = CH[i] === 'ext' ? 1 : 0; ks.A.push(new Float64Array(0)); ks.B.push(new Float64Array(0)); continue; }
@@ -110,12 +110,13 @@
       if (body) { body[0] = AN[IX.surge]; body[1] = 0; body[2] = AN[IX.heave]; }
       return pose;
     }
-    function mean(kind, out) {
+    function mean(kind, out, step) {
       var ks = K[kind];
       if (!ks.mean) {
-        var m = new Float64Array(2 * P.NP), t = new Float64Array(2 * P.NP), n = 360, i, j;
-        for (i = 0; i < n; i++) { flap(kind, i / n, null, t, null); for (j = 0; j < m.length; j++) m[j] += t[j] / n; }
-        ks.mean = m;
+        var S = ks.mp || (ks.mp = { m: new Float64Array(2 * P.NP), t: new Float64Array(2 * P.NP), i: 0 }), m = S.m, t = S.t, n = 360, i, j, e = step ? Math.min(n, S.i + step) : n;
+        for (i = S.i; i < e; i++) { flap(kind, i / n, null, t, null); for (j = 0; j < m.length; j++) m[j] += t[j] / n; }
+        S.i = e; if (e < n) return null;
+        ks.mean = m; ks.mp = null;
       }
       for (var q = 0; q < ks.mean.length; q++) out[q] = ks.mean[q];
       return out;

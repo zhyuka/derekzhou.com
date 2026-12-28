@@ -163,7 +163,6 @@
   function gullSpan(k) { return SPAN * view * SORTS.gull.size * PERCH.scale * k; }
   function ledges() {
     if (PW.ledges) return PW.ledges;   // (made again when the words move: relayout)
-    if (AHL && aheadSame(VW)) { PW.ledges = AHL; PW.glyphs = AHG; if (AHNG) PW.nameG = AHNG; return AHL; }
     var B = wBoxes(), nm = nameMap();
     var out = [], c, i, k, sp = PERCH_INK.span, wd = 0, lt = 0, GB = [];
     if (nm) { var NL = nameLedges(); PW.nameG = [];
@@ -218,7 +217,7 @@
       for (j = 0; j < GB.length && !cut; j++) { var g = GB[j]; cut = g[0] < Q.x + hw && g[2] > Q.x - hw && g[1] < Q.y && g[3] > Q.y - ht; }
       if (cut) out.splice(i, 1);
     }
-    PW.ledges = out; PW.glyphs = GB; AHL = out; AHG = GB; AHNG = nm ? PW.nameG : null; aheadKey(AHK, VW);
+    PW.ledges = out; PW.glyphs = GB;
     return out;
   }
   /* a word's glyphs on its line (em from its start at x, its baseline base): the ink of each (GB: its box and its word) and a ledge on each a bird can stand on */

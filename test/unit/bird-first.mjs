@@ -8,10 +8,10 @@
 // plant: {"file": "src/birds/inkbirds/010-constants.js", "find": "  function skyCls() { if (SEEDS.on) return SEEDS.cls;", "with": "  function skyCls() {", "why": "the later flocks drawn on the sky of their own step, not the seed's"}
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "      else if (u[0] === 'f') { var k0 = POP.k; POP.k = u[1] - 1;", "with": "      else if (u[0] === 'f') { var k0 = POP.k; POP.k = u[1];", "why": "a later flock's key one on: its birds draw from another stream"}
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "} while (SEEDI < SEEDQ.length && (w < SEED_W || HOST.reduced()));", "with": "} while (SEEDI < SEEDQ.length && (w < 0.25 * SEED_W || HOST.reduced()));", "why": "a quarter of the step's budget: the visit's last flocks come in past the tenth step"}
-// plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "    if (AHL && aheadSame(VW)) { PW.ledges = AHL;", "with": "    if (AHL) { PW.ledges = AHL;", "why": "the ahead's ledges taken whatever the words did since: a layout moved after them keeps the old ledges"}
+// plant: {"file": "src/birds/model/wingmodel.js", "find": "        S.i = e; if (e < n) return null;", "with": "        S.i = e + (e < n ? 1 : 0); if (e < n) return null;", "why": "a pose skipped at each slice's end: the beat mean made in slices other than the whole"}
+// plant: {"file": "src/birds/inkbirds/250-sky-clock.js", "find": "      if (u === 'm') { if (LB.W.mean(AHU[AHI], AHM, AHM_N)) AHI++; }", "with": "      if (u === 'm') { LB.W.mean(AHU[AHI], AHM, AHM_N); AHI++; }", "why": "a kind's beat mean left after its first slice: the means not made ahead, the first draw makes them"}
 // plant: {"file": "src/birds/inkbirds/260-perches.js", "find": "      if (n-- <= 0) { NLS.c = c; return false; }", "with": "      if (n-- <= 0) { NLS.c = c + 2; return false; }", "why": "a column of the name skipped at each slice's end: the name's ledges in slices not the whole's"}
 // plant: {"file": "src/birds/inkbirds/212-flocks.js", "find": "seededAt(b0); seedPut(BIRDS, SEEDMB, b0); seedPut(FLOCKS, SEEDMF, f0);", "with": "seededAt(b0);", "why": "the later flocks pushed after the first arrival and whatever came after the seed: the lists in another order than the seed's, and a click's bird no longer the last"}
-// plant: {"file": "src/birds/inkbirds/250-sky-clock.js", "find": "VW = AHV; measureAt(AHV); PW.ledges = null; ledges();", "with": "VW = AHV; PW.ledges = null; ledges();", "why": "the ahead's ledges made on the window as it was last measured, not the one they are kept for: the line's birds another size"}
 import { test, assert, fs, path, crypto, ROOT, TMP } from '../unit-lib.mjs';
 import vm from 'vm';
 import { makeSim } from '../../tools/birds/sim.mjs';
@@ -118,6 +118,11 @@ test('bird-first: the wingbeat\'s pose, its cosine and sine taken once a pose, i
   }
   const trig = [H.N.cos + H.N.sin - c0[0], L.N.cos + L.N.sin - c0[1]];
   for (const kind of kinds) assert.ok(bytes(H.W.mean(kind, new Float64Array(2 * H.P.NP))).equals(bytes(L.W.mean(kind, new Float64Array(2 * L.P.NP)))), kind + ': the beat mean differs');
+  for (const st of [45, 7, 360]) {
+    const S = load(src); let calls = 0;
+    for (const kind of kinds) { const o = new Float64Array(2 * S.P.NP); let r = null; while (!r) { r = S.W.mean(kind, o, st); calls++; } assert.ok(bytes(r).equals(bytes(H.W.mean(kind, new Float64Array(2 * H.P.NP)))), `${kind}: the beat mean made ${st} poses a call differs from the whole`); }
+    assert.equal(calls, kinds.length * Math.ceil(360 / st), `the beat means in calls of ${st} poses`);
+  }
   console.log(`# ${n} poses over ${kinds.length} kinds, the same bits: cosines and sines ${trig[0]} (plain ${trig[1]})`);
   assert.ok(trig[0] <= 4 * n, `the wingbeat's cosine and sine taken once a pose: ${trig[0]} for ${n} poses (plain ${trig[1]})`);
 });
@@ -177,26 +182,26 @@ test('bird-first: the visit\'s seed spread over its first steps after the cut: e
   assert.ok(maxAt <= 10, `every flock in by the tenth step after the seed's (the last at ${maxAt})`);
 });
 
-test('bird-first: the ahead work (the beat means and the ledges, made in the boot\'s slices) changes no step of any bird, and the first steps make no ledges; words moved after it, the ledges made again', () => {
-  const SRC = born(once(fs.readFileSync(path.join(TMP, 'src', 'inkbirds.js'), 'utf8'), '    PW.ledges = out; PW.glyphs = GB;', '    HOST.__L = (HOST.__L || 0) + 1; PW.ledges = out; PW.glyphs = GB;'));
-  let n = 0, made = 0;
-  for (const size of CI_SIZES) for (const held of [false, true]) for (const move of [false, true]) {
-    const sky = ['fair', 'afterglow', 'firstlight', 'bluehour'][n % 4], seed = 2 + n % 9, cut = [0, -1][n % 2]; n++;
+test('bird-first: the ahead work (the beat means and the name\'s ledges, made in the boot\'s slices) changes no step of any bird, and the first steps make no name ledges after it', () => {
+  const SRC = born(once(once(fs.readFileSync(path.join(TMP, 'src', 'inkbirds.js'), 'utf8'), '    if (NAME_LEDGES) return true;\n', '    if (NAME_LEDGES) return true;\n    if (n === Infinity) HOST.__NL = (HOST.__NL || 0) + 1;\n'),
+    '  function ahead() {\n', '  HOST.__done = function () { return !!AHU && AHI >= AHU.length && !!NAME_LEDGES && AHU.every(function (k) { return !!LB.W.kinds[k].mean; }); };\n  function ahead() {\n'));
+  let n = 0, made = 0, calls = 0;
+  for (const size of CI_SIZES) for (const held of [false, true]) for (const cut of [0, -1]) {
+    const sky = ['fair', 'afterglow', 'firstlight', 'bluehour'][n % 4], seed = 2 + n % 9; n++;
     const run = (ah) => {
       const h = crypto.createHash('sha1'), steps = []; const sc = SCENES.natural(seed, size); sc.opt.sky = sky; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
-      sc.opt.script = SRC; const sim = makeSim(sc.opt); sc.setup(sim);
-      if (ah) { let left = 8; sim.host.budget = () => (left -= 0.75); for (let q = 0; q < 60; q++) { left = 8; sim.host.__ahead(); } }
-      if (move) { const b = sim.host.words().boxes; b[0] += 0.25; b[2] += 0.25; }
-      sim.host.__L = 0;
-      for (let k = 0; k < 30; k++) { if (k === cut) sim.host.__after(0x5eed1 + 7919 * cut); sim.step(); const PW = Object.assign({}, sim.B.PW); delete PW.ledges; delete PW.glyphs; delete PW.nameG; h.update(stateOf(Object.assign({}, sim.B, { PW }))); steps.push(h.copy().digest('hex')); }
-      return { steps, L: sim.host.__L, led: JSON.stringify([sim.B.PW.ledges, sim.B.PW.glyphs, sim.B.PW.nameG]) };
+      sc.opt.script = SRC; const sim = makeSim(sc.opt); sc.setup(sim); let q = 0;
+      if (ah) { let left = 8; sim.host.budget = () => (left -= 0.75); for (; q < 200 && !sim.host.__done(); q++) { left = 8; sim.host.__ahead(); } assert.ok(sim.host.__done(), 'the ahead work done in 200 boot frames'); }
+      sim.host.__NL = 0;
+      for (let k = 0; k < 30; k++) { if (k === cut) sim.host.__after(0x5eed1 + 7919 * cut); sim.step(); h.update(stateOf(sim.B)); steps.push(h.copy().digest('hex')); }
+      return { steps, NL: sim.host.__NL, q, led: JSON.stringify([sim.B.PW.ledges, sim.B.PW.glyphs, sim.B.PW.nameG]) };
     };
-    const a = run(true), b = run(false), at = `${size}${held ? ' held' : ''}${move ? ' words moved' : ''} ${sky} seed ${seed} cut ${cut}`;
+    const a = run(true), b = run(false), at = `${size}${held ? ' held' : ''} ${sky} seed ${seed} cut ${cut}`;
     const k = a.steps.findIndex((s, q) => s !== b.steps[q]);
     assert.equal(k, -1, at + ': the birds differ from step ' + k + ' with the ahead work');
-    assert.ok(a.led === b.led, at + ': the ledges taken from the ahead differ from those made at the step');
-    if (move) assert.ok(a.L >= 1, at + ': words moved after the ahead, the ledges made again'); else { assert.equal(a.L, 0, at + ': ledges made in the first steps after the ahead'); made += b.L; }
+    assert.ok(a.led === b.led, at + ': the ledges made on the name\'s ledges from the ahead differ from those made at the step');
+    assert.equal(a.NL, 0, at + ': the name\'s ledges made whole in the first steps after the ahead'); made += b.NL; calls += a.q;
   }
-  console.log(`# ${n} scenes: the same steps with and without the ahead; the ledges made in the first steps ${made} times without it, never with it`);
+  console.log(`# ${n} scenes: the same steps with and without the ahead (${(calls / n).toFixed(0)} boot frames' slices a scene); the name's ledges made whole in the first steps ${made} times without it, never with it`);
   assert.ok(made >= n / 4, 'the scenes reach the ledges in their first steps');
 });

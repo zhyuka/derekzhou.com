@@ -259,10 +259,12 @@ mean (W.mean, 360 poses a kind): the wingbeat's pose takes its cosine and sine o
 sides together, the same bits (the cold means of gull and crow 7.5 to 6.1 ms in Chromium; the same test).
 Some of that is done before the cut instead (FLIGHT, 2026-12-28; the hub, 12:59Z): ahead() (250), called by the
 world at the end of a boot frame while the clip or the still is up, with what is left of its 8 ms (BOOT_MS) and
-never in a frame already past it (birdsAhead, 490), makes each kind's beat mean, the name's ledges in slices of
-four columns (nameLedgesTo) and the words' ledges for the layout it sees, a unit a call while its estimate of the
-unit's cost fits; the ledges are kept with the words' boxes, lines and scale and the window's size they were made
-from (the birds' size on a line is the window's: measureAt), and ledges() takes them only when those are the same (a relayout to another layout makes them again). The visit's seed is then
+never in a frame already past it (birdsAhead, 490), makes each kind's beat mean in slices of 45 poses (W.mean's
+third argument: the same sums in the same order) and the name's ledges in slices of four columns (nameLedgesTo),
+a slice a call while its estimate of the slice's cost fits. The name's ledges were the boot's (prebuild, in the
+birds' boot block: 23 ms cold on a phone at 1x); whatever the boot frames leave undone is finished where it is
+first wanted, the same ledges. The words' ledges stay the first step's: one pass of 5-30 ms cold, larger than a
+slice. The visit's seed is then
 spread over the first steps after the show: seed() makes the two near flocks and the visit's first arrival at once
 and queues the rest (SEEDQ),
 which the next steps make (seedMore) from the seed's own snapshot (its camera, sky, fog, flight, the eye's place

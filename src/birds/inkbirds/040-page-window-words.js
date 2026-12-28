@@ -4,13 +4,10 @@
   var MPU = 0.13;              // m an air unit (px at nearness 1): B_SPAN over a mid bird's span in air units
   function measure() {
     HOST.view(VW);
-    measureAt(VW);
-    dirty = false;
-  }
-  function measureAt(V) {
-    W = V.cssW; H = V.cssH;
+    W = VW.cssW; H = VW.cssH;
     view = clamp(Math.pow(Math.min(W, 1.6 * H) / 1100, 0.4), 0.72, 1.12);   // a small window shows its birds a little smaller
     MPU = B_SPAN / (SPAN * view);
+    dirty = false;
   }
   /* the window or the words changed since they were measured (no garbage a step: numbers compared in place) */
   var WK = new Float64Array(26);
