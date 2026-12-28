@@ -8,7 +8,7 @@
   function cpuGL() { return !DEVMODE && /SwiftShader|llvmpipe|Software/i.test(EXT.renderer); }   // (a renderer on the CPU: the world keeps the still sky there, and PRE never starts: one test for both)   // (the GPUs the lab measured too slow for the world, by WebGL's renderer string)
   function boot() {
     bootMark('start: run');
-    clipInit();   // (the clip, 456: asked for now, once world.js is in)
+    clipInit();   // (the clip, 456: asked for now, where the boot did not wait for it: the hold)
     if (!ORDER.length) { fail('no realms'); return; }
     /* stage A: the context and its extensions (then the record's and the harness's wrappers, then the ink birds'
        module, which compiles through HOST); without a context the still sky stays */
@@ -67,7 +67,7 @@
        some phones) and the rest. On a return visit the scripts come from cache and the boot used to run in the first
        frame, before any paint: the words waited for it. A page that painted already (a cold visit, the paint while the
        scripts came) boots at once; no paint record within PAINT_WAIT, or no observer, boots anyway */
-    bootRaf = requestAnimationFrame(function () { afterPaint(function () { STILLHOLD = true; afterStill(function () { STILLHOLD = false; }); bootOnce(); }); });
+    bootRaf = requestAnimationFrame(function () { afterPaint(function () { STILLHOLD = true; afterStill(function () { STILLHOLD = false; }); clipFirst(bootOnce); }); });
   }
   var PAINT_WAIT = 1000;   // (ms: the boot never waits longer than this for the paint record)
   /* (load-perf, the lab's run 20, 2026-11-14) the still on screen before the batch too: the words' paint comes first

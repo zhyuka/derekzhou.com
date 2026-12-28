@@ -378,25 +378,29 @@ test('work: the name and the links stand still, and the copy fades into the pape
 // plant: {"file": "site/site.js", "find": "      rest.style.removeProperty('--work-p');", "with": "", "why": "the script's value left over the stylesheet's sweep"}
 const flick = (px, ms, sweep = true, gap = -1) => {
   const H = 1000, V = 800, MAX = 1000, q = [], set = [];
-  let y = 0, now = 0, fire = null, val = null;
+  let y = 0, now = 0, fire = null, val = null, moved = false, inFrame = false, frameReads = 0, scrollReads = 0;
+  const read = (v) => { if (moved) { if (inFrame) frameReads++; else scrollReads++; } return v; };   // (what the page is asked, once it has scrolled)
   const rest = {
-    getAnimations: () => (sweep ? [{ effect: { getComputedTiming: () => ({ progress: now === gap ? null : y / MAX }) } }] : []),
-    getBoundingClientRect: () => ({ top: 400 - y, height: H, width: 350 }),
+    getAnimations: () => read(sweep ? [{ effect: { getComputedTiming: () => ({ progress: now === gap ? null : y / MAX }) } }] : []),
+    getBoundingClientRect: () => read({ top: 400 - y, height: H, width: 350 }),
     style: { setProperty: (n, v, i) => { assert.deepEqual([n, i], ['--work-p', 'important']); val = +v; set.push(val); }, removeProperty: () => { val = null; } },
   };
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8'), {
-    document: { getElementById: () => null, querySelector: (s) => (s === 'video' ? null : rest) }, innerHeight: V, getComputedStyle: () => ({ fontSize: '34px' }),
+  const ctx = {
+    document: { getElementById: () => null, querySelector: (s) => (s === 'video' ? null : rest) }, getComputedStyle: () => read({ fontSize: '34px' }),
     requestAnimationFrame: (f) => q.push(f), addEventListener: (e, f, o) => { assert.equal(e, 'scroll'); assert.equal(o.passive, true); fire = f; },
-  });
-  const frame = () => { now += 16; for (const f of q.splice(0)) f(now); };
+  };
+  Object.defineProperty(ctx, 'innerHeight', { get: () => read(V), enumerable: true });
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8'), ctx);
+  const frame = () => { now += 16; inFrame = true; for (const f of q.splice(0)) f(now); inFrame = false; };
   frame(); frame(); frame();
   assert.equal(set.length, 0, 'nothing moves until the page does');
+  moved = true;
   for (let t = 0; t < ms; t += 16) { y = Math.min(px, px * (t + 16) / ms); fire(); frame(); }
   const left = val === null ? 0 : y / MAX - val;
   const stop = set.length;
   let after = 0;
   while (q.length && after < 10000) { frame(); after += 16; }
-  return { left, after, val, set, stop };
+  return { left, after, val, set, stop, frameReads, scrollReads };
 };
 
 test('work: the ink runs on when the page stops, longer the faster it went, then rests at the scroll\'s place', () => {
@@ -414,4 +418,18 @@ test('work: the ink runs on when the page stops, longer the faster it went, then
   assert.deepEqual([gap.set, gap.val], [fast.set, null], 'a frame with no progress: the ink keeps its pace, no jump');
   const none = flick(200, 160, false);
   assert.deepEqual([none.set.length, none.val], [0, null], 'no sweep running (reduced motion): nothing moves');
+});
+
+// (2026-12-28, the page lane) The step reads nothing of the page: it takes the animation, the prose's box, the window's
+// height and the type from the scroll's own event, which comes before the frame's animations move the sweep, while the
+// style is clean. Read in the frame's callback, after the sweep had moved, they made the browser work the style out a
+// second time every frame (390x844 at 3x, the CPU slowed 4x: a slow drag at 30 fps instead of 60). docs/js.md
+// plant: {"file": "site/site.js", "find": "var g = goal(), h = box.height,", "with": "read(); var g = goal(), h = box.height,", "why": "the step reads the page again: a second style pass every frame"}
+// plant: {"file": "site/site.js", "find": "var a = anim, p =", "with": "var a = rest.getAnimations()[0], p =", "why": "the step asks for the animation again, which works the style out"}
+test('work: the ink\'s step reads nothing of the page: what it needs is read as the page scrolls', () => {
+  for (const [px, ms] of [[200, 4800], [200, 160], [600, 480]]) {
+    const r = flick(px, ms);
+    assert.equal(r.frameReads, 0, `reads of the page in the frames' callbacks (${px} px in ${ms} ms)`);
+    assert.ok(r.scrollReads > 0 && r.set.length > 0, 'read in the scroll\'s event, and the ink moved');
+  }
 });
