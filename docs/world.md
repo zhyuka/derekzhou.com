@@ -461,9 +461,9 @@ birds aside), and the moon's footprint (4.5 degrees about it) stands
 clear of every block of words at the view's own heading. So 4.5:1 held
 against every ground pixel measured under the words (docs/verify.md; the
 credit's lowest at the view's own heading 4.90:1). A visitor's drag can
-bring the moon behind them (the owner's yes of 2026-12-28 was given on that
-condition: by itself never, a drag behind a few letters for a moment), and
-it stays where the drag leaves it (the tilt holds; it drifts 0.24 px/s on a
+bring the moon behind them (the condition of the owner's yes of 2026-12-28:
+by itself never; a visitor's own drag can put it there), and it stays where
+the drag leaves it (the tilt holds; it drifts 0.24 px/s on a
 phone, 0.45 on a 1440x900 window) until the next drag or the sky's first
 change: over the disc's own L 0.85 the letters it stands behind read about
 1.6:1 (1.55:1 over its brightest tenth, measured). The ceiling bounds lightness (OKLab L), not

@@ -44,7 +44,7 @@
     {
       "id": "light-words-only",
       "area": "words",
-      "rule": "Over the world (every page with a sky: the home page, the 404) the words are always light, one set of colours on every sky and at every moment (text #fdfcf7, dimmed #ebeffa, ring #f4e2b0, selection #3b3f55), the same in style.css and the world. The world draws only skies they read on, under the light ceiling (OKLab L 0.53); the moon's disc alone may pass it, to OKLab L 0.85 (MOON_CEIL): its glow, the stars, the clouds and all else stay under 0.53, a cloud before it covers it, and by itself the moon never stands behind the words (a visitor's drag may take it behind a few letters for a moment); no sky with dark words is kept, no ink is read from the ground or flips. One page has no sky: /work, on paper. There the words are ink on #fdfcf7, one fixed set (text #173a63, dimmed #544460, ring #173a63, selection #173a63 under #fdfcf7), as print sets black on white; the prose's sweep (no-fades, 2026-12-13) shows the words ahead of its front in the same ink at 56 % (#7c8fa4 on the paper, 3.23 : 1, large text), and every word ink behind it.",
+      "rule": "Over the world (every page with a sky: the home page, the 404) the words are always light, one set of colours on every sky and at every moment (text #fdfcf7, dimmed #ebeffa, ring #f4e2b0, selection #3b3f55), the same in style.css and the world. The world draws only skies they read on, under the light ceiling (OKLab L 0.53); the moon's disc alone may pass it, to OKLab L 0.85 (MOON_CEIL): its glow, the stars, the clouds and all else stay under 0.53, a cloud before it covers it, and by itself the moon never stands behind the words: a visitor's own drag can put it there, and it stays there until they drag again or the sky changes; no sky with dark words is kept, no ink is read from the ground or flips. One page has no sky: /work, on paper. There the words are ink on #fdfcf7, one fixed set (text #173a63, dimmed #544460, ring #173a63, selection #173a63 under #fdfcf7), as print sets black on white; the prose's sweep (no-fades, 2026-12-13) shows the words ahead of its front in the same ink at 56 % (#7c8fa4 on the paper, 3.23 : 1, large text), and every word ink behind it.",
       "source": [
         {
           "quote": "lets only use white text for everything so never use any scenes that dont pass white text (anything that makes the text turn black should be removed entirely)",
@@ -54,7 +54,7 @@
         {
           "quote": "Yes",
           "date": "2026-12-28",
-          "via": "the owner's answer to the hub, asked \"Can I make the moon brighter than your white-text rule allows?\" and told that by itself the moon never stands behind the words, while a visitor's drag may take it behind a few letters for a moment",
+          "via": "the owner's answer to the hub, asked \"Can I make the moon brighter than your white-text rule allows?\" and told that by itself the moon never stands behind the words, while a visitor's drag may take it behind a few letters for a moment; the hub told him the same day that it stays there until the visitor drags again or the sky changes",
           "doc": "docs/world.md: THE TIME OF DAY (the moon), THE WORDS"
         },
         {

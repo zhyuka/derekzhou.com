@@ -32,7 +32,7 @@
      3000 m 6 / 10 / 15; 5000 m 17.3 / 20 / 23.3; 7000 m (the cirrus) 28.7 / 30 / 31.7; 9000 m up 40.
      Heights are over the ground under the reader. Readers whose direction is still their own (AIR_APART: the maps' own wind field, the wing gusts' timers, the score's gusts) are listed there with the change that joins
      them, and test/unit/air.mjs holds every other reader to AIR_DIR within 1e-6 */
-  var SKY_RATE = 6;   // the sky's light runs this many times real time (declared: sun, moon, stars and galaxy together)
+  var SKY_RATE = 6;
   var AIR_DIR = [0, 1];   // the visit's wind, unit (x, z), blowing toward (airDraw sets it; the water's ripples read it through LDEF)
   var AIR_HEARD_Y = 2;   // (the air heard: never asked lower than this over the ground, m: the camera's own floor is higher)
   var AIR_H = { veils: 5, birds: 40, sea: 100, clouds: 800, deck: 7000 };   // each reader's declared height, m over the ground (the birds' default: HOST.wind takes a bird's own; sea: the cloud sea's top, carried at the wind 100 m over its own surface, physics: clouds/sea; clouds: the low layer's free clouds, physics: clouds/drift; deck: the cirrus, 7 km up: physics: sky/cirrus)
@@ -294,7 +294,7 @@
     return AIR_FRAME;
   }
   var AIR_MOOND = { d: [0, -1, 0], w: 0, az: 0, el: -90, up: false }, AIR_MOONS = { d: [0, -1, 0], w: 0, s: 0, v: 0, leg: 0, el: -90, az: 0 };   // (the answer, and its own scratch for the route: never moonAt's)
-  function airMoonDir() {   // (physics: air/moon-dir) the moon's disc as drawn this frame: d its direction (unit, toward it), w its weight on show (0 none .. 1), az and el deg, up whether any of it shows; the very moment and route the night sky's uMoon is drawn at (226's skyNightUniforms), so a moonlit edge stands on the disc, never on the key
+  function airMoonDir() {
     var V = SIM.V, o = AIR_MOOND;
     if (!V) { o.d[0] = 0; o.d[1] = -1; o.d[2] = 0; o.w = 0; o.az = 0; o.el = -90; o.up = false; return o; }
     var m = moonShown(SIM.t - (1 - SIM.alpha) * SIM_DT + SKY.dt, AIR_MOONS);

@@ -28,8 +28,6 @@
      on the light before sunrise (its tops lit first, the sky warming low toward the sun), the afternoon (rain, 13-16) and
      sunset on the afterglow (the tops still pink over the sea in the Earth's shadow), dusk on the blue hour, the night on
      the moonlit sea, the Milky Way or the aurora (the visit's draw); after it the order is the visit's own */
-  /* the owner's answers: "No rays at dusk/dawn": the light shafts are 0 in the afterglow, the blue hour and first
-     light (so nothing about them thins or moves as the sun sinks) */
   var SKY_PHASE = 2;   // (the owner: "lets only use white text for everything so never use any scenes that dont pass white text": only skies whose words are light are kept; phase 1: afterglow, bluehour, moonlit, firstlight; phase 2 adds milkyway, aurora)
   /* FAR_FOG, FAR_HAZE: the air through the mist (any thicker and the frames flatten to the COVER bar) */
   var FAR_FOG = 1.25, FAR_HAZE = 1.5;

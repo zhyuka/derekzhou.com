@@ -388,12 +388,10 @@ void main() {
     /* (world6) the two kinds of sun, mixed by the light's disc weight (uSunD.w: 0 a low sun, 1 a great flat disc; the
        climate blends the kits' lights, so it is a weight, never a switch) */
     float kd = clamp(uSunD.w, 0.0, 1.0);
-    // a great pale disc low in the haze: flat, its limb defined (a pixel or two of softness)
     float ang = degrees(acos(clamp(cs, -1.0, 1.0))), R = degrees(acos(uSunD.x)), px = 2.0 * degrees(atan(uProj.y)) / uRes.y;
     float disc = (1.0 - smoothstep(R - px * 1.2, R + px * 1.2, ang)) * uSunVis;
     vec3 dc = uSunC * uSunD.y * (0.94 + 0.06 * smoothstep(R * 0.6, R, ang));
     vec3 cA = mix(c, max(c, dc), disc);
-    // a low sun: its disc, a tight glare about it and a gentle streak along the horizon's line
     float discB = smoothstep(uSunD.x - (1.0 - uSunD.x) * 0.35, uSunD.x + (1.0 - uSunD.x) * 0.2, cs);
     float angB = acos(clamp(cs, -1.0, 1.0)), RB = acos(uSunD.x);
     vec3 cB = c + uSunC * discB * uSunD.y * uSunVis;
@@ -511,7 +509,7 @@ void main() {
      (no structure, no clock) */
   if (uSunD.z > 0.0 && eS > 0.0) { vec3 aG = vec3(0.795, 1.0835, 0.775) * (AIRGLOW_Y * (1.0 - uStarM.w) * smoothstep(0.0, 6.0, eS) * exp(-eS / 14.0)) * hzT; gL += aG; c += aG; }   // (held apart for nightLim, as the galaxy's light is: the hub's review of #384)
 #endif
-  if (uMoon.w > 0.0) {   // the moon: a neutral to faintly warm disc at the light ceiling (the hub's round-3 look: a grey-blue coin read dull), its limb crisp, a glare that never lightens the sky past its own light
+  if (uMoon.w > 0.0) {
     /* (fast500 no-fades, the sun and moon) drawn whole wherever it stands on its route (it rises and sets by moving: below
        the horizon the sea and the land, drawn before the sky, hide it by place); only its faint broad light on the whole
        sky (the 0.08 tail) follows its depth (uMoon.w, gone 16 deg down); it takes the haze of the sky where it stands */

@@ -40,8 +40,8 @@
 // plant: {"file": "src/world/220-time-day.js", "find": "glow:[0.42,0.006,95]}}, ceil:0.525 },", "with": "glow:[0.42,0.006,95]}}, ceil:0.85 },", "why": "the moonlit sky lifted whole to the disc's ceiling: the clouds and the glow past 0.53"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-393x861\":[[22.1,158.5,370.8,354.6]", "with": "\"hi-393x861\":[[22.1,354.5,370.8,354.6]", "why": "the plan reading the name's box 196 px low on the owner's window (402x650, the hi-393x861 still): the moon placed onto the name"}
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;", "with": "ma = ma0;", "why": "the disc drawn by its angle alone: an oval coin toward the window's corners, where the moon now stands"}
-// plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-2268x1080\":[[800.6,222.2,1467.2,433.8]", "with": "\"hi-2268x1080\":[[933.2,339.4,1334.7,433.8]", "why": "the still's own name box alone: on its band's smallest window the words stand bigger, and the moon's footprint falls on them"}
-// plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-1080x1080\":[[268.9,300.5,810.9,441.4]", "with": "\"hi-1080x1080\":[[339.2,347,740.7,441.4]", "why": "the square still's own name box alone: on 800x720 the evening star's path falls on the bigger name"}
+// plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"lo-1728x1080\":[[95.3,48.4,533.6,152.4]", "with": "\"lo-1728x1080\":[[113.7,58.1,515.2,152.4]", "why": "the still's own name box alone: on its band's smallest window (576x360) the words stand bigger, and the moon's footprint falls on them"}
+// plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"lo-393x861\":[[22.1,158.5,370.8,354.6]", "with": "\"lo-393x861\":[[25.1,261.2,367.9,341.8]", "why": "the phone still's own name box alone, not its union over the bar's windows: at 402x874 the moon's footprint falls on the name"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "var cw = Math.min(bw, bh * BD[0]), ch = Math.min(bh, bw / BD[1])", "with": "var cw = bw, ch = bh", "why": "the opening planned in the whole still: a disc near its top edge falls off a wider window of its band"}
 // plant: {"file": "src/world/226-moonlit-stay.js", "find": "    LATEK.creature = lk;\n", "with": "", "why": "the opening's cloud layout leaves a late program's flag set: it starts compiling at the opening"}
 // plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float lit = smoothstep(hs - 0.5, hs + 0.5, z);", "with": "float lit = 1.0;", "why": "the far storm lit whole whatever the sun's depth: lit in the blue hour and at night"}
@@ -1038,6 +1038,7 @@ test('night: the moon\'s disc alone passes the light ceiling, to its own (the ow
   assert.ok(mc >= 0.8 && mc <= 0.9, `MOON_CEIL ${mc}: about L 0.85`);
   assert.ok(LW.rule.includes(`the moon's disc alone may pass it, to OKLab L ${mc} (MOON_CEIL)`), 'light-words-only names the disc\'s own ceiling, the value 225 holds');
   assert.ok(LW.source.some((s) => s.quote === 'Yes' && s.date === '2026-12-28'), 'the owner\'s word for it in the rule\'s sources');
+  assert.ok(LW.rule.includes('by itself the moon never stands behind the words: a visitor\'s own drag can put it there, and it stays there until they drag again or the sky changes'), 'the condition he was told, as it is');
   for (const id of Object.keys(WSKY)) assert.ok(WSKY[id].ceil <= 0.53, `${id}'s light ceiling ${WSKY[id].ceil}: everything but the disc under 0.53`);
   const MF = WSKY.moonlit.fx.moon, sky = WSKY.moonlit.ceil;
   assert.ok(MF.glow[0] <= sky - 0.1, `the glow drawn at L ${MF.glow[0]}: under the sky's ceiling ${sky}, so the disc's lift never reaches it`);
