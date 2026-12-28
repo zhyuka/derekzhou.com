@@ -3,6 +3,8 @@
     {"file": "src/score.js", "find": "if (d < 3 || d % 12 === 1 ||", "with": "if (d < 1 || d % 12 === 1 ||", "why": "a note let in a step from one it meets"},
     {"file": "src/score.js", "find": "SAND = [6.2, 1.5, 0.8]", "with": "SAND = [3.1, 1.5, 0.8]", "why": "the sand hissing at half its threshold"},
     {"file": "src/score.js", "find": "lr = -Math.sin(A.bear || 0);", "with": "lr = Math.sin(A.bear || 0);", "why": "the wind heard from the side it blows toward"},
-    {"file": "src/score.js", "find": "return !!a && a.every(function (e) { return e.s0 + e.len < UPTO - 0.05; });", "with": "return !!a;", "why": "a voice played from a part of the sheet not yet decoded"}
+    {"file": "src/score.js", "find": "return !!a && a.every(function (e) { return e.s0 + e.len < UPTO - 0.05; });", "with": "return !!a;", "why": "a voice played from a part of the sheet not yet decoded"},
+    {"file": "src/score.js", "find": "while (jobs.length && jobs[0].light && jobs[0]()) jobs.shift();", "with": "", "why": "each light step a task of its own: the fill two world frames longer, the first note later than before the press gave its frame to the icon"},
+    {"file": "src/sound.js", "find": "painted(function () { if (!sc && window.SCORE) sc = window.SCORE.play(ctx, level, null, true); });", "with": "sc = window.SCORE.play(ctx, level, null, true);", "why": "the score set up inside the press: the icon's paint waits for it"}
   ]
 }

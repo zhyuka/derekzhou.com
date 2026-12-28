@@ -238,10 +238,45 @@ test('sound: the sheet in parts: the score starts on its first part (the tuba an
 });
 test('sound: the room and the air filled a slice at a time, as the switch has it, play exactly what they play filled at once', () => {
   const a = play(1501), b = play(1501, FLIGHT, T, true), key = (L) => L.map((n) => n.inst + n.m + '@' + n.when + ':' + n.a + '-' + n.b).join(' ');
-  assert.ok(b.tasks >= 7, `the fill took ${b.tasks + 1} tasks (want it sliced: 8 or more, so the press never holds the page for the whole fill)`);
+  // (2026-12-28: seven tasks, the air's two light steps, its sources wired, each in the task of its fill: the same order,
+  // so the same draws and samples, two of the world's frames fewer; docs/sound.md)
+  assert.ok(b.tasks >= 6, `the fill took ${b.tasks + 1} tasks (want it sliced: 7 or more, so the press never holds the page for the whole fill)`);
+  assert.ok(b.tasks <= 6, `the fill took ${b.tasks + 1} tasks (want 7 at most: the switch sets the score up a frame after the press, and the first note must come no later than when the fill took 9 from the press itself)`);
   assert.equal(a.tasks, 0, 'filled at once, yet it queued tasks');
   assert.equal(key(b), key(a), 'sliced, it plays other notes');
   assert.equal(b.fills.length, 4, `${b.fills.length} sources on filled buffers (want the room, the two airs and the hiss, which plays the stream's noise)`);
   b.fills.forEach((ch, i) => ch.forEach((x, c) => assert.ok(Buffer.from(x.buffer).equals(Buffer.from(a.fills[i][c].buffer)), `buffer ${i}, channel ${c}: other samples`)));
   assert.deepEqual(b.airStarts, a.airStarts, 'the air starts elsewhere');
+});
+
+// ------------------------------------------------------------------ the switch's press (src/sound.js; 2026-12-28, the page lane)
+// The icon shows the press before the score is set up: the context, its resume and the sheet's fetch inside the press (iOS
+// starts audio only there), the score's setup (its nodes, buffers and the room's first slice: 47-77 ms of a phone's press
+// at the CPU slowed 4x) a frame later, once the pressed drawing has painted. docs/sound.md
+test('sound: the press shows on the icon before the score is set up; the context, its resume and the fetch inside the press', () => {
+  const SW = fs.readFileSync(path.join(ROOT, 'src', 'sound.js'), 'utf8');
+  const log = [], frames = [], tasks = [];
+  let phase = 'load';
+  const attrs = {}, button = { hidden: true, addEventListener: (e, f) => { assert.equal(e, 'click'); button.click = f; }, setAttribute: (k, v) => { attrs[k] = v; log.push([phase, 'icon ' + v]); } };
+  function AudioContext(o) { log.push([phase, 'context']); this.currentTime = 0; this.sampleRate = o.sampleRate || 48000; this.destination = {}; }
+  AudioContext.prototype.createGain = function () { return { gain: { value: 1 }, connect() {} }; };
+  AudioContext.prototype.resume = function () { log.push([phase, 'resume']); return new Promise(() => {}); };
+  const win = {
+    document: { getElementById: (id) => (id === 'sound' ? button : null) }, navigator: {}, AudioContext, Promise,
+    fetch: (u) => { log.push([phase, 'fetch ' + u]); return new Promise(() => {}); },
+    SCORE: { cuts: [1, 2], play: (c, out, buf, sliced) => { log.push([phase, 'score']); assert.deepEqual([c instanceof AudioContext, buf, sliced], [true, null, true]); return { ready: new Promise(() => {}), more() {}, tick() {} }; } },
+    requestAnimationFrame: (f) => frames.push(f), setTimeout: (f, ms) => { tasks.push([phase, f, ms]); return tasks.length; }, clearTimeout() {}, setInterval() {},
+  };
+  win.window = win;
+  vm.runInNewContext(SW, win);
+  assert.equal(button.hidden, false, 'the icon shown');
+  phase = 'press'; button.click();
+  phase = 'frame'; frames.splice(0).forEach((f) => f(16));
+  phase = 'after'; tasks.filter(([p, , ms]) => p === 'frame' && !ms).forEach(([, f]) => f());   // (the frame's next task; not the press's 3 s guard)
+  const at = (what) => log.filter(([, w]) => w === what).map(([p]) => p);
+  assert.deepEqual(at('context'), ['press'], 'one context, made in the press');
+  assert.deepEqual(at('resume'), ['press'], 'resumed in the press');
+  assert.deepEqual(at('fetch /assets/sound/notes-4.mp3'), ['press'], 'the one sheet asked for in the press');
+  assert.deepEqual(at('icon true'), ['press'], 'the icon pressed in the press');
+  assert.deepEqual(at('score'), ['after'], 'the score set up after the frame that shows the press, once');
 });
