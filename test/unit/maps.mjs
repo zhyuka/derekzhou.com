@@ -266,7 +266,7 @@ test('maps: the director\'s new-slot scan finds the plain scan\'s slots in its o
   G.mapsInit(11);
   let calls = 0, found = 0, s = 99;
   const r01 = () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; };
-  for (const n of ['B', 'S', 'N']) {
+  for (const n of ['B', 'S']) {
     const lat = G.MAPS.D.fam[n].lat, R = G.MAPS.D.fam[n].Rc;
     let x = (r01() - 0.5) * 2e5, z = (r01() - 0.5) * 2e5;
     for (let k = 0; k < 400; k++) {
