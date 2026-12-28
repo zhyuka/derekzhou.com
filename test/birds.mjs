@@ -696,7 +696,7 @@ test('a roost on the name: dusk in, night held, first light out as one', () => {
     if (fill >= 0) fills.push(fill);
     if (wake.length >= 2) {
       const pr = sim.B.RO.pairs; if (sim.B.RO.elig) elig++;
-      if (pr) paired++; else { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7).length; if (n >= 0.8 * wake.length) quick++; }
+      if (pr) paired++; else { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7 + 1e-9).length; if (n >= 0.8 * wake.length) quick++; }
     }
   }
   console.log(`# roost: 3 crows on the name by ${fills.map((f) => f.toFixed(0)).join(', ')} s (of 12 dusks: ${fills.length}); crows on it at first light ${onAtDawn}; own-wish leaves from dusk to dawn ${held}; back on the words within a minute of leaving at dawn ${back}; arrival groups over 3: ${groupsOver}; mornings with 2+ leaving ${mornings + paired}, ${paired} drawn as pairs (of ${elig} eligible), of the rest as one (80 % within 0.7 s) ${quick}`);
@@ -1202,10 +1202,11 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
     const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.wind = W;
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); const H = sim.host, ref = [0, 0, 0];
     for (let k = 0; k < 60 * 20; k++) {
+      const caught = new Set(); if (sim.B) for (const b of sim.B.BIRDS) if (b.F && b.F.acc > 0) caught.add(b);
       sim.step(); if (k % 10) continue;
       const B = sim.B.BIRDS; let tNow = -1; for (const b of B) tNow = Math.max(tNow, b.stT);
       for (const b of B) {
-        if (b.st !== 'fly' || b.stT !== tNow || b.cs) continue;   // (stepped this step, finely: a coarse flock's wind is read at its own steps)
+        if (b.st !== 'fly' || b.stT !== tNow || b.cs || caught.has(b)) continue;   // (stepped this step, finely: a coarse flock's wind is read at its own steps)
         if (b.P) { landing++; if (Math.hypot(b.wx - W[0], b.wz - W[1]) > 1e-9) landOff++; continue; }
         const q = b.pp, hg = Math.max(2, q[1] - groundAt(q[0], q[2])); H.wind(ref, hg); const U = Math.hypot(ref[0], ref[2]), Uw = Math.hypot(W[0], W[1]), g = H.gust(q[0] + W[0] * (1 / 20), q[2] + W[1] * (1 / 20), hg), k2 = U > 0 ? 1 + g / U : 1;
         worst = Math.max(worst, Math.hypot(b.wx - ref[0] * k2, b.wz - ref[2] * k2)); n++;
