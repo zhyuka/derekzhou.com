@@ -1,5 +1,6 @@
 # BENCH (never to land; the Android lane, 2026-12-28): the clip and the world's boot in Safari, Chrome, Edge and Firefox
-# on an Apple-silicon macOS runner (its GPU), by tools/bench/desk.mjs. Runs on a push of the bench branch.
+# on an Apple-silicon macOS runner (its GPU), and Chrome, Edge and Firefox on a Windows runner (no GPU: ANGLE's D3D11 on
+# WARP, whose shader compiles are D3D's own), by tools/bench/desk.mjs. Runs on a push of the bench branch, or by hand.
 name: Desk bench
 on:
   push:
@@ -9,9 +10,9 @@ on:
 permissions:
   contents: read
 jobs:
-  mac:
-    runs-on: macos-15   # (Apple silicon, its GPU: the Intel runner draws WebGL in software; the first try, 52271935365, got no runner for capacity)
-    timeout-minutes: 60
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +20,18 @@ jobs:
       - run: npm ci --no-audit --no-fund --ignore-scripts
       - name: The bench page, with live's day-3 stills and clips (tools/preview-sets.mjs)
         run: CF_PAGES=1 node tools/build.mjs --plain build/site 2>&1 | grep -E 'preview-sets|stills|clips' || true
+      - uses: actions/upload-artifact@v4
+        with: { name: bench-site, path: build/site }
+  mac:
+    needs: build
+    runs-on: macos-15   # (Apple silicon, its GPU: the Intel runner draws WebGL in software; the first try, 52271935365, got no runner for capacity)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: bench-site, path: build/site }
       - name: The machine
         run: |
           sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize; system_profiler SPDisplaysDataType | grep -E 'Chipset|Metal|Resolution' || true
@@ -31,6 +44,34 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: desk-bench-${{ github.run_id }}
+          name: desk-bench-mac-${{ github.run_id }}
+          path: out
+          if-no-files-found: ignore
+  win:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: bench-site, path: build/site }
+      - name: The machine
+        run: |
+          powershell -NoProfile -Command "Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name; Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name" || true
+          echo "chrome $CHROMEWEBDRIVER; edge $EDGEWEBDRIVER; gecko $GECKOWEBDRIVER"
+      - name: The visits (each browser as it comes)
+        run: BROWSERS=chrome,edge,firefox node tools/bench/desk.mjs build/site out/plain
+      - name: The visits (Chrome and Edge on ANGLE's D3D11, WARP)
+        run: BROWSERS=chrome,edge CHROME_ARGS="--use-angle=d3d11-warp --ignore-gpu-blocklist" node tools/bench/desk.mjs build/site out/warp
+      - if: always()
+        run: cat out/plain/summary.md out/warp/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desk-bench-win-${{ github.run_id }}
           path: out
           if-no-files-found: ignore

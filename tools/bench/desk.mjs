@@ -14,11 +14,13 @@ fs.mkdirSync(OUT, { recursive: true });
 { const hf = path.join(SITE, '_headers'), h = fs.readFileSync(hf, 'utf8'); fs.writeFileSync(hf, h.replace(/;\s*upgrade-insecure-requests/g, '')); }   // (plain http on 127.0.0.1)
 const srv = spawn(process.execPath, [path.resolve('tools/gpu/cfserve.js'), SITE, String(PORT)], { stdio: ['ignore', fs.openSync(path.join(OUT, 'serve.log'), 'w'), 'inherit'] });
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const which = (env, name) => { const d = process.env[env]; if (d && fs.existsSync(path.join(d, name))) return path.join(d, name); try { return execFileSync('which', [name]).toString().trim(); } catch (e) { return null; } };
+const WIN = process.platform === 'win32', EXE = WIN ? '.exe' : '';   // (a Windows runner too: its drivers are .exe)
+const which = (env, name) => { name += EXE; const d = process.env[env]; if (d && fs.existsSync(path.join(d, name))) return path.join(d, name); try { return execFileSync(WIN ? 'where' : 'which', [name]).toString().split(/\r?\n/)[0].trim(); } catch (e) { return null; } };
+const CARGS = ['--no-first-run', '--no-default-browser-check'].concat((process.env.CHROME_ARGS || '').split(' ').filter(Boolean));   // (CHROME_ARGS, for Chrome and Edge: a local proof headless; Windows's runner ANGLE's D3D11 on WARP)
 const BROWSERS = [
-  { id: 'safari', bin: '/usr/bin/safaridriver', args: (p) => ['-p', String(p)], caps: { browserName: 'safari' } },
-  { id: 'chrome', bin: which('CHROMEWEBDRIVER', 'chromedriver'), args: (p) => ['--port=' + p], caps: { browserName: 'chrome', 'goog:chromeOptions': { args: ['--no-first-run', '--no-default-browser-check'].concat((process.env.CHROME_ARGS || '').split(' ').filter(Boolean)) } } },   // (CHROME_ARGS: a local proof, headless)
-  { id: 'edge', bin: which('EDGEWEBDRIVER', 'msedgedriver'), args: (p) => ['--port=' + p], caps: { browserName: 'MicrosoftEdge', 'ms:edgeOptions': { args: ['--no-first-run', '--no-default-browser-check'] } } },
+  { id: 'safari', bin: WIN ? null : '/usr/bin/safaridriver', args: (p) => ['-p', String(p)], caps: { browserName: 'safari' } },
+  { id: 'chrome', bin: which('CHROMEWEBDRIVER', 'chromedriver'), args: (p) => ['--port=' + p], caps: { browserName: 'chrome', 'goog:chromeOptions': { args: CARGS } } },
+  { id: 'edge', bin: which('EDGEWEBDRIVER', 'msedgedriver'), args: (p) => ['--port=' + p], caps: { browserName: 'MicrosoftEdge', 'ms:edgeOptions': { args: CARGS } } },
   { id: 'firefox', bin: which('GECKOWEBDRIVER', 'geckodriver'), args: (p) => ['--port', String(p)], caps: { browserName: 'firefox' } },
 ];
 const only = (process.env.BROWSERS || '').split(',').filter(Boolean);
@@ -60,4 +62,4 @@ for (const B of BROWSERS) {
   drv.kill();
 }
 srv.kill();
-fs.writeFileSync(path.join(OUT, 'summary.md'), '### The desk bench (macOS runner)\n\n' + results.join('\n'));
+fs.writeFileSync(path.join(OUT, 'summary.md'), `### The desk bench (${WIN ? 'Windows' : 'macOS'} runner${process.env.CHROME_ARGS ? ', Chrome and Edge with ' + process.env.CHROME_ARGS : ''})\n\n` + results.join('\n'));
