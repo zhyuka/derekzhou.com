@@ -46,7 +46,8 @@ for (const d of FP.DEVICES) {
    2 s, one program after another, and each first draw's pipeline built behind the compiles, the next query waiting for
    it): no program's first draw while another still compiles (the A15 was held 379-534 ms four times so), and no query
    waiting longer than the largest single build (a longer wait is builds queued one behind another, drawn while wkHold
-   held: an 813 ms wait so) */
+   held: an 813 ms wait so); and no synchronous call waiting on a link (the filter probe's LINK_STATUS, asked in B while
+   its program compiled, held the A15 about 300 ms, the compiler's cold start in it: read after C, 360) */
 {
   const d = FP.DEVICES.find((x) => x.id === 'webkit'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
   const LAG = 10, BMS = 6, R = await FP.run(V, page, { compileLag: LAG, buildMs: BMS });
@@ -54,7 +55,8 @@ for (const d of FP.DEVICES) {
   if (!R.shown) bad.push(`webkit, its GPU process modelled: the world never showed (${R.frames} frames${R.errors.length ? '; ' + R.errors[0].slice(0, 120) : ''})`);
   if (R.drawsInC.length) bad.push(`webkit, its GPU process modelled: a program's first draw at frame ${R.drawsInC[0][0]} while ${R.drawsInC[0][1]} programs still compiled (the warm table waits for C on WebKit: 455)`);
   if (max > big) bad.push(`webkit, its GPU process modelled: a query waited ${max} ms for the pipelines' builds (the largest one build is ${big} ms: builds queued behind one another, drawn while wkHold held?)`);
-  if (!bad.length) console.log(`boot: webkit, its GPU process modelled: no first draw while a program compiles; ${ws.length} queries waited for a build before the show, ${ws.reduce((a, x) => a + x[1], 0)} ms in all, the longest ${max} ms (the largest build ${big} ms)`);
+  if (R.linkWaits) bad.push(`webkit, its GPU process modelled: ${R.linkWaits} synchronous call(s) waited for a program's link (LINK_STATUS or the like asked while it compiled: the filter probe's link is read after C on WebKit, 360's probeOwed)`);
+  if (!bad.length) console.log(`boot: webkit, its GPU process modelled: no first draw while a program compiles, no call waiting on a link; ${ws.length} queries waited for a build before the show, ${ws.reduce((a, x) => a + x[1], 0)} ms in all, the longest ${max} ms (the largest build ${big} ms)`);
 }
 if (WRITE) {
   fs.writeFileSync(GOLD, JSON.stringify(now, null, 1) + '\n'); fs.writeFileSync(GOLDB, JSON.stringify(bakes, null, 1) + '\n');
