@@ -127,7 +127,6 @@
     rbRead(S, 0, 0, PROBE_W, rows, { k: 'probe', parts: parts });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     PSTAT.batches++; PSTAT.points += n; if (n > PSTAT.maxPts) PSTAT.maxPts = n;
-    if (REC) REC.fr.probes += n;
   }
   function probeLand(e) {
     var P = e.parts, px = RB.buf, base = e.off / 4;
