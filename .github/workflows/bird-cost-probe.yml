@@ -1,0 +1,14 @@
+name: Bird cost probe
+on:
+  push:
+    branches: [claude/bird-cost-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy: { matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: for i in 1 2 3; do node tools/perf/bird-cost.mjs; done
