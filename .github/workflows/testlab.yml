@@ -158,7 +158,11 @@ jobs:
           A=tools/android/app/build/outputs/apk/debug/app-debug.apk; T=tools/android/lab/build/outputs/apk/debug/lab-debug.apk
           extra=(); [ -f tools/android/ChromePublic.apk ] && extra=(--additional-apks tools/android/ChromePublic.apk)
           for ph in $(echo "$PHONES" | tr '+' ' '); do
-            case "$ph" in a15) dev="model=a15,version=34" ;; mid) dev="model=OP5958L1" ;; virtual) dev="model=MediumPhone.arm,version=34" ;; esac
+            case "$ph" in a15) dev="model=a15,version=34" ;; virtual) dev="model=MediumPhone.arm,version=34" ;;
+              mid)   # (its newest Android in Test Lab's catalogue: with no version gcloud took 30, which the Nord lacks, and Test Lab skipped the run on 0 phones, 2026-12-28)
+                v=$(gcloud firebase test android models describe OP5958L1 --format='value(supportedVersionIds)' 2>/dev/null | tr ';,' '\n\n' | grep -E '^[0-9]+$' | sort -n | tail -1)
+                echo "OP5958L1: Android API ${v:-unknown}"; dev="model=OP5958L1${v:+,version=$v}" ;;
+            esac
             tmo=10m
             if [ -n "$WB" ]; then arm=ab; envs="url=$URL,worlda=$WA,worldb=$WB,cold=40,pairs=2"; else arm=webview; envs="url=$URL,cold=40,hold=30"; fi
             if [ -n "$PLAN" ]; then   # (each visit its own variable, p1, p2, ..., base64url: Test Lab refused a plan with '#' in a URL as one value)
@@ -181,6 +185,11 @@ jobs:
             if grep -q 'storage.objects.create' "out/$ph.log"; then
               echo "::error::$ph: the account cannot write to Test Lab's results bucket (storage.objects.create denied before any phone was booked)"
               echo "Not run on $ph: the account cannot write to Test Lab's results bucket; no phone run was spent." >> out/notes.md
+              continue
+            fi
+            if grep -q 'Incompatible device/OS combination' "out/$ph.log"; then
+              echo "::error::$ph ($dev): Test Lab has no such phone and Android, so it ran on none; no phone run was spent"
+              echo "Not run on $ph ($dev): an incompatible phone and Android; no phone run was spent." >> out/notes.md; failed=1
               continue
             fi
             bucket=$(grep -o 'storage/browser/[^]]*' "out/$ph.log" | head -1 | sed 's#storage/browser/##; s#/$##')
