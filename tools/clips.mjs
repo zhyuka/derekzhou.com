@@ -95,7 +95,7 @@ export const CLIP_FORM = 'fmp4-4';
 export const keyFolder = (key) => sha(CLIP_FORM + ':' + key).slice(0, 8);
 export function place(out, clips) {   // the set into a build, at assets/clip/<name>, in name order, each fragmented
   const d = path.join(out, CLIP_DIR); fs.mkdirSync(d, { recursive: true });
-  for (const n of [...clips.keys()].sort()) fs.writeFileSync(path.join(d, n), fragment(clips.get(n)));
+  for (const n of [...clips.keys()].sort()) fs.writeFileSync(path.join(d, n), clips.get(n).includes('mvex') ? clips.get(n) : fragment(clips.get(n)));
 }
 
 // ---------------------------------------------------------------- the clip as a fragmented MP4 (SPEED, 2026-12-26; the hub)
