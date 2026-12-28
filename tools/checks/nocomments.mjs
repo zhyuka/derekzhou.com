@@ -10,9 +10,9 @@ const USAGE = `usage:
                                                        (default: src site), in place, with the lines they leave
   node tools/checks/nocomments.mjs --check [PATH ...]    exit 1 naming every comment left in them (default: src site)
   node tools/checks/nocomments.mjs --merge REF [PATH ...]
-                                                       a branch onto REF (origin/main): its own comments taken out and
-                                                       committed, then REF merged in against their merge base with its
-                                                       comments out too, so a comment gone on both sides never conflicts
+                                                       REF (origin/main) merged into the branch, every comment out of
+                                                       the branch (committed first), of REF's side and of their merge
+                                                       base, so only the code itself can conflict
   node tools/checks/nocomments.mjs FROM TO               a copy of FROM at TO, each .js, .mjs and .css comment blanked
                                                        (its characters spaces, its line breaks kept)
   node tools/checks/nocomments.mjs --self-test FILE ...  a blanked script must print as the original (terser)
@@ -380,6 +380,20 @@ function stripInPlace(paths) {
 
 const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
+function strippedCommit(commit, ps, what) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nocomments-')), wt = path.join(tmp, 'tree');
+  git(['worktree', 'add', '-q', '--detach', wt, commit]);
+  try {
+    const here = process.cwd();
+    process.chdir(wt);
+    let r;
+    try { r = stripInPlace(ps); } finally { process.chdir(here); }
+    if (!r.files) return commit;
+    git(['add', '-A', '--', ...ps], wt);
+    return git(['commit-tree', git(['write-tree'], wt), '-p', commit, '-m', what + ', every comment out'], wt);
+  } finally { git(['worktree', 'remove', '--force', wt]); fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
 function mergeStripped(ref, paths) {
   const ps = paths.length ? paths : DEFAULT_PATHS;
   if (git(['status', '--porcelain', '--untracked-files=no'])) refuse('the working tree', 'changes not committed (commit them first)');
@@ -390,20 +404,11 @@ function mergeStripped(ref, paths) {
     git(['commit', '-q', '-m', 'Take every comment out of ' + ps.join(' and ') + ' (node tools/checks/nocomments.mjs --merge)']);
     console.log('nocomments: ' + own.comments + ' comment(s) of this branch taken out of ' + own.files + ' file(s), committed');
   }
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nocomments-')), wt = path.join(tmp, 'base');
-  let stripped;
-  git(['worktree', 'add', '-q', '--detach', wt, base]);
-  try {
-    const here = process.cwd();
-    process.chdir(wt);
-    try { stripInPlace(ps); } finally { process.chdir(here); }
-    git(['add', '-A', '--', ...ps], wt);
-    stripped = git(['commit-tree', git(['write-tree'], wt), '-p', base, '-m', 'the merge base, every comment out'], wt);
-  } finally { git(['worktree', 'remove', '--force', wt]); fs.rmSync(tmp, { recursive: true, force: true }); }
-  const r = spawnSync('git', ['merge-tree', '--write-tree', '--merge-base=' + stripped, 'HEAD', theirs], { encoding: 'utf8' });
+  const sBase = strippedCommit(base, ps, 'the merge base'), sTheirs = strippedCommit(theirs, ps, ref);
+  const r = spawnSync('git', ['merge-tree', '--write-tree', '--merge-base=' + sBase, 'HEAD', sTheirs], { encoding: 'utf8' });
   const [tree, ...rest] = r.stdout.split('\n');
   if (r.status === 0) {
-    git(['merge', '--ff-only', '-q', git(['commit-tree', tree, '-p', 'HEAD', '-p', theirs, '-m', 'Merge ' + ref + ' (node tools/checks/nocomments.mjs --merge: every comment out of both sides and their base)'])]);
+    git(['merge', '--ff-only', '-q', git(['commit-tree', tree, '-p', 'HEAD', '-p', theirs, '-m', 'Merge ' + ref + ' (node tools/checks/nocomments.mjs --merge: every comment out of both sides and their merge base)'])]);
     console.log('nocomments: ' + ref + ' merged, no conflict');
     return 0;
   }
@@ -413,7 +418,7 @@ function mergeStripped(ref, paths) {
   git(['read-tree', '--reset', '-u', tree]);
   spawnSync('git', ['update-index', '--index-info'], { input: conflicted.map((f) => '0 ' + '0'.repeat(theirs.length) + '\t' + f + '\n').join('') + stages.map((m) => m[1] + ' ' + m[2] + ' ' + m[3] + '\t' + m[4] + '\n').join('') });
   fs.writeFileSync(git(['rev-parse', '--git-path', 'MERGE_HEAD']), theirs + '\n');
-  fs.writeFileSync(git(['rev-parse', '--git-path', 'MERGE_MSG']), 'Merge ' + ref + ' (node tools/checks/nocomments.mjs --merge: every comment out of both sides and their base)\n');
+  fs.writeFileSync(git(['rev-parse', '--git-path', 'MERGE_MSG']), 'Merge ' + ref + ' (node tools/checks/nocomments.mjs --merge: every comment out of both sides and their merge base)\n');
   console.log('nocomments: ' + ref + ' merged but for ' + conflicted.length + ' conflict(s) of the code itself: resolve the markers in ' + conflicted.join(', ') + ', then git add and git commit');
   return 1;
 }

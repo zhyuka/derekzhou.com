@@ -246,12 +246,12 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/55-pre-gap.sh (PRE on the real clock: no freeze over the boot's own longest frame, never on a CPU renderer: tools/pre-gap.mjs)
                              tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
                              tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
-                             tools/checks/56-no-comments.sh (no comment in the code: tools/checks/nocomments.mjs --check)
+                             tools/checks/57-no-comments.sh (no comment in the code: tools/checks/nocomments.mjs --check)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
 tools/checks/nocomments.mjs  Every comment of the code taken out (--strip [PATH ...], default src site: in place, a tokenizer
-                             for each language) or named (--check: the quick check and 56-no-comments.sh); --merge REF, a
-                             branch's comments taken out and committed, then REF merged against their merge base with its
-                             comments out too, so a comment gone on both sides never conflicts; FROM TO, a copy
+                             for each language) or named (--check: the quick check and 57-no-comments.sh); --merge REF, REF
+                             merged into a branch with every comment out of the branch (committed first), of REF's side
+                             and of their merge base, so only the code itself can conflict; FROM TO, a copy
                              with every comment blanked, for the checks that grep for code
 tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
                              tools/checks/lib/world_rules.py (the world's rules), tools/checks/lib/w7_unit.js (W7:
