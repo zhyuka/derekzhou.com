@@ -128,7 +128,6 @@
     if (any) {
       CS.lastIn = t; CS.auto = 0;
       IDLE_K++; CS.idleAfter = 6 + 4 * hfl(ihash((IDLE_K * 2654435761 + (shown ? SEEDR : J.seed)) >>> 0));   // (6-10 s before the clearance eases back to the cruise height)
-      if (DEVMODE) INPLOG.push([+t.toFixed(4), +(dx + fx / G).toFixed(2), +(dy + fy / G).toFixed(2), INP.down ? 1 : 0]);
     }
   }
   /* the page's touch: one finger steers; a page taller than the window scrolls with a vertical drag; zoomed in, the
