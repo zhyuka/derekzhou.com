@@ -1,5 +1,7 @@
 // test/unit/maps.mjs: the maps and the director, the plan's stamp, and the plan's worker against the page's own plan
 // (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
+// plant: {"file": "src/world/135-director.js", "find": "          if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;", "with": "", "why": "the director's new-slot scan walks the old disc's inside a column at a time again (thousands a tick)"}
+// plant: {"file": "src/world/135-director.js", "find": "          if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;", "with": "          if (ie + 2 > i) i = ie + 2;", "why": "the scan jumps past the old disc's far side: the first new slots beyond it never committed"}
 // plant: {"file": "src/world/166-far-field-sampling.js", "find": "if (!sync && KFD.ix === KF.ix && KFD.ci === ci", "with": "if (false && KFD.ix === KF.ix && KFD.ci === ci", "why": "the far field derived again every frame though nothing it reads has moved (0.57 ms a frame at 4x, not 0.15)"}
 // plant: {"file": "src/world/166-far-field-sampling.js", "find": "if (!sync && KFD.ix === KF.ix && KFD.ci === ci", "with": "if (!sync && KFD.ci === ci", "why": "the far field's derive skipped when the plan's arrays are replaced under the same window: the old derived field kept"}
 // plant: {"file": "src/world/160-weights-grids.js", "find": "KF_FRAME = 48, KW_NEW = 32;", "with": "KF_FRAME = 48, KW_NEW = 1e9;", "why": "the near grid's new row baked whole in one slice again (15-28 ms at 4x every 64 m)"}
@@ -226,4 +228,62 @@ test('maps: the near grid\'s new texels come KW_NEW a slice, and every texel a r
     const q = texel(N, i, j); assert.equal(N.KW.ix[q], K.kkey(i, j), 'settled: the raw window whole');
     for (let c = 0; c < 2; c++) assert.ok(Object.is(N.KW.data[q * 4 + c], P.KW.data[q * 4 + c]), 'settled: the raw window\'s bytes');
   }
+});
+
+// the director's new-slot scan as it was: every column of a row, the old disc's inside skipped one by one (135, until
+// the flight lane's jump across it)
+const EACHNEW_PLAIN = [
+  "  Lattice.prototype.eachNew = function (x, z, px, pz, r, fn) {",
+  "    var g = this.g, dz = this.dz, p = [0, 0], m = 0.35 * g;",
+  "    var j0 = Math.floor((z - r) / dz) - 1, j1 = Math.ceil((z + r) / dz) + 1;",
+  "    for (var j = j0; j <= j1; j++) {",
+  "      var zr = j * dz, jz = 0.2 * g + 1e-6;",
+  "      var dzc = Math.max(0, Math.abs(zr - z) - jz), hw = r * r - dzc * dzc;",
+  "      var cw = hw > 0 ? Math.sqrt(hw) : 0;",
+  "      var lo = x - cw - m - g, hi = x + cw + m + g;",
+  "      var dzp = Math.abs(zr - pz) + jz, hp = r * r - dzp * dzp, pw = hp > 0 ? Math.sqrt(hp) : -1;",
+  "      var plo = px - pw + m + g, phi_ = px + pw - m - g;",
+  "      var i0 = Math.floor(lo / g), i1 = Math.ceil(hi / g);",
+  "      for (var i = i0; i <= i1; i++) {",
+  "        var xi = (i + 0.5 * (j & 1)) * g;",
+  "        if (pw > 0 && xi > plo && xi < phi_) continue;",
+  "        this.pos(i, j, p);",
+  "        var d = Math.hypot(p[0] - x, p[1] - z);",
+  "        if (d <= r && Math.hypot(p[0] - px, p[1] - pz) > r) fn(i, j, p[0], p[1], d);",
+  "      }",
+  "    }",
+  "  };"
+].join('\n');
+test('maps: the director\'s new-slot scan finds the plain scan\'s slots in its order, and jumps the old disc\'s inside', () => {
+  const JUMP = "          if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;";
+  assert.ok(PLANCODE.includes(JUMP), 'the scan\'s jump is not where the test looks');
+  const C = { skips: 0, rows: 0 };
+  const code = PLANCODE.replace(JUMP, '          C.skips++;\n' + JUMP).replace('    for (var j = j0; j <= j1; j++) {\n      var zr = j * dz, jz = 0.2 * g + 1e-6;', '    for (var j = j0; j <= j1; j++) { C.rows++;\n      var zr = j * dz, jz = 0.2 * g + 1e-6;');
+  assert.notEqual(code.split('C.rows++').length, 1, 'the scan\'s rows not counted');
+  const G = {}; vm.runInThisContext('(function (G, CS, C) {\n  \'use strict\';\n' + PRE + code + EXPOSE + '})')(G, { x: 0, z: 0 }, C);
+  const LOLD = { prototype: {} }; vm.runInThisContext('(function (Lattice) {\n' + EACHNEW_PLAIN + '\n})')(LOLD);
+  const plain = LOLD.prototype.eachNew;
+  G.mapsInit(11);
+  let calls = 0, found = 0, s = 99;
+  const r01 = () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; };
+  for (const n of ['B', 'S', 'N']) {
+    const lat = G.MAPS.D.fam[n].lat, R = G.MAPS.D.fam[n].Rc;
+    let x = (r01() - 0.5) * 2e5, z = (r01() - 0.5) * 2e5;
+    for (let k = 0; k < 400; k++) {
+      const step = k % 50 === 49 ? 20000 * r01() : k % 10 === 9 ? 400 * r01() : 6, a = r01() * 2 * Math.PI;   // (a tick's 6 m at 12 m/s; now and then far)
+      const px = x, pz = z; x += step * Math.sin(a); z += step * Math.cos(a);
+      for (const r of [R, R * 0.37 + 50]) {
+        const A = [], B = [];
+        plain.call(lat, x, z, px, pz, r, (...q) => A.push(q));
+        C.skips = 0; C.rows = 0;
+        lat.eachNew(x, z, px, pz, r, (...q) => B.push(q));
+        assert.equal(B.length, A.length, `family ${n}, tick ${k}, r ${r}: ${B.length} new slots, the plain scan ${A.length}`);
+        for (let q = 0; q < A.length; q++) for (let e = 0; e < 5; e++) assert.ok(Object.is(A[q][e], B[q][e]), `family ${n}, tick ${k}: slot ${q} differs`);
+        assert.ok(C.skips <= 2 * C.rows, `family ${n}, tick ${k}: the old disc's inside entered ${C.skips} times over ${C.rows} rows`);
+        calls++; found += A.length;
+      }
+    }
+  }
+  assert.ok(found > 500, `only ${found} new slots found (the test proves little)`);
+  console.log(`# maps: the director's scan: ${calls} scans, ${found} slots, the same`);
 });
