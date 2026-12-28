@@ -27,7 +27,11 @@ data-cfasync="false", so Rocket Loader leaves the order as served):
    66 % of the window's height, or at the scroll's own place where that is outside, so
    words already gone up are ink. Once there the loop stops and the inline value is
    removed: the stylesheet's sweep holds. WebKit's animation has no progress for a frame as
-   the page leaves its end: the last one known holds. No animation running (reduced motion, print,
+   the page leaves its end: the last one known holds. What a step needs of the page (the
+   animation, the prose's box, the window's height, the type) is read in the scroll's own
+   event, before the frame's animations move the sweep, while the style is clean; read in the
+   frame's callback they cost a second style pass every frame (2026-12-28: a slow drag at
+   390x844, 3x, the CPU slowed 4x, ran at 30 fps, now 60; the values the same, test/unit/work.mjs). No animation running (reduced motion, print,
    forced colours, no scroll timelines): nothing happens; with JS off the ink sticks to
    the scroll as before.
 2b. sound.js — the sound icon's switch (src/sound.js, minified; parser-blocking
