@@ -18,7 +18,7 @@
    (1) the SOLVED rig (gull, goose, stork, heron, ibis: model.kinds[k].rig): each of the 11 per-side angles a harmonic (cosine and sine)
        series solved on that kind's faceted form (tools/solve.js) so the posed bird, measured as the source measured
        its birds, shows the measured curves: the arm's and the hand's front-view angles, the wing's front-projected
-       extension, the arm's and the outer section's pitch. The fast path: 11 series, about 30 cos/sin a bird.
+       extension, the arm's and the outer section's pitch. The fast path: 11 series, one cos/sin a bird.
    (2) the PLAIN mapping (crow, swallow, finch; o.plain forces it anywhere), per side, onto the glide's set G (the
        tattoo's M) and its tip set TG:
      arm dih  = arm_elev(ph)                       (the shoulder-wrist line above the horizontal)
@@ -64,15 +64,15 @@
       var s = Math.sin(Math.PI * D), w = Math.sin(Math.PI * ph);
       return fr(ph + (Ds - D) * w * w / (s * s));
     }
-    function ev(ks, i, ph, k) {
-      var A = ks.A[i], B = ks.B[i], n = A.length, y = 0, c1 = Math.cos(TAU * ph), s1 = Math.sin(TAU * ph), c = c1, s = s1, t;
+    function ev(ks, i, c1, s1, k) {
+      var A = ks.A[i], B = ks.B[i], n = A.length, y = 0, c = c1, s = s1, t;
       for (var j = 0; j < n; j++) { y += A[j] * c + B[j] * s; t = c * c1 - s * s1; s = s * c1 + c * s1; c = t; }
       return ks.a0[i] + k * y;
     }
     var NA = CH.length;
     function anatomy(kind, ph, o, out) {
-      var ks = K[kind], k = o && o.k !== undefined ? o.k : 1, p = warp(ph, o && o.D, ks.D);
-      for (var i = 0; i < NA; i++) out[i] = ev(ks, i, p, k);
+      var ks = K[kind], k = o && o.k !== undefined ? o.k : 1, p = warp(ph, o && o.D, ks.D), c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p);
+      for (var i = 0; i < NA; i++) out[i] = ev(ks, i, c1, s1, k);
       return out;
     }
     var AN = new Float64Array(NA);
@@ -80,14 +80,14 @@
       var F = P.kinds[kind], G = F.glide, TG = F.tipg, ks = K[kind], curl = o && o.curl !== undefined ? o.curl : CURL, twt = o && o.twt !== undefined ? o.twt : TWT;
       var k = o && o.k !== undefined ? o.k : 1;
       if (ks.rig && !(o && o.plain)) {   // the solved rig angles (the posed form shows the measured observables)
-        var p = warp(ph, o && o.D, ks.D), R = ks.rig;
-        for (var sd2 = 0; sd2 < 2; sd2++) for (var j = 0; j < 11; j++) {
-          var A = R.A[j], B = R.B[j], y = 0, c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p), c = c1, s = s1, t;
+        var p = warp(ph, o && o.D, ks.D), R = ks.rig, c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p);
+        for (var j = 0; j < 11; j++) {
+          var A = R.A[j], B = R.B[j], y = 0, c = c1, s = s1, t;
           for (var q = 0; q < A.length; q++) { y += A[q] * c + B[q] * s; t = c * c1 - s * s1; s = s * c1 + c * s1; c = t; }
-          pose[sd2 * P.NP + j] = R.a0[j] + k * y;
+          pose[j] = pose[P.NP + j] = R.a0[j] + k * y;
         }
         pose[3] = Math.min(1, pose[3]); pose[P.NP + 3] = pose[3];
-        if (body) { body[0] = ev(ks, IX.surge, p, k); body[1] = 0; body[2] = ev(ks, IX.heave, p, k); }
+        if (body) { body[0] = ev(ks, IX.surge, c1, s1, k); body[1] = 0; body[2] = ev(ks, IX.heave, c1, s1, k); }
         return pose;
       }
       anatomy(kind, ph, o, AN);

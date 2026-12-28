@@ -1,6 +1,9 @@
 // plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "for (var o = 0; o < 2 && bw < 0; o++) {   //", "with": "for (var o = 0; o < 2 && bw < 0; o++) for (var gg = 0; gg <= 30 && bw < 0; gg += 5) {   //", "why": "the first arrival's depth scan made again for every angle it tries (7 times over: faSolve 8-24 ms of the frame after the cut, not 1-3)"}
 // plant: {"file": "src/birds/inkbirds/264-perch-life.js", "find": "for (var q = 0; q < nz; q++) {", "with": "for (var q = 0; q < nz; q += 2) {", "why": "the angles searched over every other depth of the scan: a coarser way in, the first gull placed elsewhere"}
+// plant: {"file": "src/birds/model/wingmodel.js", "find": "var A = R.A[j], B = R.B[j], y = 0, c = c1, s = s1, t;", "with": "var A = R.A[j], B = R.B[j], y = 0, c = Math.cos(TAU * p), s = Math.sin(TAU * p), t;", "why": "the wingbeat's cosine and sine taken again for every angle of the rig (22 a beat's pose, not 1: the kinds' beat means 4.5 ms of the frame after the cut)"}
+// plant: {"file": "src/birds/model/wingmodel.js", "find": "p = warp(ph, o && o.D, ks.D), c1 = Math.cos(TAU * p)", "with": "p = warp(ph, o && o.D, ks.D), c1 = Math.cos(TAU * ph)", "why": "the plain kinds' channels at the unwarped phase: the crow's, the swallow's and the finch's beats moved"}
 import { test, assert, fs, path, crypto, ROOT, TMP } from '../unit-lib.mjs';
+import vm from 'vm';
 import { makeSim } from '../../tools/birds/sim.mjs';
 import { SCENES, FA_SIZES } from '../birds-scenes.mjs';
 
@@ -69,4 +72,42 @@ test('bird-first: the first arrival\'s solve, its depth scan made once a side an
   console.log(`# ${n} scenes, ${tot[0].fa} solves: the depth scan's samples ${tot[0].sb} (plain ${tot[1].sb}), the way out from nearer ${tot[0].o1} (${tot[1].o1})`);
   assert.ok(tot[0].fa >= 100 && tot[0].o1 > 0, 'the scenes reach the solve, and its way out from nearer');
   assert.ok(tot[0].sb * 5 <= tot[1].sb, `the depth scan made once a side and way in: ${tot[0].sb} samples against the plain ${tot[1].sb}`);
+});
+
+const FLAP_NEW = [
+  ["    function ev(ks, i, c1, s1, k) {\n      var A = ks.A[i], B = ks.B[i], n = A.length, y = 0, c = c1, s = s1, t;\n",
+   "    function ev(ks, i, ph, k) {\n      var A = ks.A[i], B = ks.B[i], n = A.length, y = 0, c1 = Math.cos(TAU * ph), s1 = Math.sin(TAU * ph), c = c1, s = s1, t;\n"],
+  ["      var ks = K[kind], k = o && o.k !== undefined ? o.k : 1, p = warp(ph, o && o.D, ks.D), c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p);\n      for (var i = 0; i < NA; i++) out[i] = ev(ks, i, c1, s1, k);\n",
+   "      var ks = K[kind], k = o && o.k !== undefined ? o.k : 1, p = warp(ph, o && o.D, ks.D);\n      for (var i = 0; i < NA; i++) out[i] = ev(ks, i, p, k);\n"],
+  ["        var p = warp(ph, o && o.D, ks.D), R = ks.rig, c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p);\n        for (var j = 0; j < 11; j++) {\n          var A = R.A[j], B = R.B[j], y = 0, c = c1, s = s1, t;\n",
+   "        var p = warp(ph, o && o.D, ks.D), R = ks.rig;\n        for (var sd2 = 0; sd2 < 2; sd2++) for (var j = 0; j < 11; j++) {\n          var A = R.A[j], B = R.B[j], y = 0, c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p), c = c1, s = s1, t;\n"],
+  ["          pose[j] = pose[P.NP + j] = R.a0[j] + k * y;\n", "          pose[sd2 * P.NP + j] = R.a0[j] + k * y;\n"],
+  ["        if (body) { body[0] = ev(ks, IX.surge, c1, s1, k); body[1] = 0; body[2] = ev(ks, IX.heave, c1, s1, k); }\n",
+   "        if (body) { body[0] = ev(ks, IX.surge, p, k); body[1] = 0; body[2] = ev(ks, IX.heave, p, k); }\n"]
+];
+
+test('bird-first: the wingbeat\'s pose, its cosine and sine taken once a pose, is the plain lines\' bit for bit, and every kind\'s beat mean with it', () => {
+  const MD = path.join(ROOT, 'src/birds/model'), src = fs.readFileSync(path.join(MD, 'wingmodel.js'), 'utf8');
+  let plain = src; for (const [a, b] of FLAP_NEW) { assert.equal(plain.split(a).length, 2, 'not found once in wingmodel.js: ' + JSON.stringify(a.slice(0, 90))); plain = plain.replace(a, b); }
+  const load = (text) => {
+    const N = { cos: 0, sin: 0 }, M = Object.create(Math); M.cos = (x) => { N.cos++; return Math.cos(x); }; M.sin = (x) => { N.sin++; return Math.sin(x); };
+    const ctx = { Math: M, Float64Array, Int32Array, Float32Array }; ctx.self = ctx; vm.createContext(ctx);
+    for (const f of ['model.js', 'facetform.js', 'facetpose.js']) vm.runInContext(fs.readFileSync(path.join(MD, f), 'utf8'), ctx, { filename: f });
+    vm.runInContext(text, ctx, { filename: 'wingmodel.js' });
+    const P = ctx.FACETPOSE(ctx.FACETFORM); return { P, W: ctx.WINGMODEL(ctx.WINGMODEL_DATA, P), N };
+  };
+  const H = load(src), L = load(plain), kinds = Object.keys(H.W.kinds).filter((k) => H.P.kinds[k]);
+  assert.ok(kinds.some((k) => H.W.kinds[k].rig) && kinds.some((k) => !H.W.kinds[k].rig), 'kinds of both paths: ' + kinds);
+  const OS = [null, { k: 0.4 }, { k: 1.3 }, { D: 0.5 }, { D: 0.62, k: 0.7 }, { curl: 12, twt: 5 }, { plain: true }, { plain: true, k: 0.5, D: 0.55 }, { k: 0 }];
+  const bytes = (a) => Buffer.from(a.buffer);
+  let n = 0; const c0 = [H.N.cos + H.N.sin, L.N.cos + L.N.sin];
+  for (const kind of kinds) for (const o of OS) for (let i = -20; i < 640; i++) {
+    const ph = i / 251 + (i % 7) * 1e-9;
+    const r = [H, L].map((X) => { const pose = new Float64Array(2 * X.P.NP).fill(NaN), body = new Float64Array(3).fill(NaN); X.W.flap(kind, ph, o, pose, body); return Buffer.concat([bytes(pose), bytes(body)]); });
+    assert.ok(r[0].equals(r[1]), `${kind} ${JSON.stringify(o)} phase ${ph}: the pose differs from the plain lines'`); n++;
+  }
+  const trig = [H.N.cos + H.N.sin - c0[0], L.N.cos + L.N.sin - c0[1]];
+  for (const kind of kinds) assert.ok(bytes(H.W.mean(kind, new Float64Array(2 * H.P.NP))).equals(bytes(L.W.mean(kind, new Float64Array(2 * L.P.NP)))), kind + ': the beat mean differs');
+  console.log(`# ${n} poses over ${kinds.length} kinds, the same bits: cosines and sines ${trig[0]} (plain ${trig[1]})`);
+  assert.ok(trig[0] <= 4 * n, `the wingbeat's cosine and sine taken once a pose: ${trig[0]} for ${n} poses (plain ${trig[1]})`);
 });
