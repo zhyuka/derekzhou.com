@@ -19,8 +19,8 @@ import { loadGround } from '../ground.mjs';
 // the same solids the flight needs no push of any rule (6 headings a seed, 120 s each).
 const G = loadGround(11);
 const HARD_IN = +/var HARD_IN = ([\d.]+);/.exec(WORLD)[1];
-const FLIGHT = cut(WORLD, '  /* ---------------------------------------------------------------- the flight */', '  /* ---------------------------------------------------------------- the places, the look ahead */');
-const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  /* the page\'s touch: one finger steers');
+const FLIGHT = cut(WORLD, '  var SIM_DT = 1 / 60;', '  var CALM_PITCH = 1.6, PF_EASE = 1.5, PF_K = 0.3;');
+const INPUT = cut(WORLD, '  var IDLE_K = 0;', '  var TOUCHMODE = null;');
 const CRUISE = cut(WORLD, '  var CW_S = [', '\n  function flightParams') + '\n' + cut(WORLD, '  function flightParams(V, cw) {', '\n  }\n', true);
 // (physics: clouds/drift) the clouds' cores ride in air cells: the world's own cellOff carries them by the low layer's
 // wind (airW: the test's), with no lift (the band's lift is band.mjs's); the landmarks stand in world cells

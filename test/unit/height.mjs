@@ -11,7 +11,7 @@ import { loadGround } from '../ground.mjs';
 // aimed at the highest ground of the next 12 s at the full clearance, and at a crest 20 s ahead, and the cloud sea's
 // cruise on the band's top.) The recording has no solids: their climbs are heightTarget's other half, as they were.
 const G = loadGround(11);
-const HT = cut(WORLD, '  var TAN_CLIMB = ', '  /* can the camera climb over a solid');
+const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15, 0.5, 1, 1.6, 2.4], CR_CLEAR = 6;');
 const SPRING = cut(WORLD, '    var yT = heightTarget(V, t), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
 const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
 const CRUISE = cut(WORLD, '  var CW_S = [', '\n  function flightParams') + '\n' + cut(WORLD, '  function flightParams(V, cw) {', '\n  }\n', true);

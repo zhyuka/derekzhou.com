@@ -76,7 +76,7 @@ test('merge bot: the hub\'s review of a PR\'s head lands it (the owner, 2026-11-
    10 minutes on a schedule, main's copy with MERGE_TOKEN in the one merge-train group, and keeps pull_request_target */
 test('merge bot: a scheduled tick every 10 minutes, admitted by the job\'s if, in the one merge train', async () => {
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/merge.yml'), 'utf8');
-  const on = yml.slice(yml.indexOf('\non:\n'), yml.indexOf('\npermissions:')), cond = (/\n  merge:\n[\s\S]*?\n    if: >-\n((?:      .*\n)+)/.exec(yml) || [])[1] || '';
+  const on = yml.slice(yml.indexOf('\non:\n'), yml.indexOf('\npermissions:')), cond = (/\n  merge:\n(?:[\s\S]*?\n)?    if: >-\n((?:      .*\n)+)/.exec(yml) || [])[1] || '';
   assert.match(on, /\n  schedule:\n    - cron: '\*\/10 \* \* \* \*'\n/, 'merge.yml runs every 10 minutes');
   assert.ok(/\n  pull_request_target:\n/.test(on) && /\n  workflow_run:\n/.test(on), 'the event paths stay');
   assert.match(cond, /^      github\.event_name == 'schedule' \|\|$/m, 'the job\'s if admits a scheduled tick on its own');

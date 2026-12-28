@@ -261,7 +261,7 @@ for f in world:
             for v in d.split(','): un.add(v.strip().split('[')[0])
         extra = sorted(un - COMP_UNIFORMS)
         if extra: fail('7 never-darker', f'{f}: FS_COMP has uniforms beyond its fixed list: {extra} (a words input? if not, add it to COMP_UNIFORMS deliberately)')
-        if '// W7-TAIL-BEGIN' not in cm.group(1) or '// W7-TAIL-END' not in cm.group(1): fail('7 never-darker', f'{f}: FS_COMP lacks its W7-TAIL markers (the unit test runs what lies between them)')
+        if '  vec3 s = enc(clamp(c, 0.0, 1.0));' not in body or 'oC = vec4(s, 1.0);' not in body: fail('7 never-darker', f'{f}: FS_COMP lacks its tail (vec3 s = enc(clamp(c, 0.0, 1.0)); to oC = vec4(s, 1.0);: the unit test runs it)')
     elif 'FS_COMP' in (src[f] or ''): fail('7 never-darker', f'{f}: FS_COMP not found as one template (rule 7 cannot read it)')
 
 # 7b nothing drawn onto the canvas after the composite but what is named

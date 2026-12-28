@@ -33,16 +33,17 @@ const WORDS_INPUTS = /\b(uMask\w*|uInkKeep|uKeep\w*|uWords|uLift\w*On|uVeil\w*|u
   const fails = [];
   // 1. the lift's parts named nowhere; the tail names no words input
   code.split('\n').forEach((l, i) => { const m = LIFT_PARTS.exec(l); if (m) fails.push(`the lift's part ${m[0]} is named (line ${i + 1}): ${l.trim().slice(0, 120)}`); });
-  const t0 = src.indexOf('// W7-TAIL-BEGIN'), t1 = src.indexOf('// W7-TAIL-END');
-  if (t0 < 0 || t1 < t0 || src.indexOf('// W7-TAIL-BEGIN', t0 + 1) >= 0) { console.error('could not extract the composite\'s tail (one W7-TAIL-BEGIN, then W7-TAIL-END) from ' + file); process.exit(1); }
-  let tail = src.slice(t0, t1);
+  const TAIL0 = '  vec3 s = enc(clamp(c, 0.0, 1.0));', TAIL1 = 'oC = vec4(s, 1.0);';
+  const t0 = src.indexOf(TAIL0), t1 = t0 < 0 ? -1 : src.indexOf(TAIL1, t0);
+  if (t0 < 0 || t1 < t0 || src.indexOf(TAIL0, t0 + 1) >= 0) { console.error('could not extract the composite\'s tail (one "' + TAIL0.trim() + '", then "' + TAIL1 + '") from ' + file); process.exit(1); }
+  let tail = src.slice(t0, t1 + TAIL1.length);
   stripComments(tail).split('\n').forEach((l) => { const m = WORDS_INPUTS.exec(l); if (m) fails.push(`the composite's tail names a words input (${m[0]}): ${l.trim().slice(0, 120)}`); });
   const fc = /var FS_COMP = [^`]*`([\s\S]*?)`;/.exec(src);
   if (!fc) fails.push('FS_COMP not found as one template');
   else stripComments(fc[1]).split('\n').forEach((l) => { const m = WORDS_INPUTS.exec(l); if (m) fails.push(`the composite names a words input (${m[0]}): ${l.trim().slice(0, 120)}`); });
   // the planted faults (the test's own proof)
   const MUT = { lift: '  c = max(c, vec3(0.18));\n', dark: '  c *= 0.9;\n', panel: '  if (abs(uv.x - 0.5) < 0.3 && abs(uv.y - 0.6) < 0.1) c = min(c * 1.1, vec3(1.0));\n' };
-  if (A.mutate) { if (!MUT[A.mutate]) { console.error('--mutate lift|dark|panel'); process.exit(2); } tail = tail.replace('\n', '\n' + MUT[A.mutate]); }
+  if (A.mutate) { if (!MUT[A.mutate]) { console.error('--mutate lift|dark|panel'); process.exit(2); } tail = MUT[A.mutate] + tail; }
   // 2. the tail run on random grounds against the reference
   const N = +(A.n || 512), TOL = +(A.tol || 1);
   const b = await launch();

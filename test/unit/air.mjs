@@ -6,9 +6,9 @@
 // (RULES.json one-world-state; tools/checks/42-one-air.sh keeps the literals out of the other sections).
 import { test, assert, fs, path, vm, ROOT, TMP, execFileSync, WORLD, cut, STREAMS, VEC } from '../unit-lib.mjs';
 
-const AIR = cut(WORLD, '  /* ---------------------------------------------------------------- the air: the world\'s one state', '  /* ---------------------------------------------------------------- the time of day */');
-const SKYDEF = cut(WORLD, '  var WSKY = {', '  /* ---- a sky\'s light on a kit');
-const CLOUDW = cut(WORLD, '  function cloudWind(', '  /* a tower\'s lean');
+const AIR = cut(WORLD, '  var SKY_RATE = 100;', '  var WSKY = {');
+const SKYDEF = cut(WORLD, '  var WSKY = {', '  function skyRaw(S, K, sunDir) {');
+const CLOUDW = cut(WORLD, '  function cloudWind(', '  var CLOUD_UP = 1.5, CLOUD_LEAN = 0.15, LEANA = new Float64Array(2), LEANB = new Float64Array(2);');
 const LDEF = cut(WORLD, '  var LDEF = {', '  var LKC = ');
 const HOSTWIND = cut(WORLD, '    wind: function (o, y) {', '\n', true) + cut(WORLD, '    gust: function (x, z, y) {', '\n', true) + cut(WORLD, '    gustPhase: function (x, z, y) {', '\n', true) + cut(WORLD, '    gustSigma: function (y) {', '\n', true);
 const DUNES = fs.readFileSync(path.join(TMP, 'src', 'realm-dunes.js'), 'utf8');
@@ -534,7 +534,7 @@ test('air: the score\'s feed at the camera: the wind\'s bearing from the eye\'s 
     const q = run({ ...o, still: true }); assert.ok(q.ax === 2 && q.az === -1, 'still: the apparent wind is the wind itself');
   }
 });
-const ROUTE = vm.runInThisContext('(function () {\n' + cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END') + '\n  return { moonPlan: moonPlan, moonAt: moonAt };\n})')();
+const ROUTE = vm.runInThisContext('(function () {\n' + cut(WORLD, '  var MRK = { R: 1.8, FOOT: 4.5, SLACK: 0.05, UP: 0.75, SPAN: 8, RES: 6, ROOM: 2, BOWL: 0.35, GLARE: 6, SPILL: 0.15, M: 1.5, SETV: 3, V10: 3.6, VPK: 4, TURN: 4, TURNUP: 3.3, WMAX: 1, DEEP: 16, MONO: 2, RHO: 30, STEP: 8, LANDX: 1 / 3, LANDROOM: 0.5 };', '  var MOON_LAND = 57.5, MOON_BAR = 0.15, MOON_EASE = 0.35, WORDSIH = 0;') + '\n  return { moonPlan: moonPlan, moonAt: moonAt };\n})')();
 function stays(n) {   // moonlit stays on the real route (225's moonPlan): a sky before and after, the heading, the key, the moon's side and way, the pitch
   const R = RNG0(0x5eed), pick = (a) => a[Math.floor(R() * a.length)], out = [], tan = Math.tan(36 * Math.PI / 180);
   const fixed = [{ before: 'milkyway', psi: 30, keyAz: -40, keyEl: 9, side: -1, sigma: -1, p: -5 }, { before: 'afterglow', psi: 0, keyAz: 40, keyEl: 9, side: 1, sigma: 1, p: -4 }, { before: 'milkyway', after: 'aurora', psi: 69.5, keyAz: 26.9, keyEl: 5.4, side: -1, sigma: 1, p: -4.98 }];   // (the hub's round-3 cases, and round 4's fastest stay)

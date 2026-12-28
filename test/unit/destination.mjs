@@ -3,7 +3,7 @@
 // out by the one cell of its own layout scale (5, 16 km cells reaching 12 km) that holds it.
 import { test, assert, fs, path, vm, TMP, WORLD, cut, STREAMS } from '../unit-lib.mjs';
 
-const DEST = cut(WORLD, '  /* ---------------------------------------------------------------- the destination (delight-visit 5) */', '\n  }\n', true);
+const DEST = cut(WORLD, '  var DEST_D = [7000, 8000], DEST_S = -260, DEST = null;', '\n  }\n', true);
 const HEAD = cut(WORLD, '  function airHeading0() {', '\n', true);
 function page(seed) {
   const ctx = { Math, J: { seed }, DEG: Math.PI / 180, PI: Math.PI };
@@ -49,7 +49,7 @@ test('destination: laid out by its own scale\'s one cell, the dunes kit\'s', () 
 // level; the other 15 kept 18-117 m inside.)
 const KITSRC = fs.readFileSync(path.join(TMP, 'src', 'realm-kit.js'), 'utf8'), DUNSRC = fs.readFileSync(path.join(TMP, 'src', 'realm-dunes.js'), 'utf8');
 const BORN = cut(DUNSRC, '  function* bornG(B, R, rad, H, col, sh) {', '  var FORM_N = ');
-const FORMS = cut(KITSRC, '  function outline(R, n, rad, squash) {', '  // a cap over a ring');
+const FORMS = cut(KITSRC, '  function outline(R, n, rad, squash) {', '  function cap(B, ring, rise, col) {');
 function arrival(seed) {
   const ctx = { Math, J: { seed }, DEG: Math.PI / 180, PI: Math.PI, rec: [], added: [], pois: [] };
   vm.runInNewContext(STREAMS + HEAD + DEST + FORMS +

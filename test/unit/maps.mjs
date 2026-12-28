@@ -6,7 +6,7 @@ import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD,
 // (the spans the plan's worker copies, the director's step after them; the page's globals they read stubbed)
 const A1 = '  var CW = (function () {\n', A2 = '  var MAPS = {', A3 = '  var KN = 256, KSTEP = 64,';
 const E1 = '\n  })();\n', E2 = '    return w.kit(MAPS.mc, MAPS.pc, MAPS.kw);\n  }\n', E3 = '  var KFROWS = FN * FN / KN;';
-const DS = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE = '  /* ---------------------------------------------------------------- the weights\' grids';
+const DS = '  var DIR_DT = 0.5, DIR_SEE = 5,', DE = A3;
 const PLANCODE = cut(WORLD, A1, E1, true) + cut(WORLD, A2, E2, true) + cut(WORLD, A3, E3) + cut(WORLD, DS, DE);
 const PRE = '  var PI = Math.PI, DEG = Math.PI / 180, FRT = { tanX: Math.tan(36 * DEG), tanY: 1 }; function bootMark() {}\n' +
   '  function angDiff(a, b) { var d = a - b; d -= Math.floor((d + Math.PI) / (2 * Math.PI)) * 2 * Math.PI; return d; }\n';
@@ -50,7 +50,7 @@ test('maps: the same seed, the same plan and flight (golden)', () => {
 test('plan: the stamp is blind to comments and spacing', async () => {
   const { spans, stamp } = await import(new URL('../../tools/plan.mjs', import.meta.url));
   const acorn = (await import('acorn'));
-  const sp = spans(WORLD), cut = sp.map((s) => {   // each span with every comment and blank run cut (its lines kept)
+  const sp = spans(WORLD).map((s) => s.replace('\n', '\n  /* a note */   // and another\n\n')), cut = sp.map((s) => {   // each span with every comment and blank run cut (its lines kept)
     const cs = []; acorn.parse('(function () {\n' + s + '\n})', { ecmaVersion: 'latest', onComment: (b, t, a, e) => cs.push([a - 15, e - 15]) });
     let out = '', at = 0; for (const [a, e] of cs) { out += s.slice(at, a); at = e; } return (out + s.slice(at)).replace(/[ \t]+\n/g, '\n');
   });

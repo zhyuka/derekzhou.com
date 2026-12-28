@@ -12,7 +12,7 @@ const E1 = '\n  })();\n', E2 = '    return w.kit(MAPS.mc, MAPS.pc, MAPS.kw);\n  
 const MAPSRC = cut(WORLD, A1, E1, true) + cut(WORLD, A2, E2, true) + cut(WORLD, A3, E3);
 const BANDSRC = cut(WORLD, '  function densD(', '\n', true) + cut(WORLD, '  var HEAP_MAX = 55,', '\n', true) + cut(WORLD, '  var BQ = [', '\n', true) + cut(WORLD, '  function bandTopAt(', '  function aboveKeep(');
 const AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') + cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(');
-const DRIFT = cut(WORLD, '  function cloudWind(', '  /* ----');
+const DRIFT = cut(WORLD, '  function cloudWind(', '  var VIRGA_SHARE = { afterglow: 0.3, bluehour: 0.2 }, VIRGA_W = [1, 4], VIRGA_SLOW = 0.4, VIRGA_END = [0.4, 0.7], VIRGA_N = 16;');
 const PRE = '  var PI = Math.PI, DEG = Math.PI / 180, FRT = { tanX: Math.tan(36 * DEG), tanY: 1 }; function bootMark() {}\n' +
   '  function angDiff(a, b) { var d = a - b; d -= Math.floor((d + Math.PI) / (2 * Math.PI)) * 2 * Math.PI; return d; }\n' +
   '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; } function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }\n' +

@@ -1,7 +1,7 @@
 // test/unit/drift.mjs: the clouds' drift with the wind at their level (physics: clouds/drift)
 import { test, assert, vm, fs, path, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
-const SRC = cut(WORLD, '  function cloudWind(', '  /* ----'), AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') + cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(') + cut(WORLD, '  function airDay(', '\n', true);
+const SRC = cut(WORLD, '  function cloudWind(', '  var VIRGA_SHARE = { afterglow: 0.3, bluehour: 0.2 }, VIRGA_W = [1, 4], VIRGA_SLOW = 0.4, VIRGA_END = [0.4, 0.7], VIRGA_N = 16;'), AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') + cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(') + cut(WORLD, '  function airDay(', '\n', true);
 const make = (simT, alpha) => vm.runInThisContext('(function (SIM, SIM_DT) { var PI = Math.PI;' + AIRSRC + SRC + ' return { cloudWind: cloudWind, cloudPos: cloudPos, cloudT: cloudT, seaUniform: seaUniform, cloudLife: cloudLife, LIFE_A: LIFE_A, LIFE_T: LIFE_T }; })')(simT === undefined ? { t: 0, alpha: 1 } : { t: simT, alpha }, 1 / 60);
 const D = make();
 
@@ -17,7 +17,7 @@ test('drift: the clouds\' wind is the air\'s day wind (airBase, never the sky\'s
   }
   assert.deepEqual(Array.from(D.cloudWind({}, 'low')), [0, 0], 'a visit with no wind: no drift');
   // (the hub, 2026-11-23: windAt's t now carries the sky's share; a Milky Way's 1.5 aloft would drift the clouds 1.3x: they read the day's wind)
-  const D212 = cut(WORLD, '  function cloudWind(', '  /* ----').replace(/\/\/[^\n]*/g, '');
+  const D212 = cut(WORLD, '  function cloudWind(', '  var VIRGA_SHARE = { afterglow: 0.3, bluehour: 0.2 }, VIRGA_W = [1, 4], VIRGA_SLOW = 0.4, VIRGA_END = [0.4, 0.7], VIRGA_N = 16;').replace(/\/\/[^\n]*/g, '');
   assert.ok(!/\bwindAt\(/.test(D212), 'the clouds read windAt: their drift changes with the sky (its share), and a place is no longer a pure function of t');
   assert.match(WORLD, /var AIRAPI = \{[^\n]*\bday: airDay,/, 'the air does not hand the realms its day wind (day)');
 });
@@ -213,7 +213,7 @@ test('drift: no cloud body shows when its cell is made or freed, air cells and w
   const W = vm.runInThisContext(`(function () { var PI = Math.PI, SIM = { V: null, t: 0, alpha: 1 }, SIM_DT = 1 / 60, shown = true, DEVMODE = false, SW = {}, VOL16 = false, LOOKD = false, J = { seed: 1 }, CAM = { pos: [0, 0, 0] };
     function clamp(x, a, b) { return Math.min(Math.max(x, a), b); } function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
     function memTier() { return 'desktop'; } function volDetail() { return new Float32Array([96, 4.6]); } function cellLift() { return 0; }
-    ${STREAMS}${AIR2}${SRC}${cut(WORLD, '  function Puffs() {', '  function bank(')}${cut(WORLD, '  function volPrep(', '  /* up to budget units')}
+    ${STREAMS}${AIR2}${SRC}${cut(WORLD, '  function Puffs() {', '  function bank(')}${cut(WORLD, '  function volPrep(', '  function volTex(vb) {')}
     ${cut(WORLD, '  function nearDist(C, x, z) {', '\n', true)}${cut(WORLD, '  function streamR(L, V) {', '\n', true)}${cut(WORLD, '  function fadeZ(V, sc) {', '  function lateBorn(')}
     return { SIM: SIM, CAM: CAM, RNG: RNG, cellHash: cellHash, subseed: subseed, hk: hk, hfl: hfl, ihash: ihash, airBase: airBase, airDay: airDay, AIR_H: AIR_H, airW: airW, streamR: streamR, volDistFade: volDistFade, Puffs: Puffs, volPrep: volPrep, cumulus: cumulus, range: range, wall: wall };
   })()`);

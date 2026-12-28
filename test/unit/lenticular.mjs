@@ -10,7 +10,7 @@ const DUNES = fs.readFileSync(path.join(TMP, 'src', 'realm-dunes.js'), 'utf8');
 const DGLSL = fs.readFileSync(path.join(ROOT, 'src', 'glsl', 'dunes-glsl.glsl'), 'utf8');
 const AIRSRC = cut(WORLD, '  var AIR_H = {', '\n', true) + cut(WORLD, '  var AIR_U10 =', '\n', true) + cut(WORLD, '  var AIR_W = {', '\n', true) + cut(WORLD, '  var AIR_P = {', '  function airU10(') +
   cut(WORLD, '  function u10Of(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(') + cut(WORLD, '  function airDay(', '\n', true);
-const HELD = cut(DUNES, '  var HELD_H = ', '  /* a small cell of open dunes');
+const HELD = cut(DUNES, '  var HELD_H = ', '  function dSmall(C, R) {');
 // (AIR's orographic gate, its own lines: wx's mist inputs stubbed, the gate reads U10 alone)
 const WXSRC = cut(WORLD, '  function airEase(', '\n', true) + cut(WORLD, '  var AIR_MIST_RATE = ', '\n', true) + cut(WORLD, '  var AIR_WXO = ', '\n', true) + cut(WORLD, '  function airWx(', '  function airClock(') + '  function airMoist() { return 0; } function airMistAt() { return 0; }\n';
 const RSV = +/var DS = 1500, RS = (\d+)/.exec(DUNES)[1];

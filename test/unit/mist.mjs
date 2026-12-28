@@ -9,7 +9,7 @@
 // the land never lies under the pools' floor (the hub's round-2 review of #302).
 import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 
-const MIST = cut(WORLD, '  /* ---------------------------------------------------------------- the mist pools (delight-weather 1) */', '  function mistU(');
+const MIST = cut(WORLD, '  var MIST_OPAQUE = 1.5;', '  function mistU(');
 const GLSL = (f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
 
@@ -84,7 +84,7 @@ test('mist: the flight over the pools by its own floor, which holds: the land ne
 // descent zeroed in one step. heightTarget, its least and the spring cut from the world as it ships; the dive at the
 // visitor's whole tilt, over dunes 10 m from trough to crest, 2 km on four headings
 test('mist: a dive held over 10 m of pools never meets the hard rule; it eases onto the least by the spring', () => {
-  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  /* can the camera climb over a solid');
+  const HT = cut(WORLD, '  var TAN_CLIMB = ', '  var CR_D = [0.15, 0.5, 1, 1.6, 2.4], CR_CLEAR = 6;');
   const SPRING = cut(WORLD, '    var yT = heightTarget(V, t), w = VY_W', '    CS.x += (Math.sin(CS.psi)');
   const SPRINGK = WORLD.includes('  var VY_J = ') ? cut(WORLD, '  var VY_J = ', '\n', true) : '';
   assert.match(WORLD, /CS\.c = clamp\(CS\.c, leastAt\(V, cl\), cl\[2\]\);/, 'the flight\'s clearance kept over the least, the pools\' with it');

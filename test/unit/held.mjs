@@ -4,7 +4,7 @@ import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 // hold, giveUp and decline (450) and stage G's floor (455), cut from the world as it ships and run on stubs
 const HOLD = cut(WORLD, '  var HELD = false, HDRAW = false', '  function render() {');
-const FLOOR = cut(WORLD, '  function gFloor() {', '  /* (fast500 step 10, S10e) G pinned');
+const FLOOR = cut(WORLD, '  function gFloor() {', '  function hTrial() {');
 function world({ shown = false, lost = false } = {}) {
   return vm.runInThisContext('(function (shown, LOST) {\n  \'use strict\';\n' +
     '  var DEAD = false, GAVEUP = false, RUNG = 3, BOOT = {}, GS = { pick: -1, med: [null] }, running = true, marked = 0;\n' +
@@ -52,6 +52,6 @@ test('held: the GPU named too slow is held from the start; a CPU renderer keeps 
   assert.match(WORLD, /if \(GS\.hT \|\| !GS\.pinned \|\| BOOT\.restore \|\| reduced\(\) \|\| DEVMODE \|\| HELD\) return true;/, 'no trial once held');
 });
 test('held: reduced motion keeps its own still (its branch comes before the held one)', () => {
-  const i = WORLD.indexOf('    if (reduced() && !STILLMODE) {   // one still frame'), j = WORLD.indexOf('    if (HELD) {   // the world held');
+  const i = WORLD.indexOf('    if (reduced() && !STILLMODE) {'), j = WORLD.indexOf('      if (!shown && !BOOT.hOk) { stageH(); return; }');
   assert.ok(i > 0 && j > i, 'the reduced-motion still is decided first');
 });
