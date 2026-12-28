@@ -7,7 +7,7 @@
     if (!SPN) { if (Math.abs(e0) > Math.abs(dstop) + 0.5) S.latT = S.lat + dstop; S.latT2 = S.latT; S.tsw = -1; return 0; }   // (nothing on the way: the slip eased out where it is)
     // (the arrival: a line that meets a solid's own zone, and the view still wholly covered (the cloud or cover a visit
     // begins in, or the landing before its first frame): the camera comes out of it on the nearest clear line instead)
-    if (arrive && S === CS && arrivalCovered(V)) {
+    if (arrive && S === CS && arrivalCovered()) {
       for (k = 0; k <= K; k++) SPX[k] = dstop * Math.min(1, k * SDT / 4);
       if (slipCost(V, K, 1e18) >= SLIP_WIN * 0.5) {
         var bo = 0, bc = 1e18, lad2 = SLIP_LAD2;
