@@ -1,6 +1,6 @@
 # The perched bird as one ink stroke: pictures (scratch, never to land)
 
-Main is b337aa6e; "PR" is branch claude/birds-ink-perch.
+Main is b337aa6e; "PR" is branch claude/birds-ink-perch at 8c1c9b02 (the second set: the stroke hung from its feet where they were on main, and the strip's cells holding the pen, so the stroke's round ends are no longer cut off). 06 is from the first set; the anchor moves the stroke, not its shape.
 
 - 01: the landing strip's flying, folding and perched frames for a gull at yaw 90, 45 and 0. The top row of each pair is 75 px at 1x; the bottom row is 25 px at 3x. Main is above, this PR below.
 - 02: a gull at yaw 45, every frame at 60 fps. Two rows: the landing's last 24 frames (the M flattens, lifts to an inverted V, closes into the stroke). One row: the leap's first frames (the stroke opens back into the M).
