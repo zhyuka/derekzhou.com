@@ -13,7 +13,6 @@ uniform vec4 uDeck;
 uniform vec4 uMoon;
 uniform vec4 uAnvF;
 uniform vec4 uAnv;
-uniform vec4 uHalo;
 uniform vec3 uMoonC, uMoonG;
 uniform vec4 uNight;
 uniform vec4 uPurp;
@@ -50,20 +49,6 @@ vec3 anvilAt(vec3 rd) {
   float lit = smoothstep(hs - 0.5, hs + 0.5, z);
   float fl = uAnvF.x > 0.0 ? exp(-((x - uAnvF.y) * (x - uAnvF.y) + (z - uAnvF.z) * (z - uAnvF.z)) / (uAnvF.w * uAnvF.w)) * uAnvF.x : 0.0;
   return vec3(m, m * lit, m * fl);
-}
-const float HALO_N = 1.31;
-float haloDev(float n) { return degrees(2.0 * asin(clamp(n * 0.5, -1.0, 1.0))) - 60.0; }
-vec3 haloAt(vec3 rd) {
-  float th = degrees(acos(clamp(dot(rd, uMoon.xyz), -1.0, 1.0))), r0 = haloDev(HALO_N);
-  if (th > 40.0) return vec3(0.0);
-  float ring = smoothstep(r0 - 0.35, r0 + 0.25, th) * exp(-max(th - r0 - 0.25, 0.0) / 2.6);
-  float me = asin(clamp(uMoon.y, -1.0, 1.0)), se = sin(me), np = sqrt(HALO_N * HALO_N - se * se) / max(cos(me), 0.2), dp = radians(haloDev(np));
-  float ea = asin(clamp(rd.y, -1.0, 1.0)), da = atan(rd.x, rd.z) - atan(uMoon.x, uMoon.z);
-  da = atan(sin(da), cos(da));
-  float off = abs(da) - dp, dog = smoothstep(-radians(0.5), radians(0.15), off) * exp(-max(off, 0.0) / radians(1.6)) * exp(-pow((ea - me) / radians(0.9), 2.0));
-  vec3 warm = mix(vec3(1.0, 0.8, 0.66), vec3(1.0), smoothstep(r0, r0 + 1.4, th));
-  vec3 warmD = mix(vec3(1.0, 0.8, 0.66), vec3(1.0), smoothstep(-radians(0.2), radians(1.2), off));
-  return (warm * ring + warmD * dog * 1.6) * uHalo.y;
 }
 const float PURP_KC = 0.45;
 float purpL(vec3 c) {
@@ -184,7 +169,7 @@ float starAt(vec3 rd, float el, float az, float pa, float cap, float ml, int dj,
   vec2 d = gl_FragCoord.xy - (vec2(dot(sw, uCamR) / (zf * uProj.x), dot(sw, uCamU) / (zf * uProj.y)) * 0.5 + 0.5) * uRes;
   return F * starBox(d.x, sg) * starBox(d.y, sg);
 }
-const float MOON_DARK = 0.32, MOON_EW = 1.0;
+const float MOON_DARK = 0.38, MOON_EW = 1.0;
 const uint MOONA[128] = uint[128](0x8b755555u, 0xfffefddeu, 0xfffedeefu, 0x9999999au, 0x8b755555u, 0xdbbbdeeeu, 0xfffdbbccu, 0x9999999au, 0x8b755555u, 0x5656779bu, 0xefb76766u, 0x9999999au, 0x45755555u, 0x95757884u, 0xba556668u, 0xbbbbbbbbu, 0x43355555u, 0x53322368u, 0x98678788u, 0xbbbbba8au, 0x52125555u, 0x42211125u, 0x76568986u, 0xccccc999u, 0x32112888u, 0x42211112u, 0x44453675u, 0xdddaaaa9u, 0x22211333u, 0x42111112u, 0x75212246u, 0xccc9bab9u, 0x22311355u, 0x44221112u, 0x61211245u, 0xeecaacbbu, 0x12630144u, 0x54212212u, 0x41121045u, 0x9d8688a9u, 0x2222013bu, 0x62222223u, 0x31121136u, 0x99238975u, 0x23210029u, 0x55344454u, 0x11142322u, 0x6612c812u, 0x23210028u, 0x11356865u, 0x00033311u, 0x6814a400u, 0x3730013bu, 0x42245b64u, 0x00036225u, 0x87695200u, 0x3631005bu, 0x62023464u, 0x00148876u, 0x86844210u, 0x2210006bu, 0x32223643u, 0x1127bc96u, 0x65312223u, 0x2100006au, 0x57544322u, 0x269a9aa7u, 0x65211477u, 0x2100115au, 0x98935413u, 0x46ecaba8u, 0x76311587u, 0x2111149au, 0x68425214u, 0x69dbab98u, 0x898238a7u, 0x1232399au, 0x86343222u, 0x9fdca998u, 0x97645954u, 0x2454699bu, 0x96222252u, 0x9fc9ab99u, 0xa7557864u, 0x11678cbcu, 0x99212445u, 0xacaaa898u, 0xb9785765u, 0x1159efccu, 0x97212333u, 0xaea9bb9bu, 0x998aaa9au, 0x238bcbeeu, 0xda533545u, 0xcbcbacceu, 0xcc9dedaau, 0x67ca9bbbu, 0xffd9c646u, 0x9abdcbdfu, 0x999cffbcu, 0x679aadddu, 0xffffba78u, 0xaaabbdefu, 0x4449bfcbu, 0x879baaaau, 0xffffcaaau, 0xcabcdcffu, 0x444689bdu, 0x89acaaaau, 0xffffcaa8u, 0xedcbabffu, 0x4446789bu, 0x9abbaaaau, 0xfffeba87u, 0xaccbccefu, 0x4444447au, 0xb9999999u, 0xfffeccbcu, 0xbcccddeeu, 0x33333339u, 0xb9999999u, 0xfffefffeu, 0xddfeeeffu, 0x33333339u, 0xb9999999u, 0xffeefeeeu, 0xddeeefffu, 0x33333339u);
 float moonCell(int i, int j) { int k = clamp(j, 0, 31) * 32 + clamp(i, 0, 31); return float((MOONA[k >> 3] >> uint((k & 7) * 4)) & 15u) / 15.0; }
 float moonFace(vec3 n, vec3 m) {
@@ -246,13 +231,10 @@ void main() {
     float disc = (1.0 - smoothstep(R - px * 1.2, R + px * 1.2, ang)) * uSunVis;
     vec3 dc = uSunC * uSunD.y * (0.94 + 0.06 * smoothstep(R * 0.6, R, ang));
     vec3 cA = mix(c, max(c, dc), disc);
-    float zr = (ang - R * 1.55) / (R * 0.22);
-    cA += uSunC * uSunD.y * 0.05 * exp(-zr * zr) * (1.0 - disc) * uSunVis;
     float discB = smoothstep(uSunD.x - (1.0 - uSunD.x) * 0.35, uSunD.x + (1.0 - uSunD.x) * 0.2, cs);
     float angB = acos(clamp(cs, -1.0, 1.0)), RB = acos(uSunD.x);
-    float z9 = (angB - RB * 9.0) / (RB * 1.4);
     vec3 cB = c + uSunC * discB * uSunD.y * uSunVis;
-    cB += uSunC * (0.32 * exp(-angB / (RB * 1.6)) + 0.05 * exp(-z9 * z9)) * uSunVis;
+    cB += uSunC * 0.32 * exp(-angB / (RB * 1.6)) * uSunVis;
     vec3 dv = rd - uSkyS; float sx = dot(dv, uCamR), sy = dot(dv, uCamU);
     cB += uSunC * 0.1 * exp(-abs(sy) / (RB * 0.35)) * exp(-abs(sx) / (RB * 16.0)) * step(0.0, cs) * uSunVis;
     c = mix(cB, cA, kd);
@@ -280,7 +262,6 @@ void main() {
       c += aA * (yA > 1e-6 ? room * (1.0 - exp(-yA / max(room, 1e-6))) / yA : 1.0);
     }
   }
-  float hiCv = 0.0;
   if (uHi.x > 0.0 && rd.y > 0.01) {
     vec2 P = uCam.xz + rd.xz / rd.y * (HI_H - uCam.y);
     vec2 dD = dot(uDeck.xy, uDeck.xy) > 0.25 ? uDeck.xy : vec2(1.0, 0.0);
@@ -292,7 +273,6 @@ void main() {
     float vm = veilMean(hx), vk = smoothstep(0.0, 0.05, hx);
     c = mix(c, hc, vm * uHi.y * vk * smoothstep(0.01, 0.12, rd.y));
     c = mix(c, hc, max(cov - vm, 0.0) / max(1.0 - vm, 0.05) * uHi.y * vk);
-    hiCv = max(hiCv, clamp(max(cov - vm, 0.0) / max(1.0 - vm, 0.05) * vk, 0.0, 1.0) * smoothstep(0.0, 0.05, uHi.y));
   }
   if (uSkyN.w > 0.0 && uHi.x > 0.0 && rd.y > 0.01) {
     vec2 P = uCam.xz + rd.xz / rd.y * (HI_H - uCam.y);
@@ -305,7 +285,6 @@ void main() {
     float vm = veilMean(hx), vk = smoothstep(0.0, 0.05, hx);
     c = mix(c, hc, vm * uSunB.y * vk * smoothstep(0.01, 0.12, rd.y));
     c = mix(c, hc, max(cov - vm, 0.0) / max(1.0 - vm, 0.05) * uSunB.y * vk);
-    hiCv = max(hiCv, clamp(max(cov - vm, 0.0) / max(1.0 - vm, 0.05) * vk, 0.0, 1.0) * smoothstep(0.0, 0.05, uSunB.y));
   }
   float eS = degrees(asin(clamp(rd.y, -1.0, 1.0)));
   if (uNight.x > 0.0 && eS > -1.0) {
@@ -337,21 +316,22 @@ void main() {
 #endif
   if (uMoon.w > 0.0) {
     vec3 c0 = c;
-    float ma = degrees(acos(clamp(dot(rd, uMoon.xyz), -1.0, 1.0))), mr = 1.8, mpx = 2.0 * degrees(atan(uProj.y)) / uRes.y;
+    float mf = dot(uMoon.xyz, uCamF), mr = 1.8, mtn = tan(radians(mr)), mpx = 2.0 * degrees(atan(uProj.y)) / uRes.y;
+    vec2 mp = vec2(dot(uMoon.xyz, uCamR), dot(uMoon.xyz, uCamU)) / max(mf, 1e-3), mq = ndc * uProj.xy - mp;
+    float ma0 = degrees(acos(clamp(dot(rd, uMoon.xyz), -1.0, 1.0))), ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;
     float out1 = max(ma - mr, 0.0);
-    float gk = clamp(exp(-out1 / 2.2) * 0.9 + 0.08 * exp(-ma / 14.0) * uMoon.w, 0.0, 1.0), gy = dot(uMoonG, LUMA);
+    float gk = clamp(exp(-out1 / 0.8) * 0.75 + exp(-out1 / 3.0) * 0.25 + 0.08 * exp(-ma0 / 14.0) * uMoon.w, 0.0, 1.0), gy = dot(uMoonG, LUMA);
     c += uMoonG / max(gy, 1e-5) * max(gy - dot(c, LUMA), 0.0) * gk;
-    if (ma < 7.0 && hiCv > 0.0) c += hiCv * uMoonG * 0.15 * (vec3(0.95, 0.62, 0.42) * exp(-pow((ma - 2.6) / 0.3, 2.0)) * 0.5 + vec3(0.4, 0.75, 1.0) * exp(-pow((ma - 3.4) / 0.35, 2.0)) * 0.3
-      + vec3(0.5, 1.0, 0.6) * exp(-pow((ma - 4.1) / 0.4, 2.0)) * 0.2 + vec3(1.0, 0.55, 0.6) * exp(-pow((ma - 4.9) / 0.45, 2.0)) * 0.22);
     vec3 mt1 = normalize(cross(vec3(0.0, 1.0, 0.0), uMoon.xyz) + vec3(1e-5, 0.0, 0.0)), mt2 = cross(uMoon.xyz, mt1);
-    vec2 mo = vec2(dot(rd, mt1), dot(rd, mt2)) / tan(radians(mr));
+    vec2 ms1 = normalize(vec2(dot(mt1, uCamR), dot(mt1, uCamU)) - mp * dot(mt1, uCamF) + vec2(1e-6, 0.0)), ms2 = vec2(-ms1.y, ms1.x);
+    ms2 *= dot(ms2, vec2(dot(mt2, uCamR), dot(mt2, uCamU)) - mp * dot(mt2, uCamF)) < 0.0 ? -1.0 : 1.0;
+    vec2 mo = (mf > 0.1 ? vec2(dot(mq, ms1), dot(mq, ms2)) : vec2(dot(rd, mt1), dot(rd, mt2))) / mtn;
     float mz = sqrt(max(1.0 - dot(mo, mo), 0.0)), mse = -asin(clamp(uMoon.y, -1.0, 1.0)) - radians(MOON_PHASE);
     vec3 msun = normalize(vec3(-uMoon.x, 0.0, -uMoon.z) + vec3(1e-5, 0.0, 0.0)) * cos(mse) + vec3(0.0, sin(mse), 0.0);
     vec3 mn = mo.x * mt1 + mo.y * mt2 - mz * uMoon.xyz;
     float mlit = smoothstep(-0.06, 0.06, dot(mn, msun));
-    float mX = airmass(uMoon.y); vec3 mC = extTint(uMoonC, mX) * exp2(-0.4 * 3.3219281 * EXT_V * max(mX - 1.0, 0.0));
+    float mX = airmass(uMoon.y); vec3 mC = uMoonC * exp2(-0.4 * 3.3219281 * EXT_V * max(mX - 1.0, 0.0));
     c = mix(c, mix(c, mC * (ma < mr + 0.1 ? moonFace(mn, uMoon.xyz) : 1.0), mlit), 1.0 - smoothstep(mr - max(mpx * 0.8, 0.04), mr + max(mpx * 0.8, 0.04), ma));
-    if (uHalo.x > 0.0) c += haloAt(rd) * uMoon.w;
     c = c0 + (c - c0) * (1.0 - hazeSky(rd));
   }
   if (uMetH.w > 0.0) c += meteorAt(c) * (1.0 - hazeSky(rd));

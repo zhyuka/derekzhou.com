@@ -19,7 +19,7 @@ function pick(o) {
     crypto: { getRandomValues: (a) => { a[0] = 3; return a; } },
     document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link.still' || (s === 'link.still[data-clips]' && o.clips) ? link : null), getElementById: () => null },
     navigator: { userAgent: o.ua, deviceMemory: o.mem, maxTouchPoints: o.touch ? 5 : 0, hardwareConcurrency: 8, connection: o.save ? { saveData: true } : undefined },
-    screen: { width: o.w, height: o.h }, innerWidth: o.w, innerHeight: o.h
+    screen: { width: o.w, height: o.h }, innerWidth: o.w, innerHeight: o.h, getComputedStyle: () => ({ getPropertyValue: () => o.h + 'px' })
   };
   ctx.window = ctx; ctx.window.matchMedia = mm;
   vm.runInNewContext(HOUR, ctx); vm.runInNewContext(SITE, ctx);

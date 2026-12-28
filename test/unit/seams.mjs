@@ -45,8 +45,6 @@ function lin(expr, T) {
 const AUDIT = [
   { file: 'src/world/glsl/sky-body.glsl', has: 'phi = atan(rd.x, rd.z) - uAnv.x', how: 'wrap', why: 'the far storm: wrapped, then cut to |phi| under 0.7 before any read (x = D tan(phi))' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'phi = atan(sin(phi), cos(phi))', how: 'wrapper' },
-  { file: 'src/world/glsl/sky-body.glsl', has: 'da = atan(rd.x, rd.z) - atan(uMoon.x, uMoon.z)', how: 'wrap', why: 'the moon dogs: the azimuth from the moon wrapped, read only as abs(da)' },
-  { file: 'src/world/glsl/sky-body.glsl', has: 'da = atan(sin(da), cos(da))', how: 'wrapper' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'l = atan(dot(rd, cross(P, C)), dot(rd, C))', how: 'reads', why: 'the galaxy: its noise by u = l / SKYTAU at whole periods; its shapes by ld, equal either side of the anticentre (below)' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'phi = atan(rd.x, rd.z) - uAur.y', how: 'trig', why: 'the aurora: its azimuth read only as cos and sin' },
   { file: 'src/world/glsl/sky-body.glsl', has: 'q = vec2(atan(rd.x, rd.z) / SKYTAU * 16.0', how: 'reads', why: 'the noctilucent wisps (twice: the night\'s and the change\'s)' },

@@ -13,7 +13,8 @@ change it. The standing rules are data in RULES.json, checked in CI.
 
 - Never darken the background, anywhere, ever: no lift, veil, floor or cap
   for the words; the composite takes no words input (no-darkening, W7).
-- The words are always light, on every sky (light-words-only).
+- The words are always light, on every sky; only the moon's disc passes the light
+  ceiling, to its own (light-words-only).
 - Nothing masks a bird for the words; the ink birds are the only birds
   (no-masking-boxes, no-2d-birds).
 - No fades anywhere: no keyframes, no transitions, no fading sun, moon or

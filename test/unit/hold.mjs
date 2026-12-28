@@ -18,7 +18,7 @@ function hourKeeps([ua, touch]) {
     crypto: { getRandomValues: (a) => { a[0] = 1; return a; } }, WebGL2RenderingContext: function () {},
     document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link[rel="expect"][blocking="render"]' ? hold : null) },
     navigator: { userAgent: ua, maxTouchPoints: touch, hardwareConcurrency: 8 },
-    screen: { width: 1440, height: 900 }, innerWidth: 1440, innerHeight: 900
+    screen: { width: 1440, height: 900 }, innerWidth: 1440, innerHeight: 900, getComputedStyle: () => ({ getPropertyValue: () => '900px' })
   };
   ctx.window = ctx; ctx.window.matchMedia = () => ({ matches: false });
   vm.runInNewContext(HOUR, ctx);

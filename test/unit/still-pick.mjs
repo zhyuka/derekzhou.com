@@ -18,7 +18,8 @@ function pick(o) {
     crypto: { getRandomValues: (a) => { a[0] = 5; return a; } },
     document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link.still' ? link : null) },
     navigator: { userAgent: o.ua, deviceMemory: o.mem, maxTouchPoints: o.touch ? (o.fine ? 10 : 5) : 0, hardwareConcurrency: 8 },
-    screen: { width: o.sw, height: o.sh }, innerWidth: o.w, innerHeight: o.h
+    screen: { width: o.sw, height: o.sh }, innerWidth: o.w, innerHeight: o.h,
+    getComputedStyle: () => ({ getPropertyValue: (n) => (n === '--lvh' && o.lvh ? o.lvh + 'px' : '') })
   };
   ctx.window = ctx; ctx.window.matchMedia = mm;
   vm.runInNewContext(HOUR, ctx);
@@ -53,7 +54,7 @@ const DESKS = [[1440, 900], [1920, 1080], [2560, 1080], [1280, 1000], [1100, 100
 test('still-pick: every phone and desktop window, both orientations, the bars in and out, both tiers, a still the bake makes by A2\'s rule', () => {
   const misses = []; let n = 0;
   const check = (who, o, tier) => {
-    const r = pick(o), m = /\/assets\/still\/(\w+)-(\d+)-(hi|lo)-(\d+x\d+)\.avif$/.exec(r.href), w = o.w || o.sw, h = o.h || o.sh;
+    const r = pick(o), m = /\/assets\/still\/(\w+)-(\d+)-(hi|lo)-(\d+x\d+)\.avif$/.exec(r.href), w = o.w || o.sw, h = (o.w && o.lvh) || o.h || o.sh;
     n++;
     if (!m) { misses.push(`${who}: no still asked (${r.href || 'nothing'})`); return; }
     if (r.still !== `url("${r.href}")`) misses.push(`${who}: --still ${r.still} is not the preload's ${r.href}`);
@@ -67,24 +68,24 @@ test('still-pick: every phone and desktop window, both orientations, the bars in
   };
   for (const [name, sw, sh, wins] of PHONES) {
     const ios = /iPhone/.test(name), ipad = /iPad/.test(name);
-    for (const [w, h] of wins) {
-      const land = w > h, s = land ? [sh, sw] : [sw, sh];
-      if (ios || ipad) check(`${name} ${w}x${h}`, { w, h, sw: s[0], sh: s[1], ua: ipad ? IPAD : IOS, mem: undefined, touch: true }, 'hi');
-      else for (const [mem, tier] of [[4, 'lo'], [8, 'hi']]) check(`${name} ${w}x${h} ${mem} GB`, { w, h, sw: s[0], sh: s[1], ua: AND, mem, touch: true }, tier);
+    for (const [w, h] of wins) for (const lvh of [0, Math.max(...wins.filter(([a]) => a === w).map(([, b]) => b))]) {
+      const land = w > h, s = land ? [sh, sw] : [sw, sh], at = lvh ? ` (100lvh ${lvh})` : '';
+      if (ios || ipad) check(`${name} ${w}x${h}${at}`, { w, h, lvh, sw: s[0], sh: s[1], ua: ipad ? IPAD : IOS, mem: undefined, touch: true }, 'hi');
+      else for (const [mem, tier] of [[4, 'lo'], [8, 'hi']]) check(`${name} ${w}x${h}${at} ${mem} GB`, { w, h, lvh, sw: s[0], sh: s[1], ua: AND, mem, touch: true }, tier);
     }
     for (const [a, b] of [[sw, sh], [sh, sw]]) {
       if (ios || ipad) check(`${name} unsized ${a}x${b}`, { w: 0, h: 0, sw: a, sh: b, ua: ipad ? IPAD : IOS, mem: undefined, touch: true }, 'hi');
       else for (const [mem, tier] of [[4, 'lo'], [8, 'hi']]) check(`${name} unsized ${a}x${b} ${mem} GB`, { w: 0, h: 0, sw: a, sh: b, ua: AND, mem, touch: true }, tier);
     }
   }
-  for (const [w, h] of DESKS) check(`desktop ${w}x${h}`, { w, h, sw: w, sh: h, ua: DESK, mem: 8, touch: false }, 'hi');
-  assert.ok(n >= 68, `${n} windows`);
+  for (const [w, h] of DESKS) for (const lvh of [0, h]) check(`desktop ${w}x${h}${lvh ? ' (100lvh)' : ''}`, { w, h, lvh, sw: w, sh: h, ua: DESK, mem: 8, touch: false }, 'hi');
+  assert.ok(n >= 116, `${n} windows`);
   assert.deepEqual(misses, [], `${misses.length} of ${n} windows missed:\n` + misses.join('\n'));
 });
 
 test('still-pick: a page with no still preload (a build with no stills) asks for none', () => {
   const at = {}, props = {};
-  const ctx = { Date, Uint32Array, crypto: { getRandomValues: (a) => a }, screen: { width: 393, height: 852 }, innerWidth: 393, innerHeight: 852,
+  const ctx = { Date, Uint32Array, crypto: { getRandomValues: (a) => a }, screen: { width: 393, height: 852 }, innerWidth: 393, innerHeight: 852, getComputedStyle: () => ({ getPropertyValue: () => '' }),
     document: { documentElement: { setAttribute: (n, v) => { at[n] = v; }, style: { setProperty: (n, v) => { props[n] = v; } } }, querySelector: () => null },
     navigator: { userAgent: IOS, maxTouchPoints: 5 } };
   ctx.window = ctx; ctx.window.matchMedia = () => ({ matches: false });

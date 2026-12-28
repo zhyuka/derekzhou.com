@@ -65,10 +65,12 @@
 }
 
 @property --svh { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --lvh { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 :root {
   color-scheme: light;
   --svh: 100svh;
+  --lvh: 100lvh;
 
   --font-sans: 'Geist', 'Geist Fallback', 'Geist Fallback Android', system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
   --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace;

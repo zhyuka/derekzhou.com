@@ -1,4 +1,4 @@
-  var SKY_RATE = 100;
+  var SKY_RATE = 6;
   var AIR_DIR = [0, 1];
   var AIR_HEARD_Y = 2;
   var AIR_H = { veils: 5, birds: 40, sea: 100, clouds: 800, deck: 7000 };

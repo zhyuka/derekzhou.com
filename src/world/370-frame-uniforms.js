@@ -32,7 +32,6 @@
     if (u.uSun) gl.uniform3fv(u.uSun, airLightDir(L));
     if (u.uKey) gl.uniform3fv(u.uKey, L.sunDir);
     if (u.uSeaD) gl.uniform4fv(u.uSeaD, seaUniform(V, cloudT()));
-    if (u.uGlory) gl.uniform4fv(u.uGlory, gloryUniform());
     if (u.uSkyS) gl.uniform3fv(u.uSkyS, L.skyS || L.sunDir);
     if (u.uSunC) gl.uniform3fv(u.uSunC, L.sunC);
     if (u.uSky) gl.uniform3fv(u.uSky, L.skyFlat);

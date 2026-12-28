@@ -18,7 +18,7 @@ const K = 1024;
 const BUDGET = {
   '/': 6 * K,
   '/style.css': 3.5 * K,
-  '/hour.js': 2.5 * K,
+  '/hour.js': 2.75 * K,
   '/site.js': 3.65 * K,
   '/sound.js': 1.5 * K,
   '/score.js': 10 * K,

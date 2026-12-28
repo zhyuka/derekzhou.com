@@ -39,26 +39,6 @@ vec3 A_bump(vec2 q, float fp) {
   if (k2 > 0.002) { vec3 c = gnd(mat2(0.8, 0.6, -0.6, 0.8) * q / 2.6 + vec2(11.3, 5.9)); float s = c.x / sqrt(c.x * c.x + 0.0064); g += k2 * 0.7 * s * c.yz / 2.6; }
   return vec3(g.x, 0.0, g.y);
 }
-uniform vec4 uGlory;
-const float GLORY_R = 3.9, GLORY_W = 0.35, BOW_R = 37.0, BOW_W = 2.6, BOW_SUP = 8.0;
-vec3 A_glory(vec3 rd) {
-  if (uGlory.w <= 0.0) return vec3(0.0);
-  float a = degrees(acos(clamp(-dot(rd, uGlory.xyz), -1.0, 1.0)));
-  if (a > BOW_R + 4.0 * BOW_W) return vec3(0.0);
-  vec3 g = vec3(0.0);
-  if (a < 3.0 * GLORY_R) {
-    g += vec3(0.9, 0.92, 1.0) * 0.9 * exp(-pow(a / (0.45 * GLORY_R), 2.0));
-    for (int k = 0; k < 3; k++) {
-      float r = GLORY_R * (1.0 + 0.72 * float(k)), s = 1.0 / (1.0 + 1.2 * float(k));
-      g += s * (vec3(1.0, 0.55, 0.45) * 0.6 * exp(-pow((a - r) / GLORY_W, 2.0)) + vec3(0.5, 0.95, 0.6) * 0.3 * exp(-pow((a - r + 0.55) / GLORY_W, 2.0))
-        + vec3(0.45, 0.6, 1.0) * 0.45 * exp(-pow((a - r + 1.0) / GLORY_W, 2.0)));
-    }
-  }
-  float b = (a - BOW_R) / BOW_W;
-  g += 0.3 * (vec3(1.0) * exp(-b * b) + vec3(0.25, 0.05, 0.0) * exp(-2.0 * (b - 1.1) * (b - 1.1)) + vec3(0.0, 0.04, 0.12) * exp(-2.0 * (b + 1.1) * (b + 1.1)))
-    + vec3(0.08) * exp(-pow((a - BOW_R + BOW_SUP) / 1.5, 2.0));
-  return g * uGlory.w;
-}
 vec3 A_shadeSea(vec3 p, vec3 n, vec3 rd, float t, float fp) {
   n = normalize(n - A_bump(p.xz - uSeaD.xy, fp));
   float hgt = smoothstep(-25.0, 55.0, p.y);
@@ -71,7 +51,6 @@ vec3 A_shadeSea(vec3 p, vec3 n, vec3 rd, float t, float fp) {
   float top = smoothstep(0.84, 0.985, n.y) * smoothstep(0.2, 0.75, hgt) * smoothstep(-0.2, 0.4, crease - 0.3);
   c = mix(c, uClLit * vec3(1.04, 1.03, 1.05) * A_SEALIT, 0.78 * top);
   c = mix(c, uClDeep, 0.35 * smoothstep(0.93, 0.7, n.y) * (1.0 - hgt * 0.5));
-  c += dot(c, vec3(0.2126, 0.7152, 0.0722)) * A_glory(rd);
   return c;
 }
 vec3 A_shadeStone(vec3 p, vec3 n, vec3 rd, float t, float fp, vec4 col, float yAbove) {

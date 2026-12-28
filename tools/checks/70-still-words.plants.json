@@ -1,5 +1,5 @@
 {
   "tools/checks/70-still-words.sh": [
-    {"file": "src/world/226-moonlit-stay.js", "find": "var STILL_WORDS = {\"hi-393x861\":[[25.1,", "with": "var STILL_WORDS = {\"hi-393x861\":[[35.1,", "why": "a table the stylesheet no longer matches: the live plan would hop off the still's at the cut"}
+    {"file": "src/world/226-moonlit-stay.js", "find": "var STILL_WORDS = {\"hi-393x861\":[[22.1,", "with": "var STILL_WORDS = {\"hi-393x861\":[[32.1,", "why": "a table the stylesheet no longer matches: the live plan would hop off the still's at the cut"}
   ]
 }
