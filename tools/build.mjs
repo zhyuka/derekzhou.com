@@ -136,6 +136,7 @@ function run(cmd, args) {   // a child process; resolves with its stderr, reject
 }
 
 async function build(out, stamp) {   // the plain build
+  if (process.env.CF_PAGES && !fs.existsSync(path.join(ROOT, 'clips'))) await (await import('./preview-sets.mjs')).previewSets();   // (THROWAWAY branch: live's sets into the preview)
   if (path.resolve(out) === SITE || path.resolve(out) === SRC) die('the output folder cannot be site/ or src/');
   fs.rmSync(out, { recursive: true, force: true });
   fs.cpSync(SITE, out, { recursive: true });
