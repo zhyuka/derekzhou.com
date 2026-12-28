@@ -111,7 +111,10 @@
     ];
     EP = {};
     noiseInit();   // (the noise's texture, and its bake's stream: no program)
-    list = list.filter(function (l) { return l[0] !== 'virga' || lateCan(); });   // (physics: clouds/virga: only where programs can be made after the show (073: late); where every program is made before it (no parallel compile: WebKit, the byte-target phones) none, so the boot never pays for it, and its bodies carry none: 410)
+    list = list.filter(function (l) { return l[0] !== 'virga' || lateWhere(); });   // (physics: clouds/virga: only where programs can be made after the show (073: late); where every program is made before it (no parallel compile: WebKit, the byte-target phones) none, so the boot never pays for it, and its bodies carry none: 410)
+    /* (SOAK, 2026-12-28, the hub: "a restored visit should draw what a visit never lost draws") a restore's boot makes every
+       program before it shows (073: none late), virga's too where the first boot made it: by lateCan, as this was, a restored
+       visit never drew a strand again (a rainy desktop visit: 5,286 strands offered in minutes 3-5, none after a loss at 2:00) */
     list.forEach(function (l) { EP[l[0]] = compile(l[1], l[2], 'engine.' + l[0]); });
     BAKEFB = gl.createFramebuffer();
     makeCreatures();

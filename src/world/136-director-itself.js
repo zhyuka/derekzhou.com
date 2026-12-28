@@ -4,7 +4,11 @@
     var F = K.family, NV = K.pvec.length, PB = K.pbound;
     D.NV = NV;
     D.fam = {};
-    ['B', 'S', 'N'].forEach(function (n, k) {
+    /* (SOAK, 2026-12-28) the families the field reads: B and S (addFam, D.fieldP). The spec's third, N (K.family.N: a
+       100 m lattice, 4.5 km out), had no reader: its values fed only its own running mean, while its table took about
+       7,200 records at the landing and 740 more a minute of flight, kept for the visit (about 13 MB of the JS heap an
+       hour; test/sims/soak.mjs). It is no longer committed; B's and S's seeds keep their k */
+    ['B', 'S'].forEach(function (n, k) {
       var f = F[n];
       // the warp of a lattice's distances (organic outlines): amplitude and wavelength scale with the anchors' size
       var wA = f.wA || 0, wL = f.wL || 1000;
