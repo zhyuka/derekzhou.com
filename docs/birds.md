@@ -319,11 +319,11 @@ If the perch gets away it goes round once, far out, then flies on. How
 many may be down, and come down together: THE LIFE ON THE WORDS. On the perch it faces
 any way round, at random (the owner, 2026-11-30: "Shouldn't they be 360°";
 2026-12-25: "they should face in random directions"), no wind in it, turns by
-steps of 10-40 deg either way and now and then hops round 90 or 180 deg, scans with its head, raises its wings or rouses (a tenth
+steps of 10-40 deg either way and now and then hops round, 90 to 180 deg, shifts its weight, raises its wings or rouses (a tenth
 of its time at most, at gaps of its own; never on the name, where its raised or shaken wings would stand in the
 letters: the hub, 2026-12-10 09:44Z, 13:08Z), walks a stroke (planned to stay on
 its flat middle, never onto the shoulder where it ends), steps aside
-for a newcomer, keeping 0.6 of a span from any other. It leaves by its own
+for a newcomer, keeping 0.7 of a span from any other (SPACING, below). It leaves by its own
 wish, to a flock of its kind passing (it joins it), or startled: a crouch
 and a lean, a leap, a few strong beats, then on in the world on any
 bird's goal (out into the distance, by the eye, down into the cloud, on).
@@ -635,7 +635,7 @@ fold's crossing: its folded wings' trailing edges at its spine (235 WRAP.te 90),
 outline test fails (with the wrap the arms' sweep no longer parts them: swept straight back, -90, its test passed).
 THE WAY IT FACES: any way round, at random (the owner, 2026-12-25: "they should face in random directions"). Each landing
 picks its heading evenly over the whole circle (touchYaw, 262: the wind no longer in it), and on the perch it turns at
-random, a step of 10-40 deg either way or now and then a hop round 90 or 180 (264; wantYaw, the wind's bias, gone).
+random, a step of 10-40 deg either way or now and then a hop round, 90 to 180 (264; wantYaw, the wind's bias, gone).
 Standing, it is no sliver side on (the seat's settled M was, 0.16-0.17 of its span), so no facing is kept from it (SIDE
 and restYaw gone). Its heading is kept within a half turn of 0 (yawN, 260): turns at random wound it past -560 deg, and
 a forced turn then spun 1,131 deg in one hop. Nor do two neighbours stand as one stamp (the by-eye review, 3b): a bird
@@ -776,7 +776,7 @@ at dusk and leave as one at first light, on the sky's state, never a timer:
   call while one is coming down; 8 at most); more crows commute at blue hour;
 - afterglow, blue hour and night: a crow on the name never leaves of its own
   wish nor to a passing flock; it stays settled,
-  with a rare rouse (every 12-30 s at most, no walks);
+  with a rare turn until it roosts (every 12-30 s at most; no walk, and no rouse on the name);
 - first light after the night: the crouch runs down the row (left to right)
   within 0.25-0.7 s and they leave as one loose flock (each joining the
   first up); one bold bird now and then stays on; a row of more than 3
