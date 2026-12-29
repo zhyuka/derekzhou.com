@@ -37,7 +37,9 @@ jobs:
 
       - name: The key of this shard's checks that declare inputs
         id: ck
-        run: echo "key=$(node tools/check.mjs --cache-key --shard ${{ matrix.shard }}/10)" >> "$GITHUB_OUTPUT"
+        run: |
+          k=$(node tools/check.mjs --cache-key --shard ${{ matrix.shard }}/10)
+          echo "key=$k" >> "$GITHUB_OUTPUT"
       - name: Main's passes on these very inputs (a branch)
         if: github.ref != 'refs/heads/main' && steps.ck.outputs.key != 'none'
         uses: actions/cache/restore@v4

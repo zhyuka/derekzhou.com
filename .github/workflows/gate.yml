@@ -88,8 +88,10 @@ jobs:
       - name: Each build's content hash (T1's records are kept by it)
         id: builds
         run: |
+          set -o pipefail
           h() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-24); }
-          echo "base=$(h "$RUNNER_TEMP/served/base")" >> "$GITHUB_OUTPUT"; echo "head=$(h "$RUNNER_TEMP/served/head")" >> "$GITHUB_OUTPUT"
+          b=$(h "$RUNNER_TEMP/served/base"); n=$(h "$RUNNER_TEMP/served/head")
+          echo "base=$b" >> "$GITHUB_OUTPUT"; echo "head=$n" >> "$GITHUB_OUTPUT"
       - name: The shader census (base against head)
         id: glsl
         run: |

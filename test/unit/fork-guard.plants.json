@@ -7,6 +7,7 @@
     {"file": ".github/workflows/gate.yml", "find": "    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()", "with": "    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false'", "why": "T1's four runners finish a superseded gate while the push's own waits"},
     {"file": ".github/workflows/validate.yml", "find": "    timeout-minutes: 40\n", "with": "", "why": "a validate shard that hangs holds its runner and the gate for six hours"},
     {"file": ".github/workflows/validate.yml", "find": "  GIT_HTTP_LOW_SPEED_TIME: '60'\n", "with": "", "why": "a checkout whose transfer stalls waits for ever again (an hour, in one validate shard)"},
-    {"file": ".github/workflows/validate.yml", "find": "with: { version: '1.49.1' }", "with": "with: { version: '1.63.0' }", "why": "the checks measured in another Chromium than the one their scripts name"}
+    {"file": ".github/workflows/validate.yml", "find": "with: { version: '1.49.1' }", "with": "with: { version: '1.63.0' }", "why": "the checks measured in another Chromium than the one their scripts name"},
+    {"file": ".github/workflows/gate.yml", "find": "          b=$(h \"$RUNNER_TEMP/served/base\"); n=$(h \"$RUNNER_TEMP/served/head\")\n          echo \"base=$b\"", "with": "          n=x; echo \"base=$(h \"$RUNNER_TEMP/served/base\")\"", "why": "a build that is not there hashes as empty, both sides the same: no shader census, T1's records under one key"}
   ]
 }

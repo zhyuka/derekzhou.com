@@ -108,3 +108,14 @@ test('validate: the checks\' browser is the cached one, of the version the check
     assert.deepEqual(got, Array(n).fill([...want][0]), f);
   }
 });
+
+test('gate: a cache key or a build hash that could not be made fails its step, never an empty key', () => {
+  const key = stepScript('validate.yml', 'The key of this shard\'s checks that declare inputs').replace('${{ matrix.shard }}', '0');
+  assert.equal(runStep(key, { bin: { node: 'echo abc' } }).set.key, 'abc');
+  assert.notEqual(runStep(key, { bin: { node: 'exit 1' } }).code, 0, 'check.mjs crashed');
+  const hash = stepScript('gate.yml', 'Each build\'s content hash (T1\'s records are kept by it)'), d = fs.mkdtempSync(path.join(TMP, 'served-'));
+  const at = (...sides) => { for (const s of sides) { fs.mkdirSync(path.join(d, 'served', s), { recursive: true }); fs.writeFileSync(path.join(d, 'served', s, 'a'), s); } return runStep(hash, { env: { RUNNER_TEMP: d } }); };
+  assert.notEqual(at().code, 0, 'no builds: not two equal hashes');
+  assert.notEqual(at('base').code, 0, 'no head');
+  const r = at('base', 'head'); assert.equal(r.code, 0, r.log); assert.match(r.set.base, /^[0-9a-f]{24}$/); assert.notEqual(r.set.base, r.set.head);
+});
