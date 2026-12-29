@@ -72,7 +72,8 @@ Before a change to the world, its kits or the ink birds:
 - The live check after a deploy: the page's words, the world drawing at a
   day and a night hour, the still skies with no WebGL2 and no script; the
   home page served from the build (/build.txt names the commit), and /CLAUDE.md, /%43LAUDE.md,
-  /.github/workflows/validate.yml and /subset-fonts.sh each answering 404.
+  /.github/workflows/validate.yml and /subset-fonts.sh each sent home with a 301 by site/\_redirects
+  (a 404 without it; .github/ci/smoke.mjs takes either).
 - Known cells (LAND, 2026-11-26; the hub's ruling: accepted, no change): the words' worst contrast
   against the brightest ground pixel under each role, on the two bright horizons of all 16 openings
   (tools/visit/word-contrast.mjs), is at or over the stage-2 4.90 everywhere but two credit cells,

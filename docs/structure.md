@@ -33,7 +33,7 @@ site/assets/fonts/           Self-hosted WOFF2: Geist and Geist Mono, full faces
 site/robots.txt              Allow search engines, block AI crawlers
 site/.well-known/security.txt  Vulnerability reporting
 site/\_headers               Cloudflare Pages security + caching + Early Hints headers
-site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com)
+site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com), and the repository's old root files sent home (docs/security.md)
 CLAUDE.md                    The short version; docs/ the full record, one file an area
 subset-fonts.sh              Regenerates the font subsets under their current names (the pages' letters: tools/fontglyphs.mjs) in site/assets/fonts (manual tooling; npm run fonts does it and the renaming in one step)
 download-fonts.sh            Fetches the full source fonts into site/assets/fonts (manual tooling)

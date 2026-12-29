@@ -144,8 +144,8 @@ reach it) and answers from it when the deployment has no file there: so
 after a file leaves the site, its old URL can still answer 200 for up to a
 week. A \_redirects rule is checked first: site/\_redirects sends the
 repository's old root files (/CLAUDE.md, /%43LAUDE.md, /.gitignore, the
-font scripts, /.github/*) home with a 301 until those entries expire
-(2026-11-12). CI
+font scripts, /.github/*) home with a 301. It was meant to last until those
+entries expired (2026-11-12) and is there still. CI
 fails if site/ holds anything but the kinds of file the site serves
 (HTML, CSS, JS, WOFF2, PNG, SVG, robots.txt, security.txt, the fonts'
 OFL.txt, \_headers, \_redirects, \_routes.json) or a file of the
