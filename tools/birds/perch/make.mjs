@@ -49,7 +49,7 @@ const R = await page.evaluate(async ({ d, rule, VW, VH, COL, links, credit, bio,
   q.font = '400 ' + S + 'px PG'; const M = q.measureText('Hxg'), sp = (q.measureText(' ').width + BIO_LS * S) / S;
   return { cols, links: links.map((w) => glyphs(w, 'PG').g), credit: glyphs(credit, 'PM').g,
     bio: { a: M.fontBoundingBoxAscent / S, d: M.fontBoundingBoxDescent / S, sp, w: bio.map((w) => glyphs(w, 'PG', BIO_LS)), t: bio } };
-}, { d, rule, VW, VH, COL, links, credit, bio, BIO_LS, sans: font('Geist-400-500.sub7.woff2'), mono: font('GeistMono-Regular.sub6.woff2') });
+}, { d, rule, VW, VH, COL, links, credit, bio, BIO_LS, sans: font('Geist-400-500.sub8.woff2'), mono: font('GeistMono-Regular.sub6.woff2') });
 await browser.close();
 
 function encodeName(cols) {
