@@ -841,8 +841,12 @@ time as a clip, play over the still while the world starts, and the world cuts i
   booted), the clip stood still for 1.3-2.4 s of the boot by its own clock, the longest stand 0.9-1.6 s, whether it
   played from its address or was fed through a MediaSource (two visits each), so the iPhones' cure does not carry over.
   It also put the world's show at 9.7-11.6 s against 9.3 s without it, and the page's longest frame at 2.0-2.5 s
-  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each, too few
-  to open it on. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
+  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each; a second
+  run settled it (2026-12-29, run 52414973751, six cold WebView visits on that day's boot). Through a MediaSource the
+  clip never stood (three visits), but its first frame came only at 2.6-6.5 s, once the whole file was in, and the
+  world showed at 5.1, 5.5 and 8.3 s against 5.1 s without a clip; from its address its first frame came at 1.7 s, it
+  stood 84 and 0 ms, and the world showed at 5.5 and 5.8 s. A clip that comes late, plays two or three seconds and
+  holds the world back buys nothing over the still, so the WebView keeps the still too. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
   drawn once.) site.js takes back hour.js's ask (--clip) on Android, and test/unit/clips.mjs pins it. The rule lives
   there, outside the clips' key (hour.js and world.js are in it), so opening Android later keeps the set.
   Desktops play it from its address, Safari on a Mac too (iOS and iPadOS through ManagedMediaSource, site.js). The
@@ -852,7 +856,12 @@ time as a clip, play over the still while the world starts, and the world cuts i
   page stopped answering for 609 s, in its one visit. Chrome, Edge and Firefox there stood about as long either way
   (0.5-2.5 s, early in stage D). On an Intel runner, whose WebGL is drawn on the CPU (the world never showed), Safari
   stood 0.28-0.83 s from its address and 0-0.17 s through ManagedMediaSource, with no hang in six visits (runs
-  52291219639, 52295238162). The Apple-silicon runner could not be had again that day, so Macs keep the address.
+  52291219639, 52295238162). The Apple-silicon run was had the next day (2026-12-29, run 52418658841, macos-26,
+  Safari 27.2, three cold visits each, alternating, on that day's boot): ManagedMediaSource did not hang, but the clip
+  stood 0.69, 1.84 and 0.98 s by its own clock through it (longest 0.62-1.64 s) against 0.34, 0.10 and 0.09 s from
+  its address; first frames 1.2-2.4 s against 1.4-1.7 s, the world shown at 6.1-7.7 s against 6.0-8.1 s. (Safari
+  gave the media source's frames a presentation time with an offset; their gaps, 0.31-0.85 s, agree that it stood.)
+  So Macs keep the address.
 - **The clip first.** (The hub, 2026-12-28; the owner, on cutting the wait before the opening moves: "Yes".) Where a
   clip is on its way, the world's boot waits for the clip's first frame on screen, two frames on (456 clipFirst, asked
   by 520 bootSoon after the page's paint). On a real iPhone (SE 3, cold) stage B's filter probe held the page from 382
