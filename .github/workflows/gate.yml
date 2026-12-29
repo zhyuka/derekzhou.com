@@ -70,6 +70,7 @@ jobs:
           echo "::notice::$BRANCH has no open PR: T1 skips (a preview); push again once its PR is open to compare it"; echo "has_pr=false" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: The base (main's tip where this branch left it; on main, main's tip before this push)
         id: base
@@ -149,6 +150,7 @@ jobs:
       S: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -227,6 +229,7 @@ jobs:
     name: looks (${{ matrix.shard }}/8)
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -282,6 +285,7 @@ jobs:
     name: paint-loads (${{ matrix.shard }}/3)
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -310,6 +314,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: |
             tools
             .github/ci
@@ -332,6 +337,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: .github/ci
       - if: needs.t1.outputs.sha_0 != '' || needs.t1.outputs.sha_1 != '' || needs.t1.outputs.sha_2 != '' || needs.t1.outputs.sha_3 != ''
         uses: actions/download-artifact@v4

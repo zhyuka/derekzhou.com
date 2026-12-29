@@ -23,6 +23,7 @@ jobs:
       HAS_KEY: ${{ secrets.GCP_TESTLAB_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - name: The page
         id: plan
         env:

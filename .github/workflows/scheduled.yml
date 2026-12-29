@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - name: Set up Node
         uses: actions/setup-node@v4
         with:

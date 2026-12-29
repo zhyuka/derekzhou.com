@@ -144,3 +144,10 @@ test('gate: a file moved away is a change to its old path too (git names a renam
   const y = fs.readFileSync(path.join(DIR, 'validate.yml'), 'utf8');
   assert.equal((y.match(/git diff [^\n]*--name-only/g) || []).length, 2); assert.ok(!/git diff --name-only/.test(y), 'the plants of a moved file too');
 });
+
+test('workflows: a checkout leaves no token on the runner, but for validate.yml\'s two jobs that fetch main', () => {
+  for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x))) {
+    const steps = fs.readFileSync(path.join(DIR, f), 'utf8').split(/\n      - /).filter((t) => t.startsWith('uses: actions/checkout@')), kept = steps.filter((t) => !/persist-credentials: false/.test(t)).length;
+    assert.equal(kept, f === 'validate.yml' ? 2 : 0, f);
+  }
+});
