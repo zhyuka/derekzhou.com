@@ -84,13 +84,11 @@ function landing(tr, sim, kind) {
   return r;
 }
 
-const SEEN_NAMED = { 'click 414x896 12': 24.7 }, ONCE_NAMED = { 'click 360x640 8': 1 };
-const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 6.4, 'click 1920x1080 4': 14.1, 'click 2560x1440 12': 11.8, 'click 820x1180 12': 11.4, 'click 360x640 8': 6.2, 'click 414x896 12': 6.2, 'click 960x600 59': 5.8 };
-function seenRule(L, who, key) {
+const NEAR_OUT = 3;
+function seenRule(L, who) {
   if (!(L.down < Infinity)) return null;
-  const cap = NEAR_NAMED[key] !== undefined ? NEAR_NAMED[key] + 0.3 : NEAR_OUT;
-  if (L.near) return L.outAfter > cap || !L.seenAtTouch ? `${who}, picked in view ${L.pickRng.toFixed(1)} m from its perch, out of view ${L.outAfter.toFixed(1)} s after the pick (at most ${NEAR_NAMED[key] !== undefined ? 'its measure, ' + NEAR_NAMED[key] : NEAR_OUT})${L.seenAtTouch ? '' : ', unseen at the touch'}` : null;
-  return L.seenFrom < (SEEN_NAMED[key] !== undefined ? SEEN_NAMED[key] - 0.3 : 25) ? `${who} came into view only ${L.seenFrom.toFixed(1)} m from its perch` : null;
+  if (L.near) return L.outAfter > NEAR_OUT || !L.seenAtTouch ? `${who}, picked in view ${L.pickRng.toFixed(1)} m from its perch, out of view ${L.outAfter.toFixed(1)} s after the pick (at most ${NEAR_OUT})${L.seenAtTouch ? '' : ', unseen at the touch'}` : null;
+  return L.seenFrom < 25 ? `${who} came into view only ${L.seenFrom.toFixed(1)} m from its perch` : null;
 }
 function cases(name, check, n = N, sizes = SIZES) {
   const out = [];
@@ -129,16 +127,16 @@ function landCaseOn(name, by, kind, n, o) {
         slack.push(`${p.size} seed ${p.seed} (the perch ${perchAir(tr, p.sim).toFixed(2)} m/s through the air): ${down < Infinity ? 'down ' + fmt(down) : gave < Infinity ? 'gave up ' + fmt(gave) : 'still on its way at ' + (q.sim.t - q.t0 | 0) + ' s'}`);
         const iq = invariants(q); w.push(...iq); more += iq.length;
         if (!(down < Infinity) && !(gave < Infinity)) hard.push(`bird ${i}, its perch slack, still on its way at ${q.sim.t - q.t0 | 0} s`);
-        { const m = seenRule(L, `bird ${i}`, `${name} ${p.size} ${p.seed}`); if (m) hard.push(m); }
+        { const m = seenRule(L, `bird ${i}`); if (m) hard.push(m); }
         if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
         return;
       }
       const L = landing(tr, p.sim, kind), down = L.down - p.t0; downs.push(down);
       if (!(down <= by)) w.push(`bird ${i} down ${fmt(down)} (by ${by} s)`);
-      { const m = seenRule(L, `bird ${i}`, `${name} ${p.size} ${p.seed}`); if (m) hard.push(m); }
+      { const m = seenRule(L, `bird ${i}`); if (m) hard.push(m); }
       if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
       const go = o.once ? Math.max(0, ...tr.map((r) => r.go || 0)) : 0;
-      if (go > (ONCE_NAMED[`${name} ${p.size} ${p.seed}`] || 0)) hard.push(`bird ${i} carried off its last leg and planned again ${go} times`);
+      if (go > 0) hard.push(`bird ${i} carried off its last leg and planned again ${go} times`);
     });
     return { ok: !w.length && !hard.length, hard: invariants(p).length + more + hard.length, why: w.concat(hard).join('; ') };
   };
