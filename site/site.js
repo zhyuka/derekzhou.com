@@ -23,13 +23,14 @@
   function plain() { if (failed) return; failed = true; if (!shown && (!ou || v.getAttribute('src') == ou)) { v.setAttribute('src', url); play(); } }
   if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
     try {
-      var ms = new MS(), sb = null, c = new Uint8Array(0), n = 0, end = 0, cut = 0, head = 0, frags = 0, put = 0, done = false, open = false; ou = URL.createObjectURL(ms);
+      var ms = new MS(), sb = null, c = new Uint8Array(0), n = 0, end = 0, cut = 0, head = 0, frags = 0, put = 0, len = 0, done = false, open = false; ou = URL.createObjectURL(ms);
       var take = function (b) {
         if (n + b.length > c.length) { var g = new Uint8Array(Math.max(2 * c.length, n + b.length)); g.set(c.subarray(0, n)); c = g; }
         c.set(b, n); n += b.length;
         for (var z; end + 8 <= n && (z = (c[end] << 24 | c[end + 1] << 16 | c[end + 2] << 8 | c[end + 3]) >>> 0) >= 8 && end + z <= n;) {
-          end += z;
-          if (c[end - z + 4] == 109 && c[end - z + 5] == 100 && c[end - z + 6] == 97 && c[end - z + 7] == 116) { cut = end; if (++frags == 8) head = end; }
+          var b0 = end; end += z;
+          if (c[b0 + 4] == 109 && c[b0 + 5] == 100 && c[b0 + 6] == 97 && c[b0 + 7] == 116) { cut = end; if (++frags == 8) head = end; }
+          else if (c[b0 + 4] == 115 && c[b0 + 5] == 105 && c[b0 + 6] == 100 && c[b0 + 7] == 120 && z >= 52) { var d = new DataView(c.buffer, c.byteOffset + b0, z), k = c[b0 + 8] ? 40 : 32, w = 0; for (var j = d.getUint16(k - 2); j--;) w += d.getUint32(k + 12 * j + 4); len = w / d.getUint32(16); }
         }
       };
       var go = function () {
@@ -40,10 +41,11 @@
             for (var i = 4; i + 8 < n && i < 65536; i++) if (c[i] == 97 && c[i + 1] == 118 && c[i + 2] == 99 && c[i + 3] == 67) { t = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + c[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
             if (!t || !MS.isTypeSupported(t)) { plain(); return; }
             sb = ms.addSourceBuffer(t);
+            if (len > 0) try { ms.duration = len; } catch (e) {}
             sb.addEventListener('updateend', go);
             sb.addEventListener('error', plain);
           }
-          var to = !put ? head || n : done ? n : sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - v.currentTime < .7 ? cut : put;
+          var to = !put ? head || n : done ? n : cut - put >= head / 2 && sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - v.currentTime < .7 ? cut : put;
           if (to > put) { sb.appendBuffer(c.subarray(put, to)); put = to; } else if (done && ms.readyState == 'open') ms.endOfStream();
         } catch (e) { plain(); }
       };

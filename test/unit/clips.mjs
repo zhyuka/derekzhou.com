@@ -233,7 +233,7 @@ function feedSite({ status = 200, stream = true, failAt = -1 } = {}) {
   class SB {
     constructor() { this.updating = false; this.l = {}; this.buffered = { get length() { return S.appended.length ? 1 : 0; }, end: () => S.ends.filter((e) => e <= S.appended.reduce((a, b) => a + b.length, 0)).length * 0.1 }; }
     addEventListener(k, f) { this.l[k] = f; }
-    appendBuffer(b) { if (this.updating) throw new Error('append while updating'); this.updating = true; S.appended.push(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); log.push(['append', b.byteLength, S.sent, S.done]); }
+    appendBuffer(b) { if (this.updating) throw new Error('append while updating'); this.updating = true; S.appended.push(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); log.push(['append', b.byteLength, S.sent, S.done, S.ms.duration]); }
   }
   class MMS {
     static isTypeSupported() { return true; }
@@ -275,6 +275,9 @@ test('clips: on iOS the head goes in as soon as its eight fragments have come, t
   assert.equal(a1[1], head, 'the first append: the init segment, the index and the first eight fragments, no more');
   assert.equal(a1[3], false, 'before the clip was all in');
   assert.ok(S.log.find((x) => x[0] === 'type')[1].startsWith('video/mp4; codecs="avc1.'), 'the codec read from the clip\'s own avcC');
+  let sx = 0; while (S.clip.toString('latin1', sx + 4, sx + 8) !== 'sidx') sx += S.clip.readUInt32BE(sx);
+  const k = sx + (S.clip[sx + 8] ? 40 : 32), len = S.clip.readUInt32BE(k + 4) / S.clip.readUInt32BE(sx + 16);
+  assert.ok(len > 1 && Math.abs(a1[4] - len) < 1e-9, `the source given the clip's whole length from its index (${a1[4]} s, the index ${len} s) before the head, so a dry buffer waits instead of ending the clip`);
   await S.settle();
   while (S.sent < S.clip.length) { await S.send(4096); await S.settle(); }
   assert.equal(S.appends().length, 1, 'while a second of the head is still ahead, nothing more until the clip is all in');
@@ -286,16 +289,19 @@ test('clips: on iOS the head goes in as soon as its eight fragments have come, t
   assert.ok(!S.log.some((x) => x[0] === 'src' && !/^blob:/.test(x[1])), 'never the plain address');
 });
 
-test('clips: on a slow link the fragments in hand go in as the time ahead runs short (under 0.7 s), each append ending on a fragment', async () => {
+test('clips: on a slow link the fragments in hand go in as the time ahead runs short (under 0.7 s), half a head at least, each append ending on a fragment', async () => {
   const S = feedSite(); await S.open();
   while (S.sent < S.ends[7]) await S.send(4096);
   await S.settle();
+  await S.send(30000); await S.settle();
+  assert.equal(S.appends().length, 1, 'with more than 0.7 s ahead, nothing more');
   S.video.currentTime = 0.4;
-  await S.send(12000);
-  const a = S.appends();
-  assert.equal(a.length, 2, 'a second append before the clip is all in');
-  assert.ok(S.ends.includes(a[0][1] + a[1][1]), 'it ends where a fragment ends');
-  assert.ok(a[0][1] + a[1][1] <= S.sent, 'only bytes in hand');
+  while (S.appends().length < 2 && !S.done) await S.send(4096);
+  const a = S.appends(), head = S.ends[7];
+  assert.equal(a[1][3], false, 'a second append before the clip is all in');
+  assert.ok(S.ends.includes(head + a[1][1]), 'it ends where a fragment ends');
+  assert.ok(a[1][1] >= head / 2, `half a head at least (${a[1][1]} of ${head} B), so a crawling link does not append fragment by fragment`);
+  assert.ok(head + a[1][1] <= a[1][2], 'only bytes in hand');
   await S.settle();
   while (!S.done) { await S.send(8192); await S.settle(); }
   await S.settle();
