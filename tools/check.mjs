@@ -190,7 +190,8 @@ if (has('--prove')) {
   if (has('--dry')) { for (const p of todo) console.log('would  ' + p.check.padEnd(20) + ' ' + p.why + '  [' + plantCost(p).toFixed(1) + ' s]'); await done(bad); }
   if (todo.length && !has('--no-build')) for (const c of build) { const r = await run(c); report(r); if (!r.ok) process.exit(1); }
   let undo = null;
-  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(sig, () => { if (undo) undo(); process.exit(code); });
+  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(sig, () => process.exit(code));
+  process.on('exit', () => { if (undo) undo(); });
   for (const p of todo) {
     const c = pick(p.check)[0];
     if (p.self) { console.log('self   ' + c.slug.padEnd(20) + ' ' + p.why); continue; }
