@@ -96,7 +96,7 @@ Platform Engineering, and Product Development."; canonical https://derekzhou.com
 its JSON-LD a WebPage about the home page's Person (@id https://derekzhou.com/#person).
 
 Today's five paragraphs are first person and name no year: AI efficiency at Accenture,
-generative UI, life sciences at Accenture (the lab agents), talent technology at Allstate
+generative UI, the AI agents for laboratory research, talent technology at Allstate
 and Norfolk Southern, and what the owner is passionate about.
 The first nine (2026-12-12) were the hub's, written from the owner's answers about
 each project: the usage coach gathers a person's AI usage from Copilot, ChatGPT and
