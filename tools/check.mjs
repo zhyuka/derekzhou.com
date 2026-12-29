@@ -195,9 +195,11 @@ if (has('--prove')) {
     const c = pick(p.check)[0];
     if (p.self) { console.log('self   ' + c.slug.padEnd(20) + ' ' + p.why); continue; }
     const f = path.join(ROOT, p.file || p.create), keep = p.create ? null : fs.readFileSync(f);
+    if (p.create && fs.existsSync(f)) { console.log('FAIL   ' + c.slug.padEnd(20) + ' ' + p.create + ' exists: a plant creates a new file, and removes it after'); bad = 1; continue; }
+    if (keep && p.find === p.with) { console.log('FAIL   ' + c.slug.padEnd(20) + ' the plant changes nothing: ' + p.why); bad = 1; continue; }
     if (keep && !keep.toString('utf8').includes(p.find)) { console.log('FAIL   ' + c.slug.padEnd(20) + ' the plant\'s text is not in ' + p.file); bad = 1; continue; }
     undo = () => { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f, { force: true }); undo = null; };
-    fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, p.with) : 'planted\n');
+    fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, () => p.with) : 'planted\n');
     const t0 = Date.now();
     let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (undo) undo(); }
     if (p.rebuild) for (const b of build) await run(b);
@@ -209,7 +211,7 @@ if (has('--prove')) {
     if (ok && !want && by) console.log('       by ' + by[1] + (p.test === by[1] ? '' : p.test ? ' (not its named test, "' + p.test + '")' : ' (name it: "test")'));
     if (!ok) { bad = 1; console.log(r.out.trim().split('\n').slice(-6).map((l) => '     | ' + l).join('\n')); }
   }
-  const unproved = SH && SH[0] !== 0 ? [] : rest.concat(sched).filter((c) => !P.some((p) => p.check === (c.base || c.slug))).map((c) => c.base || c.slug).filter((x, i, a) => a.indexOf(x) === i);
+  const unproved = SH && SH[0] !== 0 ? [] : rest.concat(sched).filter((c) => !P.some((p) => p.check === (c.base || c.slug) && p.expect !== 'pass')).map((c) => c.base || c.slug).filter((x, i, a) => a.indexOf(x) === i);
   if (unproved.length) { console.log('no plant: ' + unproved.join(', ')); bad = 1; }
   await done(bad);
 }
