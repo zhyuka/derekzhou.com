@@ -3,12 +3,12 @@ const require = createRequire(import.meta.url), FP = require('../fakepage.cjs');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), GOLD = path.join(ROOT, 'test/golden/boot-frames.json'), GOLDB = path.join(ROOT, 'test/golden/boot-bakes.json');
 const site = process.argv[2], WRITE = process.argv.includes('--write');
 if (!site || !fs.existsSync(path.join(site, 'index.html'))) { console.error('usage: node test/sims/boot.mjs SITE_DIR [--write]'); process.exit(2); }
-const page = FP.loadScripts(site, FP.scriptsOf(site)), now = {}, bakes = {}, bad = [];
+const page = FP.loadScripts(site, FP.scriptsOf(site)), now = {}, bakes = {}, PLAIN = {}, bad = [];
 for (const d of FP.DEVICES) {
   const w = d.wins[0], R = await FP.run({ dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 }, page);
   if (!R.shown) bad.push(`${d.id}: the world never showed (${R.frames} frames${R.errors.length ? '; ' + R.errors[0].slice(0, 120) : ''})`);
   else if (R.errors.length) bad.push(`${d.id}: page errors: ${R.errors[0].slice(0, 160)}`);
-  now[d.id] = R.shownF; bakes[d.id] = { vox: R.vox, draws: R.draws };
+  now[d.id] = R.shownF; bakes[d.id] = { vox: R.vox, draws: R.draws }; PLAIN[d.id] = R;
 }
 {
   const d = FP.DEVICES.find((x) => x.id === 'phone'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
@@ -20,7 +20,7 @@ for (const d of FP.DEVICES) {
 }
 {
   const d = FP.DEVICES.find((x) => x.id === 'webkit'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
-  const [N, A, B, C] = [await FP.run(V, page, {}), await FP.run(V, page, { clip: 20 }), await FP.run(V, page, { clip: 1e9 }), await FP.run(V, page, { clip: 'refused' })];
+  const [N, A, B, C] = [PLAIN.webkit, await FP.run(V, page, { clip: 20 }), await FP.run(V, page, { clip: 1e9 }), await FP.run(V, page, { clip: 'refused' })];
   if (!(A.shown && A.clipF === 20 && A.ctxF > A.clipF && A.ctxF <= A.clipF + 4)) bad.push(`the clip's first frame at ${A.clipF}: the world's context made at frame ${A.ctxF} (it must come in the 4 frames after), shown ${A.shown}`);
   if (!(B.shown && B.ctxF >= 36 && B.ctxF <= 42)) bad.push(`a clip that never comes: the world's context made at frame ${B.ctxF}, shown ${B.shown} (it must go on by about frame 38)`);
   if (!(C.shown && C.ctxF <= N.ctxF + 1 && C.shownF <= N.shownF + 1)) bad.push(`a clip refused: the world's context at frame ${C.ctxF}, shown at ${C.shownF}; with no clip ${N.ctxF} and ${N.shownF} (it must not wait)`);
@@ -29,7 +29,7 @@ for (const d of FP.DEVICES) {
 }
 {
   const d = FP.DEVICES.find((x) => x.id === 'phone'), w = d.wins[0], V = { dev: d, n: 0, seed: 0x9e3779b9, hour: 11.5, w: w[0], h: w[1], dpr: w[2], hz: 60, t0: 200 };
-  const A = await FP.run(V, page, {}), B = await FP.run(V, page, { fenceLag: 40 });
+  const A = PLAIN.phone, B = await FP.run(V, page, { fenceLag: 40 });
   if (!(B.shown && B.statusF >= B.flushF + 40)) bad.push(`a fence 40 frames late: the batch flushed at frame ${B.flushF}, the first status read at ${B.statusF} (it must wait for the fence), shown ${B.shown}`);
   if (!(A.statusF > A.flushF && A.statusF <= A.flushF + 2)) bad.push(`a fence at once: the first status read at frame ${A.statusF}, the batch at ${A.flushF} (it must come the next frame)`);
   const C = await FP.run(V, page, { fenceLag: 40, lateScript: ['inkbirds.js', 10] });
