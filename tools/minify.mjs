@@ -5,7 +5,7 @@ import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import * as acorn from 'acorn';
 
-const TERSER_VERSION = '5.51.2';
+const TERSER_VERSION = '5.51.4';
 const STEMS = ['world', 'inkbirds', 'realm-kit', 'realm-dunes', 'realm-above', 'sound', 'score'];
 const NAME = new RegExp('^(' + STEMS.join('|') + ')(\\.v\\d+)?\\.js$');
 

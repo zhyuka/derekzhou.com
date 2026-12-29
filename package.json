@@ -3,7 +3,7 @@
   "private": true,
   "description": "The build tools of the site (not served): terser, pinned, for tools/minify.mjs; npm run check:quick, the seconds-long checks (tools/check-quick.mjs); npm run work writes /work's projects into site/work.html (tools/work.mjs), npm run fonts re-cuts and renames a font that lacks a letter (tools/fonts.mjs).",
   "devDependencies": {
-    "terser": "5.51.2"
+    "terser": "5.51.4"
   },
   "scripts": {
     "check:quick": "node tools/check-quick.mjs",
