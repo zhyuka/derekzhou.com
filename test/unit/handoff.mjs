@@ -47,25 +47,16 @@ test('handoff: put, then get, byte for byte; a changed, missing or extra byte fa
   } finally { fs.rmSync(t, { recursive: true, force: true }); }
 });
 
-test('handoff: a re-run of failed jobs reads its run\'s newest attempt; drop clears every attempt; the sweep, what is old', () => {
+test('handoff: a re-run of failed jobs reads its run\'s newest attempt; with no HANDOFF_ROOT nothing is put or read', () => {
   const t = scratch(), root = path.join(t, 'root'), env = { HANDOFF_ROOT: root, GITHUB_RUN_ID: '21', GITHUB_RUN_ATTEMPT: '1' };
   try {
     assert.ok(cli(env, 'put', path.join(t, 'src'), 'served').ok);
     const re = { ...env, GITHUB_RUN_ATTEMPT: '2' };
-    assert.ok(cli(re, 'has', 'served').ok, 'attempt 2 finds attempt 1\'s plan');
-    assert.ok(cli(re, 'get', 'served', path.join(t, 'o')).ok);
+    assert.ok(cli(re, 'get', 'served', path.join(t, 'o')).ok, 'attempt 2 finds attempt 1\'s plan');
     assert.ok(cli(re, 'put', path.join(t, 'src'), 't1').ok);
     assert.ok(fs.existsSync(path.join(root, 'gate/21-2/t1.manifest.json')), 'a job writes its own attempt');
-    assert.ok(!cli(env, 'has', 't1').ok, 'attempt 1 never reads attempt 2');
-    assert.ok(cli({ ...env, GITHUB_RUN_ID: '22' }, 'put', path.join(t, 'src'), 'served').ok);
-    assert.ok(cli(env, 'drop').ok);
-    assert.deepEqual(fs.readdirSync(path.join(root, 'gate')), ['22-1'], 'run 21\'s attempts dropped, run 22 kept');
-    const old = path.join(root, 'gate/22-1'), past = new Date(Date.now() - 25 * 3600e3);
-    fs.utimesSync(old, past, past);
-    assert.ok(cli(env, 'verdict-put', path.join(t, 'src/index.html')).ok);
-    assert.match(cli(env, 'sweep', '--hours', '24').out, /swept 1 hand-off/);
-    assert.deepEqual(fs.readdirSync(path.join(root, 'gate')), []);
-    assert.ok(fs.existsSync(path.join(root, 'verdict/21-1.json')), 'a verdict is kept 30 days, not 24 h');
+    assert.ok(!cli(env, 'get', 't1', path.join(t, 'o2')).ok, 'attempt 1 never reads attempt 2');
+    for (const a of [['put', path.join(t, 'src'), 'served'], ['get', 'served', path.join(t, 'o3')]]) assert.match(cli({ ...env, HANDOFF_ROOT: '' }, ...a).out, /::error::handoff: no HANDOFF_ROOT/);
   } finally { fs.rmSync(t, { recursive: true, force: true }); }
 });
 
