@@ -38,6 +38,9 @@ function golden(key, value) {
 if (WRITE) process.on('beforeExit', () => {
   for (const [f, g] of Object.entries(GOLDS)) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
+    const was = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}, left = Object.keys(was).filter((k) => !(k in g));
+    for (const k of left) g[k] = was[k];
+    if (left.length) console.log('unit: kept ' + left.join(', ') + ' as they were: no test that ran asked for them (one that failed first, or a value to delete by hand)');
     fs.writeFileSync(f, JSON.stringify(Object.fromEntries(Object.keys(g).sort().map((k) => [k, g[k]])), null, 1) + '\n');
     console.log('unit: wrote ' + path.relative(ROOT, f) + ' (' + Object.keys(g).length + ' values)');
   }
