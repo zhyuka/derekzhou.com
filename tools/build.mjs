@@ -105,13 +105,13 @@ async function build(out, stamp) {
     if (fs.existsSync(path.join(out, n))) die(n + ' is in site/ and in src/birds/model/: one source only');
     fs.copyFileSync(path.join(WING, n), path.join(out, n));
   }
-  const parts = path.resolve(out) + '.parts', dev = path.join(parts, 'src'), ship = path.join(parts, 'ship');
+  const parts = path.resolve(out) + '.parts', asm = path.join(parts, 'src');
   fs.rmSync(parts, { recursive: true, force: true });
-  await Promise.all([run(process.execPath, [PARTS, 'assemble', '--min-glsl', SRC, dev]), run(process.execPath, [PARTS, 'assemble', '--ship', '--min-glsl', SRC, ship])]);
-  const world = fs.readFileSync(path.join(dev, 'world.js'), 'utf8'), pn = workerName(world);
+  await run(process.execPath, [PARTS, 'assemble', '--min-glsl', SRC, asm]);
+  const world = fs.readFileSync(path.join(asm, 'world.js'), 'utf8'), pn = workerName(world);
   if (pn) fs.writeFileSync(path.join(out, pn), (await buildPlan(world, pn)).text);
-  await run(process.execPath, [MINIFY, '--build', ship, out]);
-  const written = fs.readdirSync(ship).filter((n) => /\.js$/.test(n) && fs.statSync(path.join(ship, n)).isFile()).concat(wing);
+  await run(process.execPath, [MINIFY, '--build', asm, out]);
+  const written = fs.readdirSync(asm).filter((n) => /\.js$/.test(n) && fs.statSync(path.join(asm, n)).isFile()).concat(wing);
   if (pn) written.push(pn);
   fs.rmSync(parts, { recursive: true, force: true });
   const ix = path.join(out, 'index.html'), withVid = fs.existsSync(ix) ? fs.readFileSync(ix, 'utf8') : null, sd0 = path.join(out, 'assets', 'still');

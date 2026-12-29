@@ -112,7 +112,7 @@ tools/build.mjs              The build in one command (node tools/build.mjs dist
                              set to): site/ + the built scripts, each script and stylesheet named by its content
                              (world.<sha8>.js), every reference rewritten, build.txt (the commit); --check proves
                              the build the same bytes twice, site/ free of built files, and the named build resolves
-tools/minify.mjs             Builds the seven minified scripts from build/ship/; CI checks the build
+tools/minify.mjs             Builds the seven minified scripts from the assembled ones (build/src/); CI checks the build
 tools/props.mjs              The ink birds' renamed properties listed, none in another served file, a string of theirs or the DOM (50-props)
 tools/birds/twin.mjs         The shipped (minified) ink birds and the source side by side in the bird sim: every frame drawn and the score's feed equal (50-props; --part i/n, its two parts)
 tools/glslmin.mjs            A shader's text without comments and spare space, token for token the same (the build's)
@@ -295,17 +295,14 @@ as written. The world and the ink birds are kept as section files
 each folder's parts.json names the served file): edit the section you need;
 a new section is a new NNN between two others (they join in name order,
 nothing between). node tools/parts.mjs assemble src build/src writes the
-whole scripts under their served names into build/src/ (never committed:
-the dev build, as written), and assemble --ship src build/ship writes the
-shipped build: a dev-only part in src/dev/ is left out by file, its stub
-(NNN-slug.ship.js) in its place. None is left (the record, the switches and
-the dev harness have gone, their flags and stubs with them: git's history
-keeps them), so the two builds are the same files.
+whole scripts under their served names into build/src/ (never committed),
+as written: the one assembly, which the build minifies and serves. (The
+dev-only parts in src/dev/, their stubs and assemble --ship have gone: git's
+history keeps them.)
 A plain GLSL literal (no ${...}) is kept as a file in its folder's glsl/
 (src/world/glsl/, src/birds/inkbirds/glsl/, src/glsl/ for the realms):
 the script has `@glsl NAME` where it was, and assemble writes the text
-back exactly. The build (tools/build.mjs: assemble --min-glsl, for the
-shipped build and the dev build) writes it
+back exactly. The build (tools/build.mjs: assemble --min-glsl) writes it
 back minified instead (tools/glslmin.mjs, 2026-11-06): no comment, no
 blank line, no spare space, each run of code lines one line but every
 preprocessor line and every uniform declaration a line of its own (the
@@ -325,8 +322,8 @@ minInline, 2026-11-25: world.js -1,661 B). So the world issues and the browser
 compiles the short text; src/ keeps the readable one. Edit a shader in its
 .glsl file; nothing derived from it is committed (2026-11-06): the gate's
 census and T1 compare the base's build with the head's.
-tools/minify.mjs makes the served seven from build/ship/ (the ink birds
-read no dev flag: checked): terser
+tools/minify.mjs makes the served seven from the assembled scripts (the
+ink birds read no dev flag: checked): terser
 (pinned in package.json) compresses (the ink birds in three passes) and
 mangles (and in the ink birds their own properties too: every name another
 served file or a string of theirs has kept; tools/props.mjs checks the list), every string's value and every shader's text (as assemble gave it) the same, every

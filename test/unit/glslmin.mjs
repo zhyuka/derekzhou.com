@@ -96,7 +96,7 @@ test('glslmin: dunes-glsl minified but for D_Hd, which the world\'s own land spl
 test('glslmin: the shipped scripts carry no unminified GLSL (inline literals too), but for dunes-glsl\'s kept D_Hd', () => {
   const out = path.join(TMP, 'glslmin-ship');
   fs.rmSync(out, { recursive: true, force: true });
-  execFileSync(process.execPath, [path.join(ROOT, 'tools/parts.mjs'), 'assemble', '--ship', '--min-glsl', path.join(ROOT, 'src'), out], { stdio: 'pipe' });
+  execFileSync(process.execPath, [path.join(ROOT, 'tools/parts.mjs'), 'assemble', '--min-glsl', path.join(ROOT, 'src'), out], { stdio: 'pipe' });
   const loose = [];
   for (const n of fs.readdirSync(out).filter((x) => x.endsWith('.js'))) {
     const s = fs.readFileSync(path.join(out, n), 'utf8');

@@ -279,11 +279,8 @@ function partGroups(files) {
   const groups = new Map();
   for (const f of files) {
     if (kindOf(f) !== 'js') continue;
-    const parts = f.split('/'), dir = path.dirname(f);
-    const own = fs.existsSync(path.join(dir, 'parts.json')) ? dir : null;
-    const dev = parts[0] === 'src' && parts[1] === 'dev' ? path.join('src', ...parts.slice(2, -1)) : null;
-    const home = own || (dev && fs.existsSync(path.join(dev, 'parts.json')) ? dev : null);
-    if (!home || !/^\d{3}-[a-z0-9-]+(\.ship)?\.js$/.test(path.basename(f))) continue;
+    const dir = path.dirname(f), home = fs.existsSync(path.join(dir, 'parts.json')) ? dir : null;
+    if (!home || !/^\d{3}-[a-z0-9-]+\.js$/.test(path.basename(f))) continue;
     if (!groups.has(home)) groups.set(home, []);
     groups.get(home).push(f);
   }
@@ -291,26 +288,19 @@ function partGroups(files) {
 }
 
 function assembleRanges(home) {
-  const devDir = path.join('src', 'dev', path.relative('src', home));
-  const list = (d, re) => (fs.existsSync(d) ? fs.readdirSync(d).filter((x) => re.test(x)).map((x) => path.join(d, x)) : []);
-  const plain = list(home, /^\d{3}-[a-z0-9-]+\.js$/).filter((x) => !x.endsWith('.ship.js')), stubs = list(home, /\.ship\.js$/), dev = list(devDir, /^\d{3}-[a-z0-9-]+\.js$/);
-  const per = new Map(), loose = [];
-  const byName = (x, y) => (path.basename(x) < path.basename(y) ? -1 : 1);
-  for (const pick of [plain.concat(stubs).sort(byName), plain.concat(dev).sort(byName)]) {
-    let text = ''; const at = [];
-    for (const f of pick) { const t = fs.readFileSync(f, 'utf8'); if (t.includes('\r')) refuse(f, 'a CR in it'); at.push([f, text.length, text.length + t.length]); text += t; }
-    const r = jsRanges(text, home + ' (assembled)', false);
-    loose.push(...r.loose);
-    for (const [a, b] of r.ranges) {
-      const own = at.find(([, s, e]) => a >= s && a < e);
-      if (b > own[2]) refuse(own[0], 'a comment runs on into the next part');
-      if (!per.has(own[0])) per.set(own[0], new Map());
-      per.get(own[0]).set(a - own[1] + ':' + (b - own[1]), [a - own[1], b - own[1]]);
-    }
-    for (const [f] of at) if (!per.has(f)) per.set(f, new Map());
+  const pick = fs.readdirSync(home).filter((x) => /^\d{3}-[a-z0-9-]+\.js$/.test(x)).sort().map((x) => path.join(home, x));
+  const per = new Map();
+  let text = ''; const at = [];
+  for (const f of pick) { const t = fs.readFileSync(f, 'utf8'); if (t.includes('\r')) refuse(f, 'a CR in it'); at.push([f, text.length, text.length + t.length]); text += t; }
+  const r = jsRanges(text, home + ' (assembled)', false);
+  for (const [a, b] of r.ranges) {
+    const own = at.find(([, s, e]) => a >= s && a < e);
+    if (b > own[2]) refuse(own[0], 'a comment runs on into the next part');
+    if (!per.has(own[0])) per.set(own[0], new Map());
+    per.get(own[0]).set(a - own[1] + ':' + (b - own[1]), [a - own[1], b - own[1]]);
   }
-  const first = plain.slice().sort(byName)[0], all = plain.concat(stubs, dev).sort(byName), last = all[all.length - 1];
-  return { per, loose, first, last };
+  for (const [f] of at) if (!per.has(f)) per.set(f, new Map());
+  return { per, loose: r.loose, first: pick[0], last: pick[pick.length - 1] };
 }
 
 export function scan(paths) {

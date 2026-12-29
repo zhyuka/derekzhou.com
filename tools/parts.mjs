@@ -68,20 +68,16 @@ function minInline(s, where) {
   }
   return out + s.slice(at);
 }
-const PART = /^(\d{3})-[a-z0-9-]+\.js$/, STUB = /^(\d{3})-[a-z0-9-]+\.ship\.js$/;
+const PART = /^(\d{3})-[a-z0-9-]+\.js$/;
 function listParts(d, re) { return fs.existsSync(d) ? fs.readdirSync(d).filter((n) => re.test(n)) : []; }
-function join(dir, devDir, ship) {
+function join(dir) {
   const meta = JSON.parse(readText(path.join(dir, 'parts.json')));
-  const plain = listParts(dir, PART), stubs = listParts(dir, STUB), dev = listParts(devDir, PART);
-  const strays = fs.readdirSync(dir).filter((n) => n !== 'parts.json' && n !== 'glsl' && !plain.includes(n) && !stubs.includes(n));
-  if (strays.length) die(dir + ': files that are not parts: ' + strays.join(', ') + ' (a part is NNN-slug.js, a stub NNN-slug.ship.js)');
-  if (devDir && fs.existsSync(devDir)) { const ds = fs.readdirSync(devDir).filter((n) => !dev.includes(n)); if (ds.length) die(devDir + ': files that are not parts: ' + ds.join(', ')); }
+  const plain = listParts(dir, PART);
+  const strays = fs.readdirSync(dir).filter((n) => n !== 'parts.json' && n !== 'glsl' && !plain.includes(n));
+  if (strays.length) die(dir + ': files that are not parts: ' + strays.join(', ') + ' (a part is NNN-slug.js)');
   const N = (n) => n.slice(0, 3), seen = new Map();
   for (const n of plain) { if (seen.has(N(n))) die(dir + ': two parts numbered ' + N(n)); seen.set(N(n), 'plain'); }
-  for (const n of dev) { if (seen.has(N(n))) die(devDir + '/' + n + ': its number is a plain part\'s too (a dev part replaces a stub, never a part)'); seen.set(N(n), 'dev'); }
-  for (const n of stubs) if (seen.get(N(n)) !== 'dev' || stubs.filter((x) => N(x) === N(n)).length > 1) die(dir + '/' + n + ': a stub with no dev part ' + N(n) + ' in ' + devDir + ' (or two stubs)');
-  for (const n of dev) if (!stubs.some((x) => N(x) === N(n))) die(devDir + '/' + n + ': no stub ' + N(n) + '-*.ship.js in ' + dir + ' (what the shipped build has in its place)');
-  const pick = plain.map((n) => path.join(dir, n)).concat(ship ? stubs.map((n) => path.join(dir, n)) : dev.map((n) => path.join(devDir, n)));
+  const pick = plain.map((n) => path.join(dir, n));
   pick.sort((x, y) => (path.basename(x) < path.basename(y) ? -1 : 1));
   if (!pick.length) die(dir + ': no parts');
   let text = '';
@@ -92,26 +88,19 @@ function join(dir, devDir, ship) {
   });
   return { out: meta.out, text };
 }
-function assemble(src, ship) {
+function assemble(src) {
   SRC_ROOT = src; PROT = null;
-  const out = new Map(), DEV = path.join(src, 'dev');
+  const out = new Map();
   const put = (n, t) => { if (out.has(n)) die(n + ' made twice (a whole file beside its parts?)'); out.set(n, t); };
   const walk = (d, top) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const p = path.join(d, e.name);
-      if (p === DEV || (top && e.name === 'glsl')) continue;
-      if (e.isDirectory()) { if (fs.existsSync(path.join(p, 'parts.json'))) { const j = join(p, path.join(DEV, path.relative(src, p)), ship); put(j.out, j.text); } else walk(p, false); }
+      if (top && e.name === 'glsl') continue;
+      if (e.isDirectory()) { if (fs.existsSync(path.join(p, 'parts.json'))) { const j = join(p); put(j.out, j.text); } else walk(p, false); }
       else if (top && e.isFile() && e.name.endsWith('.js')) put(e.name, readPart(p, path.join(src, 'glsl')));
     }
   };
   walk(src, true);
-  if (fs.existsSync(DEV)) (function orphans(d) {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) orphans(p);
-      else if (!fs.existsSync(path.join(src, path.relative(DEV, d), 'parts.json'))) die(p + ': in src/dev/ with no part folder ' + path.join(src, path.relative(DEV, d)));
-    }
-  })(DEV);
   for (const g of [path.join(src, 'glsl')].concat(partDirs(src).map((d) => path.join(d, 'glsl')))) {
     if (!fs.existsSync(g)) continue;
     const unused = fs.readdirSync(g).filter((n) => !(USED.get(g) || new Set()).has(n));
@@ -120,8 +109,8 @@ function assemble(src, ship) {
   return [...out.entries()].map(([n, t]) => { try { return [n, fillStamp(t)]; } catch (e) { die(n + ': ' + e.message); } }).sort((x, y) => (x[0] < y[0] ? -1 : 1));
 }
 function partDirs(src) {
-  const out = [], DEV = path.join(src, 'dev');
-  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (!e.isDirectory() || p === DEV) continue; if (fs.existsSync(path.join(p, 'parts.json'))) out.push(p); else walk(p); } })(src);
+  const out = [];
+  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (!e.isDirectory()) continue; if (fs.existsSync(path.join(p, 'parts.json'))) out.push(p); else walk(p); } })(src);
   return out.sort();
 }
 function glslLiterals(s) {
@@ -160,15 +149,11 @@ function glslName(s, at, taken) {
   return n;
 }
 function moveGlsl(src) {
-  const before = [assemble(src, false), assemble(src, true)].map((x) => JSON.stringify(x));
+  const before = JSON.stringify(assemble(src));
   USED.clear();
   const writes = [], taken = new Map(), files = [];
   for (const e of fs.readdirSync(src, { withFileTypes: true })) if (e.isFile() && e.name.endsWith('.js')) files.push([path.join(src, e.name), path.join(src, 'glsl')]);
-  for (const d of partDirs(src)) {
-    const dev = path.join(src, 'dev', path.relative(src, d));
-    for (const n of fs.readdirSync(d)) if (n.endsWith('.js')) files.push([path.join(d, n), path.join(d, 'glsl')]);
-    if (fs.existsSync(dev)) for (const n of fs.readdirSync(dev)) if (n.endsWith('.js')) files.push([path.join(dev, n), path.join(d, 'glsl')]);
-  }
+  for (const d of partDirs(src)) for (const n of fs.readdirSync(d)) if (n.endsWith('.js')) files.push([path.join(d, n), path.join(d, 'glsl')]);
   files.sort((x, y) => (x[0] < y[0] ? -1 : 1));
   for (const [, g] of files) if (!taken.has(g)) taken.set(g, new Set(fs.existsSync(g) ? fs.readdirSync(g).map((n) => n.replace(/\.glsl$/, '')) : []));
   let moved = 0;
@@ -187,15 +172,14 @@ function moveGlsl(src) {
   }
   for (const [f, t] of writes) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); }
   USED.clear();
-  const after = [assemble(src, false), assemble(src, true)].map((x) => JSON.stringify(x));
-  if (after[0] !== before[0] || after[1] !== before[1]) die('the moved shaders do not assemble back to what they were (files written: git checkout -- src and git clean src to undo)');
-  console.log(`moved ${moved} GLSL literals into glsl/ folders; both builds assemble as before`);
+  if (JSON.stringify(assemble(src)) !== before) die('the moved shaders do not assemble back to what they were (files written: git checkout -- src and git clean src to undo)');
+  console.log(`moved ${moved} GLSL literals into glsl/ folders; src/ assembles as before`);
 }
 
-const argv = process.argv.slice(2), SHIP = argv.includes('--ship'), [cmd, a, b] = argv.filter((x) => x !== '--ship' && x !== '--min-glsl');
+const argv = process.argv.slice(2), [cmd, a, b] = argv.filter((x) => x !== '--min-glsl');
 if (cmd === 'glsl' && a) moveGlsl(a);
 else if ((cmd === 'assemble' || cmd === 'check') && a && b) {
-  const files = assemble(a, SHIP), what = (SHIP ? 'the shipped build' : 'the dev build') + (MIN ? ', the shaders minified' : '');
+  const files = assemble(a), what = MIN ? 'the shaders minified' : 'the shaders as written';
   if (cmd === 'assemble') {
     fs.mkdirSync(b, { recursive: true });
     for (const [n, t] of files) fs.writeFileSync(path.join(b, n), t);
@@ -209,4 +193,4 @@ else if ((cmd === 'assemble' || cmd === 'check') && a && b) {
     if (bad) process.exit(1);
     console.log(`ok   ${files.length} scripts in ${b} are what ${a} assembles to (${what})`);
   }
-} else { console.error('usage: node tools/parts.mjs glsl SRC | assemble [--ship] SRC OUT | check [--ship] SRC OUT'); process.exit(2); }
+} else { console.error('usage: node tools/parts.mjs glsl SRC | assemble [--min-glsl] SRC OUT | check [--min-glsl] SRC OUT'); process.exit(2); }

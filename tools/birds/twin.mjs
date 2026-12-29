@@ -21,7 +21,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'twin-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const ship = path.join(tmp, 'ship'), site = path.join(tmp, 'site');
 fs.mkdirSync(site);
-execFileSync(process.execPath, [path.join(ROOT, 'tools/parts.mjs'), 'assemble', '--ship', '--min-glsl', path.join(ROOT, 'src'), ship], { stdio: 'pipe' });
+execFileSync(process.execPath, [path.join(ROOT, 'tools/parts.mjs'), 'assemble', '--min-glsl', path.join(ROOT, 'src'), ship], { stdio: 'pipe' });
 execFileSync(process.execPath, [path.join(ROOT, 'tools/minify.mjs'), '--build', ship, site], { stdio: 'pipe' });
 const MIN = fs.readFileSync(path.join(site, 'inkbirds.js'), 'utf8');
 

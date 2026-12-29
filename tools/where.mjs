@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const AREAS = { world: ['src/world', 'src/dev/world'], birds: ['src/birds/inkbirds', null] };
+export const AREAS = { world: 'src/world', birds: 'src/birds/inkbirds' };
 
 async function terser() {
   const dir = process.env.TERSER || path.dirname(createRequire(import.meta.url).resolve('terser/package.json'));
@@ -15,12 +15,8 @@ async function terser() {
 }
 
 export function sections(root, area) {
-  const [dir, dev] = AREAS[area].map((d) => d && path.join(root, d));
-  const devs = dev && fs.existsSync(dev) ? fs.readdirSync(dev) : [];
-  return fs.readdirSync(dir).filter((n) => /^\d{3}-[a-z0-9-]+(\.ship)?\.js$/.test(n)).sort().map((n) => {
-    const m = n.match(/^(.*)\.ship\.js$/);
-    return m && devs.includes(m[1] + '.js') ? path.join(dev, m[1] + '.js') : path.join(dir, n);
-  });
+  const dir = path.join(root, AREAS[area]);
+  return fs.readdirSync(dir).filter((n) => /^\d{3}-[a-z0-9-]+\.js$/.test(n)).sort().map((n) => path.join(dir, n));
 }
 
 export function whereIn(T, files, name) {

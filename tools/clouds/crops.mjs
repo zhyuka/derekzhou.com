@@ -35,7 +35,7 @@ function twinOf(ref, tmp) {
   run(ROOT, 'git', ['worktree', 'add', '--detach', '-q', wt, ref]);
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(wt, 'node_modules'));
   run(wt, process.execPath, ['tools/build.mjs', '--plain', site]);
-  run(wt, process.execPath, ['tools/parts.mjs', 'assemble', '--ship', 'src', ship]);
+  run(wt, process.execPath, ['tools/parts.mjs', 'assemble', 'src', ship]);
   const worlds = fs.readdirSync(ship).filter((f) => /^world(\.v\d+)?\.js$/.test(f));
   if (worlds.length !== 1) throw new Error(`crops: ${ref}: want one world script in the shipped assembly, found ${worlds.join(', ')}`);
   fs.writeFileSync(path.join(ship, worlds[0]), twinEdit(fs.readFileSync(path.join(ship, worlds[0]), 'utf8')));

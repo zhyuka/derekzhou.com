@@ -7,7 +7,7 @@ if (fs.existsSync(out)) { console.error('twin: ' + out + ' exists (give a new fo
 fs.cpSync(build, out, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'twin-')), ship = path.join(tmp, 'ship');
 const node = (args) => execFileSync(process.execPath, args, { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
-node([path.join(repo, 'tools', 'parts.mjs'), 'assemble', '--ship', path.join(repo, 'src'), ship]);
+node([path.join(repo, 'tools', 'parts.mjs'), 'assemble', path.join(repo, 'src'), ship]);
 const worlds = fs.readdirSync(ship).filter((f) => /^world(\.v\d+)?\.js$/.test(f));
 if (worlds.length !== 1) { console.error('twin: want one world script in the shipped build, found ' + worlds.join(', ')); process.exit(1); }
 console.log(node([path.join(__dirname, 'settle.js'), path.join(ship, worlds[0])]).trim());
