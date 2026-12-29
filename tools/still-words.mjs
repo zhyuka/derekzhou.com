@@ -62,7 +62,7 @@ function ownIn(key, W, H) {
 }
 function union(key, A, S, min, bars) {
   const [sw, sh2] = min, L = [[S, coverIn(key, sw, sh2)]];
-  for (const [W, Hs, Hl, shown, hidden] of bars || []) { const cv = coverIn(key, W, Hl), ow = ownIn(key, W, Hl); L.push([shown, cv], [hidden, cv], [shown, ow], [hidden, ow]); }
+  for (const [W, , Hl, shown, hidden] of bars || []) { const cv = coverIn(key, W, Hl), ow = ownIn(key, W, Hl); L.push([shown, cv], [hidden, cv], [shown, ow], [hidden, ow]); }
   return A.map((B, i) => { const u = B.slice(); for (const [X, f] of L) { const M = f(X[i]); u[0] = Math.min(u[0], M[0]); u[1] = Math.min(u[1], M[1]); u[2] = Math.max(u[2], M[2]); u[3] = Math.max(u[3], M[3]); } return u.map(r1); });
 }
 const SHAPES = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524', '1080x1080', '1350x1080', '1728x1080', '1920x1080', '2268x1080'];
