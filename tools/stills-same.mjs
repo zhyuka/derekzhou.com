@@ -53,29 +53,34 @@ let browser, code = 0;
 try {
   for (const d of [base, head]) srv.push(await start(path.resolve(d)));
   browser = await pw.chromium.launch({ headless: true });
-  let n = 0;
-  outer: for (const tier of ['hi', 'lo']) for (const shape of ALL) {
-    const [w, h, dpr, mobile, mem] = win(shape, tier);
-    const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {}));
-    await ctx.route(HELD, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
-    for (const sky of Object.keys(DAYR)) {
-      const hr = (DAYR[sky][0] + DAYR[sky][1]) / 2, got = [];
-      for (const { url } of srv) {
-        const p = await ctx.newPage();
-        await p.addInitScript(init(hr, mem));
-        await p.goto(url, { waitUntil: 'load', timeout: 120000 });
-        await p.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
-        got.push(JSON.stringify(await p.evaluate(READ)));
-        await p.close();
+  const wins = ['hi', 'lo'].flatMap((tier) => ALL.map((shape) => [tier, shape])), off = new Map();
+  let n = 0, next = 0;
+  const read = async (ctx, url, hr, mem) => {
+    const p = await ctx.newPage();
+    await p.addInitScript(init(hr, mem));
+    await p.goto(url, { waitUntil: 'load', timeout: 120000 });
+    await p.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+    const got = JSON.stringify(await p.evaluate(READ));
+    await p.close(); return got;
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < wins.length && !off.size) {
+      const at = next++, [tier, shape] = wins[at], [w, h, dpr, mobile, mem] = win(shape, tier);
+      const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {}));
+      await ctx.route(HELD, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+      for (const sky of Object.keys(DAYR)) {
+        const hr = (DAYR[sky][0] + DAYR[sky][1]) / 2, got = [];
+        for (const { url } of srv) got.push(await read(ctx, url, hr, mem));
+        n++;
+        if (got[0] !== got[1]) { off.set(at, [`${sky} ${tier} ${shape}`, ...got]); break; }
       }
-      n++;
-      if (got[0] !== got[1]) {
-        const a = JSON.parse(got[0]), b = JSON.parse(got[1]), keys = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
-        console.log(`stills-same: not the same: ${sky} ${tier} ${shape}: ${keys.map((k) => k + ' ' + JSON.stringify(a[k]) + ' -> ' + JSON.stringify(b[k])).join('; ')}`);
-        code = 1; await ctx.close(); break outer;
-      }
+      await ctx.close();
     }
-    await ctx.close();
+  }));
+  if (off.size) {
+    const [where, x, y] = off.get(Math.min(...off.keys())), a = JSON.parse(x), b = JSON.parse(y), keys = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    console.log(`stills-same: not the same: ${where}: ${keys.map((k) => k + ' ' + JSON.stringify(a[k]) + ' -> ' + JSON.stringify(b[k])).join('; ')}`);
+    code = 1;
   }
   if (!code) console.log(`stills-same: the same first frames: the page files differ (${list(d.page)}) but every DOM value the world reads is the same in all ${n} windows and hours`);
   else console.log('stills-same: bake');
