@@ -377,14 +377,14 @@ Access application on
 derekzhou.com still lists paths for pages that no longer exist: Access asks
 for a sign-in there, and past it they serve 404.
 
-The shipped scripts have no development harness: the world is built and
-measured in a dev build with hooks on `<html>` (a seed, a moment, a still,
-switches, a record), and src/'s files are that build with every
-hook cut out by counted edits (docs/verify.md), the served copies built
-from them. Nothing on the page reads such a hook, and what those hooks
-reached has gone from src/ too (the record, the switches, the dev helpers
-and the flags that guarded them: git's history keeps them; the ink birds
-read no dev flag, tools/minify.mjs checks). The
+The shipped scripts have no development harness, and there is no dev build
+any more: until 2026-12-28 the world was built and measured in one, with
+hooks on `<html>` (a seed, a moment, a still, switches, a record), and
+src/'s files were that build with every hook cut out. The hooks, the
+record, the switches, the dev helpers and the flags that guarded them are
+gone (git's history keeps them; the ink birds read no dev flag,
+tools/minify.mjs checks). The world is measured as built (docs/verify.md),
+where a tool needs a hook it edits a copy of the build (tools/gpu/twin.js). The
 sources carry no comments (no-comments, 2026-12-28); the comments git's
 history keeps cite the world's development record (design-v5 and its
 sections, rounds, fixes and judges; notes.md, w04b_sky.js, diag.js and the

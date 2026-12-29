@@ -40,17 +40,15 @@ Before a change to the world, its kits or the ink birds:
   10-minute visit with the screen on is never reloaded by Safari (the
   full phone tier draws at 2 device px a CSS px; if it reloads, that
   tier goes down to 1.6).
-- Then the dev build is cut to src/'s files by its counted edits
-  (each must match exactly once), those built by
-  tools/minify.mjs, and the
-  build proved to change nothing a visitor sees: both builds
-  served side by side, the same visit (the page's one entropy
+- A change meant to change nothing a visitor sees is proved so by the gate's
+  T1 (.github/ci/t1.mjs, its harness harness.mjs): the base's build and the
+  head's side by side, the same visit (the page's one entropy
   read answered alike) and the same hour (the clock faked), the
   frames driven by the harness, a fixed interval each, and at each
-  moment the canvas read back and the DOM serialised: identical,
-  at 1440x900 and 393x852 at least. In that harness the GPU's name is
-  faked and its fences and parallel compiles report done (or llvmpipe
-  would rightly get the still sky, and this shared machine's timing would
+  moment the canvas read back and the DOM serialised: identical. In that
+  harness the GPU's name is
+  faked and its fences and parallel compiles report done (or SwiftShader
+  would rightly get the still sky, and the machine's timing would
   decide what is drawn when).
 - /work's sweep (docs/css.md; 2026-12-13): frames of the plain build at
   390x844 (2x), 1440x900 and 2560x1440, at the top, mid-scroll and the end,

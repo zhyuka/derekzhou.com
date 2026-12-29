@@ -63,7 +63,7 @@ src/           the scripts the build minifies: src/world/ (the world, in
                sound icon's switch), src/score.js (the score it plays),
                src/birds/inkbirds/,
                src/birds/model/ (the wing model, served as written),
-               src/**/glsl/ (each shader as NAME.glsl), src/dev/ (dev build only)
+               src/**/glsl/ (each shader as NAME.glsl), src/work/ (/work's words)
 tools/         build.mjs (the build), parts.mjs (assemble src/), minify.mjs,
                sound/page.mjs (the sound icon pressed in headless Chromium),
                sound/sheet.py and sound/render.mjs (the score's notes, measured),
@@ -142,7 +142,7 @@ bumps a version for a change; fonts and images are renamed by hand
 
 | doc | read it before you touch |
 |---|---|
-| docs/structure.md | the files, the build, src/ parts, the dev build |
+| docs/structure.md | the files, the build, src/ parts |
 | docs/content.md | the page's words, the credit row, the links |
 | docs/design.md | the look: the owner's briefs, verbatim |
 | docs/world.md | src/world/, the realms, the sky, the plan |
