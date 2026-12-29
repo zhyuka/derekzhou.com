@@ -11,7 +11,7 @@ python3 - "$tmp/Geist-400-500.ttf" <<'PY'
 import sys
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
-f = TTFont('Geist-Variable.woff2')
+f = TTFont('Geist-Variable.woff2', recalcTimestamp=False)
 f.flavor = None
 instancer.instantiateVariableFont(f, {'wght': (400, 500)}).save(sys.argv[1])
 PY
