@@ -96,7 +96,7 @@ function cases(name, check, n = N, sizes = SIZES) {
   for (const size of sizes) for (let seed = 1; seed <= n; seed++) { const p = play(name, size, seed); out.push({ p, ...check(p) }); }
   return out;
 }
-function report(title, rows, bar) {
+function report(title, rows) {
   const pass = rows.filter((r) => r.ok).length, rate = pass / rows.length;
   const worst = rows.filter((r) => !r.ok).slice(0, 5).map((r) => `${r.p.size} seed ${r.p.seed}: ${r.why}`);
   console.log(`# ${title}: ${pass}/${rows.length} (${(100 * rate).toFixed(0)} %)` + (worst.length ? '\n#   ' + worst.join('\n#   ') : ''));
@@ -149,7 +149,7 @@ function landCaseOn(name, by, kind, n, o) {
 }
 function landTest(title, name, by, kind, lateBar = 1 / 6, n, o) {
   const R = landCase(name, by, kind, n, o);
-  report(title, R.rows, 1);
+  report(title, R.rows);
   console.log(`#   median ${fmt(R.med)}, not down by ${2 * by} s: ${(100 * R.late).toFixed(0)} %, scenes breaking a rule: ${R.hard}` + (o && o.slack ? `; a slack perch, down or given up: ${R.slack.length} (${R.slack.join('; ') || '-'})` : ''));
   const mk = (o && o.med) || 1.25;
   assert.ok(R.med <= mk * by, `median ${fmt(R.med)} over ${mk * by} s`);
@@ -271,7 +271,7 @@ function galeCursorCases() {
 }
 test('a gull comes to the moving pointer in the page\'s wind along the camera\'s way: head wind by 16 s, tail by 10, a narrow view in a tail wind down or given up', () => {
   const rows = galeCursorCases(), med = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
-  report('gale cursor: on the tip, 6.5 m/s head (by 16 s) or tail (by 10 s; a view under 36 m at the perch: down, or the tip given up, no time)', rows, 1);
+  report('gale cursor: on the tip, 6.5 m/s head (by 16 s) or tail (by 10 s; a view under 36 m at the perch: down, or the tip given up, no time)', rows);
   for (const [k, by] of [['head', 16], ['tail', 10]]) {
     const R = rows.filter((r) => r.wind === k), late = R.filter((r) => !(r.down <= 2 * by)).length / Math.max(1, R.length);
     if (!R.length && N < 4) continue;
@@ -294,7 +294,7 @@ test('a flock sent down into the sea of cloud is hidden in it, then taken out', 
     return { ok: !w.length, why: w.join('; ') };
   });
   gone.sort((a, b) => a - b);
-  report('sink: into the cloud and out of the world', rows, 1);
+  report('sink: into the cloud and out of the world', rows);
   console.log(`#   taken out after a median ${fmt(gone[gone.length >> 1] ?? Infinity)}`);
   assert.ok(rows.every((r) => r.ok), 'a scene broke a rule or kept its flock');
 });
@@ -365,7 +365,7 @@ test('B17: a bird banks away from a dragged camera\'s way', () => {
     if (big > 0.35) w.push(`filled ${(100 * big).toFixed(0)} % of the window`);
     return { ok: !w.length, why: w.join('; ') };
   }, Math.max(N, 5));
-  assert.ok(report('drag: clear of the eye', rows, 1) >= 1);
+  assert.ok(report('drag: clear of the eye', rows) >= 1);
 });
 const NATURAL_TO = [['390x844', 6, 116], ['390x844', 14, 107]];
 const LOW_EYE = [['drop', 2], ['drop', 3], ['perch', 6]];
@@ -375,7 +375,7 @@ test('the world left to itself: turns by bank, adds and takes out unseen, stays 
     .concat(LOW_EYE.map(([cs, seed]) => { const p = play('low', '390x844', seed, cs); return { p, ...check(p) }; }));
   const lp = Math.min(...rows.map((r) => r.p.bad.lowPerch));
   console.log(`#   under the land and 12 m only near its perch: ${rows.filter((r) => r.p.bad.lowPerch < Infinity).length} scenes, the lowest ${lp < Infinity ? lp.toFixed(1) : "-"} m over its perch (the floor allows ${-PERCH_M})`);
-  assert.ok(report('natural: invariants', rows, 1) >= 1);
+  assert.ok(report('natural: invariants', rows) >= 1);
 });
 test('a perched bird turns, hops round and preens at the research\'s rates', () => {
   let T = 0, steps = 0, hops = 0, comfort = 0, small = 0, sweep = 0, edgeOn = 0, seen = 0;
@@ -507,7 +507,7 @@ test('a flock beyond sight sleeps, and wakes the same birds when the eye comes t
 });
 
 test('a roost on the name: dusk in, night held, first light out as one', () => {
-  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0, paired = 0, elig = 0, pairsQuick = 0; const fills = [];
+  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0, paired = 0, elig = 0; const fills = [];
   for (const size of SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'afterglow';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim);
@@ -906,7 +906,7 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
       for (const b of B) {
         if (b.st !== 'fly' || b.stT !== tNow || b.cs || caught.has(b)) continue;
         if (b.P) { landing++; if (Math.hypot(b.wx - W[0], b.wz - W[1]) > 1e-9) landOff++; continue; }
-        const q = b.pp, hg = Math.max(2, q[1] - groundAt(q[0], q[2])); H.wind(ref, hg); const U = Math.hypot(ref[0], ref[2]), Uw = Math.hypot(W[0], W[1]), g = H.gust(q[0] + W[0] * (1 / 20), q[2] + W[1] * (1 / 20), hg), k2 = U > 0 ? 1 + g / U : 1;
+        const q = b.pp, hg = Math.max(2, q[1] - groundAt(q[0], q[2])); H.wind(ref, hg); const U = Math.hypot(ref[0], ref[2]), g = H.gust(q[0] + W[0] * (1 / 20), q[2] + W[1] * (1 / 20), hg), k2 = U > 0 ? 1 + g / U : 1;
         worst = Math.max(worst, Math.hypot(b.wx - ref[0] * k2, b.wz - ref[2] * k2)); n++;
       }
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {

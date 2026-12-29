@@ -27,7 +27,7 @@ const [sA, sL, sW] = num(/y = ([\d.]+) \* sin\(a1\)/, 'swell amplitude').concat(
 const [fL, fW] = num(/a2 = SKYTAU \* s \/ ([\d.]+) - ([\d.]+) \* uT/, 'folds');
 const [fA, fAB] = num(/fa = min\(mix\(([\d.]+), ([\d.]+), b\) \* smoothstep\(8\.0, 16\.0, 40\.0(?: \* cw)? \/ max\(rho \* pa, 1e-4\)\), [\d.]+ \* cp \/ max\(abs\(sp\), 1e-3\)\);/, 'fold amplitude (by its projected span, and the crossing held to converge)');
 const [rP, rP2, rV, rW] = num(/textureLod\(uN3, vec3\(s \/ ([\d.]+) \+ uT \/ ([\d.]+), 0\.5 \+ s \/ ([\d.]+), 0\.19 \+ f0 \+ s \/ ([\d.]+)\), 0\.0\)\.a\)/, 'rays (level 0, v and w drifting with s)');
-const [rMean, rLo, rHi, rSpan] = num(/float ry = mix\(([\d.]+), smoothstep\(0\.45, 0\.9, textureLod\(.*\), smoothstep\((-?[\d.]+), (-?[\d.]+), ([\d.]+) \* cpr \/ max\(rho \* pa, 1e-4\)\)\);/, 'the rays eased to their mean where they would alias');
+const [, rLo, rHi, rSpan] = num(/float ry = mix\(([\d.]+), smoothstep\(0\.45, 0\.9, textureLod\(.*\), smoothstep\((-?[\d.]+), (-?[\d.]+), ([\d.]+) \* cpr \/ max\(rho \* pa, 1e-4\)\)\);/, 'the rays eased to their mean where they would alias');
 const [EOK] = num(/float eo = inversesqrt\(cps \* cps \+ ([\d.]+)\);/, 'edge-on');
 const EO = 1 / Math.sqrt(EOK);
 const [gC] = [num(/vec3\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\) \* g \* eo/, 'green')];

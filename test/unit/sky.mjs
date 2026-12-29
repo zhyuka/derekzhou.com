@@ -1,4 +1,4 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, fs, path, vm, ROOT, WORLD, cut, golden, digest, STREAMS, VEC } from '../unit-lib.mjs';
 
 const SKYDEF = cut(WORLD, '  var WSKY = {', '  function skyRaw(S, K, sunDir) {');
 const SKYR = /var SKY_RATE = ([\d.]+);/.exec(WORLD)[1], MOON_AFTER = +/SKY_MOON_AFTER = ([\d.]+)/.exec(WORLD)[1];
@@ -235,7 +235,7 @@ test('night: laying out the opening\'s cloud lobes leaves the late programs\' fl
 test('night: the opening moon\'s place is kept off a cloud body, from the lobes alone, in at most 4 plans', () => {
   const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =') + cut(WORLD, '  var CBS = new Float64Array(7)', '  var BIRDF = null;') + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {');
   const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + ' return { moonPlan, moonAt, moonClear, moonVeil, moonBandDir, mrCam, mrProj, mrPix, mrAng, MRK, MOON }; })')();
-  const d = 1, boxes = [[758, 340, 1160, 435], [758, 468, 1090, 545], [758, 578, 1062, 597], [48, 1018, 82, 1040], [106, 1018, 141, 1040], [165, 1018, 219, 1040]];
+  const boxes = [[758, 340, 1160, 435], [758, 468, 1090, 545], [758, 578, 1062, 597], [48, 1018, 82, 1040], [106, 1018, 141, 1040], [165, 1018, 219, 1040]];
   const mk = () => ({ psi: 0, pN: 6, pL: 6, tanX: 0.7265, tanY: 0.4087, W: 1920, H: 1080, boxes, keepPx: 12, coarse: false, noRoom: false, keyAz: 160, side: 1, sigma: 1, lift: 0, ...OPEN_T });
   const eye = [0, 20, 0], E0 = {}, P0 = M.moonClear(E0, mk(), { lob: [], bnd: [] }, eye);
   assert.equal(E0.landX, 1 / 3); assert.equal(E0.landUp, null); assert.ok(M.MOON.landPlans <= 2, `no cloud: ${M.MOON.landPlans} plans`);
@@ -751,7 +751,7 @@ test('physics: night/sky-turn: the stars stand where the sky\'s frame puts them 
   const M = rot(n([0.3, 0.8, -0.5]), 1.9);
   const mul = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[4] * v[1] + A[5] * v[2], A[6] * v[0] + A[7] * v[1] + A[8] * v[2]];
   const rowMul = (v, A) => [v[0] * A[0] + v[1] * A[3] + v[2] * A[6], v[0] * A[1] + v[1] * A[4] + v[2] * A[7], v[0] * A[2] + v[1] * A[5] + v[2] * A[8]];
-  const F = [0, 0, 1], R = [1, 0, 0], U = [0, 1, 0], P = [Math.tan(0.6), Math.tan(0.4)], W = [1440, 900];
+  const F = [0, 0, 1], P = [Math.tan(0.6), Math.tan(0.4)], W = [1440, 900];
   const px = (w) => { const z = w[0] * F[0] + w[1] * F[1] + w[2] * F[2]; return [((w[0] / (z * P[0])) * 0.5 + 0.5) * W[0], ((w[1] / (z * P[1])) * 0.5 + 0.5) * W[1]]; };
   for (const w of [n([0.1, 0.3, 1]), n([-0.4, 0.2, 1]), n([0.2, -0.1, 1])]) {
     const sd = mul(M, w), sw = rowMul(sd, M), a = px(w), b = px(sw), bad = px(sd);

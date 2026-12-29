@@ -1,4 +1,4 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const FRUSTUM = cut(WORLD, '  function frustumFor(aspect, out) {', '  function easeFrustum(');
 const PITCH = cut(WORLD, '  function basePitchT(V) {', '\n', true);

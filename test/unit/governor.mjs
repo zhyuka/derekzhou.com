@@ -1,4 +1,4 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const GOV = cut(WORLD, '  var GOVD = new Float32Array(120)', '  function markStill');
 function governed(rungs = [1, 0.85, 0.72, 0.6, 0.5]) {

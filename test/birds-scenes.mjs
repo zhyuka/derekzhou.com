@@ -41,7 +41,7 @@ export const SCENES = {
     const r = rand(seed), opt = air(r, size); opt.pos = GROUND ? [0, 40, -1300] : [1800, 40, 0]; opt.yaw = 0;
     const d = mix(r, 100, 180), xs = side(r) * mix(r, 0.1, 0.5);
     return { opt, secs: LONG ? 180 : 120, setup: (sim) => { sim.run(0.5); const F = sim.flock(sim.ahead(d, xs, -5), 'pair', 'gull', 2);
-      for (const b of F.m) b.tag = 'sink'; const g = sim.B.newGoal(F, 'sink', F.r, sim.B.skyCls()); sim.B.PW.nextT = 1e9; sim.B.PW.ptrNext = 1e9; return F.m.slice(); } };
+      for (const b of F.m) b.tag = 'sink'; sim.B.newGoal(F, 'sink', F.r, sim.B.skyCls()); sim.B.PW.nextT = 1e9; sim.B.PW.ptrNext = 1e9; return F.m.slice(); } };
   },
   sinkLong: (seed, size) => { const sc = SCENES.sink(seed, size); sc.secs = 180; return sc; },
   life: (seed, size) => {

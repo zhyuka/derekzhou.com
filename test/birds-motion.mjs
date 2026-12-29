@@ -324,7 +324,7 @@ test('no perched bird stands in the air above the ink (its feet over 1 px above 
     const sim = makeSim(sc.opt); const tags = sc.setup(sim) || [], run = new Map();
     for (let k = 0; k < 26 * 60; k++) {
       if (sc.each) sc.each(sim, tags);
-      sim.step(); const B = sim.B, C = sim.C, W = sim.W, H = sim.H, k2 = (W / 2) / B.VW.tanX;
+      sim.step(); const B = sim.B;
       for (const b of B.PERCHED) {
         const s = b.s, P = b.P; if (!s || b.st !== 'perch' || !P || P.kind === 'pointer' || P.leaving || s.seenF !== B.DF()) continue;
         if (P.hop || (P.yawTo !== undefined && sim.t - P.yawT < P.yawD)) continue;
@@ -375,7 +375,7 @@ test('no bird perched on the name stands under a stroke (its body never behind t
 });
 
 const MEAN = 165, BASE = 250;
-function overTop(B, b, H) {
+function overTop(B, b) {
   const P = b.P, s = b.s, nm = B.nameMap(), I = B.nameInk(), PI = B.PERCH_INK;
   if (!P || P.kind !== 'name' || !s || !s.D46 || !nm) return false;
   let x0 = 1e9, x1 = -1e9; for (let i = 0; i < NV; i++) { x0 = Math.min(x0, s.D46[2 * i]); x1 = Math.max(x1, s.D46[2 * i]); }
@@ -433,14 +433,13 @@ test('every name ledge holds a perched gull before its strokes (its body never b
       sim.B.startApproach(b, P, 0); let t0 = -1, k0 = 0;
       for (let k = 0; k < 60 * 60 && !(t0 >= 0 && sim.t - t0 > 15); k++) {
         sim.step(); const B = sim.B, Q = b.P; if (b.st !== 'perch' || !Q || Q.leaving) continue;
-        if (t0 < 0) { t0 = sim.t; k0 = k; down++; } Q.stay = Infinity;
-        const s = b.s, C = sim.C, W = sim.W, H = sim.H, k2 = (W / 2) / B.VW.tanX, nm = B.nameMap(), I = B.nameInk(), PI = B.PERCH_INK, L = B.ledges(), own = L[Q.li];
+        if (t0 < 0) { t0 = sim.t; k0 = k; down++; } Q.stay = Infinity; const L = B.ledges();
         const bi = behindInk(sim, b);
         if (bi) {
           frames++; worst = Math.max(worst, bi.share);
           if (bi.body) { body++; if (at.length < 3) at.push(`${size}${held ? ' held' : ''} ledge ${li} t ${sim.t.toFixed(1)}: its body behind the ink`); }
           if (bi.share > 0.15) { bad++; if (at.length < 3) at.push(`${size}${held ? ' held' : ''} ledge ${li} t ${sim.t.toFixed(1)}: ${(100 * bi.share).toFixed(1)} % behind the ink`); }
-          if (overTop(B, b, H)) over++;
+          if (overTop(B, b)) over++;
         }
         if ((k - k0) % 30 === 0 && !Q.walk) for (const dir of [-1, 1]) for (const f of [0.08, 0.22]) {
           const w = B.newWalk(Q, dir, 3, f * B.perchSpan(b, Q.k), sim.t); if (!w) continue;
@@ -468,7 +467,7 @@ test('no bird perched on the name stands behind its strokes (its body never, at 
       sim.step(); if (k % 6) continue; const B = sim.B; if (!B) continue;
       for (const b of B.PERCHED) {
         if (b.st !== 'perch' || !b.P || b.P.kind !== 'name' || !b.s || b.s.seenF !== B.DF()) continue; frames++;
-        if (overTop(B, b, sim.H)) over++;
+        if (overTop(B, b)) over++;
         const bi = behindInk(sim, b); if (!bi) continue; worst = Math.max(worst, bi.share);
         if (bi.body) { body++; if (at.length < 3) at.push(`${cs} ${size} ${seed} t ${sim.t.toFixed(1)}: its body behind the ink`); }
         if (bi.share > 0.15) { bad++; if (at.length < 3) at.push(`${cs} ${size} ${seed} t ${sim.t.toFixed(1)}: ${(100 * bi.share).toFixed(1)} % behind the ink`); }
@@ -574,7 +573,7 @@ test('a speck moves evenly: its coarse steps are not drawn a share of one step b
 });
 
 function jitter(hz, seed) { let r = seed * 2654435761 % 4294967296; const rnd = () => (r = (r * 1664525 + 1013904223) % 4294967296) / 4294967296;
-  return (k) => (rnd() < 0.01 ? 2 : 1) / hz + (rnd() - 0.5) * 0.001; }
+  return () => (rnd() < 0.01 ? 2 : 1) / hz + (rnd() - 0.5) * 0.001; }
 function uneven(hz) {
   let worst = { f: 0 }, worstB = { b: 0 }, frames = 0;
   for (const cs of ['perch', 'drop', 'cursor']) for (let seed = 1; seed <= SEEDS; seed++) for (const F of run(cs, seed, hz, 24, null, '960x600', false, jitter(hz, seed)).values())

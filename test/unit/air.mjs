@@ -159,10 +159,10 @@ test('air: the wind profile (the log law over sand under 100 m, veering aloft to
 });
 
 test('air: one gust field, frozen and carried downwind (16 visits x 10 min at 10 Hz; the rate at 60 Hz)', () => {
-  const G = page(), Gs = [], taus = [], lags = []; let fastest = 0, still = 0;
+  const G = page(), Gs = [], taus = [], lags = []; let fastest = 0;
   for (let k = 0; k < 16; k++) {
     const V = visit(G, SEEDS[k]), y = 40, W = Math.hypot(G.windAt(0, 0, y, 0, V).x, G.windAt(0, 0, y, 0, V).z);
-    if (W < 1) { still++; continue; }
+    if (W < 1) continue;
     const dt = 0.1, N = 6000, u = new Float64Array(N), u2 = new Float64Array(N), w = V.wind, d = 100;
     for (let i = 0; i < N; i++) { const t = i * dt; u[i] = W + G.gustAt(0, 0, y, t, V); u2[i] = W + G.gustAt(w[0] * d, w[1] * d, y, t, V); }
     let mean = 0, v0 = 0; for (let i = 0; i < N; i++) mean += u[i] / N; for (let i = 0; i < N; i++) v0 += (u[i] - mean) ** 2 / N;
@@ -596,7 +596,6 @@ test('air: a milkyway opening frames its band (the hub\'s round 11): across the 
   for (const w of [0, 1]) {
     const t = rows.filter((x) => x[1] === w).map((x) => x[3]).sort((p, q) => p - q);
     assert.ok(t[t.length >> 1] <= 40, `${w ? 'phone' : 'desktop'}: the band's median tilt ${t[t.length >> 1].toFixed(1)} deg (at most 40)`);
-    const br = rows.filter((x) => x[1] === w).map((x) => x[5]).sort((p, q) => p - q);
     const cyg = rows.filter((x) => x[1] === w && x[4] >= 55 && x[4] <= 95).length / rows.filter((x) => x[1] === w).length;
     assert.ok(cyg >= (w ? 0.5 : 0.4), `${w ? 'phone' : 'desktop'}: the Cygnus star cloud (l 55-95) in frame on ${(100 * cyg).toFixed(0)}% of the openings (at least ${w ? 50 : 40}%; the rest is the heading's: FLIGHT)`);
     if (process.env.GALBAND) console.log(w ? 'phone' : 'desktop', 'tilt median', t[t.length >> 1].toFixed(1), 'max', t[t.length - 1].toFixed(1), 'cygnus in frame', (100 * cyg).toFixed(0) + '%');
