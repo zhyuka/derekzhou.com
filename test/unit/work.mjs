@@ -105,7 +105,7 @@ test('work: no line ends on a one-letter word, and no paragraph on one word: no-
       assert.ok(p.split(' ').pop().includes('&nbsp;') || [...tail].length > TAIL, 'a short last pair left to break: ' + p);
     }
   }
-  assert.ok(PAGE.includes('Previously, I&nbsp;led') && PAGE.includes('<p>I&nbsp;also work on generative UI') && PAGE.includes('employees&nbsp;grow.</p>'));
+  assert.ok(PAGE.includes('Previously, I&nbsp;led') && PAGE.includes('<p>I&nbsp;also work on generative UI') && PAGE.includes('hard&nbsp;problems.</p>'));
   assert.ok(!/ |&nbsp;/.test(fs.readFileSync(path.join(ROOT, SOURCE), 'utf8')), 'the source keeps plain spaces');
 });
 
@@ -121,10 +121,10 @@ test('work: a link is [words](https://...) in the source and a plain <a href> in
   assert.equal(markup('A <b> & [x &](https://example.com/) co'), 'A&nbsp;&lt;b&gt; &amp; <a href="https://example.com/">x&nbsp;&amp;</a>&nbsp;co', 'the words escaped inside a link too');
   const main = PAGE.split('<main>')[1].split('</main>')[0];
   assert.deepEqual([...main.matchAll(/<a ([^>]*)>(.*?)<\/a>/g)].map((m) => [m[2], m[1]]), [
-    ['Accenture', 'href="https://newsroom.accenture.com/blogs/2026/accenture-launches-advanced-intelligence-group-to-help-clients-solve-their-most-complex-ai-challenges"'],
+    ['Accenture', 'href="https://www.accenture.com/"'],
     ['AI agents', 'href="https://www.accenture.com/en/services/ai-data/ai-refinery"'],
-    ['Allstate', 'href="https://myconnection2.allstate.com/"'],
-    ['Norfolk Southern', 'href="https://www.norfolksouthern.com/en/employees"'],
+    ['Allstate', 'href="https://www.allstate.com/"'],
+    ['Norfolk Southern', 'href="https://www.norfolksouthern.com/"'],
   ]);
   assert.ok(!/target=|rel=|\son[a-z]+=|tabindex|style=/.test(main), 'same tab: no target, no rel, no handler, no tabindex, no style');
 });
@@ -288,7 +288,7 @@ test('work: the sweep needs no markup per letter: the prose is the source\'s wor
   const prose = PAGE.split('<div class="prose">')[1].split('\n    </div>\n  </main>')[0];
   for (const m of prose.matchAll(/<span([^>]*)>(.*?)<\/span>/g)) assert.ok(m[1] === '' && /^[\p{L}\p{N}]+(-[\p{L}\p{N}]+)+$/u.test(m[2]), 'a bare <span> holds one hyphenated word whole, nothing else: ' + m[0]);
   assert.ok(!/style=/.test(prose), 'no style in the markup');
-  assert.ok(PAGE.includes('<span>high-performing</span>') && PAGE.includes('<span>AI-powered</span>'), 'the hyphenated words stand whole');
+  assert.ok(PAGE.includes('<span>high-performing</span>'), 'the hyphenated word stands whole');
   assert.match(BARE, /\.paper \.prose span \{\s*white-space: nowrap;\s*\}/);
   assert.ok(!/<style|\sstyle=/.test(PAGE), 'no inline style (CSP style-src \'self\')');
 });
