@@ -1326,7 +1326,7 @@ delight-weather 1 (src/world/229-mist-pools.js). Mist lies in the dunes'
 troughs and about the mesas' feet. The pool's top is the ground the
 dunes stand on (the swell, sunk with the basins and toward the cloud
 sea) plus a depth, times the sand weight. The depth is the weather's
-one model, AIR's airWx(t).mist (## THE WEATHER BY WIND): 10 m at first
+one model, AIR's airWx(t).mist (## THE AIR, "The weather the wind makes"): 10 m at first
 light, so the crests stand out as islands; 3.5 m at night; 1 m in the
 blue hour; none in the afterglow (AIR_MIST), times the visit's
 moisture, and through a change moved toward the next sky's at
@@ -1376,7 +1376,7 @@ level's rate.
 ## THE FOG POOLS
 
 src/world/234-fog-pools.js, the reader of AIR's fog-pool sites
-(216-events.js, ## THE EVENTS). A site is placed by AIR about 8 km from the
+(216-events.js, ## THE AIR, "The events"). A site is placed by AIR about 8 km from the
 next, with its basin's radius (500-900 m), the ring it drains (twice the
 radius) and its depth for the mist now (evPoolDepth: four times the flats'
 mist, at most 145 m; none with no mist). AIR places it without the land's
