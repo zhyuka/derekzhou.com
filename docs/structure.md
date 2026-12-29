@@ -10,7 +10,7 @@ here is the repository's own, and never served.
 
 site/index.html              Home page: the words over a 3D world, drawn live behind them
 site/style.css           All styles (named by its content in the deploy build: docs/caching.md): the words' colours, the still skies of each time of day
-site/site.js                 Email obfuscation only
+site/site.js                 The email's address, the opening's clip started, /work's sweep given its weight (docs/js.md)
 site/hour.js              The hour: which time of day the world opens on (the page's one clock read)
 site/world.js             The world: the engine, the camera, the time of day, the words' colours, the governor (docs/world.md) (built)
 site/realm-kit.js         The builders the world's kits share (rocks, ruins, stupas, temples, isles) (built)

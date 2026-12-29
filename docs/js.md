@@ -9,11 +9,16 @@ data-cfasync="false", so Rocket Loader leaves the order as served):
 1. hour.js — in the head, before the first paint (tiny,
    Early-Hinted): which time of day the world opens on (data-sky,
    data-sky-at), the visit's one entropy read (data-seed: it picks the opening and seeds all after),
-   the opening's still (--still and the head's preload) and the browser's
-   bar.
+   the opening's still (--still and the head's preload), its sidecar's
+   preload and its clip (--clip, where a set is placed: docs/world.md, THE
+   CLIP), the still's look (data-look) and the browser's bar. It also takes
+   out the first-paint hold's link where the hold is not wanted.
 2. site.js — email obfuscation: HTML has href="#" id="email-link", JS
    assembles mailto from split parts at runtime so bots cannot scrape the
    address. A \<noscript\> fallback shows the email in HTML entities.
+   On the home page it also starts the opening's clip: it takes --clip back on
+   Android, sets the video's source (on iOS and iPadOS through
+   ManagedMediaSource) and shows it at its first presented frame.
    On /work it also gives the sweep's ink some weight (2026-12-23, the owner: "The
    marquee effect should keep going a bit when the page stops scrolling depending how
    fast/strong u scrolled though"): a passive scroll listener starts a frame loop that

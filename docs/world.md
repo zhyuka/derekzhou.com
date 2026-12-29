@@ -831,9 +831,10 @@ time as a clip, play over the still while the world starts, and the world cuts i
   others at 1.5x.
 - **The page.** index.html has one static `<video class="clip">` (muted, playsinline, preload none), which the build
   keeps only over a placed set. hour.js, where the still's preload is marked data-clips, motion is wanted, data is
-  not saved and the tier is high, picks the clip's shape and hands world.js its address as --clip. world.js
-  (456-clip-cut.js) sets the source and starts it once world.js is in, so the clip never delays the still, the
-  words or world.js. It shows the video from its first presented frame (requestVideoFrameCallback). A clip not in
+  not saved and the tier is high, picks the clip's shape and writes its address as --clip. site.js, right after the
+  footer, sets the source and starts it a frame later, and shows the video from its first presented frame
+  (requestVideoFrameCallback). world.js (456-clip-cut.js) takes that video over when it boots, and starts it itself only
+  if site.js did not. A clip not in
   the set, an autoplay refused, reduced motion, Save-Data or print all leave the still as before.
 - **Where it plays.** iOS, iPadOS and desktops (Macs, Windows, Linux, ChromeOS). Android phones and tablets are left
   out: on the Galaxy A15's WebView the clip waited for the whole compile, with its first frame at 12.6 s cold; and
