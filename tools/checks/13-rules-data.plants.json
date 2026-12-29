@@ -1,5 +1,6 @@
 {
   "tools/checks/13-rules-data.sh": [
-    {"file": "RULES.json", "find": "\"id\": \"script-order\"", "with": "\"id\": \"script order\"", "why": "a rule id that is not kebab-case"}
+    {"file": "RULES.json", "find": "\"id\": \"script-order\"", "with": "\"id\": \"script order\"", "why": "a rule id that is not kebab-case"},
+    {"file": "tools/checks/38-sound.json", "find": "\"alone\": true", "with": "\"alon\": true", "why": "a mistyped key in a check's header: the check no longer runs alone, and nothing says so"}
   ]
 }
