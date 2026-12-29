@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { ask } from './stills.mjs';
 
 export const CLIP = /^(day|sunset|dusk|night)-\d+-\d+x\d+\.mp4$/, ASSET = /^((?:day|sunset|dusk|night)-\d+-\d+x\d+)\.([0-9a-f]{64})\.mp4$/;
 export const TAG = (key) => 'clips-' + key, CLIP_DIR = 'assets/clip', MANIFEST = 'clips.json';
@@ -41,18 +42,19 @@ export function readDir(dir) {
   return out;
 }
 
-export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetch = globalThis.fetch, timeoutMs = 120000, api: base = 'https://api.github.com', at = 8 }) {
+export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetch = globalThis.fetch, timeoutMs = 120000, waitMs = 500, api: base = 'https://api.github.com', at = 8 }) {
   if (!token) return { clips: null, why: 'no STILLS_TOKEN: built without clips' };
   try {
     const h = { authorization: 'Bearer ' + token, 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-build' }, api = base + '/repos/' + repo;
-    const rel = await fetch(api + '/releases/tags/' + TAG(key), { headers: { ...h, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(timeoutMs) });
+    const list = (url) => ask(url, { headers: { ...h, accept: 'application/vnd.github+json' }, read: (r) => r.json(), fetch, timeoutMs, waitMs });
+    const rel = await list(api + '/releases/tags/' + TAG(key));
     if (rel.status === 404) return { clips: null, why: 'no clips baked for this world yet (' + key.slice(0, 12) + ')' };
     if (!rel.ok) return { clips: null, why: 'the release lookup answered ' + rel.status };
-    const id = (await rel.json()).id, assets = [];
+    const id = rel.body.id, assets = [];
     for (let page = 1; page < 20; page++) {
-      const r = await fetch(api + '/releases/' + id + '/assets?per_page=100&page=' + page, { headers: { ...h, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(timeoutMs) });
+      const r = await list(api + '/releases/' + id + '/assets?per_page=100&page=' + page);
       if (!r.ok) return { clips: null, why: 'the asset list answered ' + r.status };
-      const a = await r.json(); assets.push(...a); if (a.length < 100) break;
+      assets.push(...r.body); if (r.body.length < 100) break;
     }
     const get = async (a) => { const r = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accept: 'application/octet-stream' }, signal: AbortSignal.timeout(timeoutMs) }); if (!r.ok) throw new Error(a.name + ': ' + r.status); return Buffer.from(await r.arrayBuffer()); };
     const want = assets.filter((a) => ASSET.test(a.name)), clips = new Map(), left = [];
