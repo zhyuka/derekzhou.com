@@ -53,8 +53,8 @@ test('asset sets: each set at its own address; the same set at the same; what th
   const A = stillsDir({ [name]: Buffer.from('still A'), [other]: Buffer.from('other A') }), B = stillsDir({ [name]: Buffer.from('still B'), [other]: Buffer.from('other A') });
   const FX = fs.readFileSync(new URL('../fixtures/clip/clip.mp4', import.meta.url));
   const CL = clipsDir({ [clip]: FX, 'night-9-393x524.mp4': FX }), CP = clipsDir({ [clip]: FX });
-  const [a1, a2, b, p] = ['a1', 'a2', 'b', 'p'].map((x) => path.join(dist, x));
-  const rs = await Promise.all([build(a1, { STILLS_DIR: A, CLIPS_DIR: CL }), build(a2, { STILLS_DIR: A, CLIPS_DIR: CL }), build(b, { STILLS_DIR: B, CLIPS_DIR: CL }), build(p, { STILLS_DIR: A, CLIPS_DIR: CP })]);
+  const [a1, b, p] = ['a1', 'b', 'p'].map((x) => path.join(dist, x));
+  const rs = await Promise.all([build(a1, { STILLS_DIR: A, CLIPS_DIR: CL }), build(b, { STILLS_DIR: B, CLIPS_DIR: CL }), build(p, { STILLS_DIR: A, CLIPS_DIR: CP })]);
   for (const x of rs) assert.equal(x.code, 0, x.out);
   const asked = (site) => {
     const h = pick(site), wr = worldReads(site), cm = wr.clip.exec(h.clip), sm = wr.still.exec(h.still);
@@ -65,9 +65,9 @@ test('asset sets: each set at its own address; the same set at the same; what th
     for (const u of [sp, cm[1] + '.mp4']) assert.ok(fs.statSync(path.join(site, u)).isFile(), site + ': asks for ' + u + ', which is not in the build');
     return { still: sp, clip: cm[1] + '.mp4', side: wr.side };
   };
-  const x1 = asked(a1), x2 = asked(a2), xb = asked(b), xp = asked(p);
-  assert.deepEqual(x1, x2, 'the same set, the same addresses');
-  assert.ok(fs.readFileSync(path.join(a1, 'hour.js')).equals(fs.readFileSync(path.join(a2, 'hour.js'))) && fs.readFileSync(path.join(a1, 'world.js')).equals(fs.readFileSync(path.join(a2, 'world.js'))), 'the same set, the same scripts');
+  const x1 = asked(a1), xb = asked(b), xp = asked(p);
+  assert.deepEqual(x1, xp, 'the same stills and the same key, the same addresses');
+  assert.ok(fs.readFileSync(path.join(a1, 'hour.js')).equals(fs.readFileSync(path.join(p, 'hour.js'))) && fs.readFileSync(path.join(a1, 'world.js')).equals(fs.readFileSync(path.join(p, 'world.js'))), 'the same addresses, the same scripts');
   assert.notEqual(path.dirname(x1.still), path.dirname(xb.still), 'another set of stills, another folder: every still a new address');
   for (const n of [name, other]) assert.ok(fs.existsSync(path.join(b, path.dirname(xb.still), n)) && fs.existsSync(path.join(a1, path.dirname(x1.still), n)), n + ' in each set\'s folder');
   assert.equal(path.dirname(x1.clip), path.dirname(xp.clip), 'a partial set of clips: the same key, the same folder (the clips already served keep their address)');
