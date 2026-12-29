@@ -158,3 +158,19 @@ test('serve: _headers as Pages reads it, and nothing outside the build or its ow
     assert.equal((await get('/%zz'))[0], 400);
   } finally { await s.close(); }
 });
+
+test('stills-live: a 502 or a dropped connection is asked again; no answer at all is said as a failure, not a stack', async () => {
+  const http = await import('node:http'), { spawn } = await import('node:child_process');
+  const plain = fs.mkdtempSync(path.join(TMP, 'plain-')); for (const f of ['index.html', 'world.js', 'hour.js', '_headers']) fs.writeFileSync(path.join(plain, f), 'x');
+  const live = async (bad) => {
+    let n = 0; const srv = http.createServer((q, r) => {
+      if (q.url.startsWith('/repos/')) { n++; if (n <= bad) return n % 2 ? (r.writeHead(502), r.end()) : q.socket.destroy(); r.writeHead(404); return r.end('{}'); }
+      r.end(q.url === '/build.txt' ? 'a\nstills: no set baked for this world yet\n' : '<title>t</title>');
+    });
+    await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const url = 'http://127.0.0.1:' + srv.address().port;
+    const c = spawn(process.execPath, [path.join(ROOT, '.github/ci/stills-live.mjs'), '--plain', plain, '--url', url, '--retry', '5'], { env: { ...process.env, STILLS_API: url, GITHUB_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r' } });
+    let out = ''; c.stdout.on('data', (d) => (out += d)); c.stderr.on('data', (d) => (out += d)); const code = await new Promise((ok) => c.on('close', ok)); srv.closeAllConnections(); srv.close(); return { code, out };
+  };
+  const twice = await live(2); assert.equal(twice.code, 0, twice.out); assert.match(twice.out, /live ships without stills, cleanly/);
+  const never = await live(99); assert.equal(never.code, 1); assert.match(never.out, /stills-live: FAIL: /); assert.ok(!/\n\s+at /.test(never.out), never.out);
+});
