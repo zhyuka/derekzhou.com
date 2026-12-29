@@ -19,7 +19,6 @@ export const SIZES = {
   '1920x1080': { W: 1920, H: 1080, boxes: [759.25, 339.44, 1160.69, 433.75, 758, 467.04, 1140.5, 546.07, 758, 578.07, 1162, 597.57, 48, 1019, 81.7, 1040, 105.7, 1019, 140.91, 1040, 164.91, 1019, 219.2, 1040], nvb: [758.018, 338.212, 0.30837], lines: [758, 469.04, 1089.45, 491.04, 758, 495.38, 1064.56, 517.38, 758, 521.73, 928.25, 543.73] },
   '2560x1440': { W: 2560, H: 1440, boxes: [1079.25, 512.24, 1480.69, 606.55, 1078, 639.84, 1460.5, 718.87, 1078, 750.87, 1482, 770.37, 48, 1379, 81.7, 1400, 105.7, 1379, 140.91, 1400, 164.91, 1379, 219.2, 1400], nvb: [1078.018, 511.013, 0.30837], lines: [1078, 641.84, 1409.45, 663.84, 1078, 668.18, 1384.56, 690.18, 1078, 694.53, 1248.25, 716.53] },
 };
-const G = 9.81;
 export function frustumFor(aspect) {
   const tl = Math.tan(36 * Math.PI / 180), o = {};
   if (aspect >= 1) { o.tanX = tl; o.tanY = tl / aspect; } else { o.tanX = Math.max(tl * aspect, Math.tan(21 * Math.PI / 180)); o.tanY = Math.min(o.tanX / aspect, Math.tan(40 * Math.PI / 180)); o.tanX = o.tanY * aspect; }
@@ -156,9 +155,10 @@ export function svgPaths(tracks, title) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="350" font-family="sans-serif"><text x="10" y="12" font-size="12">${title || ''}</text>${pane('top (x across, z along)', 0, 2, 10)}${pane('side (z along, y up)', 2, 1, 330)}</svg>`;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function replay() {
   const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
   const { SCENES } = await import(path.join(ROOT, 'test/birds-scenes.mjs'));
+  if (!SCENES[A.case || 'perch']) throw new Error(`sim: no scene ${A.case} (${Object.keys(SCENES).join(', ')})`);
   const sc = SCENES[A.case || 'perch'](+(A.seed || 1), A.size || '960x600');
   const sim = makeSim(sc.opt); const tag = sc.setup(sim); const secs = +(A.secs || sc.secs), track = [];
   let last = -1, landings = 0; const was = new Map();
@@ -172,3 +172,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log('birds', sim.B.BIRDS.length, 'flocks', sim.B.FLOCKS.length, 'landings', landings, 'clicks', sim.clicks);
   if (A.svg) fs.writeFileSync(A.svg, svgPaths([track], `${A.case || 'perch'} seed ${A.seed || 1}`));
 }
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) replay().catch((e) => { console.error(e); process.exitCode = 1; });

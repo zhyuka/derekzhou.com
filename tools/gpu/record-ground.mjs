@@ -1,18 +1,19 @@
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 import { DIR } from '../../test/ground.mjs';
 import { hookedSite } from '../ground-site.mjs';
+import { start } from './serve.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..'), PW = createRequire(import.meta.url)('./pw.js');
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const seed = +(A.seed || 11), half = +(A.half || 1500), cell = +(A.cell || 10), n = Math.round(2 * half / cell) + 1, x0 = -half, z0 = -half;
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ground-')), site = hookedSite(ROOT, tmp);
-const port = 9930 + Math.floor(Math.random() * 40), srv = spawn(process.execPath, [path.join(HERE, 'cfserve.js'), site, String(port)], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 900));
-const br = await PW.chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ground-'));
+let br = null, srv = null;
 try {
+  srv = await start(hookedSite(ROOT, tmp));
+  br = await PW.chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
   const p = await (await br.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await p.addInitScript((s) => { crypto.getRandomValues = function (a) { const u = new Uint32Array(a.buffer, a.byteOffset, a.byteLength >> 2); for (let i = 0; i < u.length; i++) u[i] = (s + i * 0x9e3779b9) >>> 0; return a; }; }, seed);
-  await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+  await p.goto(srv.url, { waitUntil: 'load' });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   try { await p.waitForFunction(() => self.__GROUND && self.__GROUND([0, 0]) !== null, null, { timeout: 60000 }); }
   catch (e) { const st = await p.evaluate(() => ({ hook: typeof self.__GROUND, on: document.querySelector('canvas.sky').classList.contains('on') })); throw new Error('record-ground: the world did not show: ' + JSON.stringify(st) + ' ' + errs.slice(0, 3).join(' / ')); }
@@ -31,4 +32,4 @@ try {
     what: "the camera's ground (the world's probe, mode 1) and the sea of cloud's weight (kitAt) on a grid about the landing; float32, heights then weights, row by row from x0, z0" };
   fs.writeFileSync(path.join(DIR, seed + '.json'), JSON.stringify(J, null, 1) + '\n');
   console.log(`record-ground: seed ${seed}: ${n} x ${n} points every ${cell} m about the landing, heights ${J.heights.join(' to ')} m, on ${meta.renderer}`);
-} finally { await br.close(); srv.kill(); fs.rmSync(tmp, { recursive: true, force: true }); }
+} finally { if (br) await br.close(); if (srv) srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); }

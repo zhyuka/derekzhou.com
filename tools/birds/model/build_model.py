@@ -75,10 +75,6 @@ def shaped(pmin, pmax, mean, pp):
     return y
 
 
-def ext_phases(c):
-    y = series(c, PG); return float(PG[np.argmax(y)]), float(PG[np.argmin(y)])
-
-
 K = 'kinematics/'
 front = {n: J(K + n + '_ntrs2004.json')['measures'] for n in ('seagull', 'crane', 'goose')}
 pig = J(K + 'pigeon_biomimetics2024.json')['measures']
@@ -256,7 +252,6 @@ for kind in ('gull', 'goose', 'swan', 'stork', 'heron', 'ibis', 'crow', 'swallow
         ch['hand_bend'] = chan(bendc, 'deg', 'gull: -psi2 of NTRS 20040075526 (the hand below the arm line in the front view)', 'data', 'as above')
         E, W, ext_meas = fold_from_extension('gull', coef(front['seagull']['arclen']))
         fsrc = 'gull extension (NTRS 20040075526 arc length, 0.71-1.00) through the gull fold table (doi:10.6084/m9.figshare.c.5503989 markers on the doi:10.6084/m9.figshare.c.5275490 coupled path, data CC BY 4.0)'
-        etas = None
     elif kind in ('goose', 'swan'):
         D = 0.545
         armc = coef(front['goose']['psi1']); bendc = neg(coef(front['goose']['psi2']))
@@ -294,30 +289,17 @@ for kind in ('gull', 'goose', 'swan', 'stork', 'heron', 'ibis', 'crow', 'swallow
         arcc = {'a0': arcc['a0'], 'a': arcc['a'][:1], 'b': arcc['b'][:1]}
         E, W, ext_meas = fold_from_extension(kind, arcc)
         fsrc = 'crane extension (NTRS 20040075526 arc length; its FUNDAMENTAL only, 0.93 +- 0.04: the second harmonic, larger than the first, is read as a front-view artefact) through this kind\'s linkage (its bones, ../structure; coupling: %s)' % COUPLING_SRC[LINK[kind][0]]
-        etas = None
     else:
         D = {'crow': 0.55, 'swallow': 0.44, 'finch': 0.44}[kind]
         wmap = warp_to(D, 0.604)
         ya = series(coef(front['seagull']['psi1']), wmap(PG)); yb = -series(coef(front['seagull']['psi2']), wmap(PG))
         AMP = {'crow': 0.9 * STROKE_TARGET['crow'], 'swallow': 98.0, 'finch': 98.0}[kind] * STROKE_SCALE.get(kind, 1.0)
         sa = AMP / np.ptp(ya); ya = ya.mean() + sa * (ya - ya.mean())
-        if False:
-            sb = sa
-            nsrc = ('the gull\'s cruise (NTRS 20040075526) (STAND-IN for the crow: no Corvus kinematics; the magpie gives scalars only): downstroke 0.55 (magpie 0.50-0.59, doi:10.1242/jeb.199.2.263, '
-                    'study only); the stroke ESTIMATED at 95 deg p-p (small birds measured: pigeon 100 at 6 m/s, doi:10.3390/biomimetics9090555 CC BY; barn swallow 87-95 at 8-10 m/s, doi:10.1242/jeb.204.15.2741), the hand\'s swing scaled with it')
-        else:
-            A_ = 0.29; H_ = 1 - A_
-            def tip_pp(sbv):
-                bb = yb.mean() + sbv * (yb - yb.mean()); a = np.deg2rad(ya); h = np.deg2rad(ya + bb)
-                return np.ptp(np.degrees(np.arctan2(A_ * np.sin(a) + H_ * np.sin(h), A_ * np.cos(a) + H_ * np.cos(h))))
-            if kind == 'crow': A_ = 0.40; H_ = 1 - A_
-            TT_ = STROKE_TARGET['crow' if kind == 'crow' else 'swallow']
-            TT_ = TT_ * STROKE_SCALE.get(('crow' if kind == 'crow' else 'swallow') + '_tip', 1.0)
-            meta['stroke_target_deg'] = STROKE_TARGET['crow' if kind == 'crow' else 'swallow']
-            sb = 1.0
-            meta['tip_stroke_note'] = 'the arm sets the stroke; the hand\'s bend the gull\'s'; meta['stroke_why'] = STROKE_WHY['crow' if kind == 'crow' else 'swallow']
-            nsrc = ('the gull\'s cruise (NTRS 20040075526) (STAND-IN for the barn swallow\'s curves) on the swallow\'s measured cruise: shoulder-wrist stroke 90 deg p-p (87-95 at 8-10 m/s), '
-                    'shoulder-tip 99 deg (92-106), downstroke 0.44 (0.42-0.46) (doi:10.1242/jeb.204.15.2741, wind tunnel, study only: facts)' + (' (the FINCH: no data; the swallow stands in)' if kind == 'finch' else ''))
+        meta['stroke_target_deg'] = STROKE_TARGET['crow' if kind == 'crow' else 'swallow']
+        sb = 1.0
+        meta['tip_stroke_note'] = 'the arm sets the stroke; the hand\'s bend the gull\'s'; meta['stroke_why'] = STROKE_WHY['crow' if kind == 'crow' else 'swallow']
+        nsrc = ('the gull\'s cruise (NTRS 20040075526) (STAND-IN for the barn swallow\'s curves) on the swallow\'s measured cruise: shoulder-wrist stroke 90 deg p-p (87-95 at 8-10 m/s), '
+                'shoulder-tip 99 deg (92-106), downstroke 0.44 (0.42-0.46) (doi:10.1242/jeb.204.15.2741, wind tunnel, study only: facts)' + (' (the FINCH: no data; the swallow stands in)' if kind == 'finch' else ''))
         meta['arm_scale'] = round(float(sa), 3); meta['hand_swing_scale'] = round(float(sb), 3)
         if kind == 'crow': nsrc = ('the gull\'s cruise (NTRS 20040075526) (STAND-IN for the crow\'s curves: no Corvus kinematics) on the crow\'s measured scalars: downstroke 0.55 (magpie 0.50-0.59, doi:10.1242/jeb.199.2.263, study only); the stroke ' + STROKE_WHY['crow'])
         else: nsrc = nsrc.replace('shoulder-wrist stroke 90 deg p-p (87-95 at 8-10 m/s), shoulder-tip 99 deg (92-106)', 'shoulder-wrist stroke 98 deg p-p at 10 m/s (bird 1: 48.0 + 5.03 V), shoulder-tip about 10 deg more (108)')
@@ -339,13 +321,7 @@ for kind in ('gull', 'goose', 'swan', 'stork', 'heron', 'ibis', 'crow', 'swallow
         fsrc = 'the fold\'s timing from the pigeon\'s measured reach (doi:10.3390/biomimetics9090555), its depth solved on the form for the kind\'s measured span ratios (crow: magpie span 0.16-0.20 and wrist span 0.36-0.38 at 8-10 m/s, doi:10.1242/jeb.199.2.263 Fig. 9; swallow: span 0.17-0.25 at 9-10 m/s, doi:10.1242/jeb.204.15.2741 Fig. 4: study-only facts)'
         meta['span_ratio_target'] = {'crow': (0.16, 0.20, 0.27), 'swallow': (0.17, 0.21, 0.25), 'finch': (0.17, 0.21, 0.25)}[kind]
         meta['wristspan_ratio_target'] = (0.33, 0.36, 0.43)
-        etas = None
-    if kind == 'gull' or kind in ('stork', 'heron', 'ibis'):
-        ext_t = ext_meas
-    elif kind in ('goose', 'swan'):
-        ext_t = None
-    else:
-        ext_t = None
+    ext_t = ext_meas if kind in ('gull', 'stork', 'heron', 'ibis') else None
     if ext_t is not None:
         ch['ext_target'] = chan(fit_auto(np.asarray(ext_t), nmax=4, nmin=1), 'share (front-projected arc length / its maximum)', 'the measured extension (gull, crane: NTRS 20040075526) or this kind\'s linkage reach (crow, swallow): the observable the solve matches on the form', 'data' if kind == 'gull' else 'derived', 'as its source')
     ext, tau = pack_fold(kind, E, W)

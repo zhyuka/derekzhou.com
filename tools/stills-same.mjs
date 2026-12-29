@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { seenDiff, BIRD_FILES } from './stills.mjs';
+import { start } from './gpu/serve.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [base, head] = process.argv.slice(2);
@@ -22,12 +22,6 @@ const HELD = new RegExp('/(' + ['world', 'realm-[a-z]+', 'plan'].concat(BIRD_FIL
 
 const req = (await import('node:module')).createRequire(import.meta.url);
 const pw = (() => { for (const t of [process.env.PW_CORE, 'playwright-core', 'playwright'].filter(Boolean)) { try { return req(t); } catch {} } console.error('stills-same: no playwright-core (PW_CORE)'); process.exit(2); })();
-
-function serve(dir, port) {
-  const p = spawn(process.execPath, [path.join(ROOT, 'tools/gpu/cfserve.js'), dir, String(port)], { stdio: 'ignore' });
-  return p;
-}
-async function up(url) { for (let i = 0; i < 100; i++) { try { const r = await fetch(url); if (r.ok) return; } catch {} await new Promise((r) => setTimeout(r, 100)); } throw new Error('no server at ' + url); }
 
 function init(h, mem) {
   const epoch = Date.UTC(2026, 9, 29, 0, 0, 0) + Math.round(h * 3600000);
@@ -54,37 +48,42 @@ const READ = () => {
   };
 };
 
-const sb = serve(path.resolve(base), 9781), sh = serve(path.resolve(head), 9782);
+const srv = [];
 let browser, code = 0;
 try {
-  await up('http://127.0.0.1:9781/'); await up('http://127.0.0.1:9782/');
+  for (const d of [base, head]) srv.push(await start(path.resolve(d)));
   browser = await pw.chromium.launch({ headless: true });
-  let n = 0;
-  outer: for (const tier of ['hi', 'lo']) for (const shape of ALL) {
-    const [w, h, dpr, mobile, mem] = win(shape, tier);
-    const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {}));
-    await ctx.route(HELD, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
-    for (const sky of Object.keys(DAYR)) {
-      const hr = (DAYR[sky][0] + DAYR[sky][1]) / 2, got = [];
-      for (const port of [9781, 9782]) {
-        const p = await ctx.newPage();
-        await p.addInitScript(init(hr, mem));
-        await p.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 120000 });
-        await p.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
-        got.push(JSON.stringify(await p.evaluate(READ)));
-        await p.close();
+  const wins = ['hi', 'lo'].flatMap((tier) => ALL.map((shape) => [tier, shape])), off = new Map();
+  let n = 0, next = 0;
+  const read = async (ctx, url, hr, mem) => {
+    const p = await ctx.newPage();
+    await p.addInitScript(init(hr, mem));
+    await p.goto(url, { waitUntil: 'load', timeout: 120000 });
+    await p.evaluate(() => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))));
+    const got = JSON.stringify(await p.evaluate(READ));
+    await p.close(); return got;
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < wins.length && !off.size) {
+      const at = next++, [tier, shape] = wins[at], [w, h, dpr, mobile, mem] = win(shape, tier);
+      const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, timezoneId: 'UTC' }, mobile ? { isMobile: true, hasTouch: true } : {}));
+      await ctx.route(HELD, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+      for (const sky of Object.keys(DAYR)) {
+        const hr = (DAYR[sky][0] + DAYR[sky][1]) / 2, got = [];
+        for (const { url } of srv) got.push(await read(ctx, url, hr, mem));
+        n++;
+        if (got[0] !== got[1]) { off.set(at, [`${sky} ${tier} ${shape}`, ...got]); break; }
       }
-      n++;
-      if (got[0] !== got[1]) {
-        const a = JSON.parse(got[0]), b = JSON.parse(got[1]), keys = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
-        console.log(`stills-same: not the same: ${sky} ${tier} ${shape}: ${keys.map((k) => k + ' ' + JSON.stringify(a[k]) + ' -> ' + JSON.stringify(b[k])).join('; ')}`);
-        code = 1; await ctx.close(); break outer;
-      }
+      await ctx.close();
     }
-    await ctx.close();
+  }));
+  if (off.size) {
+    const [where, x, y] = off.get(Math.min(...off.keys())), a = JSON.parse(x), b = JSON.parse(y), keys = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    console.log(`stills-same: not the same: ${where}: ${keys.map((k) => k + ' ' + JSON.stringify(a[k]) + ' -> ' + JSON.stringify(b[k])).join('; ')}`);
+    code = 1;
   }
   if (!code) console.log(`stills-same: the same first frames: the page files differ (${list(d.page)}) but every DOM value the world reads is the same in all ${n} windows and hours`);
   else console.log('stills-same: bake');
 } catch (e) { console.error('stills-same: ' + (e && e.stack || e)); code = 2; }
-finally { if (browser) await browser.close(); sb.kill(); sh.kill(); }
+finally { if (browser) await browser.close(); for (const s of srv) s.close(); }
 process.exit(code);

@@ -66,6 +66,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!todo.length) { console.log('fonts: every letter the pages show is in its font; nothing to re-cut'); process.exit(0); }
   const ok = spawnSync('python3', ['-c', 'import fontTools.subset, fontTools.varLib.instancer, brotli'], { encoding: 'utf8' });
   if (ok.status !== 0) { console.error(`fonts: python3 needs fonttools and brotli to cut the fonts. Run:\n  ${INSTALL}\nthen run this again.`); process.exit(2); }
+  let cut = 0;
   for (const f of todo) {
     const name = path.basename(f.cut), next = nextName(name), dir = path.join(SITE, path.dirname(f.cut));
     const why = f.missing.length ? `it lacks ${f.missing.map((c) => JSON.stringify(String.fromCodePoint(c))).join(' ')}` : 'asked (--all)';
@@ -76,8 +77,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (still.length) { fs.rmSync(out); console.error(`fonts: the new cut of ${name} still lacks ${still.length} letter(s); nothing changed`); process.exit(1); }
     if (fs.readFileSync(out).equals(fs.readFileSync(path.join(dir, name)))) { fs.rmSync(out); console.log(`fonts: ${name} re-cut to the same bytes; kept`); continue; }
     const files = repoint(name.replace(/\.woff2$/, ''), next.replace(/\.woff2$/, ''));
-    fs.rmSync(path.join(dir, name));
+    fs.rmSync(path.join(dir, name)); cut++;
     console.log(`fonts: ${name} (${why}) -> ${next}, ${fs.statSync(out).size} B for ${f.want.length} letters; repointed ${files.length} file(s): ${files.join(', ')}`);
   }
-  if (!dry) console.log('fonts: done. Commit the new font, the old one\'s removal and the repointed files together (git add -A site/assets/fonts and the files above)');
+  if (cut) console.log('fonts: done. Commit the new font, the old one\'s removal and the repointed files together (git add -A site/assets/fonts and the files above)');
 }

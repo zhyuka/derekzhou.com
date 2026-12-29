@@ -56,16 +56,18 @@ def main(vsco, vcsl):
             parts.append(y); parts.append(gap); at += (y.shape[1] + gap.shape[1]) / SR
     sheet = np.concatenate(parts, axis=1).astype(np.float32)
     snd = open(os.path.join(ROOT, 'src/sound.js')).read(); sco = open(os.path.join(ROOT, 'src/score.js')).read()
-    old = re.search(r"var SHEET = '/assets/sound/notes-(\d+)\.mp3';", snd); n = int(old.group(1)) + 1
+    old = re.search(r"var SHEET = '/assets/sound/notes-(\d+)\.mp3';", snd)
+    if not old: raise SystemExit('sheet.py: no SHEET line in src/sound.js')
+    n = int(old.group(1)) + 1
+    names = [i[0] for i in INST]
+    notes = json.dumps([[names.index(e[0])] + e[1:] for e in index], separators=(',', ':'))
+    sco, k = re.subn(r"  var NOTES = \[\[.*?\]\], MARK = 0\.2;", lambda _: "  var NOTES = %s, MARK = 0.2;" % notes, sco, count=1)
+    if k != 1: raise SystemExit('sheet.py: no NOTES line in src/score.js')
     out = os.path.join(ROOT, 'site/assets/sound/notes-%d.mp3' % n)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', '-ar', str(SR), out], input=sheet.T.tobytes(), check=True)
     prev = os.path.join(ROOT, 'site/assets/sound/notes-%d.mp3' % (n - 1))
     if os.path.exists(prev): os.remove(prev)
-    names = [i[0] for i in INST]
     snd = snd.replace(old.group(0), "var SHEET = '/assets/sound/notes-%d.mp3';" % n)
-    notes = json.dumps([[names.index(e[0])] + e[1:] for e in index], separators=(',', ':'))
-    sco, k = re.subn(r"  var NOTES = \[\[.*?\]\], MARK = 0\.2;", lambda _: "  var NOTES = %s, MARK = 0.2;" % notes, sco, count=1)
-    assert k == 1, 'no NOTES line in src/score.js'
     open(os.path.join(ROOT, 'src/sound.js'), 'w').write(snd); open(os.path.join(ROOT, 'src/score.js'), 'w').write(sco)
     print(json.dumps({'file': out, 'bytes': os.path.getsize(out), 'seconds': round(sheet.shape[1] / SR, 1), 'notes': len(index)}))
 
