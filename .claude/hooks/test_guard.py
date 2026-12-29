@@ -91,6 +91,22 @@ def main():
         for c in ('timeout 60 npm test', 'timeout 60 git push origin claude/x', 'if true; then git status; fi', "bash -lc 'git status'", 'for f in a b; do echo $f; done',
                   "git commit -m \"$(cat <<'EOF'\nit's `git push origin main` (never)\nEOF\n)\"", "rg 'git push origin main' docs"):
             expect(A, bash(c, repo), c)
+        for c in ('gh pr -R o/r merge 12', 'gh -R o/r pr merge 12', 'gh pr close 3 --delete-branch', 'gh api repos/o/r/merges -f base=main -f head=x',
+                  'gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=x', 'gh api -X PATCH repos/o/r/git/refs/heads/claude/x -F force=true',
+                  'gh api -X DELETE repos/o/r/git/refs/heads/claude/x', 'gh api --method=PUT repos/o/r/contents/a -f branch=main', 'gh api -X PUT repos/o/r/contents/a -f message=m',
+                  'gh api -X PUT repos/o/r/pulls/3/ccr/auto_merge', "gh api graphql -f query='mutation { deleteRef(input: {refId: \"x\"}) { clientMutationId } }'",
+                  'curl -X PUT https://api.github.com/repos/o/r/pulls/12/merge', "gh pr create --title x --body 'like zorblax'", "gh api repos/o/r/issues/3/comments -f body='see Zorblax'",
+                  "gh pr edit 3 --body-file - <<'EOF'\nsee zorblax\nEOF", 'git tag -a v1 -m zorblax'):
+            expect(B, bash(c, repo), c)
+        for c in ('gh api repos/o/r/pulls/3/ccr/auto_merge', 'gh api -X DELETE repos/o/r/pulls/3/ccr/auto_merge', 'gh api repos/o/r/git/refs/heads/main',
+                  'gh api repos/o/r/contents/a?ref=main', 'gh api -X PUT repos/o/r/contents/a -f branch=claude/x', 'gh api repos/o/r/merges -f base=claude/x -f head=main',
+                  'gh api repos/o/r/pulls -f base=main -f head=claude/x -f title=t', 'gh api repos/o/r/git/refs -f ref=refs/heads/claude/y -f sha=x', 'gh pr close 3',
+                  'curl -s https://api.github.com/repos/o/r/pulls/12', 'gh pr create --title x --body plain'):
+            expect(A, bash(c, repo), c)
+        open(os.path.join(repo, 'note.md'), 'w').write('see zorblax\n')
+        expect(B, bash('gh pr edit 3 --body-file note.md', repo), 'name in a PR body\'s file')
+        expect(B, bash('git add note.md && git commit -m "clean"', repo), 'name in a new file added in the same command')
+        os.remove(os.path.join(repo, 'note.md'))
         expect(B, bash('git commit -m "Add the Zorblax sky"', repo), 'name in -m')
         expect(B, bash('git commit -m "after quintor   vexley"', repo), 'two-word name, odd spacing')
         expect(B, bash('git commit -m "QuintorVexley"', repo), 'name run together')
