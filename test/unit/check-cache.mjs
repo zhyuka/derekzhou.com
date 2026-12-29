@@ -6,17 +6,26 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = new URL('../../', import.meta.url).pathname, CHECK = path.join(ROOT, 'tools/check.mjs');
 const node = (args, env = {}) => spawnSync(process.execPath, [CHECK, ...args], { cwd: ROOT, encoding: 'utf8', env: Object.assign({}, process.env, env), maxBuffer: 16 << 20 });
-const keys = () => Object.fromEntries(node(['--cache-keys']).stdout.trim().split('\n').map((l) => l.split(' ')));
-const touch = (f, fn) => { const p = path.join(ROOT, f), keep = fs.readFileSync(p); try { fs.writeFileSync(p, Buffer.concat([keep, Buffer.from('\n// x\n')])); return fn(); } finally { fs.writeFileSync(p, keep); } };
+const keysIn = (root) => { const r = spawnSync(process.execPath, [path.join(root, 'tools/check.mjs'), '--cache-keys'], { cwd: root, encoding: 'utf8', maxBuffer: 16 << 20 }); assert.equal(r.status, 0, r.stderr); return Object.fromEntries(r.stdout.trim().split('\n').map((l) => l.split(' '))); };
+const keys = () => keysIn(ROOT);
+function copyOfTree() {
+  const to = fs.mkdtempSync(path.join(os.tmpdir(), 'ctree-')), git = (args, cwd) => { const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 26 }); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+  for (const f of git(['ls-files', '-z'], ROOT).split('\0').filter((x) => x && fs.existsSync(path.join(ROOT, x)))) { fs.mkdirSync(path.dirname(path.join(to, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(to, f)); }
+  git(['init', '-q'], to); git(['add', '-A', '-f'], to);
+  return to;
+}
+const touch = (root, f, fn) => { const p = path.join(root, f), keep = fs.readFileSync(p); try { fs.writeFileSync(p, Buffer.concat([keep, Buffer.from('\n// x\n')])); return fn(); } finally { fs.writeFileSync(p, keep); } };
 
 test('check-cache: 35-birds declares its inputs; its key moves with a bird, the sim, its tests or its script, not with the world', () => {
-  const k = keys();
+  const T = copyOfTree(), k = keysIn(T), moved = (f) => touch(T, f, () => keysIn(T))['35-birds#1'];
+  assert.deepEqual(k, keys(), 'the copy has the tree\'s keys');
   assert.deepEqual(Object.keys(k).sort(), ['35-birds#0', '35-birds#1', '35-birds#2', '35-birds#3', '35-birds#4', '35-birds#5'], 'the birds\' six parts');
   assert.notEqual(k['35-birds#0'], k['35-birds#1'], 'each part its own key');
   for (const f of ['src/birds/model/facetform.js', 'src/birds/inkbirds/212-flocks.js', 'tools/birds/sim.mjs', 'test/birds-flock.mjs', 'tools/checks/35-birds.sh', 'tools/parts.mjs', 'tools/plan.mjs', 'tools/glslmin.mjs', 'test/golden/ground/11.json'])
-    assert.notEqual(touch(f, keys)['35-birds#1'], k['35-birds#1'], f + ' moves the key');
+    assert.notEqual(moved(f), k['35-birds#1'], f + ' moves the key');
   for (const f of ['src/world/215-air.js', 'site/style.css', 'docs/birds.md'])
-    assert.equal(touch(f, keys)['35-birds#1'], k['35-birds#1'], f + ' does not');
+    assert.equal(moved(f), k['35-birds#1'], f + ' does not');
+  fs.rmSync(T, { recursive: true, force: true });
 });
 
 test('check-cache: main\'s key restored, the check is not run; another key, it is', () => {
