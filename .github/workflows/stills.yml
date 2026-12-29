@@ -76,7 +76,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           STILLS_TARGET: ${{ inputs.sha || github.event.workflow_run.head_sha }}
         run: |
-          tip=$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" || true)
+          tip=$(curl -fsS --retry 3 --max-time 30 -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" || true)
           if [ -n "$tip" ] && [ "$tip" != "$SHA" ]; then echo "$SHA is not main's tip ($tip): the tip's own run bakes"; exit 0; fi
           k=$(node -e "import('./tools/stills.mjs').then((m) => console.log(m.worldKey('served/head')))")
           said=$(node tools/stills-release.mjs --site served/head --have $([ "${{ inputs.measure }}" = true ] || echo --status "$SHA") || true)
@@ -96,7 +96,7 @@ jobs:
             fi
           fi
           echo "bake=true" >> "$GITHUB_OUTPUT"
-          curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"pending\",\"context\":\"stills\",\"description\":\"baking this world's stills on hosted runners (SwiftShader)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null
+          curl -fsS --retry 3 --max-time 30 -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"pending\",\"context\":\"stills\",\"description\":\"baking this world's stills on hosted runners (SwiftShader)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null
           echo "no set for $k: status stills pending, baking"
 
       - name: The bake waits while a main Gate's validate is queued
@@ -105,7 +105,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          api() { curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/$1"; }
+          api() { curl -fsS --retry 3 --max-time 30 -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/$1"; }
           end=$(( $(date +%s) + 1800 )); waited=0
           while :; do
             q=0
@@ -120,10 +120,10 @@ jobs:
             if [ "$(date +%s)" -ge "$end" ]; then echo "::warning::a main Gate's validate still queued after 30 min: the bake starts anyway"; break; fi
             echo "$q of a main Gate's validate jobs (or runs) queued: the bake waits"; sleep 20; waited=$((waited + 20))
           done
-          tip=$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" || true)
+          tip=$(curl -fsS --retry 3 --max-time 30 -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" || true)
           if [ "$waited" -gt 0 ] && [ -n "$tip" ] && [ "$tip" != "$SHA" ]; then
             echo "main moved on to $tip while the bake waited: the tip's own run bakes"; echo "bake=false" >> "$GITHUB_OUTPUT"
-            curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"failure\",\"context\":\"stills\",\"description\":\"not baked: main moved on while the bake waited for its gate (the tip's own run bakes)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null || true
+            curl -fsS --retry 3 --max-time 30 -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"failure\",\"context\":\"stills\",\"description\":\"not baked: main moved on while the bake waited for its gate (the tip's own run bakes)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null || true
           fi
 
   bake:

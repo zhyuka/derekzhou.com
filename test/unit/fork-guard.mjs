@@ -157,3 +157,8 @@ test('workflows: each says what its token may do; the stills\' sixteen bake runn
   const y = fs.readFileSync(path.join(DIR, 'stills.yml'), 'utf8'), bake = y.slice(y.indexOf('\n  bake:\n'), y.indexOf('\n  up:\n'));
   assert.match(bake, /\n    permissions:\n      contents: read\n      actions: read\n    \w/); assert.ok(!/GITHUB_TOKEN:|GH_TOKEN:/.test(bake), 'and is handed to none of its scripts');
 });
+
+test('stills: a call to GitHub is asked again after a 5xx (a lost "pending" status ended the look-up, and nothing baked)', () => {
+  const calls = fs.readFileSync(path.join(DIR, 'stills.yml'), 'utf8').match(/curl [^|]*?https:\/\/api\.github\.com/g);
+  assert.ok(calls.length >= 5); for (const c of calls) assert.match(c, /--retry 3 --max-time 30 /, c);
+});
