@@ -830,7 +830,12 @@ time as a clip, play over the still while the world starts, and the world cuts i
   page stopped answering for 609 s, in its one visit. Chrome, Edge and Firefox there stood about as long either way
   (0.5-2.5 s, early in stage D). On an Intel runner, whose WebGL is drawn on the CPU (the world never showed), Safari
   stood 0.28-0.83 s from its address and 0-0.17 s through ManagedMediaSource, with no hang in six visits (runs
-  52291219639, 52295238162). The Apple-silicon runner could not be had again that day, so Macs keep the address.
+  52291219639, 52295238162). The Apple-silicon run was had the next day (2026-12-29, run 52418658841, macos-26,
+  Safari 27.2, three cold visits each, alternating, on that day's boot): ManagedMediaSource did not hang, but the clip
+  stood 0.69, 1.84 and 0.98 s by its own clock through it (longest 0.62-1.64 s) against 0.34, 0.10 and 0.09 s from
+  its address; first frames 1.2-2.4 s against 1.4-1.7 s, the world shown at 6.1-7.7 s against 6.0-8.1 s. (Safari
+  gave the media source's frames a presentation time with an offset; their gaps, 0.31-0.85 s, agree that it stood.)
+  So Macs keep the address.
 - **The clip first.** (The hub, 2026-12-28; the owner, on cutting the wait before the opening moves: "Yes".) Where a
   clip is on its way, the world's boot waits for the clip's first frame on screen, two frames on (456 clipFirst, asked
   by 520 bootSoon after the page's paint). On a real iPhone (SE 3, cold) stage B's filter probe held the page from 382
