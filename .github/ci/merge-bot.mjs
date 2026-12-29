@@ -143,6 +143,16 @@ async function compareFiles(a, b) {
   if (!c || !Array.isArray(c.files)) return { c, files: null };
   return { c, files: c.files.length >= 300 ? null : namesOf(c.files) };
 }
+async function prFilesOf(n) {
+  const files = [];
+  for (let page = 1; page <= 30; page++) {
+    const r = (await gh('GET', `/pulls/${n}/files?per_page=100&page=${page}`)).json;
+    if (!Array.isArray(r)) return null;
+    files.push(...namesOf(r));
+    if (r.length < 100) return files;
+  }
+  return null;
+}
 const areaSet = (files) => new Set(areasOf(files).areas.filter((a) => a !== 'static'));
 async function updateBranch(pr, sha, why, run, files) {
   const n = pr.number;
@@ -166,8 +176,8 @@ for (const pr of prs) {
   const approved = await hubReviewed(pr, sha);
   const held = names.filter((x) => HOLD.includes(x));
   if (held.length && !approved) { note(`labelled ${held.join(', ')}: waits for the hub's review`); continue; }
-  const files = [];
-  for (let page = 1; page < 30; page++) { const r = (await gh('GET', `/pulls/${n}/files?per_page=100&page=${page}`)).json || []; files.push(...namesOf(r)); if (r.length < 100) break; }
+  const files = await prFilesOf(n);
+  if (!files) { note('its files could not be listed whole: skipped'); continue; }
   if (!approved && files.some((f) => SELF.includes(f))) { note('changes the merge bot itself: waits for the hub\'s review'); continue; }
   const run = await gateRun(sha);
   const art = run && run.status === 'completed' && run.conclusion === 'success' ? await verdictArtifact(run, 3) : undefined;

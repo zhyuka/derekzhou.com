@@ -366,3 +366,11 @@ test('merge bot: a renamed file counts by its old name too, so moving one of the
   const r = tick(behind([{ filename: 'docs/rules-old.json', previous_filename: 'RULES.json', status: 'renamed' }]));
   assert.ok(!r.landed, r.out); assert.ok(r.calls.some(([k]) => k === 'PUT /pulls/5/update-branch'), r.out);
 });
+
+test('merge bot: a PR whose files GitHub did not list whole is skipped, never taken for one that changes none of the bot\'s', () => {
+  const page = Array.from({ length: 100 }, (_, i) => ({ filename: `docs/${i}.md` }));
+  for (const [what, a] of [['a 502', { status: 502, json: null }], ['a 500 with a message', { status: 500, json: { message: 'Server Error' } }], ['the second page failing', { seq: [page, { status: 502, json: null }] }], ['more than GitHub lists', page]]) {
+    const r = tick(world0({ 'GET /pulls/5/files*': a }));
+    assert.equal(r.code, 0, what + ': ' + r.out); assert.ok(!r.landed, what); assert.match(r.out, /#5: its files could not be listed whole: skipped/, what);
+  }
+});

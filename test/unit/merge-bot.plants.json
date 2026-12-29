@@ -30,6 +30,7 @@
     {"file": ".github/ci/bot-rules.mjs", "find": "if (c.status !== 'completed' && late > STUCK_MIN) return", "with": "if (false) return", "why": "a verdict check stuck at in_progress waited on for ever: #641's 1 h 43 min, the bot answering 'waits for it' every tick"},
     {"file": ".github/ci/bot-rules.mjs", "find": "conclusion: 'stuck', verdictJob: c.id,", "with": "conclusion: 'success', verdictJob: c.id,", "why": "a stuck verdict read as green: a PR lands on a check that never answered"},
     {"file": ".github/ci/merge-bot.mjs", "find": "else if (mrun.conclusion === 'stuck') await rerunStuck(mrun, `main ${main.slice(0, 10)}`);", "with": "", "why": "main's stuck gate down the red path: a PR labelled broke-main and a main-red issue for a stuck record"},
-    {"file": ".github/ci/bot-rules.mjs", "find": "(f.previous_filename ? [f.filename, f.previous_filename] : [f.filename])", "with": "[f.filename]", "why": "a PR that moves merge-bot.mjs or the names guard away lands with no review"}
+    {"file": ".github/ci/bot-rules.mjs", "find": "(f.previous_filename ? [f.filename, f.previous_filename] : [f.filename])", "with": "[f.filename]", "why": "a PR that moves merge-bot.mjs or the names guard away lands with no review"},
+    {"file": ".github/ci/merge-bot.mjs", "find": "    if (!Array.isArray(r)) return null;\n", "with": "    if (!Array.isArray(r)) return files;\n", "why": "a files list GitHub answered with an error reads as no files: a change to the bot lands with no review"}
   ]
 }
