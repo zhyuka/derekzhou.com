@@ -20,7 +20,7 @@ function floored(w) {
 const { serve } = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/serve.mjs')).href);
 const H = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/harness.mjs')).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mist-sim-'));
-const S = await serve(hookedSite(root, tmp, MHOOK + CAMHOOK, floored)), br = await H.launch(), all = { pts: 0, under: 0, crests: 0, clear: 0, band: 0, rims: [] }, rows = [];
+const S = await serve(hookedSite(root, tmp, MHOOK + CAMHOOK, floored, true)), br = await H.launch(), all = { pts: 0, under: 0, crests: 0, clear: 0, band: 0, rims: [] }, rows = [];
 try {
   for (const seed of SEEDS) {
     const arm = await H.openPage(br, S.url, { vp: [480, 300, 1], persona: 'generic', epoch: Date.parse('2026-11-05T06:30:00Z'), seeds: [seed] });

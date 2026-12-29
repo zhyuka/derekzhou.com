@@ -12,13 +12,13 @@ export const HOOK = `
   };
 `;
 
-export function hookedSite(root, out, hook = HOOK, edit = (w) => w) {
+export function hookedSite(root, out, hook = HOOK, edit = (w) => w, readable = false) {
   const site = path.join(out, 'site'), node = (...a) => execFileSync(process.execPath, a, { cwd: root, stdio: ['ignore', 'ignore', 'pipe'] });
   node(path.join(root, 'tools/build.mjs'), '--plain', site);
-  node(path.join(root, 'tools/parts.mjs'), 'assemble', '--min-glsl', path.join(root, 'src'), path.join(out, 'ship'));
-  const readable = edit(fs.readFileSync(path.join(out, 'ship', 'world.js'), 'utf8')), end = readable.lastIndexOf('})();');
+  node(path.join(root, 'tools/parts.mjs'), 'assemble', ...(readable ? [] : ['--min-glsl']), path.join(root, 'src'), path.join(out, 'ship'));
+  const world = edit(fs.readFileSync(path.join(out, 'ship', 'world.js'), 'utf8')), end = world.lastIndexOf('})();');
   if (end < 0) throw new Error('ground-site: the world script\'s end not found');
-  fs.writeFileSync(path.join(site, 'world.js'), readable.slice(0, end) + hook + readable.slice(end));
+  fs.writeFileSync(path.join(site, 'world.js'), world.slice(0, end) + hook + world.slice(end));
   return site;
 }
 
