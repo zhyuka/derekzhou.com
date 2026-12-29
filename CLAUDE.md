@@ -107,7 +107,7 @@ one is committed to site/ (built-files-uncommitted).
      `node tools/check.mjs --only 53-work,19-page-words` (`--list` names them all).
      `npm run check:fast`: about 20 seconds, no site build.
 3. Anything a visitor sees: measure it as docs/verify.md says (stills,
-   contrast, the W7 twin, reduced motion, no WebGL2, a real iPhone).
+   contrast, W7, reduced motion, no WebGL2, a real iPhone).
 
 Names: source names are plain (world.js, style.css). The deploy build
 serves every script and the stylesheet under its content's hash, so no one
@@ -121,7 +121,8 @@ bumps a version for a change; fonts and images are renamed by hand
   head and compares them; the shader census; T1 (software frames, base
   against head); the ruler's looks (the words clear of cloud on every
   opening, measured live when look-rule.mjs's looksKey moved: no stored
-  record), all on GitHub's runners. Read the gate's verdict, not one job's.
+  record); the first paint, timed base against head (tools/paint-trend.mjs,
+  when the served build changed); all on GitHub's runners. Read the gate's verdict, not one job's.
 - The merge bot (merge.yml, .github/ci/merge-bot.mjs) merges a ready
   claude/* PR when its own gate is green and its served build is byte for
   byte the base's (every T1 frame the same is not enough: T1 sees only its
