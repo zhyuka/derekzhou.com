@@ -44,7 +44,8 @@ and named.
            went: this branch's tree, MAIN's and the merge base's are each taken through what the strip does (their
            plants moved by MAIN's tools/plants.mjs, or this branch's if MAIN has none, the checks' headers moved,
            every comment out, src/ and site/ too by MAIN's tools/checks/nocomments.mjs --strip, or this branch's)
-           in worktrees of their own, then each file merged three ways, so only the code's own changes meet;
+           in worktrees of their own, then each file merged three ways, so only the code's own changes meet (two
+           merge bases, as when both sides merged main, merged into one first, as git's own merge does);
            committed when nothing conflicts, else the conflicts named and left to resolve
 The tokenizers are installed once, at pinned versions, into $STRIP_COMMENTS_CACHE (default ~/.cache/strip-comments).'''
 
@@ -467,6 +468,19 @@ def normalize(root, ref, wide=None):
     return out
 
 
+def merge_base(root, a, b):
+    bases = git(root, ['merge-base', '--all', a, b], True).stdout.decode().split()
+    while len(bases) > 1:
+        x, y = bases.pop(), bases.pop()
+        r = git(root, ['merge-tree', '--write-tree', x, y])
+        if r.returncode not in (0, 1):
+            raise SystemExit('strip-comments: git merge-tree failed on the merge bases ' + x[:10] + ' and ' + y[:10])
+        tree = r.stdout.decode().split('\n')[0]
+        msg = 'strip-comments: the merge bases ' + x[:10] + ' and ' + y[:10] + ' merged'
+        bases.append(git(root, ['commit-tree', tree, '-p', x, '-p', y, '-m', msg], True).stdout.decode().strip())
+    return bases[0]
+
+
 def merge(root, ref):
     if git(root, ['status', '--porcelain', '--untracked-files=no']).stdout.strip():
         print('strip-comments: commit or stash your changes first (--merge merges)', file=sys.stderr)
@@ -474,7 +488,7 @@ def merge(root, ref):
     if git(root, ['rev-parse', '-q', '--verify', ref + '^{commit}']).returncode != 0:
         print('strip-comments: no ' + ref + ' (git fetch origin main first)', file=sys.stderr)
         return 1
-    mb = git(root, ['merge-base', 'HEAD', ref], True).stdout.decode().strip()
+    mb = merge_base(root, 'HEAD', ref)
     has = lambda rev: git(root, ['cat-file', '-e', rev + ':tools/plants.mjs']).returncode == 0
     head = git(root, ['rev-parse', 'HEAD'], True).stdout.decode().strip()
     movers = ref if has(ref) else head
