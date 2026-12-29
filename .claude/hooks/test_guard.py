@@ -78,6 +78,11 @@ def main():
         expect(B, bash("git commit -q -F - <<'EOF'\nplain\nEOF\ngit push origin main", repo), 'a push after a heredoc')
         expect(B, bash('cat > n.txt <<EOF\nplain\nEOF\ngh pr merge 12', repo), 'a merge after a heredoc')
         expect(A, bash("python3 - <<'E'\nprint('git push origin main')\nE", repo), 'the words in a heredoc')
+        for c in ('git push --forc origin claude/x', 'git push --dele origin claude/old', 'git push --mirr origin', 'git push --branches origin',
+                  "git push origin 'refs/heads/*:refs/heads/*'", "git push origin 'refs/heads/*'", 'git push origin claude/zorblax-sky'):
+            expect(B, bash(c, repo), c)
+        for c in ('git push --follow-tags origin claude/x', 'git push --dry-run origin claude/x', 'git push --atomic --no-verify origin claude/x', "git push origin 'refs/heads/claude/*'"):
+            expect(A, bash(c, repo), c)
         expect(B, bash('git commit -m "Add the Zorblax sky"', repo), 'name in -m')
         expect(B, bash('git commit -m "after quintor   vexley"', repo), 'two-word name, odd spacing')
         expect(B, bash('git commit -m "QuintorVexley"', repo), 'name run together')

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import hashlib, json, os, re, shlex, signal, subprocess, sys
+import fnmatch, hashlib, json, os, re, shlex, signal, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEP = {'&&', '||', ';', '|', '&', '(', ')', '\n', ';;', '|&'}
@@ -105,12 +105,12 @@ def check_push(args, cwd):
             continue
         if a.startswith('--'):
             o = a.split('=', 1)[0]
-            if o in ('--force', '--force-with-lease', '--force-if-includes', '--mirror'):
+            if o.startswith(('--for', '--m')):
                 raise Block(f'`git push {o}`: no force pushes (RULES.json "git-safety"). Push a new commit instead.')
-            if o in ('--delete', '--prune'):
+            if o.startswith(('--de', '--pru')):
                 raise Block(f'`git push {o}`: never delete remote branches (RULES.json "git-safety").')
-            if o == '--all':
-                raise Block('`git push --all` would push main (RULES.json "merge-rights"). Push your branch by name.')
+            if o.startswith(('--al', '--b')):
+                raise Block(f'`git push {o}` would push main (RULES.json "merge-rights"). Push your branch by name.')
         elif a.startswith('-') and len(a) > 1:
             if 'f' in a[1:]:
                 raise Block('`git push -f`: no force pushes (RULES.json "git-safety"). Push a new commit instead.')
@@ -126,12 +126,15 @@ def check_push(args, cwd):
         if r.startswith(':'):
             raise Block(f'`git push {r}` deletes a remote branch (RULES.json "git-safety").')
         dst = r.split(':', 1)[1] if ':' in r else r
+        if '*' in dst and any(fnmatch.fnmatchcase(m, dst) for m in MAIN):
+            raise Block(f'`git push {r}` takes main with it (RULES.json "merge-rights"). Push your branch by name.')
         if dst in MAIN or (dst in ('HEAD', '@') and git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').strip() == 'main'):
             raise Block('a push to main: changes reach main only through a PR, merged by the owner or the merge bot '
                         '(RULES.json "merge-rights"). Push a claude/* branch and open a PR.')
     if not refs and git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').strip() == 'main':
         raise Block('`git push` from main pushes main (RULES.json "merge-rights"). Make a branch, push that.')
     if names()[1]:
+        check_text(' '.join(refs + [git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD')]), 'the name of the branch this push sends')
         base = git(cwd, 'merge-base', 'origin/main', 'HEAD').strip()
         if base:
             check_text(git(cwd, 'log', '--format=%B', f'{base}..HEAD'), 'a commit message this push sends')
