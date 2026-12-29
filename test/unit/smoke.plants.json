@@ -2,6 +2,7 @@
   "test/unit/smoke.mjs": [
     {"file": ".github/ci/smoke.mjs", "find": "const page = r.endsWith('.html') || !/\\.\\w+$/.test(r.slice(r.lastIndexOf('/') + 1));", "with": "const page = r.endsWith('.html');", "why": "a page route the home page links (/work) held to immutable again: every deploy's smoke fails and opens an issue"},
     {"file": ".github/ci/smoke-sets.mjs", "find": "try { return await ask(); } catch (e) {", "with": "return await ask(); { const e = {};", "why": "one dropped connection ends the smoke with no report and opens an issue"},
-    {"file": ".github/ci/smoke.mjs", "find": "'/src/sound.js'", "with": "'/src/world.v8.js'", "why": "the source asked for by a name it no longer has: src/ served would pass"}
+    {"file": ".github/ci/smoke.mjs", "find": "'/src/sound.js'", "with": "'/src/world.v8.js'", "why": "the source asked for by a name it no longer has: src/ served would pass"},
+    {"file": ".github/ci/smoke.mjs", "find": "if (challenged(x)) warn.push(`${p} challenged by Cloudflare: can't tell whether it goes to /work (${x.status}; ${said(x)})`);\n    else check(", "with": "check(challenged(x) || ", "why": "a challenged /work.html counted as redirecting to /work"}
   ]
 }

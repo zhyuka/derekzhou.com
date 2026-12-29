@@ -31,6 +31,7 @@ test('smoke: a challenged / is asked again, then a warning, never a failure; its
   assert.match(src, /else \{\n\s+check\(home\.status === 200/, 'not challenged: / is held to 200 and the rest');
   assert.match(src, /process\.exit\(fail\.length \? 1 : 0\)/, 'only a failure fails the job (and so opens the issue)');
   assert.match(src, /if \(challenged\(x\)\) \{ warn\.push\(`\$\{p\} challenged by Cloudflare: can't tell/, 'a challenged private path is not "behind Access"');
+  assert.match(src, /if \(challenged\(x\)\) warn\.push\(`\$\{p\} challenged by Cloudflare: can't tell whether it goes to \/work/, '/work.html and /work/: "can\'t tell", never ok');
   assert.match(src, /else if \(challenged\(notFound\)\) warn\.push/, 'the unknown path: the same classifier');
   assert.match(src, /warn\.length \? `passed, \*\*\$\{warn\.length\} can't tell\*\*`/, 'the summary never says plain "passed" over what it could not check');
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/post-deploy.yml'), 'utf8').replace(/\r\n/g, '\n');

@@ -72,7 +72,11 @@ if (challenged(work, workCsp)) warn.push(`/work challenged by Cloudflare: can't 
 else {
   check(work.status === 200, `/work answers ${work.status}`);
   check((work.headers.get('content-security-policy') || '') === workCsp, `/work's CSP is _headers' own`);
-  for (const p of ['/work.html', '/work/']) { const x = await get(p), loc = x.headers.get('location') || ''; check(!challenged(x) ? x.status === 308 && /\/work$/.test(loc) : true, `${p} -> /work (${x.status}${loc ? ' ' + loc : ''})`); }
+  for (const p of ['/work.html', '/work/']) {
+    const x = await get(p), loc = x.headers.get('location') || '';
+    if (challenged(x)) warn.push(`${p} challenged by Cloudflare: can't tell whether it goes to /work (${x.status}; ${said(x)})`);
+    else check(x.status === 308 && /\/work$/.test(loc), `${p} -> /work (${x.status}${loc ? ' ' + loc : ''})`);
+  }
 }
 const refs = new Set([...(homeChallenged ? [] : refsOf(home.body.toString())), ...refsOf((await get('/404.html')).body.toString()), ...(challenged(work, workCsp) ? [] : refsOf(work.body.toString()))]);
 for (const r of refs) {
