@@ -81,10 +81,11 @@ test('smoke: the set scripts, against a stand-in site: with sets, with none, a c
   const H1 = H0.replace('/assets/clip/', '/assets/clip/a7678ec0/').replace('/assets/still/', '/assets/still/56c1cba1/');
   assert.equal(M.unset(W1), W0); assert.equal(M.unset(H1), H0); assert.equal(M.unset(W0), W0, 'no folder: unchanged');
   const mine = { 'world.11111111.js': br(W0), 'hour.22222222.js': br(H0) }, names = Object.keys(mine);
-  let served = {}, misses = 0;
+  let served = {}, misses = 0, doubles = 0;
   const srv = http.createServer((q, r) => {
     if (misses > 0 && q.url.startsWith('/world.')) { misses--; r.writeHead(404); return r.end(); }
-    const b = served[q.url]; if (!b) { r.writeHead(404); return r.end(); }
+    let b = served[q.url]; if (!b) { r.writeHead(404); return r.end(); }
+    if (doubles > 0 && q.url.startsWith('/hour.')) { doubles--; b = zlib.brotliCompressSync(b); }
     r.writeHead(200, { 'content-encoding': 'br' }); r.end(b);
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
@@ -95,6 +96,10 @@ test('smoke: the set scripts, against a stand-in site: with sets, with none, a c
     served = { '/world.aaaaaaaa.js': br(W1), '/hour.bbbbbbbb.js': br(H1) };
     let r = await run(['/style.x.css', '/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
     assert.ok(r.every(([ok]) => ok), 'with sets: ' + JSON.stringify(r));
+    doubles = 2; r = await run(['/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
+    assert.ok(r.every(([ok]) => ok) && doubles === 0, 'a file compressed twice for a few seconds of the deploy is asked again: ' + JSON.stringify(r));
+    doubles = 1e9; r = await M.setScripts({ names: names.filter((n) => n.startsWith('hour.')), mine: (n) => mine[n], refs: ['/hour.bbbbbbbb.js'], raw, wait: 200, every: 50 }); doubles = 0;
+    assert.ok(!r[0][0] && /compressed twice: the file served before its _headers/.test(r[0][1]), 'one that stays so fails, and says why: ' + JSON.stringify(r));
     misses = 2; r = await run(['/hour.bbbbbbbb.js', '/world.aaaaaaaa.js']);
     assert.ok(r.every(([ok]) => ok), 'a 404 for a few seconds of the deploy is asked again: ' + JSON.stringify(r));
     served = { '/world.11111111.js': br(W0), '/hour.22222222.js': br(H0) };
