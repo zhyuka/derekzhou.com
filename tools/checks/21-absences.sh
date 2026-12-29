@@ -9,6 +9,7 @@ WING=$(ls facetform.js facetpose.js wingmodel.js model.js labbird.js birdwing.js
 PLANW=$(ls plan.js 2>/dev/null | head -1)
 SND="../src/sound.js ../src/score.js"
 JS="site.js $HOUR $WORLD $REALMS $WING $INK $PLANW $SND"
+for f in $JS $CSS index.html 404.html work.html _headers; do [ -f "$f" ] || { echo "::error::$f is not in the build: nothing here can be read for it"; exit 1; }; done
 echo "checking $JS and $CSS"
 fail=0
 sed '/^    <div class="prose">$/,/^    <\/div>$/d' work.html > "$RUNNER_TEMP/work-frame.html"
@@ -73,8 +74,8 @@ if [ -z "$HN" ] || [ "$HN" != "$WN" ]; then
   fail=1
 fi
 NOSND=$(echo "$JS" | tr ' ' '\n' | grep -vxF -e ../src/sound.js | tr '\n' ' ')
-if grep -nE '\blocation\.|document\.URL|document\.referrer|URLSearchParams' $JS index.html 404.html \
-  || grep -nE 'new Audio\(|AudioContext|<audio|speechSynthesis' $NOSND index.html 404.html \
+if grep -nE '\blocation\.|document\.URL|document\.referrer|URLSearchParams' $JS index.html 404.html "$RUNNER_TEMP/work-frame.html" \
+  || grep -nE 'new Audio\(|AudioContext|<audio|speechSynthesis' $NOSND index.html 404.html work.html \
   || grep -nE 'new Audio\(|<audio|speechSynthesis|webkitAudioContext|OfflineAudioContext|AudioWorklet|audioWorklet|MediaElementAudioSource|getUserMedia' $SND; then
   echo "::error::a URL hook or sound was introduced (sound lives in sound.js only)"
   fail=1
@@ -92,7 +93,7 @@ NOFETCH=$(echo "$NOSND" | tr ' ' '\n' | grep -vxF -e $WORLD -e site.js | tr '\n'
 WF=$( (grep -o 'fetch(' $WORLD || true) | wc -l)
 if [ "$WF" -gt 1 ] || { [ "$WF" = 1 ] && { [ "$(grep -o 'fetch(PRE_SIDE + ' $WORLD | wc -l)" != 1 ] \
      || [ "$(grep -cE "^  var PRE_SIDE = '/assets/still/';" $WORLD)" != 1 ] || [ "$(grep -o 'PRE_SIDE = ' $WORLD | wc -l)" != 1 ]; }; } \
-  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $WORLD; then
+  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\bimport\(|new Image\b|WebTransport|RTCPeerConnection|SharedWorker|serviceWorker|\beval\(|new Function' $WORLD; then
   echo "::error::the world fetches nothing but the opening still's sidecar (one fetch(PRE_SIDE + ...), PRE_SIDE the literal '/assets/still/')"
   fail=1
 fi
@@ -101,7 +102,7 @@ if [ "$SF" -gt 1 ] || { [ "$SF" = 1 ] && { [ "$(grep -o 'fetch(url)' site.js | w
      || [ "$( (grep -oE '\burl *=[^=]' site.js || true) | wc -l)" != 1 ] || [ "$(grep -oF "var url = m[1] + '.mp4'," site.js | wc -l)" != 1 ] \
      || [ "$( (grep -oE '\bm *=[^=]' site.js || true) | wc -l)" != 1 ] \
      || [ "$(grep -oF 'var m = /"(\/assets\/clip\/(?:[0-9a-f]{8}\/)?[a-z]+-\d+-\d+x\d+)"/.exec(' site.js | wc -l)" != 1 ]; }; } \
-  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' site.js; then
+  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\bimport\(|new Image\b|WebTransport|RTCPeerConnection|SharedWorker|serviceWorker|\beval\(|new Function' site.js; then
   echo "::error::site.js fetches nothing but the opening's clip (one fetch(url), url the literal /assets/clip/ path of --clip)"
   fail=1
 fi
@@ -114,8 +115,8 @@ if [ "$HREFS" != 2 ] || [ "$(grep -c 'pre.href = url;' $HOUR)" != 1 ] \
   echo "::error::hour.js asks for nothing but the still and its sidecar (link.side's href, the still's path with .side.json, once; no href of its own in the page)"
   fail=1
 fi
-if grep -nE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $NOFETCH \
-  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\beval\(|new Function' $SND \
+if grep -nE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\bimport\(|new Image\b|WebTransport|RTCPeerConnection|SharedWorker|serviceWorker|\beval\(|new Function' $NOFETCH \
+  || grep -nE 'XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts|\bimport\(|new Image\b|WebTransport|RTCPeerConnection|SharedWorker|serviceWorker|\beval\(|new Function' $SND \
   || [ "$(grep -o 'fetch(' ../src/sound.js | wc -l)" != "1" ] || [ "$(grep -o 'fetch(SHEET)' ../src/sound.js | wc -l)" != "1" ] \
   || [ "$(grep -cE "^  var SHEET = '/assets/sound/[a-z0-9-]+\.mp3';" ../src/sound.js)" != "1" ]; then
   echo "::error::the scripts fetch nothing and run no code but their own (but the switch's one fetch, of its literal /assets/sound/ file)"
@@ -149,7 +150,7 @@ for f in sys.argv[1:]:
 sys.exit(bad)
 PY
 if compgen -G 'birds.v*.js' > /dev/null || compgen -G '../src/birds.v*.js' > /dev/null \
-  || grep -nE "class=[\"'][^\"']*\\bbird\\b|<polyline|(^|[^a-z-])birds\\.v[0-9]+\\.js" index.html 404.html _headers \
+  || grep -nE "class=[\"'][^\"']*\\bbird\\b|<polyline|(^|[^a-z-])birds\\.v[0-9]+\\.js" index.html 404.html work.html _headers \
   || grep -nE "\\.bird([^a-zA-Z0-9_-]|\$)|\\[class[~*^|\$]?=[\"']?bird\\b" $CSS \
   || grep -nE '\b(skyAir|SKYAIR|handTo|HASSVG|DISSOLVE_S|bootWaitWhy|handoverToldMs|handover)\b' $JS; then
   echo "::error::the old 2D birds are retired: their script, SVGs, CSS or hand-over came back"

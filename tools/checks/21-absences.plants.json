@@ -11,6 +11,9 @@
     {"file": "build/site/hour.js", "find": "pre.href = url;", "with": "pre.href = url; document.querySelector('link.side').href = '/assets/still/b.side.json';", "why": "a second request by hour.js: another href set"},
     {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch('/x.mp4')", "why": "a fetch by site.js of anything but the opening's clip"},
     {"file": "build/site/site.js", "find": "var url = m[1] + '.mp4'", "with": "var url = 'https://x.example/' + m[1] + '.mp4'", "why": "the clip's address not its literal path on this site"},
-    {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch(url + '?again'); fetch(url)", "why": "a second fetch by site.js"}
+    {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch(url + '?again'); fetch(url)", "why": "a second fetch by site.js"},
+    {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch(url); import('/x.js')", "why": "a script fetched and run by a dynamic import"},
+    {"file": "build/site/work.html", "find": "<body>", "with": "<body><audio src=\"/x.mp3\"></audio>", "why": "sound in /work's page"},
+    {"file": "build/site/hour.js", "find": "pre.href = url;", "with": "pre.href = url; new Image().src = '/x.gif';", "why": "a request made by an image no page shows"}
   ]
 }
