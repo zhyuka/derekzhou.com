@@ -1,30 +1,13 @@
-// fades.mjs: RULES.json no-fades, read from the stylesheet (its comments blanked: nocomments.mjs). Nothing in it fades
-// or moves, but /work's sweep (2026-12-13, the owner: "a by-letter or whatever fade marquee type look and feel maxed
-// out that goes across the copy as you scroll"; then "But this just feels like a fade that's just staying in one place
-// lol ?": its front runs through the copy; docs/css.md): no transition anywhere, and an animation only
-//   - in the one rule `.paper .rest` (/work's paragraphs after the first, in one <div>: the home page, the 404 and every
-//     other rule have none),
-//   - inside @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) (reduced motion and
-//     print: a still page; a forced palette: the prose whole, never dimmed by the sweep's mask),
-//   - by longhands only (name, timing function, fill mode, timeline, range): no shorthand, duration, delay or count,
-//   - on scroll-driven timelines only, view() or scroll(), one for each name (never the clock's: a fade in time),
-//   - of the stylesheet's own @keyframes, which set custom properties of the sweep's (--work-*) and nothing else,
-//   - on the letters alone: its background clipped to its letters (background-clip: text), a mask over them
-//     (mask-image), or both; no opacity or filter, and under a mask no background that is not clipped to the letters:
-//     the paper never changes;
-// and every @keyframes is one the sweep runs.
-//   node tools/checks/lib/fades.mjs FILE   exit 1, each problem on a line, unless FILE holds no fade but the sweep
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SWEEP = '.paper .rest';   // (the paragraphs after the first, in one <div>: the first is not swept)
+export const SWEEP = '.paper .rest';
 const LONGHANDS = new Set(['animation-name', 'animation-timing-function', 'animation-fill-mode', 'animation-timeline',
   'animation-range', 'animation-range-start', 'animation-range-end']);
 const ws = (s) => s.replace(/\s+/g, ' ').trim();
 const list = (v) => { const out = []; let d = 0, cur = ''; for (const c of v) { if (c === '(') d++; if (c === ')') d--; if (c === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += c; } out.push(cur.trim()); return out; };
 
-// every declaration with the preludes of the blocks around it, outermost first: [{ prop, value, at: [prelude, ...], line }]
 export function declarations(css) {
   const out = [], stack = [];
   let buf = '', paren = 0, line = 1, start = 1;
@@ -49,10 +32,9 @@ export function declarations(css) {
   return out;
 }
 
-// every problem, as sentences (none: the stylesheet fades nothing but the sweep)
 export function fades(css) {
   const err = [], decls = declarations(css);
-  const frames = new Map();   // @keyframes name: its declarations
+  const frames = new Map();
   for (const d of decls) {
     const k = d.at.find((p) => /^@(-webkit-)?keyframes\s/i.test(p));
     if (k) { const n = k.split(/\s+/)[1]; if (!frames.has(n)) frames.set(n, []); frames.get(n).push(d); }
@@ -60,7 +42,7 @@ export function fades(css) {
   for (const d of decls) {
     if (/^transition(-|$)/.test(d.prop)) err.push(`line ${d.line}: a transition (${d.prop}); nothing on the site fades in time`);
   }
-  const rules = new Map();    // the rules that animate: their declarations, by their place
+  const rules = new Map();
   for (const d of decls) {
     if (!/^animation(-|$)/.test(d.prop) || d.at.some((p) => /^@(-webkit-)?keyframes\s/i.test(p))) continue;
     const sel = d.at[d.at.length - 1] || '', media = d.at.filter((p) => /^@media\b/i.test(p));

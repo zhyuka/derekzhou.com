@@ -1,0 +1,8 @@
+{
+  "check": "The world's rules",
+  "enforces": [
+    "no-darkening",
+    "no-masking-boxes",
+    "csp-scoping"
+  ]
+}

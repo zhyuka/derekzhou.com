@@ -1,11 +1,3 @@
-// tools/visit/word-contrast.mjs: each role of the words (the lettered name, the line, the credit, the links) against the
-// brightest ground pixel under its box, in an opening's first shown frame, as docs/verify.md's contrast reads it: the role's
-// own colour (getComputedStyle), the ground the world's canvas pixels (no words in them), WCAG's (Y1 + 0.05) / (Y2 + 0.05).
-// Drawn as T1 draws (the gate's harness: SwiftShader, the clock paused and stepped, the visit's entropy fixed), on the two
-// bright horizons: the phone at dawn and the laptop at sunset. Each role also gives where its brightest ground pixel stands
-// (canvas px) and its Y, so a low cell can be traced to what lies under it (a cloud's rim, a skyline).
-//   node tools/visit/word-contrast.mjs --build build/site --out FILE.json [--k 0,1,...] [--view phone-dawn|laptop-sunset] [--png DIR]
-// FILE.json is resumed (a cell already in it is not measured again); --png keeps each frame as the page shows it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve } from '../../.github/ci/serve.mjs';
@@ -42,7 +34,7 @@ try {
         return { roles: o, w: innerWidth, h: innerHeight };
       }, ROLES);
       const cap = await H.capture(arm, { pixels: true }), raw = Buffer.from(cap.rgba, 'base64'), W = cap.w, Hh = cap.h, sx = W / page.w, sy = Hh / page.h;
-      const px = (x, y) => { const i = ((Hh - 1 - y) * W + x) * 4; return Y(raw[i], raw[i + 1], raw[i + 2]); };   // (readPixels: bottom row first)
+      const px = (x, y) => { const i = ((Hh - 1 - y) * W + x) * 4; return Y(raw[i], raw[i + 1], raw[i + 2]); };
       const row = {};
       for (const [r, o] of Object.entries(page.roles)) {
         const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(o.color || ''); if (!m) continue;

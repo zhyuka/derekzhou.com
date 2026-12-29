@@ -1,10 +1,3 @@
-// gen/director.js (v2): the director composes the land ahead by ANCHORS on the place channels: two seed-fixed jittered
-// lattices (big anchors, radius 1-2.2 km; small anchors, radius 0.3-0.65 km), each anchor a compact C2 bump on a
-// domain-warped distance (organic outlines, varied sizes), its offset ADDED to the continuous base maps (many anchors
-// are null: the base maps' own regions stand). There is no partition into cells and no place list the maps can read.
-// It writes only its own append-only tables (each anchor's radius and offset, once, before it can influence anything
-// in reach of the view) and keeps its own record (looks seen, for novelty). It never touches the camera, the heading or
-// the time. Places are measured from the maps (gen/sim.js pacing), not from this record.
 (function (root) {
   'use strict';
   var isNode = typeof module !== 'undefined' && module.exports;
@@ -14,8 +7,6 @@
   var mix32 = Hs.mix32, hash2 = Hs.hash2, u01 = Hs.u01;
 
   function phi(r) { if (r >= 1) return 0; var a = 1 - r; return a * a * a * a * (4 * r + 1); }
-  // v2's anchor kernel: a plateau (flat inside 0.55 r, a C2 quintic fall to 0 at r): a place's interior is even, its
-  // edge an ecotone of 0.45 r
   function plat(r) { if (r >= 1) return 0; if (r <= 0.55) return 1; var t = (1 - r) / 0.45; return t * t * t * (t * (t * 6 - 15) + 10); }
   function smax1(s) { var k = 0.5, h = Math.max(k - Math.abs(s - 1), 0) / k; return Math.max(s, 1) + h * h * k * 0.25; }
   function dphi(r) { if (r >= 1) return 0; var a = 1 - r; return -20 * r * a * a * a; }
@@ -52,7 +43,11 @@
       var i0 = Math.floor(lo / g), i1 = Math.ceil(hi / g);
       for (var i = i0; i <= i1; i++) {
         var xi = (i + 0.5 * (j & 1)) * g;
-        if (pw > 0 && xi > plo && xi < phi_) continue;
+        if (pw > 0 && xi > plo && xi < phi_) {
+          var ie = Math.floor(phi_ / g - 0.5 * (j & 1)) - 1;
+          if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;
+          continue;
+        }
         this.pos(i, j, p);
         var d = Math.hypot(p[0] - x, p[1] - z);
         if (d <= r && Math.hypot(p[0] - px, p[1] - pz) > r) fn(i, j, p[0], p[1], d);

@@ -1,0 +1,4 @@
+{
+  "check": "security.txt not expired",
+  "kind": "schedule"
+}

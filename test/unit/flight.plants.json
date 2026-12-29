@@ -1,0 +1,6 @@
+{
+  "test/unit/flight.mjs": [
+    {"file": "src/world/270-flight.js", "find": "var HEAD_T = 0.035, HEAD_MAX = 2.5;", "with": "var HEAD_T = 0.25, HEAD_MAX = 2.5;", "why": "the heading slow to catch the view"},
+    {"file": "src/world/320-camera-drawn-between-last-two.js", "find": "out.r[0] = r0; out.r[1] = 0; out.r[2] = r2;", "with": "out.r[0] = r0; out.r[1] = 0.03 * angDiff(Bs.yawV, A.yawV) * 60; out.r[2] = r2;", "why": "the view leans into a turn"}
+  ]
+}

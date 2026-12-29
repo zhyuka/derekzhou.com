@@ -1,45 +1,8 @@
-  /* each step: the drag's motion into the flight's state */
   var IDLE_K = 0;
-  /* each frame, before its steps (simAdvance, the frame's time fdt s): the view's own motion, in frame time on both
-     states the camera is drawn between, so the frame that reads it draws it exactly, on any display and at any phase of
-     the steps (drawn through the steps, a frame's drag turned 0, 1 or 2 frames' worth a frame, and the release's coast
-     doubled a frame or held still up to 12 ms):
-     - the drag moved since the last frame turns the view by exactly the finger's move (a release still draws its last
-       moves; a cancelled drag draws none);
-     - let go, the release's speed is taken (from the drag's own samples, below) and the coast
-       runs on from the next frame: the turn's speed x 0.3 s (at most 13.75 deg), the tilt's x 0.2 s (at most 5.7 deg),
-       settling as a damped turn does (coastTau, runOn: below).
-       (nothing turns the view by itself) the tilt the visitor set is kept: an ease to level after the release swings an
-       18 deg tilt back 24.6 deg by itself over 8 s, at up to 8.8 deg/s. The climb or dive it drives stops at the
-       realm's clearance limits (simStep); the release's coast of the tilt is short (0.2 s of its speed, at most 0.1 rad), so
-       0.8 s after it the tilt's own rate is under 0.6 deg/s, and from then on only the look at the ground moves the pitch (at
-       most 1.5 deg/s).
-     Before the landing (the boot's pre-roll: arrive sets the view) a held drag waits for it, drawn whole in the first
-     frame after it (its samples are the finger's own: its release's speed is the finger's, never the catch-up's); a
-     released one is dropped, as the steps dropped it */
-  /* the release's speed: the drag's own samples (each move's place and time, and the lift's), never the frames': a
-     finger that rested before it lifted has none, else the slope at the lift of a least-squares fit through the last
-     REL_H ms of them (exact for a steady drag, on any display and any rate of moves). (Before: the mean of the last
-     0.2 s of steps: a glance that stopped and was let go 2 frames later ran on 6-14 deg by itself, and a long rest 2-11
-     deg.) A drag shorter than RING_T s coasts by its share of it, as a 0.2 s ring of steps did; 0 against the drag (a
-     fit's overshoot as the finger slows) */
-  var RING_T = 0.18, REL_H = 100, REL_STOP = 24, REL_N = 128;   // (ms: the fit's reach, and at least 3 times: a long frame leaves one move a frame; the rest within 1 px that is a stop, 25 ms on any display)
-  var REL = { x: new Float64Array(REL_N), y: new Float64Array(REL_N), t: new Float64Array(REL_N), i: 0, n: 0, t0: 0, tl: -1e9, px: 0, py: 0, vx: 0, vy: 0, dwx: 0, dwy: 0, lat: 0, rs: true, sx: 0, sy: 0, st: Infinity };   // (rs: a pointer's drag, resampled; a dev script's is drawn as given)
-  /* (the drag's feel on phones) while the finger is down, each frame draws it where it was at the frame's time less a
-     steady latency (REL.lat), between its own moves (relAt), never where the newest move happened to put it: a phone's
-     touch comes at 60-120 Hz with jitter, and a frame then caught 0, 1 or 2 moves, the view turning 0 to 2 times the
-     finger's travel a frame (60 Hz touch on a 120 Hz screen: every other frame stood still). The latency is the newest
-     move's age at the frames (its largest lately, eased down at RS_DECAY ms a second, at most RS_MAX): moves that come
-     just before each frame (a desktop's, coalesced) draw at once as before; uneven ones a steady few ms later. A
-     finger's or a pen's drag starts at RS_TOUCH ms (a phone's slowest touch, 60 Hz, and its late delivery), its first
-     8 px (the catch-up to the press) drawn over that time from the press's place (REL.sx, sy at REL.st: for the drawing
-     only, never in the release's speed): started from the newest move's age alone, the latency was caught out by the
-     first frame with no new move or a late one, and the drawn finger stood still a frame 0-0.3 s into the drag; seeded
-     at the second move, it stood still there instead, the catch-up already drawn whole. A mouse's drag starts as
-     before (its moves come just before each frame), its catch-up drawn whole. The
-     release's frame draws the finger whole, as before */
+  var RING_T = 0.18, REL_H = 100, REL_STOP = 24, REL_N = 128;
+  var REL = { x: new Float64Array(REL_N), y: new Float64Array(REL_N), t: new Float64Array(REL_N), i: 0, n: 0, t0: 0, tl: -1e9, px: 0, py: 0, vx: 0, vy: 0, dwx: 0, dwy: 0, lat: 0, rs: true, sx: 0, sy: 0, st: Infinity };
   var RS_MAX = 24, RS_DECAY = 5, RS_TOUCH = 20;
-  function relAt(T) {   // the finger's place at T ms, between its moves (held at the ends; before the first, from the press's place)
+  function relAt(T) {
     var j0 = (REL.i - 1 + REL_N) % REL_N, k, j, jn;
     if (T >= REL.t[j0]) return [REL.x[j0], REL.y[j0]];
     for (k = 1; k < REL.n; k++) {
@@ -54,7 +17,7 @@
     if (!REL.n) REL.t0 = t;
     REL.x[REL.i] = x; REL.y[REL.i] = y; REL.t[REL.i] = t; REL.i = (REL.i + 1) % REL_N; if (REL.n < REL_N) REL.n++;
   }
-  function relFit(A, j0, m, tU) {   // the slope at the lift (px/ms) of a fit through the newest m samples of A
+  function relFit(A, j0, m, tU) {
     var s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, q0 = 0, q1 = 0, q2 = 0, k, j, u, q, u2;
     for (k = 0; k < m; k++) { j = (j0 - k + REL_N) % REL_N; u = (REL.t[j] - tU) / REL_H; q = A[j] - A[j0]; u2 = u * u; s0++; s1 += u; s2 += u2; s3 += u2 * u; s4 += u2 * u2; q0 += q; q1 += q * u; q2 += q * u2; }
     var b, det = m > 2 ? s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2) : 0;
@@ -68,8 +31,8 @@
     REL.vx = 0; REL.vy = 0;
     if (REL.n < 2) return;
     var j0 = (REL.i - 1 + REL_N) % REL_N, tU = REL.t[j0], tS = tU, m = 1, k, j, ex, ey, nt;
-    for (k = 1; k < REL.n; k++) { j = (j0 - k + REL_N) % REL_N; ex = REL.x[j] - REL.x[j0]; ey = REL.y[j] - REL.y[j0]; if (ex * ex + ey * ey > 1) break; tS = REL.t[j]; }   // (since tS within 1 px of where it lifted)
-    if (Math.max(REL.tl, tU) - tS >= REL_STOP) return;   // (it rested before it lifted, moves or none, up to the lift's own time: no speed)
+    for (k = 1; k < REL.n; k++) { j = (j0 - k + REL_N) % REL_N; ex = REL.x[j] - REL.x[j0]; ey = REL.y[j] - REL.y[j0]; if (ex * ex + ey * ey > 1) break; tS = REL.t[j]; }
+    if (Math.max(REL.tl, tU) - tS >= REL_STOP) return;
     for (k = 1, nt = 1; k < REL.n; k++) { j = (j0 - k + REL_N) % REL_N; if (tU - REL.t[j] > REL_H && nt >= 3) break; if (REL.t[j] !== REL.t[(j + 1) % REL_N]) nt++; m++; }
     if (m < 2) return;
     var share = Math.min(1, (tU - REL.t0) / (RING_T * 1000));
@@ -78,7 +41,7 @@
   function inputFrame(dt) {
     var fdt = Math.min(dt, DTMAX);
     if (!SIM.V) { if (!INP.down) { INP.dx = 0; INP.dy = 0; INP.rel = false; } return; }
-    if (REL.rs && (INP.down || INP.rel) && REL.n) {   // (the finger resampled at the frame's time: relAt, above)
+    if (REL.rs && (INP.down || INP.rel) && REL.n) {
       if (INP.down) REL.lat = Math.min(Math.max(CLK[1] - REL.t[(REL.i - 1 + REL_N) % REL_N], REL.lat - fdt * RS_DECAY), RS_MAX);
       var fp = relAt(INP.down ? CLK[1] - REL.lat : Infinity);
       INP.dx = fp[0] - REL.dwx; INP.dy = fp[1] - REL.dwy; REL.dwx = fp[0]; REL.dwy = fp[1];
@@ -87,7 +50,7 @@
       var t0 = CS.ct, t1 = CS.ct + fdt, cy = runOn(CS.om, CS.tauY, t1) - runOn(CS.om, CS.tauY, t0), cp = runOn(CS.omP, CS.tauP, t1) - runOn(CS.omP, CS.tauP, t0);
       CS.yawV += cy; CSP.yawV += cy;
       CS.thU = clamp(CS.thU + cp, -TH_MAX, TH_MAX); CSP.thU = clamp(CSP.thU + cp, -TH_MAX, TH_MAX);
-      CS.ct = t1; if (t1 > 24 * Math.max(CS.tauY, CS.tauP)) { CS.om = 0; CS.omP = 0; }   // (settled: under 1e-8 of its speed left)
+      CS.ct = t1; if (t1 > 24 * Math.max(CS.tauY, CS.tauP)) { CS.om = 0; CS.omP = 0; }
     }
     if (INP.dx || INP.dy) {
       var G = (PI / 2) / Math.max(OUT.cssW || 800, 240), ax = INP.dx * G, ay = INP.dy * G;
@@ -101,23 +64,15 @@
     if (INP.rel) {
       INP.rel = false; INP.relAny = true;
       relSpeed();
-      var GR = 1000 * (PI / 2) / Math.max(OUT.cssW || 800, 240);   // (px/ms to rad/s)
+      var GR = 1000 * (PI / 2) / Math.max(OUT.cssW || 800, 240);
       CS.om = clamp(REL.vx * GR, -OM_MAX, OM_MAX); CS.omP = clamp(REL.vy * GR, -OM_MAX, OM_MAX); CS.ct = 0;
       CS.tauY = coastTau(CS.om, TAU_Y, RUN_Y); CS.tauP = coastTau(CS.omP, TAU_P, RUN_P);
     }
   }
-  /* (physics map, Camera flight: release-run-on) the coast after a release: the view carries the finger's speed on and
-     settles as a critically damped turn does, its speed v0 (1 + t/tau) e^(-t/tau): at the lift the finger's own speed and
-     no braking yet (the speed and its rate both run on from the drag), then a smooth settle with no stop to see. In all
-     it runs on 2 v0 tau: 0.3 s of the finger's speed for the turn (tau 0.15 s) and 0.2 s for the tilt (0.1 s), as the
-     eased coast before it did, and never past 0.24 rad (13.75 deg) and 0.1 rad (5.7 deg): a fast flick settles sooner
-     (tau shorter) instead of its speed cut at the lift. (Before: the speed was cut to 0.8 and 0.5 rad/s at the lift, so
-     a flick across a laptop at 3 rad/s dropped to a quarter of its speed in one frame, and the coast then braked hardest
-     at once.) Each frame turns the run-on's exact share of its time, on any display */
-  var TAU_Y = 0.15, TAU_P = 0.1, RUN_Y = 0.24, RUN_P = 0.1, OM_MAX = 12;   // (OM_MAX: rad/s, a bound on a fit's wild value only: a whole window's width in 0.13 s)
+  var TAU_Y = 0.15, TAU_P = 0.1, RUN_Y = 0.24, RUN_P = 0.1, OM_MAX = 12;
   function coastTau(v, tau, run) { return Math.abs(v) * 2 * tau > run ? run / (2 * Math.abs(v)) : tau; }
-  function runOn(v, tau, t) { return v * tau * (2 - (2 + t / tau) * Math.exp(-t / tau)); }   // (the turn run on by t s after the lift)
-  function applyInput(dt, t, V) {
+  function runOn(v, tau, t) { return v * tau * (2 - (2 + t / tau) * Math.exp(-t / tau)); }
+  function applyInput(dt, t) {
     var G = (PI / 2) / Math.max(OUT.cssW || 800, 240), dx = INP.qx, dy = INP.qy, fx = INP.fx, fy = INP.fy, any = INP.relAny;
     INP.qx = 0; INP.qy = 0; INP.fx = 0; INP.fy = 0; INP.relAny = false;
     if (dx || dy || fx || fy) any = true;
@@ -127,12 +82,9 @@
     } else CS.since += dt;
     if (any) {
       CS.lastIn = t; CS.auto = 0;
-      IDLE_K++; CS.idleAfter = 6 + 4 * hfl(ihash((IDLE_K * 2654435761 + (shown ? SEEDR : J.seed)) >>> 0));   // (6-10 s before the clearance eases back to the cruise height)
-      if (DEVMODE) INPLOG.push([+t.toFixed(4), +(dx + fx / G).toFixed(2), +(dy + fy / G).toFixed(2), INP.down ? 1 : 0]);
+      IDLE_K++; CS.idleAfter = 6 + 4 * hfl(ihash((IDLE_K * 2654435761 + (shown ? SEEDR : J.seed)) >>> 0));
     }
   }
-  /* the page's touch: one finger steers; a page taller than the window scrolls with a vertical drag; zoomed in, the
-     browser has every finger */
   var TOUCHMODE = null;
   function touchMode() {
     var vv = window.visualViewport, zoomed = !!(vv && vv.scale > 1.01), scrolls = root.scrollHeight > window.innerHeight + 2;
@@ -141,10 +93,10 @@
   }
   function inputInit() {
     window.addEventListener('pointerdown', onDown, true);
-    hoverSync();   // (the birds' play's two listeners, added only while motion and colours allow it and the device hovers)
+    hoverSync();
     window.addEventListener('click', onClick, true);
-    document.addEventListener('dragstart', function (e) { if (!inert()) e.preventDefault(); }, true);   // (a link is never dragged away)
-    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { DOMQ.touch = true; if (!running) domNext(); });   // (measured in the next frame)
+    document.addEventListener('dragstart', function (e) { if (!inert()) e.preventDefault(); }, true);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { DOMQ.touch = true; if (!running) domNext(); });
     touchMode();
   }
 

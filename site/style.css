@@ -1,21 +1,6 @@
-/* world5 (E0): the world's page. The lettered page's stylesheet (lettering/page/site/style.v13.css: the name lettered,
-   no bio, the still skies) with round 3b's world rules (the lvh canvas, touch-action, data-touch, data-steer, the
-   realms' still skies) and the page laid out again to fit a window under 500 px tall (a phone held sideways, P1).
-   No cursor rule. */
-
-/* ------------------------------------------------
-   @font-face — self-hosted WOFF2, ASCII subsets
-   (regenerate with ./subset-fonts.sh; bump .subN
-   filenames on change — assets are immutable-cached).
-   Geist and Geist Mono: SIL Open Font License 1.1
-   (assets/fonts/OFL.txt). Geist is one variable file
-   cut to the two weights the site sets, 400 and 500
-   (500: a heading set in type, the 404's).
-   ------------------------------------------------ */
-
 @font-face {
   font-family: 'Geist';
-  src: url('/assets/fonts/Geist-400-500.sub7.woff2') format('woff2');
+  src: url('/assets/fonts/Geist-400-500.sub8.woff2') format('woff2');
   font-weight: 400 500;
   font-style: normal;
   font-display: optional;
@@ -28,12 +13,6 @@
   font-style: normal;
   font-display: optional;
 }
-
-/* Metric-matched fallbacks: if the webfont misses first paint,
-   the system face renders at the webfont's exact metrics.
-   size-adjust is the page's own text set in Geist over the same
-   text in the system face; the overrides are Geist's ascent
-   (1.005) and descent (0.295) over it. See CLAUDE.md. */
 
 @font-face {
   font-family: 'Geist Fallback';
@@ -75,8 +54,6 @@
   line-gap-override: 0%;
 }
 
-/* Every glyph of a mono is one advance: Geist Mono's 0.6 em over
-   Menlo's and Courier New's (0.602, 0.600) */
 @font-face {
   font-family: 'Geist Mono Fallback';
   src: local('Menlo'), local('Courier New');
@@ -87,26 +64,14 @@
   line-gap-override: 0%;
 }
 
-/* ------------------------------------------------
-   Tokens — the words are light, always (stage2, the owner's word of
-   2026-11-03: "lets only use white text for everything"): text #fdfcf7,
-   a cool light grey for the dimmed words, a light gold ring, selection a
-   dark slate under the light text. The page's ground is a sky (below),
-   dark at every time of day, and print is black on white (the one
-   exception).
-   ------------------------------------------------ */
-
-/* (fast500 no-fades, the sun and moon) the small viewport's height, read by the world for the moon's plan (the words
-   at their highest place on a phone, its bar shown); registered as a length, so it reads back in px */
 @property --svh { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --lvh { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 :root {
   color-scheme: light;
   --svh: 100svh;
+  --lvh: 100lvh;
 
-  /* Two families (docs/type.md): Geist for the words, the links
-     and a heading set in type (the 404's); Geist Mono for the facts. The
-     name is no font: it is lettering, drawn (.name) */
   --font-sans: 'Geist', 'Geist Fallback', 'Geist Fallback Android', system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
   --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace;
 
@@ -115,10 +80,6 @@
   --color-focus: #f4e2b0;
   --color-selection: #3b3f55;
 }
-
-/* ------------------------------------------------
-   Reset & base
-   ------------------------------------------------ */
 
 *, *::before, *::after {
   margin: 0;
@@ -150,32 +111,19 @@ body {
   outline-offset: 3px;
 }
 
-/* ------------------------------------------------
-   The sky — behind everything, the whole window. The world's script draws
-   it (WebGL2) and shows it at once over the stylesheet's still sky of the hour
-   (data-sky, set by the hour's script before the first paint), in the frame
-   its first whole frame is drawn: a cut, never a fade. The words
-   are light on every sky (each sky holds its own light under a ceiling so
-   they read), and the script never darkens the sky for them. With no
-   script the page is the still day sky.
-   ------------------------------------------------ */
-
 .sky {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100vh;
-  height: 100lvh;   /* the large viewport: a phone's toolbar coming and going never resizes the world */
+  height: 100lvh;
   z-index: -1;
   display: block;
   opacity: 0;
   pointer-events: none;
 }
 
-/* the world is steered by a drag anywhere (one finger; two fingers pinch-zoom the page as ever); a page taller than
-   the window still scrolls with a vertical drag, and while it is zoomed in the browser has every touch. No text is
-   selected while a drag steers. */
 html,
 body {
   touch-action: pinch-zoom;
@@ -197,21 +145,14 @@ body {
   user-select: none;
 }
 
-/* (fast500, no fades) the world shown: at once, a cut (the frame it shows in is drawn whole first) */
 .sky.on {
   opacity: 1;
 }
 
-/* (SPEED, 2026-12-09) before the show, the ink birds alone over the still (497's PRE): the canvas transparent but for
-   them, the still under it; the show's cut then hides the still as before */
 .sky.pre {
   opacity: 1;
 }
 
-/* the opening's still (the world's first frame, baked on the 4090; hour.js chooses it by the opening, the window's
-   shape and the memory tier, as --still): the canvas's box, under it, cropped as the canvas is (cover, centred). Gone
-   in the frame the world shows (a cut; the world sets --still to none then, so it never comes back); without WebGL2 it
-   stays. A missing still is no picture: the still sky of the hour shows through. */
 :root:has(canvas.sky) body::before {
   content: "";
   position: fixed;
@@ -229,11 +170,6 @@ body {
   display: none;
 }
 
-/* (SPEED, 2026-12-23) the clip: the world's own first seconds over the still, in the canvas's box and cropped as the
-   still is (cover, centred), under the canvas. Never hidden (iOS WebKit refuses autoplay to an element that is not
-   visible, InvisibleAutoplayNotPermitted: the hub's review of #714): it waits UNDER the still (below the body's ::before)
-   until its first presented frame, then world.js marks it on and it stands over the still (which is its own first
-   frame), until the world's cut, in the same frame (no fades) */
 video.clip {
   position: fixed;
   top: 0;
@@ -250,13 +186,6 @@ video.clip.on {
   z-index: -1;
 }
 
-/* (stage2) the still skies, one for each time of day, every one under light words: each is the kept sky its time of
-   day lands on (dawn and the morning (day) the light before sunrise; the afternoon (rain) and sunset the afterglow; dusk
-   the blue hour; night the moonlit sea, the Milky Way, the aurora), drawn by the world (the words hidden, seed 7, t 1, the day's middle) at 1440x900
-   and 393x852 with the camera of every window narrower than 6 : 5, every row averaged in OKLab, objects in (as Version
-   14's were made), the two windows averaged (stage2/build/tools/stillsky2.py); one set of stops for all six. The hour's
-   own (the 404 page, which has no canvas) and the world's (the home page, :has(canvas.sky): the world cuts in over its own
-   still; when the canvas hides it marks the time of day it was drawing, markStill) are the same skies here. */
 body {
   background: linear-gradient(to bottom, #173a63 0%, #2b4067 27%, #3d4466 33.5%, #3e4466 36.5%, #544460 44%, #58435c 47.5%, #66404e 53%, #5e3c4d 54%, #4e374b 55%, #3e3447 57%, #373248 57.5%, #272e4a 58%, #2d2f49 58.5%, #232c45 59.5%, #192841 68.5%, #12233c 100%) #5e4256;
 }
@@ -281,14 +210,6 @@ body {
   background: linear-gradient(to bottom, #17234f 0%, #23355e 27%, #24385f 33.5%, #223b62 36.5%, #1e3d64 44%, #1d3e65 47.5%, #1a395f 53%, #1a365b 54%, #1b3255 55%, #1f2e4c 57%, #1f2d49 57.5%, #1e2a46 58%, #1f2b47 58.5%, #212843 59.5%, #20253f 68.5%, #1b213b 100%) #1c3c62;
 }
 
-/* the words on the still skies: the colours of :root (one set, the same on every sky and in the drawn world: the
-   world sets them as constants too, chosen against its light ceiling, OKLab L 0.53) hold against every still sky's
-   whole gradient, the wide windows' too, wherever a window puts the words (CI checks 4.5 and 3): the text day 8.15,
-   dawn 8.15, rain 7.09, sunset 7.09, dusk 7.93, night 10.12; the dimmed grey day 7.28, dawn 7.28, rain 6.33, sunset
-   6.33, dusk 7.08, night 9.04; the ring day 6.52, dawn 6.52, rain 5.67, sunset 5.67, dusk 6.34, night 8.10
-   (stillsky2.py) */
-
-/* the world's still skies (the home page): the same skies as the hour's above, on the world's page */
 :root[data-sky="day"]:has(canvas.sky) body {
   background: linear-gradient(to bottom, #173a63 0%, #2b4067 27%, #3d4466 33.5%, #3e4466 36.5%, #544460 44%, #58435c 47.5%, #66404e 53%, #5e3c4d 54%, #4e374b 55%, #3e3447 57%, #373248 57.5%, #272e4a 58%, #2d2f49 58.5%, #232c45 59.5%, #192841 68.5%, #12233c 100%) #5e4256;
 }
@@ -313,13 +234,6 @@ body {
   background: linear-gradient(to bottom, #17234f 0%, #23355e 27%, #24385f 33.5%, #223b62 36.5%, #1e3d64 44%, #1d3e65 47.5%, #1a395f 53%, #1a365b 54%, #1b3255 55%, #1f2e4c 57%, #1f2d49 57.5%, #1e2a46 58%, #1f2b47 58.5%, #212843 59.5%, #20253f 68.5%, #1b213b 100%) #1c3c62;
 }
 
-/* (camera9b) the world's still skies on a wide window (6 : 5 or wider), where the world's camera looks 9 deg higher
-   (world.js, basePitch: its wideWin reads this same query, so the camera and the still agree on every window; the
-   horizon about 72 % down at 1440x900): taken again from that camera's renders at 1440x900 the way the ones above were
-   (stage2: each time of day's kept landing skies, objects in, stillsky2.py), so the cut never moves the
-   horizon. Any other window (a window near square, an upright tablet, a phone) has the camera as before and keeps the
-   still above. The words' colours above hold against the whole of these too; world.js gives the browser's bar these
-   tops on such a window (SKYTOPW). */
 @media (min-aspect-ratio: 6/5) {
   :root[data-sky="day"]:has(canvas.sky) body {
     background: linear-gradient(to bottom, #173b65 0%, #1a3d66 22.5%, #274066 25%, #324266 32.5%, #394468 44%, #4c4865 47%, #3e4367 54%, #664156 62%, #703f4d 65.5%, #634049 70.5%, #5b3d4a 71%, #40354d 72%, #2f304b 72.5%, #292e48 73%, #202a44 74.5%, #16263f 100%) #464666;
@@ -346,10 +260,6 @@ body {
   }
 }
 
-/* ------------------------------------------------
-   Composition — one viewport, type at optical center
-   ------------------------------------------------ */
-
 main {
   flex: 1;
   display: grid;
@@ -359,11 +269,10 @@ main {
 
 .stack {
   transform: translateY(-2vh);
-  color: var(--color-text);   /* (world6w looks: the stack's own ink reaches the lettered name) */
+  color: var(--color-text);
   max-width: 30rem;
 }
 
-/* A heading set in type (the 404's "404") */
 h1 {
   font-weight: 500;
   font-size: clamp(2.75rem, 1.9rem + 4vw, 4.75rem);
@@ -371,12 +280,6 @@ h1 {
   letter-spacing: -0.045em;
 }
 
-/* The name, lettered (the home page's h1): one path in the words' colour
-   (currentColor), its box reserved by the drawing's own proportions, so
-   nothing moves when the fonts or anything else arrive. 25.25rem on any
-   window wide enough (the set name's weight of ink at 76 px), and on a
-   phone the measure main's padding leaves: 85% of a 320 px window, 88% of
-   390. The stack shrinks to its content, so the width is given outright. */
 .name svg {
   display: block;
   width: min(25.25rem, calc(100vw - 2 * clamp(1.5rem, 4vw, 3rem)));
@@ -384,8 +287,6 @@ h1 {
   aspect-ratio: 1310 / 314;
 }
 
-/* Words kept for every reader (the h1 is still "Derek Zhou" to a screen
-   reader, a search engine and the page's outline) and drawn for no one */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -399,7 +300,6 @@ h1 {
   border: 0;
 }
 
-/* The words (the line under the name, the 404's line; every paragraph to come) */
 .words {
   font-size: 1.0625rem;
   line-height: 1.55;
@@ -408,7 +308,6 @@ h1 {
   margin-top: 2rem;
 }
 
-/* The facts (role, company, dates) in mono — no uppercase, no tracking. */
 .credit {
   margin-top: 2rem;
   font-family: var(--font-mono);
@@ -417,15 +316,6 @@ h1 {
   color: var(--color-dimmed);
 }
 
-/* ------------------------------------------------
-   Footer — plain underlined words. Nothing on the page answers the
-   pointer's position: no hover replies, no transitions, OS cursors only.
-   ------------------------------------------------ */
-
-/* (2026-11-30, the owner: "add a \"Work\" text link thing to left of Email") Work, Email, LinkedIn, then the sound icon
-   at the line's right end. The inline inset is main's, so the links' left edge and the speaker's right edge stand on
-   the stack's edges; each side keeps clear of a notch or a home bar (safe-area insets). Each link is a finger's
-   target of 44 px by an ::after about it, the link's own box unchanged (the perches read it). */
 footer {
   display: flex;
   flex-wrap: wrap;
@@ -461,14 +351,6 @@ footer a, .back-link {
   color: inherit;
 }
 
-/* The sound icon (the owner, 2026-11-07: "bring it back, opt-in. using an icon that fits with the rest of the
-   design"): a speaker drawn in the words' own light ink (currentColor), its strokes the footer words' weight (1.2 px
-   at the links' size, round ends as the lettering's), as tall as their capitals. Off: the speaker and a small cross;
-   on: its two waves. The two swap at once with aria-pressed: no transition, nothing animates. A finger's target of
-   44 px about it, the padding given back by the margin, so the footer's line is laid out as before. At the bottom
-   right (the owner, 2026-11-30: "move the sound button to bottom right"): its left margin takes the line's free
-   space, its drawing's right edge on the footer's inset as the links' left edge is; its slot is always kept (hidden
-   is visibility, not display), so nothing moves when it shows. */
 .sound {
   -webkit-appearance: none;
   appearance: none;
@@ -514,14 +396,6 @@ footer a, .back-link {
   color: var(--color-dimmed);
 }
 
-/* ------------------------------------------------
-   /work, on paper (2026-11-30). The one page with no sky: the sky
-   becomes the ink and the birds the ground. One fixed set:
-   text #173a63, dimmed #544460, the ring #173a63, selection #173a63
-   under #fdfcf7 (11.2 : 1, 8.6 : 1, 11.2 : 1). No dark mode; its copy
-   scrolls, between the name and the links, which stand still.
-   ------------------------------------------------ */
-
 :root.paper {
   --color-text: #173a63;
   --color-dimmed: #544460;
@@ -533,7 +407,7 @@ footer a, .back-link {
   --type: clamp(2.125rem, 1.25rem + 3.6vw, 7rem);
   --head: calc(var(--top) + 1rem + var(--logo) * .24);
   --foot: calc(2 * clamp(1.25rem, 3vw, 2.5rem) + 1.3rem);
-  scroll-padding: 33vh 0;   /* (a focused link comes to rest clear of the fades) */
+  scroll-padding: 33vh 0;
 }
 
 :root.paper,
@@ -551,9 +425,6 @@ footer a, .back-link {
   color: #fdfcf7;
 }
 
-/* (2026-12-12, the owner: "No cards. Research what these projects are/could be and make like this", a page of large
-   prose) the page one column anchored left: the lettered name, the paragraphs and the footer all start at the body's
-   gutter, which grows with the window as the type does (24 px on a phone, 52 at 1440 wide, 92 at 2560). */
 .paper header .home {
   display: block;
   width: var(--logo);
@@ -569,18 +440,6 @@ footer a, .back-link {
   aspect-ratio: 1310 / 314;
 }
 
-/* (2026-12-22, the owner: "The work page shouldn't scroll like that. Since the bottom nav part thing should be at bottom
-   of screen when on work too ... Same w the Derek Zhou logo. - shouldn't move. And add a fade to above and below the main
-   text on work") the lettered name stands at the window's top and the links at its bottom, on the paper; the copy alone
-   scrolls, between them, and goes into the paper on the way to either. (2026-12-23, the owner, after two shorter fades,
-   "make the fade larger - I still feel like it cuts off too suddenly", of the reference page: "do u see how huge and
-   nice this top/bottom fade is. We need that") each fade runs from its bar to the window's middle, a gradient of the
-   paper's own colour over the words: what is left of the ink is smoothstep(t), 0 at the bar, half about 29 % of the
-   window from its edge, as the reference's, all of it on the middle line; nine stops, evenly spaced after 8 % of clear paper beside the
-   bar ("Little more spacing above and below pls"). The paper never changes, and nothing moves in time: a
-   word's fade is its place on the window. The shadow is more paper past the window's edge (a phone browser's own bars
-   can show what is there). Print: the name at the page's top, no fades; forced colours: the bars on the system's
-   Canvas, no fades. */
 @media screen {
   .paper header,
   .paper footer {
@@ -616,7 +475,7 @@ footer a, .back-link {
 
   .paper header::after {
     height: calc(50svh - var(--head));
-    top: calc(100% - 1px);   /* (over the bar's edge, so no row of the words shows between) */
+    top: calc(100% - 1px);
   }
 
   .paper footer::before {
@@ -626,22 +485,12 @@ footer a, .back-link {
   }
 }
 
-/* the first paragraph about the window's middle when the page opens, where the fades leave the ink nearly whole (five
-   lines on a phone, three on a wider window: half of them above the middle) */
 .paper main {
   display: block;
-  place-items: normal;   /* (main's centring, home's: in block layout too, in today's browsers) */
+  place-items: normal;
   padding: calc(50svh - max(5.3rem, 1.5 * var(--type))) 0 0;
 }
 
-/* /work's prose (src/work/projects.json, written into the page by tools/work.mjs: docs/content.md): every paragraph a
-   plain <p> in Geist 400, the paper's ink, large and growing with the window (34 px on a phone, 72 at 1440 wide, 89 at
-   1920, 112 at 2560, the most: the owner, 2026-12-13, "Larger text maybe?", a fifth over the reference's 58, 70 and
-   93), 17 of its em wide at most, so the column grows with the type and keeps air on its right (1,221 px at 1440), a blank line between paragraphs, and after the
-   last enough paper that at the end of the scroll it stands about the window's middle. Line-height 1: the tallest of its letters reach
-   0.726 em over the baseline and the deepest ('g') 0.162 under it, so 0.11 em of paper stays between one line's
-   descenders and the next line's capitals (measured on Geist, 2026-12-12). text-wrap: pretty keeps a last line from
-   ending on one word where it can; a browser without it wraps as before. */
 .paper .prose {
   max-width: 17em;
   margin-bottom: calc(50svh - max(6.4rem, 1.5 * var(--type)));
@@ -652,18 +501,12 @@ footer a, .back-link {
   text-wrap: pretty;
 }
 
-/* (2026-12-24, the owner's iPhone: "I see flickering sometimes") the type a whole number of pixels, rounded down, so
-   that every line, and the prose's height, is one too. The sweep below draws the letters' colour and the mask over them
-   from the box's height, each its own way: at 34.47 px and three pixels to the point Safari had the two a third of a
-   pixel or more apart, so at a line change the mask was on the next line before the colour, and that line was drawn faint
-   twice over for a frame */
 @supports (width: round(down, 1px, 1px)) {
   .paper .prose {
     font-size: round(down, var(--type), 1px);
   }
 }
 
-/* a hyphenated word, whole on its line (tools/work.mjs) */
 .paper .prose span {
   white-space: nowrap;
 }
@@ -673,11 +516,6 @@ footer a, .back-link {
   margin-top: 1em;
 }
 
-/* (2026-12-13, the owner: "And hyperlink stuff too") a link in the prose, a plain <a href> (tools/work.mjs writes
-   [words](https://...) so; same tab): as the reference page's inline links, measured headless (2026-12-13, at 390, 1440
-   and 2560 wide): the text's own ink, underlined in it, the line about 0.09 em thick and its top about 0.05 em under the
-   baseline, so it ends 0.14 em down, above the deepest descender (0.162 em) and clear of the next line. Visited the same
-   ink; no hover reply; the ring is the page's :focus-visible. */
 .paper .prose a {
   color: inherit;
   text-decoration: underline;
@@ -686,44 +524,6 @@ footer a, .back-link {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* /work's sweep (2026-12-13, the owner: "Start new sessions to get a by-letter or whatever fade marquee type look and
-   feel maxed out that goes across the copy as you scroll"; then, of the first, a band that stood still on the window:
-   "But this just feels like a fade that's just staying in one place lol ?"; RULES.json no-fades, its third exception,
-   /work's words only). The ink's front runs through the prose as the page scrolls, in reading order: along a line,
-   letter by letter, then the next line; the words behind it the paper's ink, the words ahead the same ink at 56 %
-   (#7c8fa4 on the paper: 3.23 : 1, over the 3 : 1 of large text; the prose is 34 px and up). The paper never
-   changes: only the letters' own colour moves.
-   How: the paragraphs after the first stand in one <div class="rest"> (tools/work.mjs). --work-p is the scroll's
-   progress, 0 to 1 (the root's scroll timeline, linear), so p times the lines' height is how far the front is through
-   them, in lines (every line is 1 em): its whole ems the line under way, the rest its place along that line. Two
-   things show it. The letters' colour, one gradient clipped to them (-webkit-background-clip: text; one layer, so each
-   letter is painted once; a link's letters and underline with them): the ink down to the foot of the line under way,
-   the faint ink below. And a mask of two layers over them, added: all of it above and below that line, and on it the
-   front, all of it to its left and 56 % to its right, its edge 3 em wide (six letters or so; 1 until
-   2026-12-23, the owner: "feels too fast overall"), soft. (Two layers: three
-   or more drew at 30 fps on a phone; one colour layer: two clipped layers paint a letter's edges twice, 71 levels
-   heavier, measured.) Line k's band runs from 0.09 em plus k em down the text, between its letters and the next line's
-   in both faces (Geist's 0.129 to 1.019 em down their line box, its fallback's 0.092 to 1.088: measured, 2026-12-13).
-   The front's layer is tilted 10 degrees, so its length (100 %) is the box's width x cos 10deg plus its height x sin
-   10deg, from which its height; it runs from half its edge before a line's start to half past its end. At a line
-   change the bands' upper edge moves a pixel of progress ahead of the front's line and their lower edge a pixel
-   behind it, so for that moment the finishing line is ink and the next faint whatever the front's layer says (the two
-   layers' heights differ by a hair: without the margin a whole line flashed, at 1920 wide). The box is a whole number
-   of pixels wide (rounded up from .02 px under the column: at some widths 100cqi comes out a hair over a whole pixel in
-   one place and not in another, and the pixel between them, six times over in the front's place, sent a finished line
-   back to faint for a few frames: 484 px wide, 2026-12-24) and the mask whole pixels both ways (the mask is drawn at whole pixels: a fraction set its layers a
-   line apart at 1440 and 768 wide); the column's own fraction of a pixel goes to the right-hand room, so the lines
-   break where they do without the sweep. 6 px of room all round, given back by the margins, holds a link's focus ring
-   and the descenders. No markup per letter: screen readers, find and copy read the words as they are.
-   So: at the top of the page the front stands at the start of the second paragraph, at the end of the scroll past the
-   last letter; it runs across each line many times faster than the page moves (docs/css.md), and stays about the window's
-   middle, where the fades leave the ink. The first
-   paragraph is not swept (the hub, 2026-12-13: "The first thing a visitor reads must be whole"). At the end of the
-   scroll every letter is ink, on every window; a page that does not scroll has no timeline, and the base value (2)
-   puts the front past the last letter. Reduced motion, print, forced colours and a browser without scroll-driven
-   animations or masks: the prose as above, all ink, still. The reference page's grey
-   (measured 2026-12-13) is a fixed white fog over the window's top and bottom thirds; here the fades are at the bars'
-   edges only, the faint words between them stay readable, and the front moves through the copy. */
 @property --work-p {
   syntax: '<number>';
   inherits: false;
@@ -774,14 +574,6 @@ footer a, .back-link {
   :root.paper { --logo: 9.5rem; }
 }
 
-/* ------------------------------------------------
-   A window under 500 px tall (a phone held sideways, less its browser's
-   bars): the stack laid out again to fit, so the page never scrolls and a
-   vertical swipe steers (design-v5 11.1, gate P1). The name sized from the
-   height as well as the width, the credit and the links closer together,
-   the margins from the height.
-   ------------------------------------------------ */
-
 @media (max-height: 500px) {
   main {
     padding: clamp(0.75rem, 4.5vh, 1.5rem) clamp(1.5rem, 4vw, 3rem);
@@ -805,18 +597,8 @@ footer a, .back-link {
     padding-bottom: max(clamp(0.5rem, 4vh, 1.25rem), env(safe-area-inset-bottom, 0px));
   }
 
-  /* /work between its two bars on a phone held sideways: a phone's type and a smaller name, so its first paragraph fits */
   :root.paper { --logo: 6rem; --top: .25rem; --foot: 3.3rem; --type: 2.125rem; }
 }
-
-/* ------------------------------------------------
-   Forced colors: the world is not drawn; the canvas stays laid out and
-   shows only the ink birds, in CanvasText on the system's Canvas colour,
-   the two the script reads here (reduced motion is the scripts' own: a
-   still sky; nothing else in this stylesheet animates). /work's sweep
-   needs no rule here: it runs only where forced colours are off (its
-   @media), so a forced palette shows the prose whole.
-   ------------------------------------------------ */
 
 @media (forced-colors: active) {
   .sky {
@@ -828,10 +610,6 @@ footer a, .back-link {
     display: none;
   }
 }
-
-/* ------------------------------------------------
-   Print
-   ------------------------------------------------ */
 
 @media print {
   .sky,
@@ -847,14 +625,12 @@ footer a, .back-link {
     background: #fff;
   }
 
-  /* the world's still skies (:has(canvas.sky), above) outweigh the rule before: white for them too, in a rule of its own
-     (a browser without :has() drops only this, and has no world still sky to undo) */
   :root[data-sky]:has(canvas.sky) body {
     background: #fff;
   }
 
   h1 { font-size: 2rem; color: #000; }
   .name svg { width: 16rem; }
-  .words { color: #000; }   /* (line2) black like the name: the light ink never reaches print */
+  .words { color: #000; }
   .credit { color: #555; }
 }

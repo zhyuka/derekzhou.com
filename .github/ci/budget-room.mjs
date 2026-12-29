@@ -1,11 +1,3 @@
-// budget-room.mjs: how close each built script is to its load budget, for the merge bot (the hub, 03:50Z Nov 25: #427,
-// #432 and #437 each fit world.js's line on their own gates, edited different sections, and landed together 77 B over
-// it). For each line of tools/checks/36-load-budget.sh's BUDGET that names one file of the build (not a prefix: fonts
-// and stills are not built from a PR's sources), its body as the check weighs it (Brotli 11, as tools/gpu/cfserve.js
-// compresses with --br 11) against its line. Printed as one line of JSON for the plan job's output (the verdict keeps it):
-// With BASE (the gate's base build), each also keeps its base size: a script the PR's change leaves byte for byte
-// the same (a comment in a section) is not the PR's growth.
-//   node .github/ci/budget-room.mjs BUILD [BASE] [--check CHECK_SH]   -> {"/world.js":{"size":124902,"base":124611,"line":125952},...}
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -20,7 +12,7 @@ export const brotli = (b) => zlib.brotliCompressSync(b, { params: { [zlib.consta
 export function room(build, sh, baseBuild = null) {
   const out = {};
   for (const [p, line] of Object.entries(budgetsOf(sh))) {
-    if (!/^\/[\w.-]+\.js$/.test(p)) continue;   // (a built script at the root: the outputs a PR's sources make)
+    if (!/^\/[\w.-]+\.js$/.test(p)) continue;
     const f = path.join(build, p.slice(1)); if (!fs.existsSync(f)) continue;
     const b = baseBuild && path.join(baseBuild, p.slice(1));
     out[p] = { size: brotli(fs.readFileSync(f)), line };

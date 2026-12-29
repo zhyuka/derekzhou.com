@@ -1,10 +1,3 @@
-// test/unit/clips.mjs: the openings' clips (SPEED, 2026-12-23; docs/world.md, THE CLIP). hour.js asks for a clip only
-// where the build placed a set (the still's preload marked data-clips), motion is wanted, data is not saved and the
-// tier is high; the clip's shape is always the still's (its first frame sits on it), each phone band its own, every
-// window from 1.2:1 the 1350x1080 master's; the bake makes every shape hour.js can ask for; the build takes the video
-// out before the stills' key and puts it back only over a set; the key is what a clip can see; a fetched clip is the
-// bytes its name says.
-// plant: {"file": "site/hour.js", "find": "    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';", "with": "", "why": "a wide window asks for a clip the bake never makes (its band's), and keeps its band's still"}
 import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
 import os from 'node:os';
 import crypto from 'node:crypto';
@@ -12,7 +5,7 @@ import crypto from 'node:crypto';
 const HOUR = fs.readFileSync(path.join(ROOT, 'site', 'hour.js'), 'utf8'), SITE = fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8');
 const C = await import(path.join(ROOT, 'tools', 'clips.mjs'));
 
-function pick(o) {   // hour.js in a fake page (as still-pick.mjs): o = { w, h, ua, mem, touch, clips, reduce, save, hour }
+function pick(o) {
   const at = {}, props = {}, link = { href: '' };
   const root = { setAttribute: (n, v) => { at[n] = String(v); }, getAttribute: (n) => at[n] ?? null, style: { setProperty: (n, v) => { props[n] = v; }, getPropertyValue: (n) => props[n] ?? '', removeProperty: (n) => { delete props[n]; } } };
   const mm = (q) => {
@@ -26,10 +19,10 @@ function pick(o) {   // hour.js in a fake page (as still-pick.mjs): o = { w, h, 
     crypto: { getRandomValues: (a) => { a[0] = 3; return a; } },
     document: { documentElement: root, visibilityState: 'visible', querySelector: (s) => (s === 'link.still' || (s === 'link.still[data-clips]' && o.clips) ? link : null), getElementById: () => null },
     navigator: { userAgent: o.ua, deviceMemory: o.mem, maxTouchPoints: o.touch ? 5 : 0, hardwareConcurrency: 8, connection: o.save ? { saveData: true } : undefined },
-    screen: { width: o.w, height: o.h }, innerWidth: o.w, innerHeight: o.h
+    screen: { width: o.w, height: o.h }, innerWidth: o.w, innerHeight: o.h, getComputedStyle: () => ({ getPropertyValue: () => o.h + 'px' })
   };
   ctx.window = ctx; ctx.window.matchMedia = mm;
-  vm.runInNewContext(HOUR, ctx); vm.runInNewContext(SITE, ctx);   // (the page's order: the hour in the head, site.js before world.js)
+  vm.runInNewContext(HOUR, ctx); vm.runInNewContext(SITE, ctx);
   const clip = /"\/assets\/clip\/([a-z]+-\d+-(\d+x\d+))"/.exec(props['--clip'] || ''), still = /-(\d+x\d+)\.avif/.exec(props['--still'] || '');
   return { clip: clip && clip[1], clipShape: clip && clip[2], stillShape: still && still[1], still: props['--still'] || '' };
 }
@@ -143,14 +136,12 @@ test('clips: iOS, iPadOS and desktops only: no Android phone or tablet, however 
   assert.doesNotMatch(/export const SEEN = ([^;]+);/.exec(k)[1], /site/, 'and not site.js, where the rule lives');
 });
 
-// (SPEED, 2026-12-24) the carry-over (tools/clips-carry.mjs): a set is copied to a new key only if every sample is the
-// base set's clip of that name byte for byte; the base the fullest other set, the newest where two are as full
 test('clips: a set is carried over to a new key only when every sample is the base\'s bytes', async () => {
   const { carry } = await import(path.join(ROOT, 'tools', 'clips-carry.mjs'));
   const sha = (b) => crypto.createHash('sha256').update(b).digest('hex'), K1 = 'a'.repeat(64), K2 = 'b'.repeat(64), K0 = 'c'.repeat(64);
   const clip = (n) => Buffer.from('frames of ' + n);
   const names = ['day-4-393x629.mp4', 'day-11-393x629.mp4', 'day-15-393x629.mp4', 'night-0-393x629.mp4', 'dusk-7-1350x1080.mp4'];
-  function gh(newHas = [], more = {}) {   // a stand-in GitHub: clips-K0 (older, one clip), clips-K1 (the base: every clip), clips-K2 (the new key)
+  function gh(newHas = [], more = {}) {
     const rel = { [K0]: { id: 10, created_at: '2026-12-20T00:00:00Z', a: ['day-4-393x629.mp4'] }, [K1]: { id: 11, created_at: '2026-12-23T00:00:00Z', a: names }, [K2]: { id: 12, created_at: '2026-12-24T00:00:00Z', a: newHas }, ...more };
     let aid = 100; const ids = new Map(), up = [];
     const assets = (k) => rel[k].a.map((n) => { const nm = C.assetName(n, clip(n)); if (!ids.has(nm)) ids.set(nm, ++aid); return { id: ids.get(nm), name: nm }; });

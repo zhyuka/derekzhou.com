@@ -1,18 +1,10 @@
-  /* ---------------- the score's read of the birds (read only: copies, never steering) ---------------- */
-  /* WORLD.birds.feed(o): what the score may hear of the birds, written into o (the caller's own arrays: nothing made here),
-     read from the world and changing nothing in it (delight-sound: far calls of the world's own flocks, wings at landings):
-       o.f  Float32Array(8 * 6): the nearest flocks, nearest first, o.n of them: kind (FKIND's index), range (m), bearing
-            (rad, + to the right of the eye's way), elevation (rad), radial speed (m/s, + going away), count
-       o.w  Float32Array(4 * 6): the nearest birds, o.m of them: state (0 flying, 1 coming in, 2 landing, 3 perched,
-            4 leaving), beat (Hz; 0 gliding or unseen), phase in its beat (0 the downstroke's start), bearing, range, span (px)
-     The kinds' order is o.kinds, filled once */
   var FKIND = Object.keys(SORTS), FD = new Float64Array(8), FI = new Int32Array(8), WD = new Float64Array(4), WI = new Int32Array(4), FA = new Float64Array(4);
-  function nearIns(D, I, n, cap, d, k) {   // (a nearest-first list kept by insertion: its new length)
+  function nearIns(D, I, n, cap, d, k) {
     var j = n < cap ? n : cap - 1; if (n >= cap && d >= D[j]) return n;
     while (j > 0 && D[j - 1] > d) { D[j] = D[j - 1]; I[j] = I[j - 1]; j--; }
     D[j] = d; I[j] = k; return n < cap ? n + 1 : cap;
   }
-  function feedAt(o, i, p, v) {   // (range, bearing, elevation and radial speed of a point and its motion from the eye)
+  function feedAt(o, i, p, v) {
     var dx = p[0] - LVC.x, dy = p[1] - LVC.y, dz = p[2] - LVC.z, h = len3(dx, 0, dz), r = len3(h, dy, 0) || 1;
     o[i] = r; o[i + 1] = Math.atan2(dx * LVC_R[0] + dz * LVC_R[2], dx * LVC_F[0] + dz * LVC_F[2]); o[i + 2] = Math.atan2(dy, h);
     o[i + 3] = ((v[0] - LVC.vx) * dx + (v[1] - LVC.vy) * dy + (v[2] - LVC.vz) * dz) / r;
@@ -34,3 +26,4 @@
     o.n = f ? n : 0; o.m = w ? m : 0;
     return o;
   }
+

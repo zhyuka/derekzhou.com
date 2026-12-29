@@ -1,0 +1,6 @@
+{
+  "tools/checks/45-citations.sh": [
+    {"file": "docs/structure.md", "find": "# Structure\n", "with": "# Structure (after Smith et al. 2020)\n", "why": "an author-style citation (et al.)"},
+    {"file": "docs/structure.md", "find": "# Structure\n", "with": "# Structure (Smith & Jones 2019)\n", "why": "an author-style citation (Name & Name YEAR)"}
+  ]
+}

@@ -1,24 +1,9 @@
 name: Stills
 
-# The openings' stills (the world's first frames, baked by tools/gpu/bake-stills.js on a real GPU) for every served
-# build that has a set (docs/deploy.md, "The stills").
-# After each green Gate run on main (workflow_run), the release stills-<key> (key: tools/stills.mjs worldKey of the
-# gate's served/head, the plain build) is looked up, and the commit's status `stills` says whether it is up. The merge
-# bot's deploy gate moves live to a tip that has the bake only once that status is success (merge-bot.mjs,
-# bot-rules.mjs stillsReady). A failure here never turns main red: live waits, the status says why.
-# (2026-11-23, the owner: "None on my PC") the bake ran on the PC's RTX 4090 until then; from 2026-11-26 (load-perf, the
-# hub's top priority: every served change since had shipped without stills) it runs here on GitHub's hosted runners
-# with SwiftShader (the bake and up jobs below), and the tip's status is pending while it bakes: live waits for the set.
-# On a claude/* branch: nothing (2026-11-14).
-# The builds are the Gate run's gate-served artifact (read with actions: read), checked against their manifest and
-# pinned to the served_sha in that run's gate-verdict artifact: both are scoped to the Gate run, so no other run's code
-# can rewrite them. main's copy of this file and of tools/ runs, never a branch's (workflow_run).
 on:
   workflow_run:
     workflows: [Gate]
     types: [completed]
-  # (load-perf, 2026-11-26) by hand: bake a main Gate run's served build with this branch's workflow and tools (to prove
-  # a change to the bake before it lands; the set and the status go to that run's commit, as after the run itself)
   workflow_dispatch:
     inputs:
       gate_run: { description: "a Gate run's id on main (its gate-served and gate-verdict artifacts)", required: true }
@@ -27,31 +12,21 @@ on:
       measure: { description: "'true': bake the whole set even if it is up, and time it; nothing is released and no status is posted", required: false, default: 'false' }
 
 permissions:
-  contents: write   # (the release)
-  statuses: write   # (the commit status `stills`)
-  actions: read     # (the Gate run's own)
+  contents: write
+  statuses: write
+  actions: read
 
 concurrency:
-  # one group for main, one for every claude/* branch together (2026-11-14: a group a branch let seven branches' warm
-  # bakes, 38 GPU jobs, queue ahead of T2): a running bake is never cancelled, and GitHub keeps only the newest queued run
-  # (a branch's run does nothing now, but keeps its own group: in main's, it would cancel main's bake; and so does a
-  # re-run of a main gate (run_attempt over 1): GitHub cancels a group's older run when the newer is queued, before
-  # any step of it could see that its commit is no longer main's tip, so a re-run of an old gate's run, in main's group,
-  # cancelled the tip's bake (2026-11-14). Its own group cancels nothing, and its need step bakes only main's tip.)
   group: stills-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.sha) || github.event.workflow_run.head_branch != 'main' && 'branches' || (github.event.workflow_run.run_attempt == 1 && 'main' || format('main-{0}', github.event.workflow_run.head_sha)) }}
-  cancel-in-progress: false   # (the hub, 2026-11-26: a bake takes about 40 min on hosted runners, and since #547 live waits for the
-  # tip's set; cancelling the running bake at every landing meant a busy main never finished one. Now the running bake
-  # finishes and publishes its key; the newest tip's run waits, then finds its key up already (a landing that serves
-  # the same build) or bakes it. A queued run that is no longer main's tip bakes nothing: its need step.)
+  cancel-in-progress: false
 
 env:
   SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
-  REF: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}   # (main's tip: only main's runs do anything; by hand, the branch's tools)
+  REF: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
   GATE_RUN: ${{ github.event.workflow_run.id || inputs.gate_run }}
   GATE_ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.gate_attempt }}
 
 jobs:
-  # Is there a bake, and is this world's set up already? (seconds, on Linux)
   need:
     if: >-
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
@@ -59,10 +34,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      bake: ${{ steps.yield.outputs.bake || steps.need.outputs.bake }}   # (true: this world has no set: the bake jobs make it; false: main moved on while it yielded)
-      sides: ${{ steps.need.outputs.sides }}   # (true: the base's stills again, this world's sidecars baked: the birds differ)
-      key: ${{ steps.need.outputs.key }}
-      served_sha: ${{ steps.pin.outputs.served_sha }}   # (the bake and up jobs read the builds pinned to it)
+      bake: ${{ steps.yield.outputs.bake || steps.need.outputs.bake }}
+      sides: ${{ steps.need.outputs.sides }}
+      served_sha: ${{ steps.pin.outputs.served_sha }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ env.REF }}', persist-credentials: false }
@@ -73,7 +47,7 @@ jobs:
         run: |
           if [ -f tools/gpu/bake-stills.js ]; then echo "bake=true" >> "$GITHUB_OUTPUT"; else echo "no tools/gpu/bake-stills.js: nothing to bake, nothing waits"; fi
       - if: steps.has.outputs.bake == 'true'
-        uses: actions/download-artifact@v4   # (the Gate run's verdict: its served_sha is the pin)
+        uses: actions/download-artifact@v4
         with: { name: gate-verdict, path: '${{ runner.temp }}/verdict', run-id: '${{ env.GATE_RUN }}', github-token: '${{ github.token }}' }
       - name: The pin (the Gate run's verdict's served_sha)
         id: pin
@@ -83,7 +57,7 @@ jobs:
           [[ "$s" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::the Gate run's verdict has no served_sha to pin the builds to"; exit 1; }
           echo "served_sha=$s" >> "$GITHUB_OUTPUT"
       - if: steps.has.outputs.bake == 'true'
-        uses: actions/download-artifact@v4   # (the Gate run's own artifact: actions: read)
+        uses: actions/download-artifact@v4
         with: { name: gate-served, path: '${{ runner.temp }}/handoff/gate', run-id: '${{ env.GATE_RUN }}', github-token: '${{ github.token }}' }
       - name: The two builds (the Gate run's gate-served artifact, checked against its manifest, pinned)
         if: steps.has.outputs.bake == 'true'
@@ -92,35 +66,21 @@ jobs:
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: node .github/ci/handoff.mjs get served served --run "$GATE_RUN-$GATE_ATTEMPT" --pinned
       - if: steps.has.outputs.bake == 'true'
-        uses: ./.github/actions/playwright   # (stills-same.mjs opens both builds' pages: the headless shell)
+        uses: ./.github/actions/playwright
       - name: Is its set up already?
         id: need
         if: steps.has.outputs.bake == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          STILLS_TARGET: ${{ inputs.sha || github.event.workflow_run.head_sha }}   # (a set put up again here is this commit's release)
+          STILLS_TARGET: ${{ inputs.sha || github.event.workflow_run.head_sha }}
         run: |
-          # only main's tip bakes (2026-11-14: a re-run of an older tip's gate started this workflow for that tip, and
-          # in main's group it cancelled the newest tip's bake; live only ever moves to the tip, so an older one's set
-          # is never wanted)
           tip=$(curl -fsS -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" || true)
           if [ -n "$tip" ] && [ "$tip" != "$SHA" ]; then echo "$SHA is not main's tip ($tip): the tip's own run bakes"; exit 0; fi
           k=$(node -e "import('./tools/stills.mjs').then((m) => console.log(m.worldKey('served/head')))")
-          echo "key=$k" >> "$GITHUB_OUTPUT"
-          # the answer is what stills-release prints: up only with "is up" and its status posted (--status);
-          # anything else is not up
           said=$(node tools/stills-release.mjs --site served/head --have $([ "${{ inputs.measure }}" = true ] || echo --status "$SHA") || true)
           echo "$said"
           if [ "${{ inputs.measure }}" = true ]; then echo "bake=true" >> "$GITHUB_OUTPUT"; echo "measure: baking $k whatever is up, releasing nothing, posting no status"; exit 0; fi
           if grep -q ' is up$' <<<"$said" && grep -q 'status stills success' <<<"$said"; then echo "up already: nothing to bake"; exit 0; fi
-          # (2026-11-30, the hub: a change the stills cannot see reaches live minutes after its gate) does this world draw
-          # the base's first frames? (tools/stills-same.mjs: none of the canvas's own files differs, and if a page file
-          # does, every DOM value the world reads is the same in every window and hour the bake draws; the ink birds are
-          # never in a still.) Then the base's set goes up again as this world's, and nothing is baked.
-          # (CI lane, 2026-12-10; SPEED: #620's sidecar carries the ink birds' programs' uniforms, which their files set)
-          # but if the ink birds' files differ and this commit's twin makes sidecars, only the stills are the base's: the
-          # bake jobs draw this world's sidecars alone and the up job puts them up with the base's stills (--fetch). An
-          # answer that is not "none" (an error too) bakes the sidecars.
           if node tools/stills-same.mjs served/base served/head; then
             birds=$(node -e "import('./tools/stills.mjs').then((m) => { const b = m.seenDiff('served/base', 'served/head').birds; console.log(b.length ? b.join(' ') : 'none'); })" || echo '?')
             if grep -q -- "--side" tools/gpu/twin.js && [ "$birds" != none ] && grep -q ' is up$' <<<"$(node tools/stills-release.mjs --site served/base --have || true)"; then
@@ -133,24 +93,10 @@ jobs:
               echo "the base's set is not up to put again: baking"
             fi
           fi
-          # No set for this world: the bake jobs below make it (load-perf, 2026-11-26, the hub's top priority: since
-          # 2026-11-23 every served change shipped without stills and phones waited for the world's own first frame).
-          # The status is pending while they bake, so the deploy gate holds live at the last tip that has its set
-          # (bot-rules.mjs stillsReady); the up job makes it success once the set is up, or failure, saying why.
           echo "bake=true" >> "$GITHUB_OUTPUT"
           curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"pending\",\"context\":\"stills\",\"description\":\"baking this world's stills on hosted runners (SwiftShader)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null
           echo "no set for $k: status stills pending, baking"
 
-      # (CI lane, 2026-12-11, the hub's ruling (b): main's validate never waits behind a Stills bake; the bake runs after)
-      # The account's 20 hosted runners are shared. Over 37 main gates since 12-10, main's validate jobs waited a median
-      # of 3 s, p90 175 s, at most 675 s; of the 12,879 job-seconds waited (waits over 30 s), branch gates held the runners
-      # for 85%, main's own other jobs 8% and bakes 7%; and of the bake jobs running through those waits, 55% had started
-      # while that main gate was already queued or running. So the bake matrix is made only once no validate job of a main
-      # Gate is queued: GitHub starts queued jobs in the order they were made, so a bake made first took the slots main's
-      # validate was waiting for. A gate run itself queued (its jobs not made yet) counts too. If main moved on meanwhile,
-      # this tip's bake is not wanted (only main's tip bakes: live moves to the tip) and nothing bakes. 30 min at most,
-      # then the bake starts anyway, said so. A bake already running when a main gate comes still finishes (a bake that
-      # stops would lose its work); its 8-runner cap stays.
       - name: The bake waits while a main Gate's validate is queued
         id: yield
         if: steps.need.outputs.bake == 'true' && inputs.measure != 'true'
@@ -178,23 +124,10 @@ jobs:
             curl -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"failure\",\"context\":\"stills\",\"description\":\"not baked: main moved on while the bake waited for its gate (the tip's own run bakes)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null || true
           fi
 
-  # The bake (load-perf, 2026-11-26; 2026-11-30, the hub: main to live under 30 min): the whole set, 2,304 stills, on
-  # GitHub's hosted runners, by Mesa's llvmpipe (bake-stills.js --soft --mesa: a headed Chromium on xvfb, ANGLE's GL
-  # backend; it reads its renderer first and stops on anything else). Measured on a 4-core box like ubuntu-latest, 32
-  # stills: SwiftShader, two processes, 3.88 stills a minute; llvmpipe 10.6 with two browsers, 12.4 with three, 13.2
-  # with four; its stills against SwiftShader's mean 0.03-0.05/255, 99th percentile 1 (the 4090 against SwiftShader:
-  # 0.26-0.43, 3-4). --same: the hours that open the same way are drawn once (1,536 of the 2,304 are distinct: dawn
-  # is day's bytes, rain sunset's), a cheap probe still a hour first for each opening. A job holds whole openings
-  # (--shard I/16 by k: 96 to 144 stills), three browsers on one queue (--procs 3). The looks against the 4090's set:
-  # docs/deploy.md, "The stills".
   bake:
     needs: need
     if: needs.need.outputs.bake == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    # Hosted runners vary (SwiftShader: 12.6-34 s a still; 100 jobs of five bakes 15.5-46.0 min), so 75 min, far over a
-    # job's share now; no fail-fast: a job that finished is kept for "re-run failed jobs" (the up job reads both
-    # attempts' artifacts). max-parallel 8 of the account's 20 hosted runners leaves 12 for gates (the hub,
-    # 2026-11-28: at 14 a PR gate queued behind the bake); sixteen short jobs, so a fast runner takes the next one.
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -213,7 +146,7 @@ jobs:
         with: { python-version: '3.12' }
       - name: Pillow (the AVIF encode, bake-stills.js's)
         run: python -m pip install --quiet 'pillow==12.0.0'
-      - uses: actions/download-artifact@v4   # (the Gate run's own artifact: actions: read)
+      - uses: actions/download-artifact@v4
         with: { name: gate-served, path: '${{ runner.temp }}/handoff/gate', run-id: '${{ env.GATE_RUN }}', github-token: '${{ github.token }}' }
       - name: The two builds (the Gate run's gate-served artifact, checked against its manifest, pinned)
         env:
@@ -221,29 +154,21 @@ jobs:
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: node .github/ci/handoff.mjs get served served --run "$GATE_RUN-$GATE_ATTEMPT" --pinned
       - name: Bake this job's openings
-        if: needs.need.outputs.sides != 'true'   # (the base's stills: the up job fetches them)
+        if: needs.need.outputs.sides != 'true'
         env:
           I: ${{ matrix.shard }}
         run: |
           [ -d served/head-twin ] || { echo "::error::no settled twin of served/head (served.sh makes it with tools/gpu/twin.js)"; exit 1; }
-          # the still's preload back in the page the bake renders (the build takes it out of a build with no stills)
           node tools/stills-twin.mjs site/index.html served/head-twin
           node tools/gpu/cfserve.js served/head-twin 9690 > "$RUNNER_TEMP/cfserve.log" 2>&1 &
           for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9690/ && break; sleep 0.2; done
           xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --same --procs 3 --shard "$I/16" --url http://127.0.0.1:9690/ --twin served/head-twin --out "$RUNNER_TEMP/stills/shard"
-      # (CI lane, 2026-12-10) the stills' sidecars (bake-stills.js --side: each still's first frame's camera and land, which
-      # the world fetches once before the show, the owner's one fetch, #619) for this job's openings, into the same folder:
-      # a --side twin of served/head (tools/gpu/twin.js --side) with the still's preload put back as for the stills, one
-      # sky's sidecars drawn (24 a job, about a minute) and copied under the other skies' names. A side pass that fails
-      # leaves this job's stills as they are, with a warning; the merge then leaves every sidecar out (the whole set or none)
       - name: This job's openings' sidecars
         env:
           I: ${{ matrix.shard }}
         run: |
           if ! grep -q -- "--side" tools/gpu/twin.js 2>/dev/null; then echo "no --side twin in this commit: no sidecars"; exit 0; fi
           ok=1
-          # (twin.js minifies the world, through tools/glslmin.mjs's acorn: the repository's own packages, which the bake's
-          # stills step never needs; 48447365893's sixteen side passes all stopped there)
           npm ci --no-audit --no-fund --ignore-scripts >/dev/null || ok=0
           if [ "$ok" = 1 ]; then node tools/gpu/twin.js --side "$(pwd)" served/head served/head-side || ok=0; fi
           if [ "$ok" = 1 ]; then node tools/stills-twin.mjs site/index.html served/head-side || ok=0; fi
@@ -253,13 +178,10 @@ jobs:
             xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --side --procs 3 --shard "$I/16" --url http://127.0.0.1:9691/ --twin served/head-side --out "$RUNNER_TEMP/stills/shard" || ok=0
           fi
           if [ "$ok" != 1 ]; then echo "::warning::this job's side pass failed: the set goes up without sidecars (stills-merge leaves out an incomplete set's)"; fi
-          # (the sidecars alone: a pass that failed before its bake.json leaves one with nothing, so the job's share is empty)
           mkdir -p "$RUNNER_TEMP/stills/shard"; [ -f "$RUNNER_TEMP/stills/shard/bake.json" ] || echo '{}' > "$RUNNER_TEMP/stills/shard/bake.json"
       - uses: actions/upload-artifact@v4
         with: { name: 'stills-${{ matrix.shard }}', path: '${{ runner.temp }}/stills/shard', retention-days: 1, if-no-files-found: error }
 
-  # Up: the 16 jobs' stills as one set, the release, then the status (success once it is up; failure, saying why,
-  # when the bake did not finish: live keeps the last tip that has its set until a tip's bake does)
   up:
     needs: [need, bake]
     if: always() && needs.need.outputs.bake == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
@@ -274,21 +196,19 @@ jobs:
         uses: actions/download-artifact@v4
         with: { pattern: 'stills-*', path: '${{ runner.temp }}/shards' }
       - if: needs.bake.result == 'success'
-        uses: actions/download-artifact@v4   # (the Gate run's own artifact: the key is its served/head's)
+        uses: actions/download-artifact@v4
         with: { name: gate-served, path: '${{ runner.temp }}/handoff/gate', run-id: '${{ env.GATE_RUN }}', github-token: '${{ github.token }}' }
       - name: Up
         if: needs.bake.result == 'success'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          STILLS_TARGET: ${{ inputs.sha || github.event.workflow_run.head_sha }}   # (the baked commit: GITHUB_* cannot be set)
+          STILLS_TARGET: ${{ inputs.sha || github.event.workflow_run.head_sha }}
           STILLS_DEPLOY_HOOK: ${{ secrets.STILLS_DEPLOY_HOOK }}
           HANDOFF_SHA: ${{ needs.need.outputs.served_sha }}
           HANDOFF_ROOT: ${{ runner.temp }}/handoff
         run: |
           node .github/ci/handoff.mjs get served served --run "$GATE_RUN-$GATE_ATTEMPT" --pinned
-          # the whole set or none: 6 skies x N openings (hour.js's) x 2 tiers x 12 shapes (bake-stills.js's)
           n=$(grep -o 'var N = [0-9]*' served/head/hour.js | grep -o '[0-9]*$'); [ -n "$n" ] || { echo "::error::no var N in served/head/hour.js"; exit 1; }
-          # (the sidecars alone baked: the base's stills, without the base's sidecars, merged with them)
           more=; if [ "${{ needs.need.outputs.sides }}" = true ]; then node tools/stills-release.mjs --site served/base --fetch "$RUNNER_TEMP/base"; more="$RUNNER_TEMP/base"; fi
           node tools/stills-merge.mjs --want $((6 * n * 2 * 12)) "$RUNNER_TEMP/set" ${more:+"$more"} "$RUNNER_TEMP"/shards/stills-*
           if [ "${{ inputs.measure }}" = true ]; then echo "measure: the whole set baked and merged; nothing released"; exit 0; fi
@@ -296,7 +216,7 @@ jobs:
           echo "$said"
           grep -q 'status stills success' <<<"$said" || { echo "::error::the set is not up"; exit 1; }
       - name: The status, failed (the bake or the release did not finish)
-        if: (failure() || needs.bake.result == 'failure') && inputs.measure != 'true'   # (a run a newer one cancelled says nothing: the newer run posts its tip's status; a measure posts nothing)
+        if: (failure() || needs.bake.result == 'failure') && inputs.measure != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |

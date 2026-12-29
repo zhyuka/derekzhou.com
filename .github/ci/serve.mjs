@@ -1,8 +1,3 @@
-// serve.mjs: a static server for site/ that answers as Cloudflare Pages would for what the gates read: the rules of
-// site/_headers applied (every matching rule's headers combined, as Pages does), / and /index.html the home page,
-// any other missing path 404 with 404.html. Node built-ins only. Never part of the site.
-//   import { serve } from './serve.mjs'; const s = await serve('site'); ... s.url ... await s.close();
-//   node .github/ci/serve.mjs site 8080        (by hand)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
 
-export function parseHeaders(text) {   // [{ pattern, headers: [[name, value]] }] in file order
+export function parseHeaders(text) {
   const rules = []; let cur = null;
   for (const raw of text.split('\n')) {
     const line = raw.replace(/\r$/, '');
@@ -22,7 +17,7 @@ export function parseHeaders(text) {   // [{ pattern, headers: [[name, value]] }
   return rules;
 }
 
-export function matches(pattern, p) {   // Pages' rule syntax: a literal path, * a splat, :name one segment
+export function matches(pattern, p) {
   const re = '^' + pattern.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:[A-Za-z]\w*/g, '[^/]+')).join('.*') + '$';
   return new RegExp(re).test(p);
 }
@@ -40,7 +35,7 @@ export function serve(dir, { port = 0, host = '127.0.0.1' } = {}) {
   const server = http.createServer((req, res) => {
     let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); res.end(); return; }
     let file = p === '/' ? path.join(root, 'index.html') : path.join(root, p);
-    if (!path.extname(file) && fs.existsSync(file + '.html')) file += '.html';   // (Pages' own: /work is work.html)
+    if (!path.extname(file) && fs.existsSync(file + '.html')) file += '.html';
     let status = 200;
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile() || path.basename(file).startsWith('_')) {
       status = 404; file = path.join(root, '404.html');

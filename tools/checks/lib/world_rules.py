@@ -1,52 +1,7 @@
-# The world's CI rules, on the site's folder: run from the repository's root by tools/checks/25-world-rules.sh ("The
-# world's rules"), or locally: python3 tools/checks/lib/world_rules.py [the site's folder: site] [the scripts as written: src].
-# Exit 1 on any failure. (The world's scripts are served minified: rules 2, 4, 7 and 7b read them as written, in the
-# second folder, whose build validate.yml checks site/'s are; the pages, _headers and a worker file are site/'s.)
-# Each rule prints OK or the files and lines that break it.
-#   1  Rocket Loader: every <script> with a src in index.html, 404.html and work.html carries data-cfasync="false" (the JSON-LD
-#      block is data, not script), so Rocket Loader leaves the scripts as served, in their order.
-#   2  Worker targets: every target of `new Worker(` and `importScripts(` in the world's files exists and has an
-#      immutable cache block in _headers (the world starts none today).
-#   3  Production blind: every home-scope CSP block in _headers (/, /index.html, /404.html, /work) and 404.html's meta CSP
-#      say exactly script-src 'self' https://static.cloudflareinsights.com and connect-src
-#      https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum (the home blocks / and /index.html: connect-src
-#      'self' first, for the sound icon's one recording, fetched only at the press, 2026-11-07) (Cloudflare Web Analytics, injected by
-#      Cloudflare, reporting to the zone's own /cdn-cgi/rum, that one path; nothing else loads or is reached), and the site carries none of the world's development pages (its diagnostics, control and lab
-#      pages: diag.js, control.*, lab80.*, never shipped).
-#   4  The world's absences: in world*.v*.js, realm-kit.v*.js, realm-*.v*.js, the ink birds' wing model (facetform,
-#      facetpose, wingmodel, model, labbird and birdwing .js) and inkbirds.v*.js: no DOM
-#      building; no URL hook, storage or sound; no module, worker, fetch, XHR or Blob but a named worker (rule 2);
-#      entropy exactly once in world*.v*.js together, above its INIT-END marker, none in the realm, kit and ink birds'
-#      files; no Date, Math.random or randomUUID; performance.now( exactly once in world*.v*.js, inside function
-#      clockNow, none elsewhere; listeners only in world*.v*.js and only of the named kinds, exactly two
-#      addEventListener('pointermove' with their two removeEventListener (the drag's, and the birds' pointer play's,
-#      passive: the owner, 2026-11-05) and one pointerout, the play's, with its one remove (event names in either quotes, every
-#      listener's name a literal, no on* handler property in any of the world's files).
-#   5  (The script order moved 2026-11-07 to tools/checks/20-script-order.sh, "The world's page loads in order",
-#      which checked all of it already; the Rocket Loader tag on every page's scripts stays here, rule 1.)
-#   6  (The realm lint, lint_realms.js, was dropped 2026-11-07: report-only, it never failed.)
-#   7  Nothing darkens, and nothing is done to the world for the words (the owner's rule; the words' lift is
-#      gone), and nothing masks a bird for them (the owner, 2026-11-05: "pls remove the masking boxes from behind the
-#      text completely. it's completely fine if the birds fly behind/in front of it"): no file names a keep-off or a
-#      words' mask (uInkKeep, uMask*, uKeep*, uWords, the inkkeep program, inkKeep), the ink birds' shader samples only
-#      its fixed list (uDepth, uCloud, uHz, uBloom, uPts) and their planner names none of the old keep-out's parts
-#      (clearOfWords, stepBack, clearStage, gapWords, wordsGap, gAvoid, gInkHit, the hold); in world*.v*.js the lift's
-#      parts (liftWords, LIB_LIFT, uLiftOn, uVeil*, uLinkCore, worldToe, TOE_*, LIFT_FEATHER, VEILK, veilFor) are
-#      named nowhere, and the composite (FS_COMP) names no words input and declares only its fixed list
-#      of uniforms. W7's unit test is its own step (w7_unit.js: the composite's tail is the encode and the dither, every
-#      code the reference's, never lower and never higher; --mutate proves it catches a lift, a darkening, a panel).
-#   7b Nothing is drawn onto the canvas after the composite but what is named (a panel planted in a pass of its own
-#      after the composite would pass rule 7 and W7's unit test): the world's programs are a
-#      fixed list (a new pass is a deliberate change here); every place the world targets the default framebuffer
-#      (useTarget(null ...), bindFramebuffer(... null)) and then draws within its block names the composite or the blit
-#      on that line (render, represent), or is the ink birds' target (the bird host's target()); no 2D canvas, Path2D,
-#      Range or OffscreenCanvas in world*.v*.js (the words' glyphs drawn into a field). CI does not render the page:
-#      the render check (the canvas read with the words' machinery on and off at the same instant, channel by channel:
-#      the W7 twin runs) is part of verifying a change to the world before it ships (CLAUDE.md, Verify).
 import json, os, re, sys
 root = sys.argv[1] if len(sys.argv) > 1 else 'site'
 R = lambda *p: os.path.join(root, *p)
-JS = sys.argv[2] if len(sys.argv) > 2 else root   # (the world's scripts as written: src/, beside the minified site/)
+JS = sys.argv[2] if len(sys.argv) > 2 else root
 fails = []
 def fail(rule, msg): fails.append(f'{rule}: {msg}')
 def read(p):
@@ -63,15 +18,14 @@ world = [f for f in jsfiles if re.fullmatch(r'world[\w-]*(?:\.v\d+)?\.js', f)]
 kit = [f for f in jsfiles if re.fullmatch(r'realm-kit(?:\.v\d+)?\.js', f)]
 realms = [f for f in jsfiles if re.fullmatch(r'realm-(?!kit)[\w]+(?:\.v\d+)?\.js', f)]
 ink = [f for f in jsfiles if re.fullmatch(r'inkbirds(?:\.v\d+)?\.js', f)]
-WING = ('facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing')   # (round 3: the ink birds' wing model)
-wing = [f for f in files if re.fullmatch(r'(%s)(?:\.v\d+)?\.js' % '|'.join(WING), f)]   # (the wing model: served as written, src/birds/model/'s; not minified)
-gen = [f for f in files if re.fullmatch(r'(gen|plan)(?:\.v\d+)?\.js', f)]   # (fast500 step 11: plan.vN.js, the plan's worker)   # (a worker file: served as written, site/'s)
+WING = ('facetform', 'facetpose', 'wingmodel', 'model', 'labbird', 'birdwing')
+wing = [f for f in files if re.fullmatch(r'(%s)(?:\.v\d+)?\.js' % '|'.join(WING), f)]
+gen = [f for f in files if re.fullmatch(r'(gen|plan)(?:\.v\d+)?\.js', f)]
 def readjs(p):
     try: return open(os.path.join(JS, p), encoding='utf-8').read()
     except FileNotFoundError: return None
 src = dict({f: readjs(f) for f in world + kit + realms + ink}, **{f: read(f) for f in wing + gen})
 
-# 1 Rocket Loader
 for p, s in html.items():
     if s is None: continue
     for m in re.finditer(r'<script\b[^>]*>', s):
@@ -79,7 +33,6 @@ for p, s in html.items():
         if 'src=' in tag and 'data-cfasync="false"' not in tag:
             fail('1 rocket-loader', f'{p}: {tag}')
 
-# 2 worker targets
 def cache_block(name): return re.search(r'(?m)^/' + re.escape(name) + r'\n\s+Cache-Control: public, max-age=31536000, immutable', headers) is not None
 for f, s in src.items():
     for m in re.finditer(r'(new Worker|importScripts)\(\s*([^)]*)\)', s or ''):
@@ -92,9 +45,7 @@ for f, s in src.items():
 nw = sum((s or '').count('new Worker(') for f, s in src.items() if f in world)
 if nw > 1: fail('2 worker-targets', f'world*.v*.js: {nw} new Worker( (at most one, by its literal file name)')
 
-# 3 production blind (the one exception: Cloudflare Web Analytics, exactly its two origins)
 CSP_EXACT = {'script-src': "'self' https://static.cloudflareinsights.com", 'connect-src': 'https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum'}
-# (2026-11-07) the home page alone also reaches 'self': the sound icon's one recording, fetched only at the press
 CSP_HOME = dict(CSP_EXACT, **{'connect-src': "'self' https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum"})
 def csp_bad(policy, want_of=CSP_EXACT):
     d = {}
@@ -120,14 +71,6 @@ else:
 for p in tuple(f for f in files if re.fullmatch(r'(diag\.v\d+\.js|diag\.js|control\.html|control\.js|lab80\.html|lab80\.js)', f)):
     if os.path.exists(R(p)): fail('3 production-blind', f'{p} is in the site (a development page: never shipped)')
 
-# 2b the plan's worker (fast500 step 11; the owner's OK: "Background worker"): the world starts at most one worker,
-#    plan.vN.js by its literal name; the worker's own block in _headers is exactly its immutable cache and
-#    `default-src 'none'` (a worker's policy is its own response's); the home blocks that start it carry worker-src
-#    exactly 'self' (and no other block names another); the worker's stamp (PLANV; minified, the one quoted 12-hex
-#    string in it) is the world's PW_V. The worker's code is the world's own spans: tools/plan.mjs alone knows their
-#    anchors (makePlan copies them and stamps their md5; tools/parts.mjs assemble writes that stamp into the world's
-#    PW_V), and test/unit/maps.mjs runs the shipped worker against the page's own plan, hash for hash. (2026-11-15:
-#    this rule's own copy of the anchors is gone, and the source holds no stamp to forget.)
 def csp_dirs(policy):
     d = {}
     for part in policy.split(';'):
@@ -149,14 +92,13 @@ for path, lines_ in blocks.items():
 for p in gen:
     if not p.startswith('plan.'): continue
     ps = src[p] or ''; pv = re.findall(r"var PLANV = '([0-9a-f]{12})';", ps); mini = not pv
-    if mini: pv = re.findall(r'[\'"]([0-9a-f]{12})[\'"]', ps)   # (minified: PLANV renamed; its value the one 12-hex string)
+    if mini: pv = re.findall(r'[\'"]([0-9a-f]{12})[\'"]', ps)
     if len(pv) != 1: fail('2b plan-worker', f'{p}: PLANV (or, minified, its 12-hex value) found {len(pv)} times'); continue
     for f in world:
         wv = re.findall(r"var PW_V = '([0-9a-f]*)';", src[f] or '')
         if wv != [pv[0]]: fail('2b plan-worker', f'{p}: stamp {pv[0]}, {f}\'s PW_V {wv} (the same; the stamp itself, the spans\' code token by token, is tools/plan.mjs\'s: the build and test/unit/maps.mjs check it)')
     if p not in started: fail('2b plan-worker', f'{p}: in the site but started by no world file')
 
-# 4 the world's absences
 def lines(s, pat): return [(i + 1, l.strip()[:100]) for i, l in enumerate((s or '').split('\n')) if re.search(pat, l)]
 def strip_comments(s):
     s = re.sub(r'/\*[\s\S]*?\*/', lambda m: '\n' * m.group(0).count('\n'), s or '')
@@ -171,8 +113,6 @@ for f in world + kit + realms + wing + ink:
                       (r'Math\.random|\bDate\b|randomUUID', 'Math.random or a clock (Date)')]:
         for ln, t in lines(c, pat): fail('4 absences', f'{f}:{ln} {what}: {t}')
     if 'getRandomValues' in c: fail('4 absences', f'{f}: entropy (the one draw of the visit is in hour.js, the opening; the world reads data-seed)')
-    # (the owner, 2026-12-09: "Yes") no fetch, but the world's one: the opening still's sidecar, a literal path under
-    # /assets/still/ on this site, once (RULES.json absence-network-sound-cursor; 21-absences checks the source's PRE_SIDE)
     nf = len(re.findall(r'\bfetch\(', c))
     if f not in world and nf: fail('4 absences', f'{f}: a network call (fetch) outside the world')
     elif nf > 1: fail('4 absences', f'{f}: fetch( {nf} times (at most once: the opening still\'s sidecar)')
@@ -186,13 +126,11 @@ for f in world + kit + realms + wing + ink:
         for ln, t in lines(c, r'addEventListener\('): fail('4 absences', f'{f}:{ln} a listener outside world*.v*.js')
 for f in world:
     s = src[f] or ''; c = strip_comments(s)
-    m = re.search(r'---- INIT-END:', s)
-    if not m: fail('4 absences', f'{f}: INIT-END marker missing')
     pn = c.count('performance.now(')
     if pn != 1: fail('4 absences', f'{f}: performance.now( {pn} times (exactly once, in clockNow)')
     elif not re.search(r'function clockNow\(\)\s*\{\s*return performance\.now\(\);\s*\}', c): fail('4 absences', f'{f}: performance.now( is not inside function clockNow')
     for m2 in re.finditer(r"""addEventListener\(\s*['"]([\w]+)['"]""", c):
-        if m2.group(1) in ('message', 'error') and c[max(0, m2.start() - 5):m2.start()] == 'PW.w.': continue   # (fast500 step 11: the plan's worker's answer and its failure, on the worker only; counted below)
+        if m2.group(1) in ('message', 'error') and c[max(0, m2.start() - 5):m2.start()] == 'PW.w.': continue
         if m2.group(1) not in ALLOWED: fail('4 absences', f"{f}: a listener of a kind not in the named list (ALLOWED): '{m2.group(1)}'")
     for ln, t in lines(c, r"""addEventListener\(\s*[^'"\s]"""): fail('4 absences', f'{f}:{ln} a listener whose kind is not a literal: {t}')
     am, rm = len(re.findall(r"""addEventListener\(\s*['"]pointermove['"]""", c)), len(re.findall(r"""removeEventListener\(\s*['"]pointermove['"]""", c))
@@ -207,7 +145,7 @@ for f in world:
     for k in ('message', 'error'):
         n = c.count("PW.w.addEventListener('%s'" % k)
         if n != (1 if started else 0): fail('4 absences', f"{f}: PW.w.addEventListener('{k}' {n} times ({1 if started else 0}: the plan's worker only)")
-for p in [g for g in gen if g.startswith('plan.')]:   # (fast500 step 11) the plan's worker: pure arithmetic, one message in, one out
+for p in [g for g in gen if g.startswith('plan.')]:
     c = strip_comments(src[p])
     for pat, what in [(r'createElement|innerHTML|appendChild|insertAdjacentHTML|document\.|window\.', 'the DOM or the window'),
                       (r'location\.|URLSearchParams|localStorage|sessionStorage|indexedDB|caches\.|cookie', 'a URL hook or storage'),
@@ -221,15 +159,10 @@ for p in [g for g in gen if g.startswith('plan.')]:   # (fast500 step 11) the pl
 for f in world + kit + realms + wing + ink:
     for ln, t in lines(strip_comments(src[f]), r'\.on[a-z]+\s*=(?!=)'): fail('4 absences', f'{f}:{ln} an on* handler property (listeners are added by name, in world*.v*.js only): {t}')
 
-# 7 nothing darkens, and nothing is done to the world for the words (the lift is gone, the owner's word of
-# 2026-10-21): the composite takes no words input at all (no mask, keep-off, words' box, floor, gain or toe), its
-# uniforms are a fixed list (a new one is a deliberate change here), and the lift's parts are named nowhere; and no
-# bird is masked or kept out for the words (the owner, 2026-11-05: "pls remove the masking boxes from behind the text
-# completely. it's completely fine if the birds fly behind/in front of it")
 LIFT_PARTS = r'\b(liftWords|LIB_LIFT|uLiftOn|uVeil\w*|uLinkCore|worldToe|TOE_F|TOE_Y1|TOE_TINT|LIFT_FEATHER|VEILK|veilFor)\b|LIFT-BEGIN'
 WORDS_IN = r'\b(uMask\w*|uInkKeep|uKeep\w*|uWords|uLift\w*On|uVeil\w*|uLinkCore|uFloor\w*|mk|mk4|liftWords|worldToe)\b'
 COMP_UNIFORMS = {'uScene', 'uCloud', 'uBloom', 'uShaft', 'uLinD', 'uDepth', 'uSceneH', 'uHVP', 'uHC', 'uStb', 'uLay', 'uSc', 'uClS', 'uBlK', 'uShK', 'uShC', 'uLift', 'uGain', 'uOut', 'uPVP', 'uPCam', 'uMi',
-                 'uCeil'}   # (the time of day: the light ceiling on the skies with light words, the world's own light, the same everywhere on the window: no words input)
+                 'uCeil', 'uMoon'}
 KEEP_OFF = r'\b(uInkKeep|uMask\w*|uKeep\w*|uWords|inkKeep|FS_INKKEEP|drawInkKeep|KEEPDIRTY)\b|[\'"]inkkeep[\'"]|engine\.inkkeep'
 KEEP_OUT = r'\b(clearOfWords\w*|stepBack|clearStage|gapWords|wordsGap|gAvoid|gInkHit|holdHarms|heldCourse|HOLD_K|SB_HOLD|SWEPT)\b'
 INK_SAMPLERS = {'uDepth', 'uCloud', 'uHz', 'uBloom', 'uPts'}
@@ -261,11 +194,10 @@ for f in world:
             for v in d.split(','): un.add(v.strip().split('[')[0])
         extra = sorted(un - COMP_UNIFORMS)
         if extra: fail('7 never-darker', f'{f}: FS_COMP has uniforms beyond its fixed list: {extra} (a words input? if not, add it to COMP_UNIFORMS deliberately)')
-        if '// W7-TAIL-BEGIN' not in cm.group(1) or '// W7-TAIL-END' not in cm.group(1): fail('7 never-darker', f'{f}: FS_COMP lacks its W7-TAIL markers (the unit test runs what lies between them)')
+        if '  vec3 s = enc(clamp(c, 0.0, 1.0));' not in cm.group(1) or '  oC = vec4(s, 1.0);' not in cm.group(1): fail('7 never-darker', f'{f}: FS_COMP lacks its tail (the unit test runs from "vec3 s = enc(clamp(c, 0.0, 1.0));" to "oC = vec4(s, 1.0);")')
     elif 'FS_COMP' in (src[f] or ''): fail('7 never-darker', f'{f}: FS_COMP not found as one template (rule 7 cannot read it)')
 
-# 7b nothing drawn onto the canvas after the composite but what is named
-PROGRAMS = {'sky', 'depth', 'pre', 'down', 'up', 'smask', 'sblur', 'comp', 'blit', 'vdens', 'vlight', 'vbody', 'occ', 'creature', 'glow', 'beam', 'cacc', 'cshadow', 'virga'}   # (virga: 213, drawn into the clouds' target in its body's turn, before the composite: the W7 twin passed with it)
+PROGRAMS = {'sky', 'depth', 'pre', 'down', 'up', 'smask', 'sblur', 'comp', 'blit', 'vdens', 'vlight', 'vbody', 'occ', 'creature', 'glow', 'beam', 'cacc', 'cshadow', 'virga'}
 DRAWS = r'\b(dc|drawArrays|drawElements|drawArraysInstanced|drawElementsInstanced|drawRangeElements|blitFramebuffer)\s*\('
 for f in world:
     c = strip_comments(src[f]); L = c.split('\n')

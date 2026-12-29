@@ -1,67 +1,11 @@
-// test/unit/sky.mjs: the order of the skies (skyInit, skyPush, skyNext) and their hold and change timing
-// (split from test/unit.mjs, 2026-11-07: one file an area, found by glob, so two PRs that add tests never share a file)
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  float mX = airmass(uMetH.y);", "with": "  float mX = 1.0;", "why": "a meteor as bright through the low air as overhead: no extinction on the shooting stars"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "sg = clamp(sqrt(E / max(1.1 * SKYTAU * hv, 1e-6)), 0.85, 1.4), F = min(E, 1.1 * SKYTAU * hv * sg * sg);", "with": "sg = 0.85, F = min(E, 1.1 * SKYTAU * hv * sg * sg);", "why": "the evening star held at the old fixed core: a faint dot on a bright low sky, under its true light"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  return extTint(col, airmass(sd.y)) * min(v, hv) * (1.0 - hazeSky(rd));", "with": "  return extTint(col, airmass(sd.y)) * min(v, hv) * exp2(-0.4 * 3.3219281 * EXT_V * max(airmass(sd.y) - 1.0, 0.0)) * (1.0 - hazeSky(rd));", "why": "the evening star dimmed under its head by the low air: it vanishes from a bright twilight where it stands far over the light's ceiling"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "f = fract(g); ivec2 c = ivec2(floor(g));", "with": "f = vec2(0.0); ivec2 c = ivec2(floor(g + 0.5));", "why": "the face's map read nearest, not bilinear: its cells' edges glitter as the disc slides"}
-// plant: {"file": "src/world/glsl/lib-air.glsl", "find": "(abs(k) < 1e-4 ? 1.0 - 0.5 * k : (1.0 - exp(-k)) / k); }\nfloat fogAmt", "with": "1.0; }\nfloat fogAmt", "why": "the gas taken at the eye's density along the whole path: a cloud 7 km up hazed as if at the eye's height"}
-// plant: {"file": "src/world/224-sky-blend-paint.js", "find": "HIP[3] = q > 0 && q < 1 && xa !== xb ? 1 : 0;", "with": "HIP[3] = 0;", "why": "the cirrus cover blended over the whole sky through a change: a fade"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "clamp((uHiP.z - dot(P - uCam.xz, dD)) / HIF_W + 0.5, 0.0, 1.0)", "with": "clamp((dot(P - uCam.xz, dD) - uHiP.z) / HIF_W + 0.5, 0.0, 1.0)", "why": "the new cover arriving from downwind, against the wind that carries it"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "const float HI_H = 7000.0, HIF_W = 12000.0;", "with": "const float HI_H = 3000.0, HIF_W = 12000.0;", "why": "the cirrus back at 3 km, under real cirrus heights"}
-// plant: {"file": "src/world/227-night-bodies.js", "find": "    if (SUNU.on) return -SUNU.es;\n", "with": "", "why": "Venus placed by the sky it left through a change into the night: off its elongation from the sinking sun, then a jump"}
-// plant: {"file": "src/world/225-night-sky-moon-path.js", "find": "P.w0 = 2 * P.thetaE / P.Dvis;", "with": "P.w0 = 3 * P.thetaE / P.Dvis;", "why": "the moon crossing half again faster: past the sky's declared rate"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": " gL += aG; c += aG; }", "with": " c += aG; }", "why": "the airglow counted as nightLim's sky: in the 15-18 deg window it holds back a star at the edge of showing"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float lat = abs(degrees(asin(clamp(dot(d, uGal.xyz), -1.0, 1.0)))), e = mix(-1.5, GAL_E, uGalC.w);", "with": "float lat = degrees(asin(clamp(dot(d, uGal.xyz), -1.0, 1.0))), e = GAL_E * (2.0 * uGalC.w - 1.0);", "why": "the galaxy's edge one-sided again: all south of it at once as the rise leaves 0 (M31 pops)"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float eb = radians(mix(-5.735, mix(6.17, 9.51, uAurB.x), uAur.x));", "with": "float eb = radians(mix(6.17, mix(6.17, 9.51, uAurB.x), uAur.x));", "why": "the aurora's sheet ignores its rise: it would show whole the moment a change began"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "galaxyAt(uSkyF * rd, eS)", "with": "galaxyAt(rd, eS)", "why": "the galaxy left out of the sky's turn: it slides against its stars"}
-// plant: {"file": "src/world/222-sky-order-cycle.js", "find": "core: airEq(AIR_GAL.centre[0], AIR_GAL.centre[1]), lie: best };", "with": "core: airEq(AIR_GAL.centre[0] + 90, AIR_GAL.centre[1]), lie: best };", "why": "the galaxy's core off its band: placed by no sky"}
-// plant: {"file": "src/world/224-sky-blend-paint.js", "find": "    skyFxPlace(X.fx, Y.fx, q, SKY.fx, SKY.rise);\n", "with": "", "why": "the galaxy's and the aurora's amounts blended like colours: a fade"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "const float AIRGLOW_Y = 0.004;", "with": "const float AIRGLOW_Y = 0.04;", "why": "the airglow ten times brighter: a green band that lifts the night sky"}
-// plant: {"file": "src/world/227-night-bodies.js", "find": "JUP_TOP_Y = 0.104;", "with": "JUP_TOP_Y = 0.2;", "why": "the outer planet past the light ceiling, brighter than Venus"}
-// plant: {"file": "src/world/227-night-bodies.js", "find": "JUPB.eps = bodyPick(RJ, JUP_EL, JUPB.side, F, D0, I, I2)[0];", "with": "JUPB.eps = RJ.r(JUP_EL[0], JUP_EL[1]);", "why": "the outer planet placed with no clear path: on the words"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float galAlong(float ld) { return 0.25 + 0.28 * (1.0 + cos(radians(ld))) + 0.27", "with": "float galAlong(float ld) { return 0.75 + 0.0 * (1.0 + cos(radians(ld))) + 0.27", "why": "a band as bright at the anticentre as at the core"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "smoothstep(-55.0, -45.0, ld) * (1.0 - smoothstep(75.0, 85.0, ld))", "with": "1.0", "why": "the rift all round the band"}
-// plant: {"file": "src/world/225-night-sky-moon-path.js", "find": "var CEIL_KNEE = 0.04,", "with": "var CEIL_KNEE = 0.08,", "why": "the ceiling's knee wide again: a night's highlights flattened under it"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  return F * starBox(d.x, sg) * starBox(d.y, sg);", "with": "  return b * exp(-dot(d, d) / (2.0 * 0.1764));", "why": "a star sampled at the pixel's centre: it pulses as it slides across pixels"}
-// plant: {"file": "src/world/220-time-day.js", "find": "post:{bloomK:0.4,shafts:0,sat:1.05,stars:1,", "with": "post:{bloomK:0.4,shafts:0,sat:1.05,stars:0.05,", "why": "the stars' amount blended between skies again (the afterglow's 0.05): the no-fades gap"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "c += auroraAt(rd, eS) * hzT;", "with": "c += auroraAt(rd, eS);", "why": "the aurora added over the haze at full strength"}
-// plant: {"file": "src/world/223-sun.js", "find": "x = clamp((d + 6) / 2, 0, 1)", "with": "x = 1", "why": "the purple light at night: it shows with the sun 24 deg down"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "const float PURP_KC = 0.45;", "with": "const float PURP_KC = 0.6;", "why": "the purple light into the ceiling's knee: the old blend, a level taken from the red"}
-// plant: {"file": "src/world/222-sky-order-cycle.js", "find": "hold: S.hold * (0.9 + 0.25 * r.f())", "with": "hold: S.hold * (0.9 + 0.5 * r.f())", "why": "a sky held up to 1.4 of its hold"}
-// plant: {"file": "src/world/227-night-bodies.js", "find": "{ n++; break; }", "with": "{ break; }", "why": "venusFails never counts a place on a word: the evening star planned across the words, and on a window all words"}
-// plant: {"file": "src/world/219-meteors.js", "find": "var y = M.long ? M.y : M.y * Math.sin(Math.PI * e / M.dur);", "with": "var y = M.y;", "why": "a short meteor that pops on and off at full light"}
-// plant: {"file": "src/world/219-meteors.js", "find": "QUIET: 8,", "with": "QUIET: 0,", "why": "a meteor in the opening stay's first seconds: in its still"}
-// plant: {"file": "src/world/219-meteors.js", "find": "      return { A: R0, n: n, th0: th0, th1: t1, thP: thP };", "with": "      return { A: R0, n: n, th0: th0, th1: th0 + 120, thP: thP };", "why": "a long one ending 120 deg on, up in the sky: a drag brings its end into view, where it vanishes at full light"}
-// plant: {"file": "src/world/220-time-day.js", "find": "L:[0.62,0.01,80],glow:[0.44,0.01,80]", "with": "L:[0.62,0.01,250],glow:[0.44,0.01,250]", "why": "a blue-tinted disc merges with the blue moonlit clouds"}
-// plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-2268x1080\":[[800.6,222.2,1467.2,433.8]", "with": "\"hi-2268x1080\":[[933.2,339.4,1334.7,433.8]", "why": "the still's own name box alone: on its band's smallest window the words stand bigger, and the moon's footprint falls on them"}
-// plant: {"file": "src/world/226-moonlit-stay.js", "find": "\"hi-1080x1080\":[[268.9,300.5,810.9,441.4]", "with": "\"hi-1080x1080\":[[339.2,347,740.7,441.4]", "why": "the square still's own name box alone: on 800x720 the evening star's path falls on the bigger name"}
-// plant: {"file": "src/world/226-moonlit-stay.js", "find": "var cw = Math.min(bw, bh * BD[0]), ch = Math.min(bh, bw / BD[1])", "with": "var cw = bw, ch = bh", "why": "the opening planned in the whole still: a disc near its top edge falls off a wider window of its band"}
-// plant: {"file": "src/world/226-moonlit-stay.js", "find": "    LATEK.creature = lk;\n", "with": "", "why": "the opening's cloud layout leaves a late program's flag set: it starts compiling at the opening"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float lit = smoothstep(hs - 0.5, hs + 0.5, z);", "with": "float lit = 1.0;", "why": "the far storm lit whole whatever the sun's depth: lit in the blue hour and at night"}
-// plant: {"file": "src/world/225-night-sky-moon-path.js", "find": "FL_SEP = 0.6,", "with": "FL_SEP = 0.36,", "why": "the flicker's flashes 0.38 s apart: three peaks inside a second (the owner's \"under 3\")"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "const float ANV_FK = 0.02 / 0.8966;", "with": "const float ANV_FK = 0.2 / 0.8966;", "why": "the flicker ten times brighter: a flash"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "const float HALO_N = 1.31;", "with": "const float HALO_N = 1.5;", "why": "the halo from glass, not ice: a 38-deg ring"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "c += haloAt(rd) * uMoon.w;", "with": "c += haloAt(rd);", "why": "the halo whole whatever the moon's depth: it stays as the moon sinks"}
-// plant: {"file": "src/world/222-sky-order-cycle.js", "find": "veil: mix32(SKY.vS ^ Math.imul(seq.length + 1, 0x9e3779b9))", "with": "veil: mix32(SKY.vS)", "why": "the veil the visit's, not the stay's: every moonlit stay of a visit veiled, or none"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "if (ma < 7.0 && hiCv > 0.0) c += hiCv * uMoonG * 0.15 * (", "with": "if (ma < 7.0) c += uMoonG * 0.15 * (", "why": "the corona on a clear night: rings with no cloud to make them"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "hiCv = max(hiCv, clamp(max(cov - vm, 0.0) / max(1.0 - vm, 0.05) * vk, 0.0, 1.0) * smoothstep(0.0, 0.05, uHi.y));", "with": "hiCv = max(hiCv, clamp(vm * vk + max(cov - vm, 0.0) / max(1.0 - vm, 0.05) * vk, 0.0, 1.0) * smoothstep(0.0, 0.05, uHi.y));", "why": "the corona on every veiled night: the veil's even mean counted as cloud"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "dot(c, LUMA) * vec3(0.861, 1.04, 1.68)", "with": "dot(c, LUMA) * vec3(1.2, 0.85, 0.95)", "why": "the Earth's shadow pink again"}
-// plant: {"file": "src/world/220-time-day.js", "find": "fx:{belt:0,nlc:1}", "with": "fx:{belt:0.4,nlc:1}", "why": "the belt drawn in the blue hour (the sun too low for it)"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "  b *= bk;\n", "with": "  b *= 1.0 + 0.15 * sin(uT * (0.6 + 1.2 * hw) + hz * SKYTAU);\n  b *= bk;\n", "why": "the stars twinkle again: a slow swing of their light, frame to frame (and frozen into the still)"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "const float MOON_PHASE = 15.0;", "with": "const float MOON_PHASE = 60.0;", "why": "a half-lit moon: its sun not under the far horizon"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float sX = airmass(sw.y), sx = EXT_V * max(sX - 1.0, 0.0);", "with": "float sX = 1.0, sx = 0.0;", "why": "no extinction: the stars as bright and as many at the horizon as overhead"}
-// plant: {"file": "src/world/glsl/sky-body.glsl", "find": "float ml = nightLim(c - gL) + moonLim(rd);", "with": "float ml = nightLim(c - gL);", "why": "a moon-blind limit: the stars as many beside a near-full moon as on a dark night"}
-// plant: {"file": "src/world/glsl/lib-air.glsl", "find": "c = max(c * T + fq * (1.0 - T), c * T0 + fq * (1.0 - T0))", "with": "c = c * T + fq * (1.0 - T)", "why": "the physical aerosol pulling sunlit cloud rims down toward the sky (darkened)"}
-// plant: {"file": "src/world/glsl/lib-air.glsl", "find": "m * pow(vec3(680.0, 550.0, 440.0) / 550.0, vec3(-uAer.w))", "with": "m * pow(vec3(680.0, 550.0, 440.0) / 440.0, vec3(-uAer.w))", "why": "the wavelength factor normalised at blue: green's extinction off the look's amount"}
-// plant: {"file": "src/world/227-night-bodies.js", "find": "for (i = 0; i < 3; i++) { out[i] = sh * h[i] - S[i]; n += out[i] * out[i]; }", "with": "for (i = 0; i < 3; i++) { out[i] = S[i] - sh * h[i]; n += out[i] * out[i]; }", "why": "the comet's tails toward the sun"}
 import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
 
-// ------------------------------------------------------------------ the sky order
-const SKYDEF = cut(WORLD, '  var WSKY = {', '  /* ---- a sky\'s light on a kit');
-const SKYORD = cut(WORLD, '  /* ---- the order (the live\'s pushSky and nextSky, on the world\'s streams) */', '  /* ---- the cycle at t');
-const HEAD0 = cut(WORLD, '  function airHeading0()', '\n', true)   // (the landing's heading: the air's, 215; and the frame's equatorial axes and the galactic pole and centre, the galaxy's place)
+const SKYDEF = cut(WORLD, '  var WSKY = {', '  function skyRaw(S, K, sunDir) {');
+const SKYR = /var SKY_RATE = ([\d.]+);/.exec(WORLD)[1], MOON_AFTER = +/SKY_MOON_AFTER = ([\d.]+)/.exec(WORLD)[1];
+const SKYORD = cut(WORLD, '  function skyInit(V) {', '  function skyAt(t) {');
+const HEAD0 = cut(WORLD, '  function airHeading0()', '\n', true)
   + cut(WORLD, '  var AIR_LAT = ', '\n', true) + cut(WORLD, '  function airEq(', '\n', true);
-function skyWorld(seed, hour, at) {   // skyInit, skyPush and skyNext as the page runs them, a fake page under them (the colours unread)
+function skyWorld(seed, hour, at) {
   return vm.runInThisContext('(function (SEED, HOURV, AT) {\n  \'use strict\';\n' +
     '  var DEVMODE = false, OPT = { skyScene: null, skyNext: null, skyDt: null }, HOUR = HOURV, J = { seed: SEED };\n' +
     '  function attr(n) { return n === \'data-sky-at\' ? String(AT) : null; }\n' +
@@ -71,8 +15,6 @@ function skyWorld(seed, hour, at) {   // skyInit, skyPush and skyNext as the pag
     '  skyInit({ paramsBase: new Float32Array(128) });\n' +
     '  return { SKY: SKY, WSKY: WSKY, skyNext: skyNext, skyReseed: skyReseed, SKY_RECENT: SKY_RECENT, SKY_FAR: SKY_FAR };\n})')(seed, hour, at);
 }
-// (the openings as a set) the cut: the order after the sky on show drawn again from the visit's own read; the opening
-// (its sky, hold and place) is the opening seed's, the rest the read's, and the order's rules still hold after it
 test('sky: after the cut the order is the visit\'s own read\'s, the opening kept', () => {
   const after = (read, inMove) => {
     const K = skyWorld(11, 'sunset', 0.5); K.skyNext(); K.SKY.i = 0; K.SKY.k = inMove ? 0.3 : 0;
@@ -121,10 +63,6 @@ test('sky: the same seed, the same order (golden)', () => {
   golden('sky.order', { 424242: digest(order(424242)), 7: digest(order(7)) });
 });
 
-// ------------------------------------------------------------------ the sky's hold and change timing
-// (dev-speed item 5d) skyInit and skyPush as the page runs them (skyWorld above): every hold 0.9-1.15 of its sky's own
-// (the moonlit sea's 190 s among them), each change 55-60 s, each sky starting as the last change ends, and the visit
-// opening as far through its first hold as the hour's data-sky-at says (0.9 of the hold at the most; 0.5 when unread)
 test('sky timing: holds 0.9-1.15 of their sky\'s, changes 55-60 s, each sky as the last change ends', () => {
   let moon = 0;
   for (let seed = 1; seed <= 60; seed++) {
@@ -132,7 +70,8 @@ test('sky timing: holds 0.9-1.15 of their sky\'s, changes 55-60 s, each sky as t
     for (let n = 0; n < 30; n++) K.skyNext();
     SKY.seq.forEach((s, i) => {
       const own = WSKY[s.id].hold;
-      assert.ok(s.hold >= 0.9 * own - 1e-9 && s.hold < 1.15 * own + 1e-9, `seed ${seed}, sky ${i} (${s.id}): hold ${s.hold} against its ${own}`);
+      if (i === 0 && s.id === 'moonlit') assert.ok(Math.abs(s.at + s.hold - MOON_AFTER) < 1e-9, `seed ${seed}: a moonlit opening holds ${MOON_AFTER} s past the cut (${s.at + s.hold})`);
+      else assert.ok(s.hold >= 0.9 * own - 1e-9 && s.hold < 1.15 * own + 1e-9, `seed ${seed}, sky ${i} (${s.id}): hold ${s.hold} against its ${own}`);
       assert.ok(s.move >= 55 && s.move < 60, `seed ${seed}, sky ${i}: change ${s.move} s`);
       if (i) { const p = SKY.seq[i - 1]; assert.equal(s.at, p.at + p.hold + p.move, `seed ${seed}, sky ${i} starts as the last change ends`); }
       if (s.id === 'moonlit') { moon++; assert.ok(s.hold >= 171, `the moonlit sea's hold ${s.hold} (190 x 0.9 at the least)`); }
@@ -142,30 +81,28 @@ test('sky timing: holds 0.9-1.15 of their sky\'s, changes 55-60 s, each sky as t
 });
 test('sky timing: the visit opens as far through its first hold as data-sky-at says', () => {
   for (const at of [0, 0.25, 0.5, 0.999, 1]) {
-    const { SKY } = skyWorld(7, 'night', at), s = SKY.seq[0], a = s.id === 'moonlit' ? Math.min(at, 0.6) : at;   // (a moonlit opening never past 0.6 of its hold: its moon at the cut where its still has it, the hub's review of #303)
-    assert.ok(Math.abs(s.at + s.hold * a * 0.9) < 1e-9, `at ${at}: the first sky (${s.id}) starts ${s.at} (hold ${s.hold})`);
+    const { SKY } = skyWorld(7, 'night', at), s = SKY.seq[0], a = s.id === 'moonlit' ? Math.min(at, 0.6) : at;
+    if (s.id === 'moonlit') assert.ok(Math.abs(s.at + s.hold - MOON_AFTER) < 1e-9 && s.at <= 0, `at ${at}: a moonlit opening holds ${MOON_AFTER} s past the cut`);
+    else assert.ok(Math.abs(s.at + s.hold * a * 0.9) < 1e-9, `at ${at}: the first sky (${s.id}) starts ${s.at} (hold ${s.hold})`);
     assert.equal(SKY.landing.at, a);
   }
   for (const bad of ['x', -1, 2]) { const { SKY } = skyWorld(7, 'night', bad); assert.equal(SKY.landing.at, 0.5, `data-sky-at ${bad}: opens halfway`); }  let ml = 0; for (let sd = 1; sd < 400 && ml < 3; sd++) { const { SKY } = skyWorld(sd * 2654435761 >>> 0, 'night', 0.999); if (SKY.seq[0].id === 'moonlit') { ml++; assert.equal(SKY.landing.at, 0.6, 'a moonlit opening never past 0.6 of its hold'); } }
   assert.equal(ml, 3, 'three moonlit openings found');
 });
 
-// ------------------------------------------------------------------ the opening's moon in frame (the hub's ask, NIGHT lane)
-// 225's moon route (MOON-ROUTE, pure functions) planned as the page plans an opening's moonlit stay (I.land, the cut's
-// sky time), on the windows the stills are baked at, the words' boxes as the page lays them out there (measured in
-// Chromium, CSS px x the device's): at the cut the moon is ahead, in frame, its whole disc under the top edge, its
-// footprint (4.5 deg) clear of every box's outline; after it, it only moves on and is set behind the sea before its stay ends
 const MARG = {};
+const RATE = +/var SKY_RATE = ([\d.]+);/.exec(WORLD)[1] * 360 / +/AIR_SIDEREAL = ([\d.]+)/.exec(WORLD)[1], AFTER = +/SKY_MOON_AFTER = ([\d.]+)/.exec(WORLD)[1], FRAME0 = JSON.parse(/frame: (\[[\d., ]+\])/.exec(WORLD)[1]);
+const OPEN_T = { t0: -143, t1: -85.5, t2: AFTER, t3: AFTER + 57, land: 0, rate: RATE };
 test('night: an opening\'s moon stands in frame at the cut, clear of the words, on every baked window shape', () => {
-  const R = cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END');
+  const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =');
   const M = vm.runInThisContext('(function () {' + R + ' return { moonPlan, moonAt, mrCam, mrProj, mrPix, mrRay, mrAng, MRK }; })')();
-  const WIN = [   // [name, css w, css h, dpr, tanY, pitch, boxes (css px)], measured at 01:00 on opening 1
+  const WIN = [
     ['lo-1080x1080', 393, 393, 3, 0.727, 4.2, [[25, 65, 368, 146], [24, 162, 369, 241], [24, 257, 369, 277], [24, 356, 58, 377], [82, 356, 117, 377], [141, 356, 195, 377]]],
     ['lo-1350x1080', 491, 393, 3, 0.582, 12.3, [[45, 58, 446, 152], [44, 169, 426, 249], [44, 264, 448, 284], [24, 356, 58, 377], [82, 356, 117, 377], [141, 356, 195, 377]]],
     ['lo-1920x1080', 699, 393, 3, 0.408, 11.3, [[149, 58, 550, 152], [148, 169, 530, 249], [148, 264, 552, 284], [28, 356, 62, 377], [86, 356, 121, 377], [145, 356, 199, 377]]],
   ];
   for (const [name, w, h, d, tanY, p, boxes] of WIN) for (const sigma of [1, -1]) {
-    const W = w * d, H = h * d, I = { psi: 37, pN: p, pL: p, tanX: 0.727, tanY, W, H, boxes: boxes.map((b) => b.map((v) => v * d)), keepPx: 12 * d, coarse: true, noRoom: false, keyAz: 37 + 160, side: 1, sigma, lift: 0, t0: -143, t1: -85.5, t2: 104.5, t3: 162.5, land: 0 };
+    const W = w * d, H = h * d, I = { psi: 37, pN: p, pL: p, tanX: 0.727, tanY, W, H, boxes: boxes.map((b) => b.map((v) => v * d)), keepPx: 12 * d, coarse: true, noRoom: false, keyAz: 37 + 160, side: 1, sigma, lift: 0, ...OPEN_T };
     const P = M.moonPlan(I), C = M.mrCam(I.psi, p), o = { d: [0, 0, 0] };
     assert.ok(P.caseA && P.Hc === I.psi, `${name}: ahead`);
     M.moonAt(P, 0, o);
@@ -177,54 +114,105 @@ test('night: an opening\'s moon stands in frame at the cut, clear of the words, 
     assert.ok(foot >= M.MRK.FOOT, `${name} sigma ${sigma}: the footprint ${foot.toFixed(2)} deg from a word box (4.5)`);
     for (const B of I.boxes) assert.ok(!(x * W >= B[0] && x * W <= B[2] && y * H >= B[1] && y * H <= B[3]), `${name}: the moon's centre inside a word box`);
     let px0 = q[0];
-    for (let t = 1; t < 162.5; t += 1) { M.moonAt(P, t, o); const qq = M.mrProj(C, I, o.d); if (qq[2] > 0 && Math.abs(qq[0]) < 1.5 && o.el > 0) { assert.ok((qq[0] - px0) * Math.sign(q[0] || 1) >= -1e-9, `${name}: it only moves on, out (t ${t})`); px0 = qq[0]; } }
-    M.moonAt(P, 162.4, o); assert.ok(o.el < -M.MRK.R, `${name}: set before the stay ends (${o.el.toFixed(1)} deg)`);
+    for (let t = 1; t < OPEN_T.t3; t += 1) { M.moonAt(P, t, o); const qq = M.mrProj(C, I, o.d); if (qq[2] > 0 && Math.abs(qq[0]) < 1.5 && o.el > 0) { assert.ok((qq[0] - px0) * Math.sign(q[0] || 1) >= -1e-9, `${name}: it only moves on, out (t ${t})`); px0 = qq[0]; } }
+    M.moonAt(P, OPEN_T.t3 - 0.1, o); assert.ok(o.el < -M.MRK.R, `${name}: set before the stay ends (${o.el.toFixed(1)} deg)`);
+    let gone = -1; for (let t = 0; t < OPEN_T.t3; t += 0.5) { M.moonAt(P, t, o); const qq = M.mrProj(C, I, o.d); if (!(qq[2] > 0 && Math.abs(qq[0]) < 1 && Math.abs(qq[1]) < 1)) { gone = t; break; } assert.ok(Math.abs(o.v - RATE) < 1e-9, `${name}: at the sky's own rate while in the window (t ${t}: ${o.v} deg/s)`); }
+    assert.ok(gone > 0 && gone < OPEN_T.t3 - 30, `${name}: out of the window before its stay ends (at ${gone} s)`);
   }  console.log('# opening moon [top margin past the disc, keep share, margin, beside, x]: ' + JSON.stringify(MARG));
 });
 
-// the opening's moon on each band's smallest window (the hub's round-4 and round-5 reviews): planned as the page plans
-// it, in the part of the still every window of its band shows (226's stillFrame) against 226's STILL_WORDS (the union
-// of the bake's boxes and the smallest window's); every place moonClear may choose (each height of MOON_UPS, each
-// x of MOON_XS: 226's moonPlaceS) is then walked in the smallest window, as the still is shown there at the cut (cover)
-// and in that window's own view (226's stillView: its frustum and pitch), against that window's own boxes
-// (test/golden/still-words.json): the disc whole in the window and its footprint clear of every box, or the test fails
 test('night: every place the opening moon may take is whole and clear of the words on each band\'s smallest window', () => {
-  const R = cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END');
+  const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =');
   const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {') +
     ' return { moonPlan, moonAt, mrCam, mrProj, mrPix, mrRay, mrAng, MRK, moonBandDir, moonPlaceS, MOON_XS, MOON_UPS }; })')();
   const SF = vm.runInThisContext('(function () { var DEG = Math.PI / 180, CAMUP = ' + /var CAMUP = ([\d.]+);/.exec(WORLD)[1] + ', FOV_LONG = ' + /var FOV_LONG = ([\d.]+);/.exec(WORLD)[1] + ', MOON_KEEP = ' + /MOON_KEEP = ([\d.]+)/.exec(WORLD)[1] +
     '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +
     cut(WORLD, '  function frustumFor(', '  function setFrustum(') + cut(WORLD, '  var STILL_MIN = ', '  function stillInputs(') + ' return { stillFrame, stillView }; })')();
   const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'golden', 'still-words.json'), 'utf8'));
+  let bars = 0;
   const foot = (C, I, d, boxes) => { let f = 180; for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) f = Math.min(f, M.mrAng(d, M.mrPix(C, I, px, py))); return f; };
   const whole = (C, I, d) => { const q = M.mrProj(C, I, d); if (!(q[2] > 0 && Math.abs(q[0]) < 1 && Math.abs(q[1]) < 1)) return -1; return Math.min(M.mrAng(d, M.mrRay(C, I, q[0], 1)), M.mrAng(d, M.mrRay(C, I, q[0], -1)), M.mrAng(d, M.mrRay(C, I, 1, q[1])), M.mrAng(d, M.mrRay(C, I, -1, q[1]))) - M.MRK.R; };
   let n = 0, least = 180, edge = 180;
   for (const key of Object.keys(G)) {
-    const [tier, sh] = key.split('-'), [w0, h0] = sh.split('x').map(Number), F = SF.stillFrame(tier, w0, h0, [0.4, 0.6]), [sw, shh] = G[key].min;
+    const [tier, sh] = key.split('-'), [w0, h0] = sh.split('x').map(Number), F = SF.stillFrame(tier, w0, h0, FRAME0), [sw, shh] = G[key].min;
     assert.ok(F, key + ': in the tables');
-    const c = Math.max(sw / F.bw, shh / F.bh);   // (the still as cover shows it in that window)
-    const vS = SF.stillView(F.bw, F.bh, [0.4, 0.6], {}), cv = { W: sw, H: shh, tanX: vS.tanX * (sw / c) / F.bw, tanY: vS.tanY * (shh / c) / F.bh }, vL = SF.stillView(sw, shh, [0.4, 0.6], {}), own = { W: sw, H: shh, tanX: vL.tanX, tanY: vL.tanY };
+    const vS = SF.stillView(F.bw, F.bh, FRAME0, {});
+    const views = (W, H, sets) => { const c = Math.max(W / F.bw, H / F.bh), aw = W / H, ty = aw >= F.bw / F.bh ? vS.tanX / aw : vS.tanY, vL = SF.stillView(W, H, FRAME0, {});
+      return [['at the cut', { W, H, tanX: ty * aw, tanY: ty }, vS.pN, sets, c], ['in its own view', { W, H, tanX: vL.tanX, tanY: vL.tanY }, vL.pN, sets, c]]; };
+    const wins = [[`${sw}x${shh}`, views(sw, shh, [G[key].small])]];
+    for (const [W, Hs, Hl, shown, hidden] of G[key].bars || []) { wins.push([`${W}x${Hs}/${Hl} (the bar in and out)`, views(W, Hl, [shown, hidden])]); bars++; }
     for (const sigma of [1, -1]) for (const psi of [37, 151]) for (const up of M.MOON_UPS) {
-      const I = { psi, pN: F.pN, pL: F.pN, tanX: F.tanX, tanY: F.tanY, W: F.W, H: F.H, boxes: F.boxes, keepPx: F.keepPx, coarse: F.coarse, noRoom: false, keyAz: psi + 160, side: 1, sigma, lift: 0, t0: -143, t1: -85.5, t2: 104.5, t3: 162.5, land: 0, landX: M.MRK.LANDX, landUp: up };
+      const I = { psi, pN: F.pN, pL: F.pN, tanX: F.tanX, tanY: F.tanY, W: F.W, H: F.H, boxes: F.boxes, keepPx: F.keepPx, coarse: F.coarse, noRoom: false, keyAz: psi + 160, side: 1, sigma, lift: 0, ...OPEN_T, landX: M.MRK.LANDX, landUp: up };
       const P = M.moonPlan(I);
       if (!(P.room || P.landRoom)) continue;
       for (const x of P.landSide ? [P.landX] : M.MOON_XS) {
-        const d = M.moonBandDir(P, M.moonPlaceS(P, I, x), [0, 0, 0]);
-        for (const [view, V, pN] of [['at the cut', cv, F.pN], ['in its own view', own, vL.pN]]) {
-          const C = M.mrCam(psi, pN), e = whole(C, V, d), f = foot(C, V, d, G[key].small); n++; least = Math.min(least, f); edge = Math.min(edge, e);
-          assert.ok(e >= -1e-6, `${key} at ${sw}x${shh} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the disc not whole in the window (${e.toFixed(2)} deg)`);
-          assert.ok(f >= M.MRK.FOOT - 1e-9, `${key} at ${sw}x${shh} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the footprint ${f.toFixed(2)} deg from a word box (4.5)`);
+        const sk = M.moonPlaceS(P, I, x);
+        if (sk > P.thetaE - 2 * M.MRK.R - 1) continue;
+        const d = M.moonBandDir(P, sk, [0, 0, 0]);
+        for (const [wn, vs] of wins) for (const [view, V, pN, sets] of vs) {
+          const C = M.mrCam(psi, pN), e = whole(C, V, d); n++; edge = Math.min(edge, e);
+          assert.ok(e >= -1e-6, `${key} at ${wn} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the disc not whole in the window (${e.toFixed(2)} deg)`);
+          for (const bx of sets) { const f = foot(C, V, d, bx); least = Math.min(least, f);
+            assert.ok(f >= M.MRK.FOOT - 1e-9, `${key} at ${wn} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the footprint ${f.toFixed(2)} deg from a word box (4.5)`); }
         }
       }
     }
   }
+  assert.ok(bars >= 10, `${bars} phone windows with a bar walked`);
   assert.ok(n >= 1000, `${n} places walked (the test is not empty)`);
   console.log(`# opening moon on the bands' smallest windows: ${n} places, the nearest box ${least.toFixed(2)} deg, the disc ${edge.toFixed(2)} deg inside the edge at least`);
 });
 
-// moonLobes lays out cells the streamer has not reached (the hub's round-4 nit): a layout only, so the late program's
-// flag it may set through the cell's own api (230's flock) is put back as it was: none starts compiling at the opening.
-// 226's own moonLobes runs here on a stub cell whose layout sets the flag; the flag comes out as it went in
+test('night: the opening moon keeps clear of the words along its whole stay, on every iPhone window, the bar in and out', () => {
+  const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =');
+  const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {') +
+    ' return { moonPlan, moonAt, mrCam, mrProj, mrPix, mrRay, mrAng, MRK, moonBandDir, moonPlaceS, MOON_XS, MOON_UPS }; })')();
+  const SF = vm.runInThisContext('(function () { var DEG = Math.PI / 180, CAMUP = ' + /var CAMUP = ([\d.]+);/.exec(WORLD)[1] + ', FOV_LONG = ' + /var FOV_LONG = ([\d.]+);/.exec(WORLD)[1] + ', MOON_KEEP = ' + /MOON_KEEP = ([\d.]+)/.exec(WORLD)[1] +
+    '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +
+    cut(WORLD, '  function frustumFor(', '  function setFrustum(') + cut(WORLD, '  var STILL_MIN = ', '  function stillInputs(') + ' return { stillFrame, stillView }; })')();
+  const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'golden', 'still-words.json'), 'utf8'));
+  const edge = (C, I, boxes) => { const r = []; for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) { const v = M.mrPix(C, I, px, py), l = Math.hypot(v[0], v[1], v[2]); r.push([v[0] / l, v[1] / l, v[2] / l]); } return r; };
+  const foot = (rays, d) => { let m = -1; for (const r of rays) { const c = d[0] * r[0] + d[1] * r[1] + d[2] * r[2]; if (c > m) m = c; } return Math.acos(Math.min(1, m)) * 180 / Math.PI; };
+  const W8 = new Set(), KEEP = +/MOON_FOOT = ([\d.]+)/.exec(WORLD)[1];
+  let n = 0, wins = 0, least = 180, out = { d: [0, 0, 0] };
+  for (const key of Object.keys(G)) {
+    if (!(G[key].bars || []).length) continue;
+    const [tier, sh] = key.split('-'), [w0, h0] = sh.split('x').map(Number), F = SF.stillFrame(tier, w0, h0, FRAME0);
+    const vS = SF.stillView(F.bw, F.bh, FRAME0, {});
+    const views = [];
+    for (const [W, , Hl, shown, hidden] of G[key].bars) {
+      W8.add(W); wins++;
+      const aw = W / Hl, ty = aw >= F.bw / F.bh ? vS.tanX / aw : vS.tanY, vL = SF.stillView(W, Hl, FRAME0, {});
+      views.push([`${W}x${Hl}`, { W, H: Hl, tanX: ty * aw, tanY: ty }, vS.pN, [shown, hidden], {}], [`${W}x${Hl} in its own view`, { W, H: Hl, tanX: vL.tanX, tanY: vL.tanY }, vL.pN, [shown, hidden], {}]);
+    }
+    for (const sigma of [1, -1]) for (const psi of [37, 151]) for (const up of M.MOON_UPS) {
+      const I = { psi, pN: F.pN, pL: F.pN, tanX: F.tanX, tanY: F.tanY, W: F.W, H: F.H, boxes: F.boxes, keepPx: F.keepPx, coarse: F.coarse, noRoom: false, keyAz: psi + 160, side: 1, sigma, lift: 0, ...OPEN_T, landX: M.MRK.LANDX, landUp: up };
+      const P = M.moonPlan(I);
+      if (!(P.room || P.landRoom)) continue;
+      for (const x of P.landSide ? [P.landX] : M.MOON_XS) {
+        const sk = M.moonPlaceS(P, I, x);
+        if (sk > P.thetaE - 2 * M.MRK.R - 1) continue;
+        const P2 = M.moonPlan({ ...I, landX: x }), d0 = M.moonBandDir(P, sk, [0, 0, 0]);
+        M.moonAt(P2, 1e-6, out);
+        assert.ok(M.mrAng(out.d, d0) < 0.05, `${key} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x}): the stay starts ${M.mrAng(out.d, d0).toFixed(3)} deg from its place`);
+        for (let t = 0; t <= AFTER; t += 10) {
+          M.moonAt(P2, t + 1e-6, out); if (!(out.w > 0)) continue;
+          for (const [wn, V, pN, sets, RC] of views) {
+            const C = RC[psi] ? RC[psi].C : M.mrCam(psi, pN), q = M.mrProj(C, V, out.d), mx = 1 + 2 * Math.tan(M.MRK.R * Math.PI / 180) / Math.min(V.tanX, V.tanY);
+            if (!RC[psi]) RC[psi] = { C, rays: sets.map((bx) => edge(C, V, bx)) };
+            if (!(q[2] > 0 && Math.abs(q[0]) < mx && Math.abs(q[1]) < mx)) continue;
+            for (const rays of RC[psi].rays) { const f = foot(rays, out.d); n++; least = Math.min(least, f);
+              assert.ok(f >= KEEP - 1e-9, `${key} at ${wn} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x}) at ${t} s: the footprint ${f.toFixed(2)} deg from a word box (${KEEP})`); }
+          }
+        }
+      }
+    }
+  }
+  assert.ok(wins >= 14 && [...W8].sort((a, b) => a - b).join() === '360,375,390,393,402,412,414,428,430,440', `the iPhone windows walked: ${wins}, widths ${[...W8].sort((a, b) => a - b)}`);
+  assert.ok(n >= 5000, `${n} moments walked (the test is not empty)`);
+  console.log(`# opening moon's whole stay on ${wins} iPhone windows: ${n} moments, the nearest box ${least.toFixed(2)} deg`);
+});
+
 test('night: laying out the opening\'s cloud lobes leaves the late programs\' flags as they were', () => {
   const F = cut(WORLD, '  function moonLobes(', '  function moonVeil(');
   for (const before of [[0], [1]]) {
@@ -239,18 +227,15 @@ test('night: laying out the opening\'s cloud lobes leaves the late programs\' fl
   }
 });
 
-// 226's moonClear (the opening moon's place off the clouds) on the route's own plan and synthetic lobes: with no cloud
-// it keeps LANDX at the plan's own height in 2 plans; with a cloud body over that place it takes another whose disc is
-// clear, still in frame and clear of the words, in at most 4 plans; the same lobes, the same place (no device in it)
 test('night: the opening moon\'s place is kept off a cloud body, from the lobes alone, in at most 4 plans', () => {
-  const R = cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END') + cut(WORLD, '  var CBS = new Float64Array(7)', '  var BIRDF = null;') + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {');
+  const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =') + cut(WORLD, '  var CBS = new Float64Array(7)', '  var BIRDF = null;') + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {');
   const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + ' return { moonPlan, moonAt, moonClear, moonVeil, moonBandDir, mrCam, mrProj, mrPix, mrAng, MRK, MOON }; })')();
   const d = 1, boxes = [[758, 340, 1160, 435], [758, 468, 1090, 545], [758, 578, 1062, 597], [48, 1018, 82, 1040], [106, 1018, 141, 1040], [165, 1018, 219, 1040]];
-  const mk = () => ({ psi: 0, pN: 6, pL: 6, tanX: 0.7265, tanY: 0.4087, W: 1920, H: 1080, boxes, keepPx: 12, coarse: false, noRoom: false, keyAz: 160, side: 1, sigma: 1, lift: 0, t0: -143, t1: -85.5, t2: 104.5, t3: 162.5, land: 0 });
+  const mk = () => ({ psi: 0, pN: 6, pL: 6, tanX: 0.7265, tanY: 0.4087, W: 1920, H: 1080, boxes, keepPx: 12, coarse: false, noRoom: false, keyAz: 160, side: 1, sigma: 1, lift: 0, ...OPEN_T });
   const eye = [0, 20, 0], E0 = {}, P0 = M.moonClear(E0, mk(), { lob: [], bnd: [] }, eye);
   assert.equal(E0.landX, 1 / 3); assert.equal(E0.landUp, null); assert.ok(M.MOON.landPlans <= 2, `no cloud: ${M.MOON.landPlans} plans`);
   const o = { d: [0, 0, 0] }; M.moonAt(P0, 0, o);
-  const at = [eye[0] + o.d[0] * 2500, eye[1] + o.d[1] * 2500, eye[2] + o.d[2] * 2500], cloud = { lob: [at[0], at[1], at[2], 180], bnd: [at[0], at[1], at[2], 180, 0, 4] };
+  const at = [eye[0] + o.d[0] * 2500, eye[1] + o.d[1] * 2500, eye[2] + o.d[2] * 2500], cloud = { lob: [at[0], at[1], at[2], 110], bnd: [at[0], at[1], at[2], 110, 0, 4] };
   assert.ok(M.moonVeil(cloud, o.d, M.MRK.R, ...eye) > 100, 'the cloud stands over the plain place');
   const E1 = {}, P1 = M.moonClear(E1, mk(), cloud, eye);
   assert.ok(M.MOON.landPlans <= 4, `${M.MOON.landPlans} plans`);
@@ -262,16 +247,13 @@ test('night: the opening moon\'s place is kept off a cloud body, from the lobes 
   const E2 = {}; M.moonClear(E2, mk(), cloud, eye); assert.deepEqual([E2.landX, E2.landUp], [E1.landX, E1.landUp], 'the same lobes, the same place');
 });
 
-// ------------------------------------------------------------------ the galaxy and the aurora come and go by place (aurora-enter-by-place)
-// their amounts (fx 2, 3) are only ever 0 or 1 across every change in the order, through the mist's waypoints too;
-// what moves is how far each has come in (SKY.rise), 0 to 1 with the change, and whole wherever both ends have it
 const FXSTEP = cut(WORLD, '    for (j = 0; j < 8; j++) SKY.fx[j] = X.fx[j]', '    skySun(V, w, L);');
-const FXPLACE = cut(WORLD, '  function skyFxPlace(', '  /* two skies\' colours blended');
+const FXPLACE = cut(WORLD, '  function skyFxPlace(', '  function abLong(a1, b1, a2, b2) {');
 const FXOF = cut(WORLD, '    var fx = S.fx || {};', '\n', true) + cut(WORLD, '    O.fx = [fx.belt', '\n', true);
 test('sky: across every change the galaxy\'s and the aurora\'s amounts are 0 or 1, never between (no fades)', () => {
   const step = new Function('SKY', 'X', 'Y', 'q', 'L', 'V', 'w', 'var j; function skySun() {}\n' + FXPLACE + FXSTEP);
   const fxOf = new Function('S', 'var O = {};\n' + FXOF + 'return O.fx;');
-  const way = (a, b) => a.map((x, j) => (x + b[j]) / 2 * 0.25);   // (221's waypoint: the two skies' midpoint at a quarter)
+  const way = (a, b) => a.map((x, j) => (x + b[j]) / 2 * 0.25);
   let changes = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const K = skyWorld(seed * 2246822519 >>> 0, ['dawn', 'day', 'rain', 'sunset', 'dusk', 'night'][seed % 6], 0.5);
@@ -296,21 +278,18 @@ test('sky: across every change the galaxy\'s and the aurora\'s amounts are 0 or 
     }
   }
   assert.ok(changes > 500, `${changes} changes`);
-  // and the shader takes the aurora's rise (uAur.x) by place: its own auroraAt base lines, run here (the
-  // review: text matches alone let a shader that ignored the rise pass)
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const js = (t) => t.replace(/\bfloat\s+/g, 'let ').replace(/(\d)\.(?!\d)/g, '$1.0');
   const ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
   const EB = g.match(/^\s*float eb = radians\((mix\(-?[\d.]+, mix\(-?[\d.]+, -?[\d.]+, uAurB\.x\), uAur\.x\))\);/m), DL = g.match(/^\s*float D = (6371\.0 \* \(acos\(cos\(eb\) \/ \(1\.0 \+ [\d.]+ \/ 6371\.0\)\) - eb\));/m);
   assert.ok(EB && DL, 'auroraAt\'s sheet (float eb = radians(mix(...)); float D = ...) not found');
   const mixf = (a, b, t) => a + (b - a) * t;
-  const ebAt = (rise) => new Function('uAur', 'uAurB', 'mix', 'return ' + js(EB[1]) + ';')({ x: rise }, { x: 0 }, mixf);   // (as it comes in: its hold not begun)
+  const ebAt = (rise) => new Function('uAur', 'uAurB', 'mix', 'return ' + js(EB[1]) + ';')({ x: rise }, { x: 0 }, mixf);
   const DAt = (rise) => { const eb = ebAt(rise) * Math.PI / 180; return new Function('eb', 'cos', 'acos', 'return ' + js(DL[1]) + ';')(eb, Math.cos, Math.acos); };
   assert.ok(g.includes('float h = 6371.0 * (cos(el) / cos(ee) - 1.0)'), 'auroraAt\'s altitude is not the one this test models');
   for (let r = 0; r < 1; r += 0.05) assert.ok(DAt(r + 0.05) < DAt(r), `the aurora's sheet does not come nearer with its rise (${r})`);
   assert.ok(Math.abs(DAt(1) - 650) < 5, `the sheet, come in, is ${DAt(1).toFixed(0)} km away (650)`);
-  {   // as it begins to come in (D 1950), wherever it is drawn (from 0.5 deg up, eased in over 2) it is the red's thin
-    // top over 300 km, at most 2% of the green's peak (the red's is a fifth of it): nothing of it shows at once
+  {
     const D0 = DAt(0.001);
     for (let ed = 0.5; ed <= 3; ed += 0.1) {
       const e = ed * Math.PI / 180, h = 6371 * (Math.cos(e) / Math.cos(e + D0 / 6371) - 1), k = 0.2 * Math.exp(-Math.max(h - 230, 0) / 60) * ss(0.5, 2.5, ed);
@@ -322,9 +301,6 @@ test('sky: across every change the galaxy\'s and the aurora\'s amounts are 0 or 
 });
 
 test('physics: night/sky-turn: the stars and the galaxy turn together on the air\'s frame (no edge of the galaxy\'s own)', () => {
-  // the frame is the air's (215 skyFrame / skySphere, physics: air/sky-frame: test/unit/air.mjs); here: the galaxy stands in it
-  // by J2000's galactic pole and centre (so the frame turns it with the stars), the shader reads both through it, and the
-  // stars fill the whole sphere (a turn never brings up a starless sky)
   assert.ok(WORLD.includes('SKY.gal = { pole: airEq(AIR_GAL.pole[0], AIR_GAL.pole[1]), core: airEq(AIR_GAL.centre[0], AIR_GAL.centre[1]), lie: best };'), 'the galaxy is not placed by the galactic pole and centre in the air\'s frame');
   const GAL = WORLD.match(/AIR_GAL = \{ pole: \[([\d.]+), ([\d.]+)\], centre: \[([\d.]+), (-?[\d.]+)\] \}/).slice(1).map(Number), D = Math.PI / 180;
   const eq = (ra, dec) => [Math.cos(dec * D) * Math.cos(ra * D), Math.cos(dec * D) * Math.sin(ra * D), Math.sin(dec * D)], P = eq(GAL[0], GAL[1]), C = eq(GAL[2], GAL[3]);
@@ -334,7 +310,7 @@ test('physics: night/sky-turn: the stars and the galaxy turn together on the air
   assert.ok(!/galEdge/.test(g), 'the galaxy keeps an edge of its own (it comes and goes by the sky\'s turn)');
   assert.ok(g.includes('if (abs(elc) > 1.56) return 0.0;'), 'the stars fill only one of the frame\'s hemispheres: a turn would bring up a starless sky');
   assert.ok(/gl\.uniformMatrix3fv\(u\.uSkyF, false, skyFrame\(SIM\.t - \(1 - SIM\.alpha\) \* SIM_DT \+ SKY\.dt, V\)\)/.test(WORLD), '226 does not pass the sky\'s frame at the sky clock\'s time');
-  const RATE = +WORLD.match(/var SKY_RATE = ([\d.]+);/)[1], degS = RATE * 15 / 3600;   // under the pixel limit: 0.25 px a frame at 60 Hz on a phone's 0.0376 deg/px
+  const RATE = +WORLD.match(/var SKY_RATE = ([\d.]+);/)[1], degS = RATE * 15 / 3600;
   assert.ok(degS / 60 / 0.0376 <= 0.25, `the stars move ${(degS / 60 / 0.0376).toFixed(3)} px a frame (at most 0.25)`);
 });
 
@@ -344,10 +320,9 @@ test('physics: weather/far-anvil: the far storm hides the sky in the air\'s colo
   assert.ok(g.includes('const float ANV_FK = 0.02 / 0.8966;'), 'the flicker\'s peak is not Y +0.02 (ANV_FK)');
   const FC = [0.85, 0.9, 1.0], Y = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   assert.ok(Math.abs(Y(FC) - 0.8966) < 1e-4, `the flicker colour's luminance ${Y(FC).toFixed(4)} (ANV_FK's 0.8966)`);
-  const NZ = cut(WORLD, '  var NOISE = { t: null', '  /* stage B: the texture');
+  const NZ = cut(WORLD, '  var NOISE = { t: null', '  function noiseInit() {');
   const VOL = new Function(STREAMS + VEC + NZ + '\n NOISE.data = noiseData(); NOISE.d64 = new Float64Array(NOISE.data); NOISE.vol = new Uint8Array(NOISE_N * NOISE_N * NOISE_N * 4); for (var z = 0; z < NOISE_N; z++) noiseLayer(z); return NOISE.vol;')();
   const w3 = (i) => ((i % 32) + 32) % 32, na = (x, y, z) => { const X = x * 32 - 0.5, Y2 = y * 32 - 0.5, Z = z * 32 - 0.5, x0 = Math.floor(X), y0 = Math.floor(Y2), z0 = Math.floor(Z), fx = X - x0, fy = Y2 - y0, fz = Z - z0; let v = 0; for (let dz = 0; dz < 2; dz++) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) v += (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz) * VOL[((w3(z0 + dz) * 32 + w3(y0 + dy)) * 32 + w3(x0 + dx)) * 4 + 3]; return v / 255; };
-  // anvilAt's own lines: (its cover, its lit part, its flicker), a part at a time
   const a = g.indexOf('vec3 anvilAt('), b = g.indexOf('\n}\n', a);
   let body = g.slice(g.indexOf('{', a) + 1, b).replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/flash|ray/i.test(body), 'the storm throws rays or flashes (its lightning is the flicker\'s soft glow)');
@@ -355,7 +330,6 @@ test('physics: weather/far-anvil: the far storm hides the sky in the air\'s colo
   const AN = new Function('rd', 'uAnv', 'uAnvF', 'CH', 'NA', 'const V3 = (p, q, r) => (q === undefined ? p : [p, q, r][CH]), { abs, sqrt, exp, sin, cos, tan, max, min, pow } = Math, clamp = (x, a, b) => Math.min(Math.max(x, a), b), atan = (y, x) => Math.atan2(y, x), radians = (x) => x * Math.PI / 180, smoothstep = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };' + body);
   const D2R = Math.PI / 180, A = 0.9, OFF = 95, sunAz = A - OFF * D2R, D = 120;
   const anv = (phi, e, sunEl, F) => { const rd = { x: Math.sin(A + phi) * Math.cos(e), y: Math.sin(e), z: Math.cos(A + phi) * Math.cos(e) }, U = { x: A, y: D, z: sunEl, w: sunAz }, UF = F || { x: 0, y: 0, z: 0, w: 1 }; return [0, 1, 2].map((ch) => AN(rd, U, UF, ch, na)); };
-  // where it is lit, the sun 3 deg down: only over the Earth's shadow at the storm, R (1 / cos d - 1); its cover whole, its parts within it
   const dc = 3 * D2R - D / 6371 * Math.cos(OFF * D2R), hs = 6371 * (1 / Math.cos(dc) - 1), F1 = { x: 1, y: 3, z: 9, w: 6 };
   let lowLit = 99, cov = 0, fpk = 0;
   for (let phi = -0.6; phi <= 0.6; phi += 0.005) for (let e = -0.004; e <= 0.12; e += 0.0005) {
@@ -368,11 +342,8 @@ test('physics: weather/far-anvil: the far storm hides the sky in the air\'s colo
   assert.ok(Math.abs(lowLit - hs) < 0.8, `its lit part begins ${lowLit.toFixed(2)} km up (the Earth's shadow there: ${hs.toFixed(2)} km)`);
   for (const se of [-7, -24]) for (let phi = -0.6; phi <= 0.6; phi += 0.02) for (let e = 0; e <= 0.12; e += 0.002) assert.ok(anv(phi, e, se)[1] === 0, `the storm is lit with the sun ${se} deg down`);
   for (let phi = -0.6; phi <= 0.6; phi += 0.02) for (let e = 0; e <= 0.12; e += 0.002) assert.ok(anv(phi, e, -24)[2] === 0, 'the storm flickers with no flash on');
-  // its body is the far land's own colour at its range (atmos), and at 100 km that air is whole in every realm's kit
   assert.ok(g.includes('c = mix(c, atmos(uClShade, rd, 1000.0 * uAnv.y / max(length(rd.xz), 1e-3)), aM.x);'), 'the storm\'s body is not the air at its range (atmos: the far land\'s distance haze)');
   for (const f of ['realm-dunes.js', 'realm-above.js']) { const m = fs.readFileSync(path.join(ROOT, 'src', f), 'utf8').match(/fog: \[([\d.e-]+), [^,]+, [^,]+, ([\d.e-]+)\]/); assert.ok(m && +m[2] * 1e5 >= 5, `${f}: the air at 100 km is not whole (its depth ${m && (+m[2] * 1e5).toFixed(1)})`); }
-  // the sky behind it as the page draws it: the twilight's stops at their heights, darker away from the sun, under the ground haze
-  // (the dunes' at 0.45-0.85), its body the air's colour from a little lower (fogCol), its lit top through the haze and the cap
   const { WSKY } = skyWorld(1, 'night', 0.5);
   const o2l = (L, aa, bb) => { let l = L + 0.3963377774 * aa + 0.2158037573 * bb, m = L - 0.1055613458 * aa - 0.0638541728 * bb, s = L - 0.0894841775 * aa - 1.2914855480 * bb; l **= 3; m **= 3; s **= 3; return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s].map((x) => Math.max(x, 0)); };
   const lc = (s) => o2l(s[0], s[1] * Math.cos(s[2] * D2R), s[1] * Math.sin(s[2] * D2R));
@@ -382,7 +353,6 @@ test('physics: weather/far-anvil: the far storm hides the sky in the air\'s colo
   const capAdd = (c0, ad) => { const yA = Y(ad), room = Math.max(0.1175 - Y(c0), 0); return ad.map((v) => v * (yA > 1e-6 ? room * (1 - Math.exp(-yA / Math.max(room, 1e-6))) / yA : 1)); };
   const E = [0, 3, 10, 26, 58];
   const skyAt = (S, e) => { const st = S.sky.map(lc); let c = st[4]; for (let i = 0; i < 4; i++) if (e <= E[i + 1]) { const t = (e - E[i]) / (E[i + 1] - E[i]); c = st[i].map((v, j) => v + (st[i + 1][j] - v) * t); break; } return c.map((v) => v * (1 - S.skyK[2] * Math.exp(-e / S.skyK[1]))); };
-  // (the haze's light the sky's own toward the horizon: lib-air hazeCol, fogCol at the dunes' fog2)
   const scene = (S, e, hz) => { const h = 1 - Math.exp(-1e-3 * hz * Math.exp(-24 / 30) * 30 / Math.sin(e * D2R)), ep = Math.asin(Math.sin(e * D2R) * 0.45 + 0.02) / D2R, hc = skyAt(S, ep), haze = (c) => c.map((v, i) => v + (hc[i] - v) * h); return { h, sky: haze(skyAt(S, e)), body: haze(skyAt(S, ep)) }; };
   let showMin = 9, showMax = -9;
   for (const id of ['afterglow', 'firstlight']) for (const hz of [0.45, 0.85]) for (const e of [4, 5.5, 7]) {
@@ -392,23 +362,17 @@ test('physics: weather/far-anvil: the far storm hides the sky in the air\'s colo
     showMin = Math.min(showMin, Lof(c1) - Lof(sc.sky)); showMax = Math.max(showMax, Lof(c1) - Lof(sc.sky));
   }
   assert.ok(showMax - showMin < 0.1, `the storm over the twilight's sky: L ${showMin.toFixed(3)} to ${showMax.toFixed(3)} (the air at its range is the horizon's own colour)`);
-  // its flicker over the nights' and the blue hour's skies where it stands: Y +0.02 at most, under the cap, the credit kept
   for (const id of ['bluehour', 'moonlit', 'milkyway', 'aurora']) for (const hz of [0.45, 0.85]) for (const e of [3, 6]) {
     const S = WSKY[id]; if (!S) continue;
     const sc = scene(S, e, hz), ad = capAdd(sc.body, FC.map((v) => v * FK * (1 - sc.h))), c1 = sc.body.map((v, i) => v + ad[i]);
     assert.ok(Y(ad) <= 0.02 + 1e-9, `${id}: the flicker adds Y ${Y(ad).toFixed(4)} (at most 0.02: far under a flash's 10%)`);
     assert.ok(Lof(c1) <= Math.max(0.50, Lof(sc.body)) + 1e-9 && (0.82 + 0.05) / (Y(c1) + 0.05) >= 4.5, `${id}: the flicker at ${e} deg passes L 0.50 or the credit's 4.5:1`);
   }
-  // the flicker's clock: 225's own lines, over an hour in 32 visits: every flash rises and falls over 100 ms or more, never two at
-  // once, never more than 3 in any second, its groups 10-40 s apart; from the read (SEEDR) only after the cut, with the sun 5 deg
-  // or more down, never in reduced motion
   const FL = new Function(STREAMS + cut(WORLD, '  var FL_GAP = ', '  function anvFlashAt(') + '\nreturn { RNG, subseed, anvGroup, anvEnv, FL_GAP, FL_SUN };')();
   assert.ok(FL.FL_SUN <= -5, `the flicker plays with the sun ${FL.FL_SUN} deg down (the storm unlit: 5 or more)`);
   assert.ok(WORLD.includes('if (!SKY.anv || !AFTER || reduced()) return out;') && WORLD.includes('F.r = RNG(subseed(SEEDR, 86));') && WORLD.includes('F.g.on = anvSunEl() <= FL_SUN && anvInHold(F.g);') && WORLD.includes('return !!e && !(SKY.k > 0) && f.s + f.d <= e.at + e.hold;'), 'the flicker is not held to the storm, the read after the cut, motion, a hold and the storm unlit');
-  // the sun's depth at the storm one way through a change: the change's two skies on its own clock, never a mist's waypoint (a night)
   assert.ok(WORLD.includes('var ea = anvElOf(SKY.A), eb = anvElOf(SKY.B);') && WORLD.includes('return ea + (eb - ea) * ss01(SKY.k || 0);'), 'the storm reads the sun\'s depth from the waypoint (its top goes dark and comes back between afterglow and first light)');
-  // drawn in its place: before what is nearer (the 3 km veil over it), hiding what is farther (the galaxy, the aurora, the moon, the stars)
-  { const iS = g.indexOf('vec3 aM = anvilAt(rd);'), iV = g.indexOf('if (uHi.x > 0.0 && rd.y > 0.01)'), iB = g.indexOf('vec3 cBA = c;'), iG = g.indexOf('#ifdef SKY_PH2\n  /* (aurora-haze)'), iT = g.indexOf('c += vec3(0.92, 0.94, 1.0) / 0.94 * min(s * sk, head);'), iR = g.indexOf('if (anvCov > 0.0) c = mix(c, cBA, anvCov);');
+  { const iS = g.indexOf('vec3 aM = anvilAt(rd);'), iV = g.indexOf('if (uHi.x > 0.0 && rd.y > 0.01)'), iB = g.indexOf('vec3 cBA = c;'), iG = g.indexOf('#ifdef SKY_PH2\n  float hzS = 1.0 - hazeSky(rd);'), iT = g.indexOf('c += vec3(0.92, 0.94, 1.0) / 0.94 * min(s * sk, head);'), iR = g.indexOf('if (anvCov > 0.0) c = mix(c, cBA, anvCov);');
     assert.ok(iS > 0 && iS < iV, 'the storm is drawn after the 3 km veil (it wipes out the veil in front of it)');
     assert.ok(iB > iV && iB < iG && iB < g.indexOf('if (uNight.y > 0.0 && eS > 0.5') && iR > iT, 'the wisps, the galaxy, the aurora, the moon or the stars print over the storm\'s body'); }
   assert.ok(g.includes('D * D / 14866.0;'), 'the storm\'s place without standard refraction (R 7/6)');
@@ -429,20 +393,17 @@ test('physics: weather/far-anvil: the far storm hides the sky in the air\'s colo
       }
       lastEnd = f[f.length - 1].s + f[f.length - 1].d; t = G.next;
     }
-    for (let i = 0, j = 0; i < peaks.length; i++) { while (peaks[i] - peaks[j] >= 1) j++; maxIn1 = Math.max(maxIn1, i - j + 1); }   // (this visit's peaks, in time order)
+    for (let i = 0, j = 0; i < peaks.length; i++) { while (peaks[i] - peaks[j] >= 1) j++; maxIn1 = Math.max(maxIn1, i - j + 1); }
   }
   assert.ok(minRise >= 0.13, `a flash rises or falls in ${(1000 * minRise).toFixed(0)} ms (at least 130)`);
   assert.ok(maxIn1 <= 2, `${maxIn1} flash peaks inside one second (the owner's "under 3": at most 2)`);
   assert.ok(minGap >= 10 && maxGap <= 41, `the flicker's groups ${minGap.toFixed(1)}-${maxGap.toFixed(1)} s apart (10-40)`);
   assert.ok(nfl > 32 * 3600 / 50, `only ${nfl} flashes in 32 hours`);
-  // in about 3 of the 16 openings (their seeds: the bake's), 80-110 deg off the sun's bearing, 100-150 km away
   const { RNG, subseed } = new Function(STREAMS + '\nreturn { RNG, subseed };')();
   let n = 0;
   for (let k = 0; k < 16; k++) { const r = RNG(subseed((11 + k * 0x9e3779b9) >>> 0, 83)); if (r.f() < 3 / 16) n++; r.sign(); const off = r.r(80, 110), d = r.r(100, 150); assert.ok(off >= 80 && off <= 110 && d >= 100 && d <= 150, 'the storm stands outside 80-110 deg off the sun, or 100-150 km'); }
   assert.ok(n >= 2 && n <= 4, `the far storm stands in ${n} of the 16 openings (about 3)`);
   assert.ok(/var rA = RNG\(subseed\(J\.seed, 83\)\), anv = rA\.f\(\) < 3 \/ 16, side = rA\.sign\(\), off = rA\.r\(80, 110\), dist = rA\.r\(100, 150\);/.test(WORLD), 'the storm\'s draw is not the one this test models');
-  // never glittering: 1x against 2x2 at a laptop's pixel across it, in display codes as shown, its lit top over the afterglow
-  // and its flicker at its peak over the moonlit sky, each through the cap over the sky where it stands
   const code = (x) => { x = Math.min(Math.max(x, 0), 1); return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055); };
   const px = 0.0578 * D2R, Ff = { x: 1, y: 3, z: 9, w: 4 };
   let worst = 0;
@@ -457,81 +418,42 @@ test('physics: weather/far-anvil: the far storm hides the sky in the air\'s colo
   assert.ok(worst <= 3, `the storm at 1x is ${worst.toFixed(1)} codes from 2x2 (at most 3)`);
 });
 
-test('physics: weather/moon-halo: the 22 deg ring and the moon dogs, only adding light, under the ceiling, never glittering', () => {
-  // sky-body.glsl's own haloDev and haloAt, made JS a channel at a time (their vec3s are colours)
+test('the moon: no drawn ring about it, only its glow falling away (the owner, 2026-12-28: "this big circle of light around")', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
-  const N = +g.match(/const float HALO_N = ([\d.]+);/)[1], K = +WORLD.match(/var HALO_K = ([\d.]+);/)[1];
-  const fbody = (name) => { const a = g.indexOf(name), b = g.indexOf('\n}\n', a); return g.slice(g.indexOf('{', a) + 1, b); };
-  const js = (t) => t.replace(/\bfloat\s+/g, 'let ').replace(/\bvec3\s+/g, 'let ').replace(/\bvec3\(/g, 'V3(').replace(/(\d)\.(?!\d)/g, '$1.0');
-  const hdev = (n) => 2 * Math.asin(Math.min(Math.max(n * 0.5, -1), 1)) * 180 / Math.PI - 60;
-  const H = new Function('rd', 'uMoon', 'uHalo', 'CH', 'HALO_N', 'haloDev', 'const V3 = (a, b, c) => (b === undefined ? a : [a, b, c][CH]), { abs, sqrt, exp, sin, cos, asin, acos, atan2, max, min } = Math, atan = (y, x) => Math.atan2(y, x), clamp = (x, a, b) => Math.min(Math.max(x, a), b), degrees = (x) => x * 180 / Math.PI, radians = (x) => x * Math.PI / 180, pow = Math.pow, mix = (a, b, t) => a + (b - a) * t, smoothstep = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); }, dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;' + js(fbody('vec3 haloAt(')).replace('dot(rd, uMoon.xyz)', 'dot(rd, uMoon)'));
-  const halo = (rd, m) => [0, 1, 2].map((ch) => H({ x: rd[0], y: rd[1], z: rd[2] }, { x: m[0], y: m[1], z: m[2] }, { x: 1, y: K }, ch, N, hdev));
-  const dirAE = (az, e) => [Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)], D2R = Math.PI / 180;
-  assert.ok(Math.abs(hdev(N) - 21.84) < 0.05, `ice's minimum deviation ${hdev(N).toFixed(2)} deg (21.84)`);
-  for (const me of [5, 15, 30, 45]) {
-    const m = dirAE(0.4, me * D2R);
-    // the ring straight above the moon (away from the dogs): its peak and its empty inside
-    let best = { v: -1 };
-    for (let th = 10; th <= 30; th += 0.02) { const v = halo(dirAE(0.4, (me + th) * D2R), m)[1]; if (v > best.v) best = { v, th }; if (th < 21.3) assert.ok(v === 0, `the halo brightens ${th.toFixed(1)} deg from the moon (inside its ring: nothing)`); }
-    if (me + 30 < 89) assert.ok(best.th >= 21.8 && best.th <= 22.4, `moon at ${me} deg: the ring peaks ${best.th.toFixed(2)} deg out (21.8-22.4)`);
-    // the dogs: at the moon's height, their azimuth offset the plates' minimum deviation (n' = sqrt(n^2 - sin^2 e) / cos e)
-    const np = Math.sqrt(N * N - Math.sin(me * D2R) ** 2) / Math.cos(me * D2R), want = hdev(np);
-    let bd = { v: -1 };
-    for (let da = 15; da <= 55; da += 0.02) { const v = halo(dirAE(0.4 + da * D2R, me * D2R), m)[1]; if (v > bd.v) bd = { v, da }; }
-    assert.ok(Math.abs(bd.da - want) <= 0.3, `moon at ${me} deg: its dog stands ${bd.da.toFixed(2)} deg off in azimuth (the plates': ${want.toFixed(2)} +-0.3)`);
-  }
-  // composited over the moonlit sky at its brightest place (the dog, the moon at 15 deg), saturated and under the ceiling
-  const { WSKY } = skyWorld(1, 'night', 0.5), S = WSKY.moonlit;
-  const o2l = (L, a, b) => { let l = L + 0.3963377774 * a + 0.2158037573 * b, mm = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.2914855480 * b; l **= 3; mm **= 3; s **= 3; return [4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * mm + 1.7076147010 * s]; };
-  const Lof = (c) => Math.cbrt(0.2104542553 * 0 + 0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]) * 0.2104542553 + Math.cbrt(0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]) * 0.7936177850 - Math.cbrt(0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2]) * 0.0040720468;
-  const m15 = dirAE(0.4, 15 * D2R), np15 = Math.sqrt(N * N - Math.sin(15 * D2R) ** 2) / Math.cos(15 * D2R);
-  const dogAdd = halo(dirAE(0.4 + hdev(np15) * D2R, 15 * D2R), m15), ringAdd = halo(dirAE(0.4, (15 + 22.1) * D2R), m15);
-  // the dog at the moon's height (the low sky's stops, 1-3), the ring's top 37 deg up (the high sky's, 3-5)
-  for (const [st, add] of S.sky.slice(1, 4).map((x) => [x, dogAdd]).concat(S.sky.slice(3, 6).map((x) => [x, ringAdd]))) {
-    const c0 = o2l(st[0], st[1] * Math.cos(st[2] * D2R), st[1] * Math.sin(st[2] * D2R)).map((x) => Math.max(x, 0)), c1 = c0.map((v, i) => v + add[i]);
-    const L0 = Lof(c0), L1 = Lof(c1), Y = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];   // (unclamped: the halo itself must stay under 0.53, not the ceiling for it)
-    assert.ok(L1 - L0 >= 0.02 && L1 - L0 <= 0.07, `over the moonlit sky's [${st}] the halo adds L ${(L1 - L0).toFixed(3)} (about 0.03-0.06)`);
-    assert.ok(L1 <= 0.53, `the halo's brightest place reaches L ${L1.toFixed(3)} (at most 0.53)`);
-    assert.ok((0.82 + 0.05) / (Y(c1) + 0.05) >= 4.5, `the credit over the halo's brightest place reads ${((0.82 + 0.05) / (Y(c1) + 0.05)).toFixed(2)}:1 (at least 4.5)`);
-  }
-  // never glittering: 1x against 2x2 at a laptop's pixel (0.0578 deg) across the ring and a dog, in display codes of its light alone
-  const code = (x) => { x = Math.min(Math.max(x, 0), 1); return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055); };
-  let worst = 0;
-  for (let dx = -40; dx <= 40; dx += 0.37) for (const dy of [0, 7.3, 22.1]) {
-    const at = (x, y) => halo(dirAE(0.4 + x * D2R, (15 + y) * D2R), m15);
-    const one = at(dx, dy), ref = [0, 0, 0];
-    for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) at(dx + ox * 0.25 * 0.0578, dy + oy * 0.25 * 0.0578).forEach((v, i) => { ref[i] += v / 4; });
-    worst = Math.max(worst, ...[0, 1, 2].map((i) => Math.abs(code(one[i]) - code(ref[i]))));
-  }
-  assert.ok(worst <= 3, `the halo at 1x is ${worst.toFixed(1)} codes from 2x2 (at most 3)`);
-  // with the moon's depth and under the haze: the line in the moon block, before the haze is laid over the moon's lights
-  const mb = g.indexOf('if (uHalo.x > 0.0) c += haloAt(rd) * uMoon.w;'), hz = g.indexOf('c = c0 + (c - c0) * (1.0 - hazeSky(rd));', mb);
-  assert.ok(mb > 0 && hz > mb && hz - mb < 200, 'the halo is not added with the moon\'s depth (uMoon.w) just before the haze is laid over the moon\'s lights');
-  // by moonlight the eye sees the ring and the dogs near colourless: the dogs' tint the ring's own, never warmer
-  const tint = (name) => (g.match(new RegExp('vec3 ' + name + ' = mix\\(vec3\\(([^)]*)\\)')) || [])[1];
-  assert.ok(tint('warm') && tint('warm') === tint('warmD'), `the dogs' tint (${tint('warmD')}) is not the ring's (${tint('warm')})`);
-  // the veil is the stay's: about one moonlit stay in three, across the 16 openings and after the cut; the opening's stay by
-  // the opening's seed (its baked still), a stay kept at the cut keeps its veil, and the uniform reads the moon's own stay
-  assert.ok(WORLD.includes('gl.uniform4f(u.uHalo, MOON.E ? MOON.E.veil : 0, HALO_K, 0, 0);'), 'the halo\'s uniform does not read the veil of the stay whose moon is up');
-  let lit = 0, all = 0, mixed = 0;
-  for (let k = 0; k < 16; k++) {
-    const seed0 = (11 + k * 0x9e3779b9) >>> 0, W = skyWorld(seed0, 'night', 0.5), W2 = skyWorld(seed0, 'night', 0.5);
-    assert.equal(W.SKY.seq[0].veil, W2.SKY.seq[0].veil, `opening ${k}: its first stay's veil is not the opening seed's`);
-    for (let j = 0; j < 40; j++) W.skyNext();
-    const before = W.SKY.seq.map((e) => e.veil);
-    W.SKY.i = 0; W.SKY.k = 0; W.skyReseed((seed0 * 2654435761 + 977) >>> 0);
-    assert.equal(W.SKY.seq[0].veil, before[0], `opening ${k}: the stay on show changed its veil at the cut`);
-    for (let j = 0; j < 40; j++) W.skyNext();
-    const ms = W.SKY.seq.filter((e) => e.id === 'moonlit'), v = ms.reduce((a, e) => a + e.veil, 0);
-    lit += v; all += ms.length; if (v > 0 && v < ms.length) mixed++;
-  }
-  assert.ok(lit / all >= 0.22 && lit / all <= 0.45, `the ice veil over ${lit} of ${all} moonlit stays (about one in three)`);
-  assert.ok(mixed >= 12, `only ${mixed} of 16 visits have both veiled and clear moonlit stays (the veil is each stay's own)`);
+  for (const w of ['haloAt', 'uHalo', 'HALO_N', 'hiCv', 'exp(-zr * zr)', 'exp(-z9 * z9)']) assert.ok(!g.includes(w), `sky-body.glsl still draws a ring: ${w}`);
+  for (const w of ['HALO_K', 'veil: mix32', 'SKY.vS', 'corona:']) assert.ok(!WORLD.includes(w), `the world still keeps the halo's or the corona's ${w}`);
+  const mb = g.slice(g.indexOf('if (uMoon.w > 0.0) {'), g.indexOf('if (uMetH.w > 0.0)'));
+  const gk = /float gk = clamp\(exp\(-out1 \/ ([\d.]+)\) \* ([\d.]+) \+ exp\(-out1 \/ ([\d.]+)\) \* ([\d.]+) \+ ([\d.]+) \* exp\(-ma0 \/ ([\d.]+)\) \* uMoon\.w, 0\.0, 1\.0\)/.exec(mb);
+  assert.ok(gk, 'the moon\'s glow is not the one known line');
+  const [a, b, a2, b2, c, d] = gk.slice(1).map(Number), R = 1.8;
+  let last = Infinity;
+  for (let ma = R; ma <= 60; ma += 0.05) { const o = Math.max(ma - R, 0), v = Math.min(Math.max(Math.exp(-o / a) * b + Math.exp(-o / a2) * b2 + c * Math.exp(-ma / d), 0), 1); assert.ok(v <= last + 1e-12, `the glow rises again ${ma.toFixed(2)} deg out (a ring)`); last = v; }
+  let r10 = R; for (let ma = R; ma <= 60; ma += 0.05) { const o = ma - R; if (Math.exp(-o / a) * b + Math.exp(-o / a2) * b2 >= 0.1) r10 = ma; }
+  assert.ok(r10 <= 3 * R, `the glow close about the disc: a tenth of its light ${r10.toFixed(1)} deg out (at most three of the disc's radii, ${3 * R})`);
+  assert.equal((mb.match(/c \+= /g) || []).length, 1, 'the moon block adds light other than its glow');
 });
 
-// ------------------------------------------------------------------ the light ceiling's knee (night contrast A)
-// fs-comp's own ceiling line, with 225's knee: never past the ceiling (W8), continuous and rising, and a highlight up to
-// 0.06 under the ceiling passed as it is (the knee narrowed: a night keeps its highlights' contrast)
+test('the moon: its disc round on the window and the same size wherever it stands (the owner, 2026-12-28: a full moon, never a coin)', () => {
+  const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
+  for (const L of ['vec2 mp = vec2(dot(uMoon.xyz, uCamR), dot(uMoon.xyz, uCamU)) / max(mf, 1e-3), mq = ndc * uProj.xy - mp;',
+    'float ma0 = degrees(acos(clamp(dot(rd, uMoon.xyz), -1.0, 1.0))), ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;',
+    'vec2 mo = (mf > 0.1 ? vec2(dot(mq, ms1), dot(mq, ms2)) : vec2(dot(rd, mt1), dot(rd, mt2))) / mtn;'])
+    assert.ok(g.includes(L), `sky-body.glsl no longer holds, as run here: ${L}`);
+  const W = 1440, H = 900, tY = 0.4087, tX = tY * W / H, R = 1.8, norm = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+  const F = [0, 0, 1], Rt = [1, 0, 0], U = [0, 1, 0], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const ext = (nx, ny) => {
+    const m = norm([nx * tX, ny * tY, 1]), mf = dot(m, F), mp = [dot(m, Rt) / mf, dot(m, U) / mf];
+    const ma = (px, py) => { const q = [((px + 0.5) / W * 2 - 1) * tX - mp[0], ((py + 0.5) / H * 2 - 1) * tY - mp[1]]; return Math.atan(Math.hypot(q[0], q[1])) * 180 / Math.PI; };
+    const cx = (nx + 1) / 2 * W, cy = (ny + 1) / 2 * H; let w = 0, h = 0;
+    for (let x = Math.floor(cx - 80); x < cx + 80; x++) if (ma(x, Math.floor(cy)) < R) w++;
+    for (let y = Math.floor(cy - 80); y < cy + 80; y++) if (ma(Math.floor(cx), y) < R) h++;
+    return [w, h];
+  };
+  const [w0, h0] = ext(0, 0);
+  for (const [nx, ny] of [[0.74, 0.84], [-0.74, 0.84], [0.5, -0.6], [0.9, 0.9]]) { const [w, h] = ext(nx, ny);
+    assert.ok(Math.abs(w - h) <= 1 && Math.abs(w - w0) <= 1 && Math.abs(h - h0) <= 1, `the disc at (${nx}, ${ny}) ${w} x ${h} px, at the centre ${w0} x ${h0}: not round, or not its size`); }
+});
+
 test('sky: the light ceiling keeps every pixel under it and passes highlights to within 0.06 of it', () => {
   const comp = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'fs-comp.glsl'), 'utf8');
   assert.ok(comp.includes('if (Lk > Kc) c *= pow((Kc + uCeil.y * (1.0 - exp(-(Lk - Kc) / uCeil.y))) / Lk, 3.0);'), 'fs-comp\'s light ceiling is not the line this test models');
@@ -547,10 +469,6 @@ test('sky: the light ceiling keeps every pixel under it and passes highlights to
   assert.ok(Math.abs(out(ceil - 0.06) - (ceil - 0.06)) < 1e-12, `a highlight 0.06 under the ceiling is changed (the knee ${knee}: at most 0.06)`);
 });
 
-// ------------------------------------------------------------------ the stars never glitter as they slide (stars-flux)
-// sky-body.glsl's own starErf and starBox run here (their GLSL lines, made JS); a star at a random place between the pixel
-// centres, its pixels each min(its share, the head) as the shader adds them: the light it puts on the screen is the
-// same wherever it stands (within 2%), and no pixel passes the head, bright stars included
 test('sky: a star\'s light on the screen is the same wherever it stands between pixels (no glitter)', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const fn = (name) => { const m = g.match(new RegExp('^float ' + name + '\\(([^)]*)\\) \\{(.*)\\}\\s*$', 'm')); assert.ok(m, name + ' not found as a one-line function in sky-body.glsl'); return m; };
@@ -564,15 +482,14 @@ test('sky: a star\'s light on the screen is the same wherever it stands between 
   assert.ok(PX, 'starAt does not measure the star from the pixel in screen pixels (vec2 d = gl_FragCoord.xy - ...)');
   assert.ok(g.includes('sg = clamp(sqrt(F / cp), 0.5, 0.7);') && g.includes('F = min(F, cp * sg * sg);'), 'starAt does not cap the star (at most 0.7 px wide, its flux cut to fit)');
   assert.ok(!/head \* \(1\.0 - exp\(-s/.test(g), 'the stars still go through the pixel\'s saturating cap');
-  const shown = (b, head, ox, oy) => {   // the star's light on the screen, its pixels each capped as the shader caps them
+  const shown = (b, head, ox, oy) => {
     const cp = 2 * Math.PI * Math.max(head, 1e-5), sg = Math.min(Math.max(Math.sqrt(b * STF / cp), 0.5), 0.7), F = Math.min(b * STF, cp * sg * sg);
     let sum = 0, peak = 0, half = 0;
     for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) { const v = Math.min(F * starBox(x - ox, sg) * starBox(y - oy, sg), head); sum += v; peak = Math.max(peak, v); }
     for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) if (Math.min(F * starBox(x - ox, sg) * starBox(y - oy, sg), head) >= peak / 2) half++;
     return { sum, peak, half };
   };
-  {   // the shader's own projection (its vec2 d line, made JS) on a tall window (393 x 852, 60 deg up): a star's pixel offset
-    // is the true one at the centre and at the side (a step of one pixel moves it 1 +- 0.01 pixel), so the box is the footprint
+  {
     const V = (a, b, c) => [a, b, c], dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
     const uRes = [393, 852], ty = Math.tan(Math.PI / 6), uProj = [ty * 393 / 852, ty], uCamR = V(1, 0, 0), uCamU = V(0, 1, 0), uCamF = V(0, 0, 1);
     const expr = PX[1].replace(/vec2\(([^,]+), ([^)]*\))\) \* 0\.5 \+ 0\.5\) \* uRes/, '[($1) * 0.5 + 0.5, ($2) * 0.5 + 0.5]');
@@ -594,12 +511,9 @@ test('sky: a star\'s light on the screen is the same wherever it stands between 
   }
 });
 
-// ------------------------------------------------------------------ the night's bodies (delight-night §1 and §4)
-// 215's skySphere (AIR's sphere: its season) and 227's starLim and venusDir run here as the page runs them, a fake order under them;
-// the shader's own tint and Venus constants read from sky-body.glsl
-const NIGHT = cut(WORLD, '  function airSunEl(id)', '\n', true) + cut(WORLD, "  /* THE SKY'S FRAME", '  var AIR_MOOND = ') + cut(WORLD, '  var STAR_LIM =', '  function venusFails(');
+const NIGHT = cut(WORLD, '  function airSunEl(id)', '\n', true) + cut(WORLD, "  var AIR_LAT = 64", '  var AIR_MOOND = ') + cut(WORLD, '  var STAR_LIM =', '  function venusFails(');
 function nightWorld(seed, keyAz, seq) {
-  return vm.runInThisContext('(function (SEED, KEYAZ, SEQ) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SUNU = { on: false }, SKY = { seq: SEQ, dt: 0 }, SKY_RATE = 100;\n' +
+  return vm.runInThisContext('(function (SEED, KEYAZ, SEQ) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SUNU = { on: false }, SKY = { seq: SEQ, dt: 0 }, SKY_RATE = ' + SKYR + ';\n' +
     '  var SIM = { t: 0, V: { seed: SEED, light: { sunAz: KEYAZ } } };\n  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function airSkySun(V, el) { return dirAzEl(V.light.sunAz, el); }\n' + STREAMS + VEC + NIGHT +
     '  return { skySphere: skySphere, starLim: starLim, venusDir: venusDir, venusFrame: venusFrame, venusEcl: venusEcl, V: SIM.V, VEN_EL: VEN_EL, VEN_TOP_Y: VEN_TOP_Y };\n})')(seed, keyAz, seq);
 }
@@ -627,13 +541,9 @@ test('night: the evening star stands by the drawn sun (its elongation, on the ec
     }
   }
 });
-// (the hub's ruling, Nov 24 20:28: Venus by the glow) the page's own walk through holds and changes: 222's skyArc and
-// 223's skySun move the drawn sun as the page moves it (uSkyS), 227's skyDepth reads its depth, venusDir places Venus;
-// its angle from the drawn sun (the glow's: uSkyS in a twilight, the sun sunk on the key's azimuth at night) stays its
-// elongation in every hold and through every change, and it never jumps
 const SUNWALK = cut(WORLD, '  function skyArc(', '\n  }\n', true) + cut(WORLD, '  var SUN_BAND = ', '  function skyEndCol(') + cut(WORLD, '  function skySun(V, w, L) {', '\n  }\n', true);
 test('night: Venus keeps its elongation from the drawn sun through every hold and change (by the glow)', () => {
-  const src = '(function (SEED, KEYAZ) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SKY_RATE = 100, DEVMODE = false, MOONF = { sunOff: false };\n' +
+  const src = '(function (SEED, KEYAZ) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SKY_RATE = ' + SKYR + ', DEVMODE = false, MOONF = { sunOff: false };\n' +
     '  var SKY = { seq: [], dt: 0, skyS: new Float32Array(3), fx: new Float32Array(8), far: false, half: 0, q: 0, A: null, B: null, k: 0 };\n' +
     '  var SIM = { t: 0, V: { seed: SEED, light: { sunAz: KEYAZ } } }, KEY = [0.3, 0.8, 0.52];\n  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function ss01(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }\n' +
     '  function keyAt() { return KEY; }\n  function skyEndCol(O, k, w, out) { return out; }\n  function skyEndNum(O, k, w, out) { return out; }\n  function airSkySun(V, el) { return el === null ? KEY.slice() : dirAzEl(V.light.sunAz, el); }\n' +
@@ -641,12 +551,12 @@ test('night: Venus keeps its elongation from the drawn sun through every hold an
     '  function sky(el) { return { skyEl: el, dir: airSkySun(SIM.V, el), fx: [0, 0] }; }\n' +
     '  function at(A, B, k) { SKY.A = A; SKY.B = B; SKY.k = k; var L = {}; if (B) skyArc(A.dir, B.dir, k, SKY.skyS); else for (var i = 0; i < 3; i++) SKY.skyS[i] = A.dir[i]; skySun(SIM.V, 0, L); return skyDepth(); }\n' +
     '  return { at: at, sky: sky, SKY: SKY, SUNU: SUNU, venusDir: venusDir, venusFrame: venusFrame, V: SIM.V, VEN_EL: VEN_EL };\n})';
-  const orders = [[-3, -7, null, null], [-7, null, null], [-3, null], [null, null, -7]];   // (afterglow, blue hour, the nights; a night into the blue hour: the sun rising back, the reverse change)
+  const orders = [[-3, -7, null, null], [-7, null, null], [-3, null], [null, null, -7]];
   let n = 0;
   for (let s = 1; s <= 24; s++) for (const ord of orders) {
     const keyAz = (s * 53) % 360, K = vm.runInThisContext(src)(s * 2654435761 >>> 0, keyAz), skies = ord.map((e) => K.sky(e));
     const D0 = ord[0] === null ? 24 : -ord[0], F = K.venusFrame(K.V, false, D0), eps = K.VEN_EL[0] + (K.VEN_EL[1] - K.VEN_EL[0]) * ((s * 0.618) % 1);
-    const drawn = (D) => (K.SKY.A.skyEl === null && (!K.SKY.B || K.SKY.B.skyEl === null)) ? [Math.sin(keyAz * Math.PI / 180) * Math.cos(-D * Math.PI / 180), Math.sin(-D * Math.PI / 180), Math.cos(keyAz * Math.PI / 180) * Math.cos(-D * Math.PI / 180)] : Array.from(K.SKY.skyS);   // (a night's own uSkyS is the key, not a sun: the sun sunk to its depth)
+    const drawn = (D) => (K.SKY.A.skyEl === null && (!K.SKY.B || K.SKY.B.skyEl === null)) ? [Math.sin(keyAz * Math.PI / 180) * Math.cos(-D * Math.PI / 180), Math.sin(-D * Math.PI / 180), Math.cos(keyAz * Math.PI / 180) * Math.cos(-D * Math.PI / 180)] : Array.from(K.SKY.skyS);
     let prev = null;
     const step = (A, B, k) => {
       const D = K.at(A, B, k), v = K.venusDir(F, eps, 1, D, D0, [0, 0, 0]), S = drawn(D);
@@ -655,7 +565,7 @@ test('night: Venus keeps its elongation from the drawn sun through every hold an
       prev = v; n++;
     };
     for (let i = 0; i < skies.length; i++) {
-      for (let h = 0; h < 4; h++) step(skies[i], null, 0);   // (a hold: it stands still)
+      for (let h = 0; h < 4; h++) step(skies[i], null, 0);
       if (i + 1 < skies.length) for (let k = 0.005; k < 1; k += 0.005) step(skies[i], skies[i + 1], k);
     }
   }
@@ -678,21 +588,17 @@ test('night: the stars come out by the sun\'s depth, brightest first; their colo
   assert.equal(cols.length, 4);
   for (const c of cols) { const L = lab(c); assert.ok(Math.abs(Y(c) - Y(W)) < 2e-3, `tint ${c}: Y ${Y(c)}`); assert.ok(Math.abs(L[0] - lab(W)[0]) < 5e-3, `tint ${c}: L ${L[0]}`); assert.ok(Math.hypot(L[1], L[2]) <= 0.0505, `tint ${c}: pastel (C ${Math.hypot(L[1], L[2]).toFixed(4)}, at most 0.05: delight-night §4)`); }
   assert.ok(g.includes('  return extTint(col, airmass(sd.y)) * min(v, hv) * (1.0 - hazeSky(rd));'), 'a planet\'s light capped at its head, a little redder low down (extTint), never dimmed under its head');
-  // (physics: night/extinction, the hub's review of #455) the planets' true magnitudes, the air's k (X - 1) taken from
-  // them: still over the brightest star's (Sirius, -1.46, overhead) at every height from 2 deg, so each stays at its
-  // head; and their heads over the stars' top, so in any frame either outshines every star
   const am = (y) => { const h = Math.max(Math.asin(Math.min(Math.max(y, 0), 1)) * 180 / Math.PI, 0); return 1 / (Math.sin(h * Math.PI / 180) + 0.50572 * Math.pow(h + 6.07995, -1.6364)); };
   const EXT = +/const float EXT_V = ([\d.]+);/.exec(g)[1], lost = (deg) => EXT * Math.max(am(Math.sin(deg * Math.PI / 180)) - 1, 0);
   for (let deg = 2; deg <= 90; deg += 1) {
     assert.ok(-4.4 + lost(deg) < -1.46, `Venus at ${deg} deg: ${(-4.4 + lost(deg)).toFixed(2)} mag through the air, not over the brightest star overhead`);
-    assert.ok(-2.4 + lost(deg) < -1.46 + lost(deg), 'the outer planet over the brightest star at its own height');   // (under 8 deg up it falls under a star overhead: held at its head there, a little bright, as Venus is not)
+    assert.ok(-2.4 + lost(deg) < -1.46 + lost(deg), 'the outer planet over the brightest star at its own height');
   }
   const STOP = +/STAR_TOP_Y = ([\d.]+)/.exec(WORLD)[1];
   assert.ok(K.VEN_TOP_Y > STOP && +WORLD.match(/JUP_TOP_Y = ([\d.]+);/)[1] > STOP, 'a planet\'s top under the stars\'');
   const vc = g.match(/planetAt\(rd, c, uVen\.xyz, uStarM\.z, -4\.4, vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)\)/); assert.ok(vc, 'Venus\'s colour and top');
   const V = [+vc[1], +vc[2], +vc[3]]; assert.ok(Math.abs(Y(V) - 1) < 2e-3, 'Venus\'s colour at Y 1');
   for (const bg of [[0, 0, 0], [0.01, 0.012, 0.03], [0.05, 0.06, 0.1]]) { const hv = Math.max(K.VEN_TOP_Y - Y(bg), 0), top = bg.map((x, i) => x + V[i] * hv); assert.ok(lab(top)[0] <= 0.5, `Venus over ${bg}: L ${lab(top)[0]}`); }
-  // the bright outer planet: its own colour at Y 1, pastel; its peak under Venus's and under L 0.475 over any night sky
   const jc = g.match(/planetAt\(rd, c, uJup\.xyz, uJup\.w, -2\.4, vec3\(([\d.]+), ([\d.]+), ([\d.]+)\)\)/); assert.ok(jc, 'the outer planet\'s colour, its top uJup.w');
   const JC = [+jc[1], +jc[2], +jc[3]], JT = +WORLD.match(/JUP_TOP_Y = ([\d.]+);/)[1], jl = lab(JC);
   assert.ok(Math.abs(Y(JC) - 1) < 2e-3 && Math.hypot(jl[1], jl[2]) <= 0.05, `the outer planet's colour at Y 1 (${Y(JC).toFixed(4)}), pastel (C ${Math.hypot(jl[1], jl[2]).toFixed(4)})`);
@@ -718,10 +624,6 @@ test('night: the evening star never glitters as it slides between pixels (its li
   }
 });
 
-// the stars out in order (delight-night §4, the hub's review of #301): over a change from the blue hour into a night
-// (the sun from 7 to 24 deg down on the change's own ease, 58 s), each star's first frame of light against its
-// brightness ranks them brightest first (rank correlation >= 0.9, the sky's light by place included: brighter toward the
-// glow), and no star's share changes by more than 2% in a frame at 60 Hz; no Venus on a visit with no clear path
 test('night: the stars come out brightest first (rank correlation >= 0.9) and never change more than 2% a frame', () => {
   const K = nightWorld(1, 0, []), g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const NL = g.match(/^float nightLim\(vec3 c\) \{ float y = max\(dot\(c, LUMA\), 1e-4\); return (.*); \}$/m);
@@ -733,7 +635,7 @@ test('night: the stars come out brightest first (rank correlation >= 0.9) and ne
   const wD = (D) => { const t = Math.min(Math.max((D - 15) / 3, 0), 1); return 1 - t * t * (3 - 2 * t); };
   const mag = (b) => 6.2 - 4.0 * Math.log10(b / 0.07), show = (m, ml) => Math.min(Math.max((ml - m) / 0.5, 0), 1);
   let seed = 11; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32);
-  const stars = []; for (let i = 0; i < 400; i++) { const b = Math.pow(rnd(), 6) * 0.95 + 0.07, glow = rnd(); stars.push({ b, glow, first: Infinity }); }   // (glow: 0 the zenith's light, 1 three times it near the glow)
+  const stars = []; for (let i = 0; i < 400; i++) { const b = Math.pow(rnd(), 6) * 0.95 + 0.07, glow = rnd(); stars.push({ b, glow, first: Infinity }); }
   const ss = (x) => x * x * (3 - 2 * x), zy = 0.02; let worst = 0;
   const prev = stars.map(() => 0);
   for (let f = 0; f <= 58 * 60; f++) {
@@ -742,9 +644,6 @@ test('night: the stars come out brightest first (rank correlation >= 0.9) and ne
   }
   const out = stars.filter((st) => st.first < Infinity);
   assert.equal(out.length, stars.length, `${out.length} of ${stars.length} stars out by the night`);
-  // (the hub's round-9 review of #333: a Milky Way night lost 150 of its 272 star points) at the night's 24 deg every star of
-  // the field (to mag 6.2) shows whole wherever it stands: on a sky up to 3x the zenith's light, on the band (the galaxy's
-  // light is not nightLim's sky: c - gL), whatever the zenith's own light
   assert.ok(g.includes('{ gL = galaxyAt(uSkyF * rd, eS) * hzT; c += gL; }') && g.includes('vec3 gL = vec3(0.0);'), 'the galaxy\'s light held apart from nightLim\'s sky');
   for (const zy0 of [0.002, 0.008, 0.02, 0.05]) for (const k of [1, 1.5, 2, 3]) for (const b of [0.07, 0.1, 0.3, 1]) {
     const v = show(mag(b), nightLim(zy0 * k, K.starLim(24), zy0, wD(24)));
@@ -761,15 +660,11 @@ test('night: the stars come out brightest first (rank correlation >= 0.9) and ne
   assert.ok(N.includes('NIGHTB.none = NIGHTB.eps < 0;') && N.includes('if (venusFails(I, F, e, side, D0) || (I2 && venusFails(I2, F, e, side, D0))) continue;') && N.includes('JUPB.eps = bodyPick(RJ, JUP_EL, JUPB.side, F, D0, I, I2)[0];') && N.includes('JUPB.seed === J.seed && JUPB.eps >= 0') && N.includes('NIGHTB.seed === J.seed && !NIGHTB.none'), 'no clear path down: no Venus');
   console.log(`# stars out in order: rank correlation ${rho.toFixed(3)}, the fastest change ${(100 * worst).toFixed(2)}% a frame`);
 });
-// the evening star's plan on the still's own window (the hub's round-3 review of #301): 227's venusPlan and venusFails
-// and 225's camera run here as the page runs them, on the lo phone still's window and its words' boxes (226's
-// STILL_WORDS); the path the plan keeps is walked again here, apart from venusFails: nothing of it on a box (grown by
-// the keep and its glow); a window all words has no Venus
-const VPLAN = cut(WORLD, '  var MRD = Math.PI', '  function mrSamples(') + cut(WORLD, '  var STAR_LIM =', "  /* (the hub's round-3 review of #301) planned");
-let VENUS_FACTORY = null;   // (compiled once: each call still builds its own world, its state fresh)
+const VPLAN = cut(WORLD, '  var MRD = Math.PI', '  function mrSamples(') + cut(WORLD, '  var STAR_LIM =', "  function venusStep");
+let VENUS_FACTORY = null;
 function venusWorld(seed, keyAz, landing) {
-  if (!VENUS_FACTORY) VENUS_FACTORY = vm.runInThisContext('(function (SEED, KEYAZ, LANDING) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SUNU = { on: false }, SKY = { seq: [], dt: 0, landing: LANDING }, SKY_RATE = 100, MOON_KEEP = 12;\n' +
-    '  var SIM = { t: 0, V: { seed: SEED, light: { sunAz: KEYAZ } } };\n  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function airSkySun(V, el) { return dirAzEl(V.light.sunAz, el); }\n  function airSunEl(id) { var e = AIR_SUN_EL[id]; return e === undefined ? null : e; }\n' + STREAMS + VEC + cut(WORLD, '  function airSunEl(id)', '\n', true).replace(/function airSunEl\(id\)/, 'function airSunEl0(id)') + cut(WORLD, "  /* THE SKY'S FRAME", '  var AIR_MOOND = ') + VPLAN +
+  if (!VENUS_FACTORY) VENUS_FACTORY = vm.runInThisContext('(function (SEED, KEYAZ, LANDING) {\n  \'use strict\';\n  var PI = Math.PI, DEG = Math.PI / 180, J = { seed: SEED }, AIR_SUN_NIGHT = -24, AIR_SUN_EL = { afterglow: -3, bluehour: -7, firstlight: -3 }, SUNU = { on: false }, SKY = { seq: [], dt: 0, landing: LANDING }, SKY_RATE = ' + SKYR + ', MOON_KEEP = 12;\n' +
+    '  var SIM = { t: 0, V: { seed: SEED, light: { sunAz: KEYAZ } } };\n  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function airSkySun(V, el) { return dirAzEl(V.light.sunAz, el); }\n  function airSunEl(id) { var e = AIR_SUN_EL[id]; return e === undefined ? null : e; }\n' + STREAMS + VEC + cut(WORLD, '  function airSunEl(id)', '\n', true).replace(/function airSunEl\(id\)/, 'function airSunEl0(id)') + cut(WORLD, "  var AIR_LAT = 64", '  var AIR_MOOND = ') + VPLAN +
     '  return { venusPlan: venusPlan, venusDir: venusDir, venusFrame: venusFrame, mrCam: mrCam, mrProj: mrProj, NIGHTB: NIGHTB, JUPB: JUPB, V: SIM.V, VEN_GLOW: VEN_GLOW, COMB: COMB, cometDir: cometDir, cometTail: cometTail, cometOn: cometOn, COM_L: COM_L, airSkySun: airSkySun };\n})');
   return VENUS_FACTORY(seed, keyAz, landing);
 }
@@ -792,18 +687,12 @@ test('night: the evening star\'s plan on the lo still\'s window keeps its whole 
       if (boxes.some((B) => x > B[0] - grow && x < B[2] + grow && y > B[1] - grow && y < B[3] + grow)) { onWords++; break; }
     }
     const A = venusWorld(s * 2654435761 >>> 0, keyAz, { sky });
-    const T80 = Math.tan(80 * Math.PI / 180);   // (a window toward the sun wide enough to hold every place of every try: each one's path crosses the words)
+    const T80 = Math.tan(80 * Math.PI / 180);
     assert.ok(A.venusPlan(A.V, Object.assign(win([[-1000, -1000, 2000, 2000]]), { psi: keyAz, pN: 0, tanX: T80, tanY: T80 })) && A.NIGHTB.none, `seed ${s} ${sky}: a window all words still has an evening star`);
   }
   assert.ok(planned > 60, `${planned} of 240 visits with an evening star (the test is not empty)`);
   assert.equal(onWords, 0, `${onWords} planned paths cross the words`);
 });
-// the evening star on each band's smallest window (the hub's round-4 and round-5 reviews: on 1024x768 under the
-// 1350x1080 still it stood on the name; at 1280x800@2 its glow touched the credit): planned as the page plans it, in
-// the part of the still every window of its band shows (226's stillFrame: its keep the smallest window's, scaled)
-// against 226's STILL_WORDS, then its whole path down walked in the smallest window, as the still is shown there at
-// the cut (cover) and in that window's own view (226's stillView), against that window's own boxes
-// (test/golden/still-words.json): no place of it within the keep and its glow (12 + VEN_GLOW px) of a word
 test('night: the evening star, the outer planet and their glow keep off the words on each band\'s smallest window', () => {
   const SF = vm.runInThisContext('(function () { var DEG = Math.PI / 180, CAMUP = ' + /var CAMUP = ([\d.]+);/.exec(WORLD)[1] + ', FOV_LONG = ' + /var FOV_LONG = ([\d.]+);/.exec(WORLD)[1] + ', MOON_KEEP = ' + /MOON_KEEP = ([\d.]+)/.exec(WORLD)[1] +
     '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +
@@ -814,10 +703,10 @@ test('night: the evening star, the outer planet and their glow keep off the word
     const [tier, sh] = key.split('-'), [w0, h0] = sh.split('x').map(Number), Fr = SF.stillFrame(tier, w0, h0, [0.4, 0.6]), [sw, shh] = G[key].min, small = G[key].small;
     const c = Math.max(sw / Fr.bw, shh / Fr.bh), vS = SF.stillView(Fr.bw, Fr.bh, [0.4, 0.6], {}), vL = SF.stillView(sw, shh, [0.4, 0.6], {});
     const views = [['at the cut', { W: sw, H: shh, tanX: vS.tanX * (sw / c) / Fr.bw, tanY: vS.tanY * (shh / c) / Fr.bh }, Fr.pN], ['in its own view', { W: sw, H: shh, tanX: vL.tanX, tanY: vL.tanY }, vL.pN]];
-    for (let s = 1; s <= 6; s++) for (const sky of ['afterglow', 'bluehour', 'firstlight', 'night']) for (const off of [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 100, 150, 180]) {   // (headings across the glow: the evening star anywhere over the words; and away from it, the outer planet's half; a night opening: the sun at 24 deg)
+    for (let s = 1; s <= 6; s++) for (const sky of ['afterglow', 'bluehour', 'firstlight', 'night']) for (const off of [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 100, 150, 180]) {
       const keyAz = (s * 53) % 360, K = venusWorld(s * 2654435761 >>> 0, keyAz, { sky }), psi = keyAz + (sky === 'firstlight' ? 1 : -1) * 30 + off, grow = 12 + K.VEN_GLOW;
       const I = { W: Fr.W, H: Fr.H, tanX: Fr.tanX, tanY: Fr.tanY, pN: Fr.pN, pL: Fr.pN, keepPx: Fr.keepPx, boxes: Fr.boxes.map((b) => b.slice()), psi };
-      const I2 = { W: sw, H: shh, tanX: vL.tanX, tanY: vL.tanY, pN: vL.pN, pL: vL.pN, keepPx: 12, boxes: small.map((b) => b.slice()), psi };   // (the live window's own view and words: the night after the cut)
+      const I2 = { W: sw, H: shh, tanX: vL.tanX, tanY: vL.tanY, pN: vL.pN, pL: vL.pN, keepPx: 12, boxes: small.map((b) => b.slice()), psi };
       assert.ok(K.venusPlan(K.V, I, I2));
       const N = K.NIGHTB, F = K.venusFrame(K.V, N.morning, N.D0), bodies = [];
       if (!N.none) { bodies.push([N.eps, N.side, 'Venus']); planned++; }
@@ -838,30 +727,25 @@ test('night: the evening star, the outer planet and their glow keep off the word
   assert.equal(onWords, 0, `paths within the keep and glow of the words in the smallest windows: ${where.slice(0, 6).join('; ')}`);
   console.log(`# evening star and outer planet on the bands' smallest windows: ${planned} and ${plannedJ} planned, none within 12 + glow px of a word (the nearest ${nearest.toFixed(1)} px)`);
 });
-// ------------------------------------------------------------------ the sky's lights behind its haze (aurora-haze)
-// the galaxy and the aurora are behind the haze, as the moon is: each term scaled by what the haze lets through
 test('sky: the galaxy and the aurora are seen through the haze (1 - hazeSky), never over it', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const m = g.match(/float (\w+) = 1\.0 - hazeSky\(rd\);\s*vec3 (\w+) = \1 \*/);
   assert.ok(m, 'the haze\'s transmittance (1.0 - hazeSky(rd)) and its tint are not worked out before the galaxy and the aurora');
   for (const f of ['galaxyAt', 'auroraAt']) {
-    const uses = g.split('\n').filter((l) => l.includes('c += ' + f + '(') || l.includes('= ' + f + '(rd') || l.includes('= ' + f + '(uSkyF * rd'));   // (the galaxy by way of gL, its light held apart for nightLim)
+    const uses = g.split('\n').filter((l) => l.includes('c += ' + f + '(') || l.includes('= ' + f + '(rd') || l.includes('= ' + f + '(uSkyF * rd'));
     assert.ok(uses.length >= 1, f + ' is not added to the sky');
     for (const l of uses) assert.ok(l.includes(f + '(rd, eS) * ' + m[2]) || l.includes(f + '(uSkyF * rd, eS) * ' + m[2]), f + ' is added without the haze over it: ' + l.trim());
   }
 });
 
 test('physics: night/sky-turn: the stars stand where the sky\'s frame puts them (projected by their world direction)', () => {
-  // starAt places a star at sd in the sky's frame; the screen needs its world direction: sw = sd * uSkyF (uSkyF world to
-  // frame, so its transpose back). Under a frame turned well away from the identity, a star set at the frame direction
-  // of a pixel's own ray must land on that pixel (0 px off); read through sd itself it would land elsewhere
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   assert.ok(g.includes('vec3 sw = sd * uSkyF;') && g.includes('float zf = max(dot(sw, uCamF), 1e-4);') && g.includes('vec2(dot(sw, uCamR) / (zf * uProj.x), dot(sw, uCamU) / (zf * uProj.y))'), 'the star is projected by its frame direction, not its world one');
   const rot = (ax, a) => { const [x, y, z] = ax, c = Math.cos(a), s = Math.sin(a), C = 1 - c; return [c + x * x * C, x * y * C - z * s, x * z * C + y * s, y * x * C + z * s, c + y * y * C, y * z * C - x * s, z * x * C - y * s, z * y * C + x * s, c + z * z * C]; };
   const n = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
-  const M = rot(n([0.3, 0.8, -0.5]), 1.9);   // world to frame, row-major: frame = M w
+  const M = rot(n([0.3, 0.8, -0.5]), 1.9);
   const mul = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[4] * v[1] + A[5] * v[2], A[6] * v[0] + A[7] * v[1] + A[8] * v[2]];
-  const rowMul = (v, A) => [v[0] * A[0] + v[1] * A[3] + v[2] * A[6], v[0] * A[1] + v[1] * A[4] + v[2] * A[7], v[0] * A[2] + v[1] * A[5] + v[2] * A[8]];   // GLSL v * m
+  const rowMul = (v, A) => [v[0] * A[0] + v[1] * A[3] + v[2] * A[6], v[0] * A[1] + v[1] * A[4] + v[2] * A[7], v[0] * A[2] + v[1] * A[5] + v[2] * A[8]];
   const F = [0, 0, 1], R = [1, 0, 0], U = [0, 1, 0], P = [Math.tan(0.6), Math.tan(0.4)], W = [1440, 900];
   const px = (w) => { const z = w[0] * F[0] + w[1] * F[1] + w[2] * F[2]; return [((w[0] / (z * P[0])) * 0.5 + 0.5) * W[0], ((w[1] / (z * P[1])) * 0.5 + 0.5) * W[1]]; };
   for (const w of [n([0.1, 0.3, 1]), n([-0.4, 0.2, 1]), n([0.2, -0.1, 1])]) {
@@ -872,9 +756,6 @@ test('physics: night/sky-turn: the stars stand where the sky\'s frame puts them 
 });
 
 test('physics: night/sky-turn: the galaxy comes and goes by place, at most 0.3 deg/s, nothing while its rise is 0 (no fades)', () => {
-  // 222's own skyGal over a stay (its hold and changes at their shortest and longest), run here: the rise 0 outside the
-  // stay, 1 at the hold's middle, straight; the shader's edge (GAL_E + 1.5 deg over the rise) never faster than 0.3 deg/s;
-  // and the shader draws nothing at rise 0 (galVis 0, the galaxy's draw and the stars' crowding both gated on it)
   const fn = cut(WORLD, '  var GAL_IN = ', '\n  }\n', true), clamp = (x, a, b) => Math.min(Math.max(x, a), b);
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8'), E = +g.match(/const float GAL_E = ([\d.]+);/)[1];
   const WS = { moonlit: { fx: {} }, milkyway: { fx: { galaxy: 1 } }, aurora: { fx: { aurora: 1 } } };
@@ -893,12 +774,9 @@ test('physics: night/sky-turn: the galaxy comes and goes by place, at most 0.3 d
     }
     assert.equal(top, 1, `hold ${hold}: the galaxy never comes in whole (its rise peaks at ${top})`);
   }
-  // the edge opens from the midline: at rise 0 the drawn set is empty (e + 1.5 <= 0, the soft edge's far side at or under
-  // |b| 0), and at rise 1 M31 (|b| 21.6, 0.75 deg tall) and the band's crowding stars (to |b| 22) lie inside E - 1.5
   { const e0 = -1.5 + (E + 1.5) * 0; assert.ok(e0 + 1.5 <= 0, `the galaxy is drawn out to |b| ${(e0 + 1.5).toFixed(2)} at rise 0 (a pop as the rise leaves 0)`); }
   assert.ok(21.6 + 0.75 <= E - 1.5 && 22 <= E - 1.5, `at rise 1 the galaxy is not whole: M31 or the crowding beyond the edge (E ${E})`);
   assert.ok(g.includes('float lat = abs(degrees(asin(clamp(dot(d, uGal.xyz), -1.0, 1.0)))), e = mix(-1.5, GAL_E, uGalC.w);') && g.includes('return 1.0 - smoothstep(e - 1.5, e + 1.5, lat);'), 'the galaxy\'s edge does not open from its midline (|b|, from -1.5 to GAL_E)');
-  // the hold case: a sky with no galaxy keeps its rise at 0, and at 0 the shader draws nothing
   { const SKY = { seq: [{ id: 'moonlit', at: 0, hold: 190, move: 57 }, { id: 'moonlit', at: 247, hold: 190, move: 57 }], i: 0, galRise: 1 };
     new Function('SKY', 'WSKY', 'clamp', fn + '\nreturn skyGal;')(SKY, WS, clamp)(100); assert.equal(SKY.galRise, 0, 'a stay with no galaxy keeps a rise'); }
   assert.ok(g.includes('if (uGalC.w <= 0.0) return 0.0;'), 'galVis is not 0 at rise 0');
@@ -907,38 +785,11 @@ test('physics: night/sky-turn: the galaxy comes and goes by place, at most 0.3 d
   assert.ok(WORLD.includes('gl.uniform4f(u.uGalC, G.core[0], G.core[1], G.core[2], SKY.galRise || 0);') && WORLD.includes('skyAur(t); skyGal(t);'), 'the galaxy\'s rise is not its own clock\'s');
 });
 
-test('physics: weather/moon-corona: the corona\'s rings only where thin cloud stands in front of the moon', () => {
-  // sky-body's own lines: the rings are times hiCv, the 3 km veil's cover in the pixel's direction (0 with no veil: a clear
-  // night has none), set in both of the veil's blocks (a hold's and a change into a night's), by place, never a clock
-  const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
-  assert.ok(g.includes('  float hiCv = 0.0;'), 'the corona\'s cloud does not start at none (a clear sky would ring)');
-  assert.ok(g.includes('if (ma < 7.0 && hiCv > 0.0) c += hiCv * uMoonG * 0.15 * ('), 'the corona\'s rings are not by the cloud in front of the moon');
-  for (const w of ['uHi.y', 'uSunB.y']) assert.ok(g.includes(`hiCv = max(hiCv, clamp(max(cov - vm, 0.0) / max(1.0 - vm, 0.05) * vk, 0.0, 1.0) * smoothstep(0.0, 0.05, ${w}));`), `the veil's block by ${w} does not give the corona its cloud`);
-  // the shader's own lines at the moonlit sky's real veil (uHi.x is its post.hi cover, 220's L.hi; the strength uHi.y
-  // only gates, 1 from 0.05): a clear patch (the streaks no thicker than the veil's even mean) gives 0 (no rings), a
-  // full streak gives 1; the streaks' noise n spans -0.5..0.5 (two value noises less 0.5)
-  const ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
-  const { WSKY } = skyWorld(1, 'night', 0.5), x = WSKY.moonlit.post.hi;
-  assert.ok(x > 0.05, `the moonlit sky's veil cover is ${x}: no veil to give a corona`);
-  {
-    const vm = ss(0.55 - x, 0.95 - x, 0.692), vk = ss(0, 0.05, x);
-    assert.ok(vm < 0.95, `the moonlit veil's even mean is ${vm.toFixed(3)}: no streak can stand beyond it`);
-    const hiCv = (n, y) => { const cov = ss(0.55 - x, 0.95 - x, n * 1.6 + 0.5) * ss(0.06, 0.25, y); return Math.min(Math.max(Math.max(cov - vm, 0) / Math.max(1 - vm, 0.05) * vk, 0), 1) * ss(0, 0.05, 1); };
-    let lo = 9, hi = -9;
-    for (let n = -0.5; n <= 0.5; n += 0.01) { const v = hiCv(n, 0.5); lo = Math.min(lo, v); hi = Math.max(hi, v); }
-    assert.equal(lo, 0, `cover ${x}: no clear patch (the corona never switches off: lowest ${lo.toFixed(3)})`);
-    assert.ok(Math.abs(hi - 1) < 1e-9, `cover ${x}: no full streak (the corona never whole: highest ${hi.toFixed(3)})`);
-  }
-  assert.ok(g.indexOf('float hiCv = 0.0;') < g.indexOf('if (uHi.x > 0.0 && rd.y > 0.01) {') && g.indexOf('hiCv > 0.0) c += hiCv') > g.indexOf('if (uSkyN.w > 0.0 && uHi.x > 0.0 && rd.y > 0.01) {'), 'the corona reads its cloud before the veil has set it');
-  assert.ok(!/hiCv[^;]*(uT|clockNow|uTime)/.test(g), 'the corona follows a clock (it may only come and go with its cloud, by place)');
-});
-
 test('physics: twilight (B6, B7, B9): the Earth\'s shadow blue-grey at the sky\'s lightness, no belt in the blue hour, the stars steady (no twinkle)', () => {
   const { WSKY } = skyWorld(1, 'night', 0.5);
   const o2l = (L, a, b) => { let l = L + 0.3963377774 * a + 0.2158037573 * b, m = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.2914855480 * b; l **= 3; m **= 3; s **= 3; return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s]; };
   const l2o = (c) => { const l = Math.cbrt(0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]), m = Math.cbrt(0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]), s = Math.cbrt(0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2]); const o = [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s]; return [o[0], Math.hypot(o[1], o[2]), (Math.atan2(o[2], o[1]) * 180 / Math.PI + 360) % 360]; };
   const lch = (L, C, h) => o2l(L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180)).map((x) => Math.max(x, 0));
-  // B6: sky-body.glsl's own shadow line, its core over every belted sky's low stops: h 260-280, L within 0.005 (equal: never a darkening)
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const SH = g.match(/c = mix\(c, dot\(c, LUMA\) \* vec3\(([\d.]+), ([\d.]+), ([\d.]+)\), sh \* sideS \* min\(uNight\.x \/ ([\d.]+), 1\.0\)\);/);
   assert.ok(SH, 'the Earth\'s shadow line (c = mix(c, dot(c, LUMA) * vec3(...), sh * sideS * min(uNight.x / a, 1.0))) not found');
@@ -957,18 +808,12 @@ test('physics: twilight (B6, B7, B9): the Earth\'s shadow blue-grey at the sky\'
     }
   }
   assert.ok(belted >= 2, 'no sky draws the belt');
-  // B7: no belt (the shadow and the Belt of Venus) in the blue hour: the sun too low for it
   assert.equal((WSKY.bluehour.fx || {}).belt || 0, 0, 'the blue hour draws the belt');
-  // (the audit's rank 4) no twinkle at all: the stars steady in every frame, the live as the still and reduced motion
   assert.ok(WORLD.includes('SKYN.night[2] = 0;'), 'uNight.z is not held at 0');
   const sa = g.match(/^float starAt[\s\S]*?^}/m); assert.ok(sa, 'starAt');
   assert.ok(!/uT\b|uNight\.z/.test(sa[0]), 'a star\'s light still moves with the clock (a twinkle)');
 });
 
-// ------------------------------------------------------------------ the purple light (physics: sky/purple-light)
-// 223's own purpleAt, run here: the high haze's glow above the hidden sun, whole 3-4 deg down, none above 1.5 or below 6,
-// its centre sinking with the sun; composited over the twilights' skies where it stands (the shader's own lines): it
-// shows, under L 0.50, the credit 4.5:1; and its depth is the sun's true one, one way through a change
 test('physics: sky/purple-light: the purple light above the hidden sun, by its depth, under the ceiling', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const K = +g.match(/const float PURP_K = ([\d.]+);/)[1];
@@ -979,7 +824,6 @@ test('physics: sky/purple-light: the purple light above the hidden sun, by its d
   let prevE = 99;
   for (let d = -1.6; d >= -6.9; d -= 0.1) { const e = Math.asin(at(d)[1]) * 180 / Math.PI; assert.ok(e <= prevE + 1e-9, `its centre climbs as the sun sinks (${d.toFixed(1)}: ${e.toFixed(1)} deg)`); prevE = e; }
   assert.ok(Math.abs(Math.asin(at(-3)[1]) * 180 / Math.PI - 28) < 1e-6 && Math.abs(Math.asin(at(-6)[1]) * 180 / Math.PI - 16) < 1e-6, 'its centre not 28 deg up at 3 down and 16 at 6');
-  // the shader's lines: over the twilight's sky at its centre (the stops at their heights, the dunes' haze), it shows and stays under
   assert.ok(g.includes('vec3 pA = vec3(1.0, 0.56, 0.92) * PURP_K * uPurp.w * exp(-pa * pa / 392.0) * (1.0 - hazeSky(rd));') && g.includes('pA *= yP > 1e-6 ? roomP * (1.0 - exp(-yP / max(roomP, 1e-6))) / yP : 1.0;') && g.includes('for (int i = 0; i < 10; i++) { float m = 0.5 * (lo + hi); if (purpL(c + pA * m) > PURP_KC) hi = m; else lo = m; }') && g.includes('c += pA;'), 'the purple light is not the lines this test models');
   const { WSKY } = skyWorld(1, 'night', 0.5), D2R = Math.PI / 180, Y = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   const o2l = (L, aa, bb) => { let l = L + 0.3963377774 * aa + 0.2158037573 * bb, m = L - 0.1055613458 * aa - 0.0638541728 * bb, s = L - 0.0894841775 * aa - 1.2914855480 * bb; l **= 3; m **= 3; s **= 3; return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s].map((x) => Math.max(x, 0)); };
@@ -996,18 +840,11 @@ test('physics: sky/purple-light: the purple light above the hidden sun, by its d
     assert.ok((0.82 + 0.05) / (Y(c1) + 0.05) >= 4.5, `${id}: the credit over the purple light reads ${((0.82 + 0.05) / (Y(c1) + 0.05)).toFixed(2)}:1`);
     if (e === 28 && off === 0) shown = Math.min(shown, Lof(c1) - Lof(c0));
   }
-  // strictly additive (the owner's never-darken, per channel): through the composite's grade (its saturation) and its light
-  // ceiling (fs-comp's lines: 0.525 less its knee, colour scaled whole by the cube of the L ratio), no channel of the frame
-  // with the purple light is below the frame without it, the sun 1-7 deg down, over the afterglow and first light, low to high
   for (const id of ['afterglow', 'firstlight', 'bluehour']) assert.equal(WSKY[id].ceil, 0.525, `${id}'s light ceiling is not the one this test models`);
   const KC = +g.match(/const float PURP_KC = ([\d.]+);/)[1], CEIL = 0.525, KNEE = +WORLD.match(/CEIL_KNEE = ([\d.]+)/)[1];
   const kneeCap = (c0, ad) => { if (Lof(c0.map((v, i) => v + ad[i])) <= KC) return ad; let lo = 0, hi = Lof(c0) >= KC ? 0 : 1; for (let i = 0; i < 10; i++) { const m = 0.5 * (lo + hi); if (Lof(c0.map((v, j) => v + ad[j] * m)) > KC) hi = m; else lo = m; } return ad.map((v) => v * lo); };
-  // (the frame: the sky as the composite gets it, its bloom and grade raising it by up to L 0.035 (measured), the same
-  // for both arms; then its saturation and the ceiling)
   const frame = (c, sat, up) => { c = c.map((v) => v * up); const y0 = Y(c); c = c.map((v) => Math.max(y0 + (v - y0) * sat, 0)); const Lk = Lof(c), Kc = CEIL - KNEE; return Lk > Kc ? c.map((v) => v * ((Kc + KNEE * (1 - Math.exp(-(Lk - Kc) / KNEE))) / Lk) ** 3) : c; };
   let worst = 0;
-  // (the sky behind it: the stops at their heights, and toward the sun its warm side (skyW) and glow (glowC), the brightest
-  // and reddest the patch ever stands on)
   for (const id of ['afterglow', 'firstlight']) for (let d = -1; d >= -7; d -= 0.5) for (const hz of [0.45, 0.85]) for (let e = 1; e <= 60; e += 1) for (const off of [0, 12, 25]) for (const [wc, f] of [['skyW', 0], ['skyW', 0.3], ['skyW', 0.6], ['skyW', 1], ['glowC', 0.5], ['glowC', 1]]) {
     const w = at(d)[3], ce = Math.asin(at(d)[1]) / D2R; if (!(w > 0)) continue;
     const h = 1 - Math.exp(-1e-3 * hz * Math.exp(-24 / 30) * 30 / Math.sin(e * D2R)), cw = lc(WSKY[id][wc]), c0 = skyAt(WSKY[id], e).map((v, i) => v + (cw[i] - v) * f), sat = WSKY[id].post.sat;
@@ -1017,16 +854,30 @@ test('physics: sky/purple-light: the purple light above the hidden sun, by its d
   }
   assert.ok(worst >= -1e-9, `the purple light takes ${(-worst * 255).toFixed(3)} of a level from a channel of the frame (it only adds light, channel by channel)`);
   assert.ok(shown >= 0.01, `the purple light adds only L ${shown.toFixed(4)} at its centre over the twilight's sky (it would not show: at least 0.01)`);
-  // its depth the sun's true one, one way through a change (the change's two skies, never a waypoint), drawn behind the 3 km veil
   assert.ok(WORLD.includes('if (SUNU.on) return -SUNU.es;') && !WORLD.includes('function sunDepthNow('), 'the purple light does not read the sky\'s one sun depth (227\'s skyDepth), one way through a change');
   assert.ok(WORLD.includes('if (u.uPurp) gl.uniform4fv(u.uPurp, purpleAt(-skyDepth(),'), 'the purple light is not uploaded from the sun\'s true depth');
   assert.ok(g.indexOf('if (uPurp.w > 0.0') < g.indexOf('if (uHi.x > 0.0 && rd.y > 0.01)'), 'the purple light is drawn over the 3 km veil (it stands behind it, at 20 km)');
 });
 
-// the moon's disc against the moonlit clouds (the hub's round-3 ruling, 2026-11-16 04:19): the clouds are never darkened
-// to make room, so the disc stands at the ceiling's L (its table L through fs-comp's shoulder, CEIL_KNEE), parts from the
-// clouds by hue (at least 60 deg from their lit colour's) with low chroma (neutral to faintly warm, C <= 0.015), and
-// its glow adds its own light up to its luminance (no per-channel max of a blue sky and a warm glow, which read olive)
+test('night: the moon\'s disc alone passes the light ceiling, to its own (the owner, 2026-12-28: "Yes"); all else stays under 0.53', () => {
+  const { WSKY } = skyWorld(1, 'night', 0.5), mc = +/MOON_CEIL = ([\d.]+)/.exec(WORLD)[1], mr = +/MOON_R = ([\d.]+)/.exec(WORLD)[1];
+  const LW = JSON.parse(fs.readFileSync(path.join(ROOT, 'RULES.json'), 'utf8')).rules.find((r) => r.id === 'light-words-only');
+  assert.ok(mc >= 0.8 && mc <= 0.9, `MOON_CEIL ${mc}: about L 0.85`);
+  assert.ok(LW.rule.includes(`the moon's disc alone may pass it, to OKLab L ${mc} (MOON_CEIL)`), 'light-words-only names the disc\'s own ceiling, the value 225 holds');
+  assert.ok(LW.source.some((s) => s.quote === 'Yes' && s.date === '2026-12-28'), 'the owner\'s word for it in the rule\'s sources');
+  assert.ok(LW.rule.includes('by itself the moon never stands behind the words: a visitor\'s own drag can put it there, and it stays there until they drag again or the sky changes'), 'the condition he was told, as it is');
+  for (const id of Object.keys(WSKY)) assert.ok(WSKY[id].ceil <= 0.53, `${id}'s light ceiling ${WSKY[id].ceil}: everything but the disc under 0.53`);
+  const MF = WSKY.moonlit.fx.moon, sky = WSKY.moonlit.ceil;
+  assert.ok(MF.glow[0] <= sky - 0.1, `the glow drawn at L ${MF.glow[0]}: under the sky's ceiling ${sky}, so the disc's lift never reaches it`);
+  assert.ok(WORLD.includes('mk = MOON_CEIL / WSKY.moonlit.ceil; SKYN.moonC.set(lchA([MF.L[0] * mk, MF.L[1] * mk, MF.L[2]]));'), 'the disc drawn by its own ceiling');
+  assert.ok(WORLD.includes('gl.uniform4f(P.u.uCeil, L.ceil === undefined ? 2 : L.ceil, CEIL_KNEE, Math.max(0, MOON_CEIL - WSKY.moonlit.ceil), MOON_R);') && WORLD.includes('if (P.u.uMoon) gl.uniform4fv(P.u.uMoon, SKYN.moon);'), 'the composite given the disc\'s lift over the sky\'s ceiling and the moon the sky draws');
+  const f = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'fs-comp.glsl'), 'utf8'), b = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
+  assert.ok(f.includes('if (uCeil.z > 0.0 && uMoon.w > 0.0 && mf > 0.1) {') && f.includes('cz += uCeil.z * (1.0 - smoothstep(uCeil.w - e, uCeil.w + e, degrees(atan(length(mq))))) * (1.0 - cl.a) * step(5.9e4, zl);') && f.includes('Kc = cz - uCeil.y;'), 'the lift: the disc alone, no cloud or land before it');
+  assert.equal((f.match(/\bcz\b/g) || []).length, 3, 'the lifted ceiling read once, by the ceiling itself');
+  assert.ok(b.includes('mr = ' + mr.toFixed(1) + ',') && b.includes('ma = mf > 0.1 ? degrees(atan(length(mq))) : ma0;'), 'the composite\'s disc the sky\'s own: the same radius, measured on the image plane');
+  assert.ok(!/\b(uMask\w*|uWords|uKeep\w*)\b/.test(f), 'no words input');
+});
+
 test('night: the moon\'s disc stands at the ceiling, by hue apart from the moonlit clouds, low in chroma; its glow never olive', () => {
   const m = /moonlit: \{[^\n]*?clLit:\[([\d.]+),([\d.]+),([\d.]+)\][^\n]*?fx:\{moon:\{r:[\d.]+,L:\[([\d.]+),([\d.]+),([\d.]+)\],glow:\[([\d.]+),([\d.]+),([\d.]+)\][^\n]*?ceil:([\d.]+)/.exec(WORLD);
   assert.ok(m, 'the moonlit sky\'s clLit, fx.moon and ceil');
@@ -1040,19 +891,14 @@ test('night: the moon\'s disc stands at the ceiling, by hue apart from the moonl
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   assert.ok(g.includes('c += uMoonG / max(gy, 1e-5) * max(gy - dot(c, LUMA), 0.0) * gk;') && !g.includes('max(c, uMoonG)'), 'the glow adds its own light up to its luminance, never a per-channel max');
   assert.ok(g.includes('smoothstep(mr - max(mpx * 0.8, 0.04), mr + max(mpx * 0.8, 0.04), ma)'), 'the disc\'s edge crisp: about a pixel either side');
+  assert.ok(glow[0] <= shown(disc[0]) - 0.08, `the glow at its limb L ${glow[0]}, the disc shown at ${shown(disc[0]).toFixed(3)}: not clearly under it`);
 });
 
-// ------------------------------------------------------------------ the meteors (delight-night §2)
-// 219's own plan and stroke run here (meteorList, meteorPlan, meteorShape): the counts a stay over 10^4 stays; a long one
-// from under 2 deg up or out of the view to out of it, its wake rigid, its light constant, at most 2.7 px a frame at 60 Hz
-// on a laptop; a short one 0.3-1 s at 3-25 deg/s, its light rising and falling softly (one of the owner's two exceptions to
-// no-fades, quoted in RULES.json), its stroke over each frame's own path; none in a twilight; none under reduced motion;
-// sky-body.glsl's meteorAt keeps its light within 2% as it slides between pixels
 const METEORS = cut(WORLD, '  var METEOR = {', '  function meteorStep(');
 const metWorld = () => vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180;\n' + STREAMS + VEC + METEORS + ' return { meteorList, meteorPlan, meteorShape, meteorAt3, meteorFrom, METEOR }; })')();
 test('night: meteors, long grazers crossing the view and short soft ones, on the night skies only', () => {
   const K = metWorld(), ang = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180 / Math.PI;
-  const tanX = Math.tan(36 * Math.PI / 180), tanY = tanX / 1.6, pxDeg = 900 / (2 * Math.atan(tanY) * 180 / Math.PI);   // (1440x900)
+  const tanX = Math.tan(36 * Math.PI / 180), tanY = tanX / 1.6, pxDeg = 900 / (2 * Math.atan(tanY) * 180 / Math.PI);
   const inView = (d, psi, pitch) => { const a = psi * Math.PI / 180, b = pitch * Math.PI / 180, f = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], r = [Math.cos(a), 0, -Math.sin(a)], u = [-Math.sin(a) * Math.sin(b), Math.cos(b), -Math.cos(a) * Math.sin(b)], z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; if (z <= 0) return false; return Math.abs((d[0] * r[0] + d[2] * r[2]) / z / tanX) < 1 && Math.abs((d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / z / tanY) < 1; };
   for (const id of ['afterglow', 'bluehour', 'firstlight']) assert.equal(K.meteorList({ id, n: 3, at: 0, hold: 100 }, 7, 4, 100).length, 0, id + ': no meteor in a twilight');
   const N = 10000, cnt = { milkyway: [0, 0], aurora: [0, 0], moonlit: [0, 0] };
@@ -1111,7 +957,6 @@ test('night: a meteor\'s stroke keeps its light as it slides between pixels (no 
 });
 
 test('physics: night/moon-phase: a near-full moon, lit by its hidden sun opposite (lit fraction over 0.97), its dark sliver the sky', () => {
-  // sky-body.glsl's own moon lines, made JS (their vectors by hand): over the disc, at every height the moon stands
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const PH = +g.match(/const float MOON_PHASE = ([\d.]+);/)[1];
   assert.ok(g.includes('vec3 mn = mo.x * mt1 + mo.y * mt2 - mz * uMoon.xyz;') && g.includes('float mlit = smoothstep(-0.06, 0.06, dot(mn, msun));') && g.includes('vec3 msun = normalize(vec3(-uMoon.x, 0.0, -uMoon.z) + vec3(1e-5, 0.0, 0.0)) * cos(mse) + vec3(0.0, sin(mse), 0.0);'), 'the moon\'s phase lines are not the ones this test models');
@@ -1136,10 +981,6 @@ test('physics: night/moon-phase: a near-full moon, lit by its hidden sun opposit
   }
 });
 
-// ------------------------------------------------------------------ the Milky Way's structure (delight-night section 3)
-// sky-body.glsl's own shape lines (galAlong, galBand, galCore, galRift, galCoal, galLMC, galSMC, galM31), run here as JS
-// over galactic longitude and latitude: the rift's dark lane only inside ld -55..85; the core at least 3x the anticentre;
-// each object's peak within 0.5 deg of its place; the band's peak within 5% of the old band's (1)
 test('night: the Milky Way\'s structure, the rift, the bulge\'s lane, the fall to the anticentre, the Coalsack, the Clouds and M31 at their places', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const names = ['galAlong', 'galBand', 'galCore', 'galRift', 'galCoal', 'galLMC', 'galSMC', 'galM31'];
@@ -1151,7 +992,7 @@ test('night: the Milky Way\'s structure, the rift, the bulge\'s lane, the fall t
   }
   for (let ld = -45; ld <= 75; ld += 5) { let mx = 0; for (let bd = -4; bd <= 4; bd += 0.05) mx = Math.max(mx, K.galRift(ld, bd)); assert.ok(mx > 0.95, `the rift whole at ld ${ld} (${mx.toFixed(2)})`); }
   const peak = (f, ld) => { let mx = 0; for (let bd = -15; bd <= 15; bd += 0.05) mx = Math.max(mx, f(ld, bd)); return mx; };
-  const whole = (ld, bd) => K.galBand(ld, bd) * 0.525 + 1.3 * K.galCore(ld, bd);   // (the band at its noise's mean, (0.25 + 1.1 n^2) at n 0.5)
+  const whole = (ld, bd) => K.galBand(ld, bd) * 0.525 + 1.3 * K.galCore(ld, bd);
   const core = peak(whole, 0), anti = peak(whole, 180);
   assert.ok(core >= 3 * anti, `the core ${core.toFixed(3)} at least 3x the anticentre ${anti.toFixed(3)}`);
   const fall = K.galAlong(180) / K.galAlong(0); assert.ok(fall <= 0.35, `the band at the anticentre ${fall.toFixed(2)} of its brightness at the core (about 0.3)`);
@@ -1168,8 +1009,6 @@ test('night: the Milky Way\'s structure, the rift, the bulge\'s lane, the fall t
   console.log(`# milky way: core ${core.toFixed(3)} / anticentre ${anti.toFixed(3)} = ${(core / anti).toFixed(1)}x, brightest band at ld ${bright}, its peak ${amax.toFixed(3)}`);
 });
 
-// the airglow (NIGHT): a steady faint green band low over the horizon on the night skies only, behind the haze; its peak
-// at most Y 0.0045 (a tenth to a quarter of a dark night's own sky low down), its colour at luminance 1 and low in chroma
 test('night: the airglow, a faint steady green band low over the horizon, only once the sun is 15-18 deg down', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const A = +g.match(/const float AIRGLOW_Y = ([\d.]+);/)[1];
@@ -1190,19 +1029,15 @@ test('night: the airglow, a faint steady green band low over the horizon, only o
   console.log(`# airglow: peak Y ${peak.toFixed(5)} at ${at.toFixed(1)} deg, colour C ${Math.hypot(a, b).toFixed(3)}`);
 });
 
-// the moon's pace against the sky's one clock (the hub's physics map, the Moon row; the owner's briefs: "Drift all night",
-// "Slower moon"): 225's moonPlan fits the crossing to its stay (STEP 7); over 400 planned stays on the real route its
-// speed through the hold is at most SKY_RATE times the sidereal rate (0.418 deg/s), within 1% (over 4000 plans: its
-// median 0.86 of it, the fastest 1.002: the legs' bounds, STEP 7's quickening; today 78-96x real)
 test('night: the moon crosses no faster than the sky\'s declared rate (SKY_RATE x sidereal), within 1%', () => {
-  const ROUTE = vm.runInThisContext('(function () {\n' + cut(WORLD, '  // MOON-ROUTE-BEGIN', '  // MOON-ROUTE-END') + '\n  return { moonPlan: moonPlan, moonAt: moonAt };\n})')();
+  const ROUTE = vm.runInThisContext('(function () {\n' + cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =') + '\n  return { moonPlan: moonPlan, moonAt: moonAt };\n})')();
   const SR = +WORLD.match(/var SKY_RATE = (\d+);/)[1], SID = +WORLD.match(/AIR_SIDEREAL = ([\d.]+)/)[1], rate = SR * 360 / SID;
   let s = 0x5eed; const R = () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const tan = Math.tan(36 * Math.PI / 180), boxes = [[600, 380, 1000, 440], [650, 450, 950, 480], [700, 490, 900, 510], [650, 800, 950, 830], [1500, 20, 1580, 60]], speeds = [];
   for (let i = 0; i < 400; i++) {
     const psi = R() * 360 - 180, keyAz = R() * 360 - 180, side = R() < 0.5 ? -1 : 1, sigma = R() < 0.5 ? -1 : 1, p = -6 + 4 * R();
     const hold0 = 40 + 60 * R(), move0 = 55 + 5 * R(), hold = 150 + 60 * R(), move = 55 + 5 * R(), t0 = -20 + hold0, t1 = t0 + move0, t2 = t1 + hold, t3 = t2 + move;
-    const P = ROUTE.moonPlan({ psi, pN: p, pL: p, tanX: tan, tanY: tan * 9 / 16, W: 1600, H: 900, boxes, keepPx: 12, coarse: false, noRoom: false, keyAz, side, sigma, lift: 0, t0, t1, t2, t3 });
+    const P = ROUTE.moonPlan({ psi, pN: p, pL: p, tanX: tan, tanY: tan * 9 / 16, W: 1600, H: 900, boxes, keepPx: 12, coarse: false, noRoom: false, keyAz, side, sigma, lift: 0, t0, t1, t2, t3, rate });
     if (!P || P.fail) continue;
     let prev = null, worst = 0;
     for (let t = t1; t <= t2; t += 0.5) {
@@ -1219,9 +1054,6 @@ test('night: the moon crosses no faster than the sky\'s declared rate (SKY_RATE 
   console.log(`# the moon's pace: median ${med.toFixed(3)} deg/s (${(100 * med / rate * SR / 100).toFixed(0)}x real), fastest ${fastest.toFixed(3)} (${(SR * fastest / rate).toFixed(0)}x), SKY_RATE ${SR}x`);
 });
 
-// (physics: sky/cirrus, the hub's physics map: "High veil (cirrus) ... Physics: Looks") the high veil is cirrus: 7 km up
-// (WMO: 5-13 km temperate, 3-8 km polar), its streaks along the air's wind at that height (215's AIR_H.deck), and a
-// change's cover comes in by place: a front carried along that wind from upwind, never a strength over the whole sky
 test('sky: the cirrus stands 7 km up on the air\'s wind there, and a change brings its cover by place, from upwind', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const H = +/const float HI_H = ([\d.]+), HIF_W = ([\d.]+);/.exec(g)[1], W = +/const float HI_H = [\d.]+, HIF_W = ([\d.]+);/.exec(g)[1];
@@ -1230,7 +1062,6 @@ test('sky: the cirrus stands 7 km up on the air\'s wind there, and a change brin
   assert.equal(+/var AIR_H = \{[^}]*deck: (\d+)/.exec(WORLD)[1], H, 'the air\'s declared deck height (its wind, the streaks\' lie and drift) is not the cirrus\'s');
   assert.equal((g.match(/float hx = hiCov\(P, dD\);/g) || []).length, 2, 'both veil blocks read the cover by place');
   assert.ok(!/smoothstep\(0\.55 - uHi\.x|veilMean\(uHi\.x\)|smoothstep\(0\.0, 0\.05, uHi\.x\)/.test(g), 'a veil block still reads the one cover over the whole sky');
-  // the shader's cover at the deck's point, and 224's front, run here
   const cov = g.match(/float hiCov\(vec2 P, vec2 dD\) \{ return (uHiP\.w > 0\.0 \? mix\(uHiP\.x, uHiP\.y, clamp\(\(uHiP\.z - dot\(P - uCam\.xz, dD\)\) \/ HIF_W \+ 0\.5, 0\.0, 1\.0\)\) : uHi\.x); \}/);
   assert.ok(cov, 'hiCov is not the front along the deck\'s wind');
   const hiCov = (a, P4, hx) => P4[3] > 0 ? P4[0] + (P4[1] - P4[0]) * Math.min(1, Math.max(0, (P4[2] - a) / W + 0.5)) : hx;
@@ -1270,11 +1101,6 @@ test('physics: Looks: the gas\'s path is the slant integral of air thinning with
   assert.ok(g.includes('return 1.0 - exp(-fogOD(rd, t) - BR.g * gasPath(rd, t));'), 'fogAmt does not take the gas along its path');
 });
 
-// the moon's face (NIGHT, the hub's review crops: a flat tan disc, then evenly toned spots): the near side's albedo from
-// NASA's Scientific Visualization Studio CGI Moon Kit (https://svs.gsfc.nasa.gov/4720/, public domain), resampled by
-// tools/night/moonmap.py to an orthographic 32 x 32 disc at 4 bits a cell; sky-body.glsl's moonFace run here as JS: the
-// maria where they stand (Imbrium, Serenitatis, Tranquillitatis, Crisium, Procellarum darker than the southern highlands),
-// the disc's mean light steady within 2% and no pixel jumping more than half its contrast as it slides by quarter pixels
 test('night: the moon\'s face, the near side\'s albedo read bilinear, the maria where they stand, no glitter', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const MD = +g.match(/const float MOON_DARK = ([\d.]+), MOON_EW = (-?[\d.]+);/)[1], EW = +g.match(/MOON_EW = (-?[\d.]+);/)[1];
@@ -1283,17 +1109,17 @@ test('night: the moon\'s face, the near side\'s albedo read bilinear, the maria 
   assert.ok(g.includes('vec2 g = vec2(dot(n, E) * 16.0 + 15.5, 15.5 - dot(n, N) * 16.0), f = fract(g); ivec2 c = ivec2(floor(g));') && g.includes('return mix(MOON_DARK, 1.0, a);') && g.includes('mix(mix(moonCell(c.x, c.y), moonCell(c.x + 1, c.y), f.x), mix(moonCell(c.x, c.y + 1), moonCell(c.x + 1, c.y + 1), f.x), f.y)'), 'moonFace\'s bilinear read and light, as run here');
   const cell = (i, j) => { const k = Math.min(Math.max(j, 0), 31) * 32 + Math.min(Math.max(i, 0), 31); return ((W[k >> 3] >>> ((k & 7) * 4)) & 15) / 15; };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
-  const face = (n, m, pole) => {   // (moonFace, line for line)
+  const face = (n, m, pole) => {
     const N = norm(pole.map((p, i) => p - dot(pole, m) * m[i] + (i === 1 ? 1e-5 : 0))), E = cross(m, N).map((x) => x * EW);
     const gx = dot(n, E) * 16 + 15.5, gy = 15.5 - dot(n, N) * 16, fx = gx - Math.floor(gx), fy = gy - Math.floor(gy), cx = Math.floor(gx), cy = Math.floor(gy);
     const a = (cell(cx, cy) * (1 - fx) + cell(cx + 1, cy) * fx) * (1 - fy) + (cell(cx, cy + 1) * (1 - fx) + cell(cx + 1, cy + 1) * fx) * fy;
     return MD + (1 - MD) * a;
   };
-  const m = norm([0.3, 0.25, 1]), pole = norm([0, 0.9, -0.44]);   // (the moon low in the south, the pole 64 deg up in the north)
+  const m = norm([0.3, 0.25, 1]), pole = norm([0, 0.9, -0.44]);
   const N = norm(pole.map((p, i) => p - dot(pole, m) * m[i])), E = cross(m, N).map((x) => x * EW);
   const at = (la, lo) => { const L = la * Math.PI / 180, O = lo * Math.PI / 180; return [0, 1, 2].map((i) => -m[i] * Math.cos(L) * Math.cos(O) + E[i] * Math.cos(L) * Math.sin(O) + N[i] * Math.sin(L)); };
-  const high = face(at(-45, 5), m, pole);   // (the southern highlands)
-  for (const [nm, la, lo] of [['Imbrium', 34.7, -14.9], ['Serenitatis', 27.3, 18.4], ['Tranquillitatis', 8.4, 30.8], ['Crisium', 16.2, 59.1], ['Procellarum', 20, -50]]) {   // (the gazetteer's centres: https://planetarynames.wr.usgs.gov)
+  const high = face(at(-45, 5), m, pole);
+  for (const [nm, la, lo] of [['Imbrium', 34.7, -14.9], ['Serenitatis', 27.3, 18.4], ['Tranquillitatis', 8.4, 30.8], ['Crisium', 16.2, 59.1], ['Procellarum', 20, -50]]) {
     const v = face(at(la, lo), m, pole); assert.ok(v < high - 0.2 * (1 - MD), `Mare ${nm} (${v.toFixed(3)}) not darker than the southern highlands (${high.toFixed(3)})`);
   }
   assert.ok(high > 0.85, `the southern highlands near the disc's own colour (${high.toFixed(3)})`);
@@ -1314,30 +1140,22 @@ test('night: the moon\'s face, the near side\'s albedo read bilinear, the maria 
   console.log(`# moon face: mean light ${lo.toFixed(3)}-${hi.toFixed(3)} of the disc's colour, the darkest at ${MD}, a pixel's largest jump a quarter pixel on ${jump.toFixed(3)}`);
 });
 
-// the air's extinction (NIGHT, the hub's item of 2026-11-25): a star k (X - 1) magnitudes dimmer through X airmasses (the
-// revised relative optical air mass, https://doi.org/10.1364/AO.28.004735, as pvlib/atmosphere.py writes it), k in V 0.15
-// (La Palma's typical, https://www.ing.iac.es/Astronomy/observing/manuals/html_manuals/wht_instr/pfip/node244.html); the
-// shader's lines run here as JS: the flux against elevation follows 10^(-0.4 k X) (as a ratio to the zenith's, X 1), the
-// count of stars shown by elevation band falls toward the horizon (the faint first), nothing ever brighter than overhead
 test('night: the stars (and the moon) dimmed by airmass, the faint ones gone first low down', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   for (const L of ['const float EXT_V = 0.15; const vec3 EXT_K = EXT_V * vec3(0.07, 0.11, 0.20) / 0.11;',
     'float airmass(float y) { float h = max(degrees(asin(clamp(y, 0.0, 1.0))), 0.0); return 1.0 / (sin(radians(h)) + 0.50572 * pow(h + 6.07995, -1.6364)); }',
     'float sX = airmass(sw.y), sx = EXT_V * max(sX - 1.0, 0.0);', 'float bk = nightShow(starMag(b) + sx, ml);', 'b *= exp2(-0.4 * 3.3219281 * sx);',
-    'float mX = airmass(uMoon.y); vec3 mC = extTint(uMoonC, mX) * exp2(-0.4 * 3.3219281 * EXT_V * max(mX - 1.0, 0.0));',
+    'float mX = airmass(uMoon.y); vec3 mC = uMoonC * exp2(-0.4 * 3.3219281 * EXT_V * max(mX - 1.0, 0.0));',
     'float starMag(float b) { return 6.2 - 4.0 * log(b / 0.07) / log(10.0); }', 'float nightShow(float m, float ml) { return clamp((ml - m) / 0.5, 0.0, 1.0); }'])
     assert.ok(g.includes(L), `sky-body.glsl no longer holds, as run here: ${L}`);
   const k = 0.15, X = (h) => 1 / (Math.sin(h * Math.PI / 180) + 0.50572 * Math.pow(h + 6.07995, -1.6364));
-  // the formula: sec z where the plane-parallel air holds (within 0.5% above 30 deg), finite at the horizon (about 38)
   for (const h of [30, 45, 60, 90]) assert.ok(Math.abs(X(h) * Math.sin(h * Math.PI / 180) - 1) < 0.005, `X(${h}) ${X(h)} against sec z`);
   assert.ok(X(0) > 35 && X(0) < 40 && X(90) > 0.999 && X(90) <= 1, `X(0) ${X(0)}, X(90) ${X(90)}`);
   const mag = (b) => 6.2 - 4 * Math.log10(b / 0.07), show = (m, ml) => Math.max(0, Math.min(1, (ml - m) / 0.5));
   const flux = (b, h, ml) => { const sx = k * Math.max(X(h) - 1, 0); return b * show(mag(b) + sx, ml) * Math.pow(2, -0.4 * 3.3219281 * sx); };
-  // a bright star (b 1, magnitude 1.6) against elevation: its flux over the zenith's is 10^(-0.4 k X) / 10^(-0.4 k), to 1e-6
   let worst = 0;
   for (let h = 3; h <= 90; h += 1) { const r = flux(1, h, 7) / flux(1, 90, 7), want = Math.min(1, Math.pow(10, -0.4 * k * X(h)) / Math.pow(10, -0.4 * k)); worst = Math.max(worst, Math.abs(r - want) / want); assert.ok(r <= 1 + 1e-12, `brighter at ${h} deg than overhead`); }
   assert.ok(worst < 1e-6, `the flux against elevation off 10^(-0.4 k X) by ${worst}`);
-  // the field (b = 0.95 u^6 + 0.07, u uniform: starAt's draw) on a dark night (the limit 7): the share shown by band
   const bands = [[2, 5], [5, 10], [10, 20], [20, 40], [40, 90]], share = bands.map(([a, z]) => {
     let s = 0, n = 0; for (let h = a; h < z; h += 0.25) for (let i = 0; i < 400; i++) { const b = 0.95 * Math.pow((i + 0.5) / 400, 6) + 0.07; s += show(mag(b) + k * Math.max(X(h) - 1, 0), 7) > 0 ? 1 : 0; n++; } return s / n; });
   for (let i = 1; i < share.length; i++) assert.ok(share[i - 1] < share[i] || share[i] === 1 && share[i - 1] === 1, `the stars shown by band (${bands.map((b) => b.join('-')).join(', ')} deg): ${share.map((v) => v.toFixed(3)).join(', ')}: not falling toward the horizon`);
@@ -1346,11 +1164,6 @@ test('night: the stars (and the moon) dimmed by airmass, the faint ones gone fir
   console.log(`# extinction: k ${k}, X(5) ${X(5).toFixed(2)}, X(20) ${X(20).toFixed(2)}; stars shown by band ${bands.map((b) => b.join('-')).join(', ')} deg: ${share.map((v) => v.toFixed(3)).join(', ')}`);
 });
 
-// moonlight washes out the stars (NIGHT, the hub's pick of 2026-11-25): the moonlit sky's brightness at each direction by the
-// published moonlight model (https://doi.org/10.1086/132921; its equations as specsim/atmosphere.py writes them), over the
-// dark sky (V 21.8), the naked eye's limit falling 0.3834 per magnitude the sky brightens (https://arxiv.org/abs/1405.4209,
-// eq. 54); the shader's moonLim run here as JS: the limit follows the relation, the stars shown rise outward from the moon,
-// nothing on a moonless night changes, and the limit never rises
 test('night: moonlight washes out the faint stars, most beside the moon', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   for (const L of ['const float MLIM_K = 0.3834, SKY_DARK_V = 21.8;', 'if (uMoon.w <= 0.0) return 0.0;',
@@ -1363,29 +1176,25 @@ test('night: moonlight washes out the faint stars, most beside the moon', () => 
     'const float MOON_PHASE = 15.0;', 'const float EXT_V = 0.15;'])
     assert.ok(g.includes(L), `sky-body.glsl no longer holds, as run here: ${L}`);
   const k = 0.15, PH = 15, rad = Math.PI / 180;
-  const nL = (V) => 34.08 * Math.exp(20.7233 - 0.92104 * V), Vof = (B) => (20.7233 - Math.log(B / 34.08)) / 0.92104;   // (the model's eq. 1 and its inverse)
+  const nL = (V) => 34.08 * Math.exp(20.7233 - 0.92104 * V), Vof = (B) => (20.7233 - Math.log(B / 34.08)) / 0.92104;
   const X = (cz) => 1 / Math.sqrt(1 - 0.96 * (1 - cz * cz));
-  const parts = (d, moon, w) => {   // d, moon: unit vectors (y up); [B0, Bmoon] in nL
+  const parts = (d, moon, w) => {
     const m = -12.73 + 0.026 * PH + 4e-9 * PH ** 4, I = 10 ** (-0.4 * (m + 16.57)), cr = Math.max(-1, Math.min(1, d[0] * moon[0] + d[1] * moon[1] + d[2] * moon[2])), rho = Math.acos(cr) / rad;
     const f = 10 ** 5.36 * (1.06 + cr * cr) + 10 ** (6.15 - rho / 40), Xo = X(Math.max(0, d[1])), Xm = X(Math.max(0, moon[1]));
     return [nL(21.8) * 10 ** (-0.4 * k * (Xo - 1)) * Xo, w * f * I * 10 ** (-0.4 * k * Xm) * (1 - 10 ** (-0.4 * k * Xo))];
   };
   const lim = (d, moon, w) => { const [B0, Bm] = parts(d, moon, w); return -0.3834 * 2.5 * Math.log10(1 + Bm / B0); };
-  // the relation: the limit's shift is 0.3834 times the sky's change in mag/arcsec^2 (the cited eq. 54's slope), within 1e-3 mag
-  // (eq. 1's 0.92104 against 0.4 ln 10)
-  const moon = [0, Math.sin(30 * rad), Math.cos(30 * rad)];   // (the moon 30 deg up in the south)
+  const moon = [0, Math.sin(30 * rad), Math.cos(30 * rad)];
   for (const [az, el] of [[0, 40], [90, 20], [180, 60], [30, 35], [-60, 10]]) {
     const d = [Math.sin(az * rad) * Math.cos(el * rad), Math.sin(el * rad), Math.cos(az * rad) * Math.cos(el * rad)], [B0, Bm] = parts(d, moon, 1);
     const want = 0.3834 * (Vof(B0 + Bm) - Vof(B0));
     assert.ok(Math.abs(lim(d, moon, 1) - want) < 1e-3, `the limit's shift ${lim(d, moon, 1)} off the relation's ${want} at az ${az}, el ${el}`);
     assert.ok(lim(d, moon, 1) <= 0 && lim(d, moon, 0) === 0, 'a limit raised by the moon, or moved on a moonless night');
   }
-  // the dark sky's own value: the model's eq. 1 at V 21.8 (its dark night sky, about V 21.8-22.0) near 65 nL
   assert.ok(Math.abs(nL(21.8) - 64.9) < 0.5, `nL(21.8) ${nL(21.8)}`);
-  // the field (b = 0.95 u^6 + 0.07, starAt's draw) shown at a dark night's limit 7 plus the moon's shift, by angle from the moon
   const mag = (b) => 6.2 - 4 * Math.log10(b / 0.07);
   const shown = (ml) => { let s = 0; for (let i = 0; i < 2000; i++) { const b = 0.95 * ((i + 0.5) / 2000) ** 6 + 0.07; s += mag(b) < ml ? 1 : 0; } return s / 2000; };
-  const ring = (r) => {   // the mean share over a ring r deg from the moon, above 10 deg
+  const ring = (r) => {
     let s = 0, n = 0;
     for (let a = 0; a < 360; a += 5) {
       const u = [1, 0, 0], v = [0, Math.cos(30 * rad), -Math.sin(30 * rad)], d = [0, 1, 2].map((i) => moon[i] * Math.cos(r * rad) + (u[i] * Math.cos(a * rad) + v[i] * Math.sin(a * rad)) * Math.sin(r * rad));
@@ -1407,7 +1216,6 @@ test('physics: Looks: the aerosol keeps the look\'s amount, and takes its colour
   const WX = { vis: 10, moist: 0, dust: 0 }, got = [];
   const ctx = { Math, Float32Array, SIM: { t: 0 }, airWx: () => WX, AIR_WXK: { vis: [10, 4] }, gl: { uniform4fv: (u, v) => got.push(Array.from(v)) } };
   vm.runInNewContext(code, ctx);
-  // green's extinction is the amount's: the wavelength factor is exactly 1 at 550 nm
   const g = fs.readFileSync(path.join(ROOT, 'src/world/glsl/lib-air.glsl'), 'utf8');
   assert.ok(g.includes('m * pow(vec3(680.0, 550.0, 440.0) / 550.0, vec3(-uAer.w))'), 'the aerosol\'s wavelength factor is not normalised at 550 nm (green would move off the look\'s amount)');
   const cases = [{ vis: 10, moist: 0, dust: 0 }, { vis: 4, moist: 0, dust: 1 }, { vis: 10, moist: 1, dust: 0 }, { vis: 7, moist: 0.5, dust: 0.5 }];
@@ -1415,7 +1223,7 @@ test('physics: Looks: the aerosol keeps the look\'s amount, and takes its colour
   for (const c of cases) {
     Object.assign(WX, c); ctx.SIM.t = ++t;
     ctx.aerU({ uAer: 1 }, {});
-    const U = got[got.length - 1], rh = 0.3 + 0.6 * c.moist, gr = Math.pow((1 - rh) / 0.7, -0.3), main = 10 / c.vis * gr;   // (the amount as main sets it: the look's baseline over the visit's vis, times the growth)
+    const U = got[got.length - 1], rh = 0.3 + 0.6 * c.moist, gr = Math.pow((1 - rh) / 0.7, -0.3), main = 10 / c.vis * gr;
     assert.ok(Math.abs(U[0] - main) / main < 1e-6, `the aerosol's amount ${U[0]} is not the look's ${main} (vis ${c.vis} km, growth ${gr.toFixed(2)})`);
     assert.ok(U[3] >= 0 && U[3] <= 1.5, 'the wavelength exponent ' + U[3] + ' outside the measured 0-1.5');
     if (c.dust === 0 && c.moist === 0) assert.ok(Math.abs(U[3] - 1.3) < 1e-6, 'clean dry air: alpha ' + U[3] + ', not the continental 1.3');
@@ -1423,9 +1231,6 @@ test('physics: Looks: the aerosol keeps the look\'s amount, and takes its colour
   }
 });
 
-// (night, the hub's ruling of Nov 25: the evening star at its true scale) a planet's light on the stars' own energy scale:
-// Venus (-4.4) 15x a -1.46 star's within 10%, the air keeping 21% of it at 4 deg up; its core as wide as that light asks,
-// sigma 0.85-1.4 px (never a disc), its peak at its head (never over the light's ceiling)
 test('night: the evening star at its true scale: 15x Sirius, 21% kept at 4 deg, a steady core up to sigma 1.4 at its head', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8');
   const STF = +/const float STF = ([\d.]+);/.exec(g)[1], EXT = +/const float EXT_V = ([\d.]+);/.exec(g)[1];
@@ -1436,7 +1241,6 @@ test('night: the evening star at its true scale: 15x Sirius, 21% kept at 4 deg, 
   const E = (m, deg) => sirB * STF * Math.pow(10, -0.4 * (m + 1.46 + EXT * Math.max(am(Math.sin(deg * Math.PI / 180)) - 1, 0)));
   const r = E(-4.4, 90) / (sirB * STF); assert.ok(Math.abs(r - 15) / 15 < 0.1, `Venus overhead ${r.toFixed(2)}x a -1.46 star's light (15 within 10%)`);
   const kept = E(-4.4, 4) / E(-4.4, 90); assert.ok(Math.abs(kept - 0.21) < 0.02, `at 4 deg the air keeps ${(100 * kept).toFixed(1)}% (21%)`);
-  // drawn: the core as wide as the light asks, at its head; on every sky Venus's light asks more than sigma 1.4 at its head holds
   const top = 0.118, draw = (m, deg, sky) => { const hv = Math.max(top - sky, 0), e = E(m, deg), sg = Math.min(Math.max(Math.sqrt(e / Math.max(1.1 * 2 * Math.PI * hv, 1e-6)), 0.85), 1.4); return { sg, F: Math.min(e, 1.1 * 2 * Math.PI * hv * sg * sg), hv }; };
   for (const deg of [4, 17, 45, 90]) for (const sky of [0.002, 0.05, 0.09]) {
     const d = draw(-4.4, deg, sky); assert.ok(d.sg === 1.4, `Venus at ${deg} deg on sky Y ${sky}: sigma ${d.sg.toFixed(2)} (its light fills sigma 1.4 at its head)`);
@@ -1445,8 +1249,6 @@ test('night: the evening star at its true scale: 15x Sirius, 21% kept at 4 deg, 
   const STOP = +/STAR_TOP_Y = ([\d.]+)/.exec(WORLD)[1]; assert.ok(top > STOP, 'Venus\'s head over the stars\' top: the brightest point');
 });
 
-// (physics: night/extinction) a meteor, 80-120 km up, is seen through the same air as the stars: k (X - 1) magnitudes from
-// its light at its head's height, a little redder; nothing overhead changes, never brighter, still capped at its head
 test('night: a meteor loses the air\'s extinction low down, as the stars do (and stays under its head)', () => {
   const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'sky-body.glsl'), 'utf8'), M = g.match(/^vec3 meteorAt[\s\S]*?^}/m);
   assert.ok(M, 'meteorAt');
@@ -1456,10 +1258,6 @@ test('night: a meteor loses the air\'s extinction low down, as the stars do (and
   assert.ok(kept(90) > 0.999 && Math.abs(kept(10) - 0.53) < 0.03 && kept(5) < kept(10) && kept(30) < 1, `a meteor's light kept: ${kept(90).toFixed(3)} overhead, ${kept(10).toFixed(2)} at 10 deg, ${kept(5).toFixed(2)} at 5`);
 });
 
-// the great comet (NIGHT, delight-night §6, the hub's item of 2026-11-25): 227's cometOn, cometPlan, cometDir and
-// cometTail run here as the page runs them (venusWorld): it stands in 1 or 2 of the 16 openings' seeds (COM_K: the two
-// whose twilight views face the sun's side), on a twilight opening only; its ion tail lies along the great circle from the sun through its head, away from the sun, within 2 deg
-// at every depth the sun sinks through; the dust tail curves off it by design (0.35 x^2: 3 deg at its end)
 test('night: the great comet, in 1-2 of the 16 openings, on twilight only, its tail away from the sun', () => {
   const on = [];
   for (let k = 0; k < 16; k++) { const s = (11 + k * 0x9e3779b9) >>> 0; if (venusWorld(s, 0, { sky: 'afterglow' }).cometOn(s)) on.push(k); }

@@ -1,0 +1,6 @@
+{
+  "check": "The lettered name keeps its words",
+  "enforces": [
+    "lettered-name"
+  ]
+}

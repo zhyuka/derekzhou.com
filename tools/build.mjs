@@ -1,51 +1,3 @@
-// build.mjs: the site's build, in one command (restructure steps 0 and 5). It makes the deployable folder from the
-// sources: site/ copied as it is, then the built scripts written over it: src/ assembled (tools/parts.mjs: the dev
-// build, and the shipped build with the dev-only parts left out), then tools/minify.mjs --build: the five minified
-// scripts from the shipped build, the plan's worker (tools/plan.mjs: the world's plan spans, verbatim, from the dev
-// build). Each build
-// assembles into a folder of its own beside its output (OUT.parts/), so two builds at once never share one.
-// site/ holds only the sources the site serves as written (the pages, _headers, the hand-written scripts, the
-// fonts). The files the build writes (the five minified scripts, the plan's worker) are never committed
-// there: Cloudflare Pages runs the deploy build (below) and serves its output. CI proves the build deterministic and
-// that site/ holds none of the built files.
-// (step 5) The deploy build then names every shipped script and stylesheet by its content: world.js is served as
-// world.<sha8>.js, <sha8> the first 8 hex of the sha256 of the file's final bytes. Files that load another by name
-// (the world starts the plan's worker) are named after the ones they load, leaves first, so
-// a file's hash covers the names it loads; a cycle is an error. Every reference is rewritten: in the scripts,
-// index.html, 404.html, _headers (the Link preloads and each file's exact block) and _routes.json where there is one
-// (exact names, never wildcards). A changed file gets a new name by itself: no one renames by hand, no two branches
-// pick the same name, and immutable caching stays correct.
-//
-//   node tools/build.mjs OUT              the deploy build: into OUT (made or emptied first), named by content,
-//                                         checked (below), OUT/build.txt written; prints the manifest
-//   node tools/build.mjs --plain OUT      the plain build only (the plain names, no build.txt): what CI checks and renders
-//   node tools/build.mjs --check          build twice into two temporary folders at once; exit 1 unless both builds are
-//                                         the same bytes (deterministic), site/ holds none of the files the build
-//                                         writes, and the deploy build is the same from both and passes its checks
-//   node tools/build.mjs --check --against DIR   the same, with DIR (a plain build made already: npm run check's
-//                                         build/site) as build one, so only one build is made here
-//   node tools/build.mjs --manifest DIR   print DIR's manifest
-//
-// The deploy build's checks (else exit 1): every script and stylesheet at the top level has a content name and the
-// name's hash is its bytes'; no old name is referenced anywhere; every page src/href, Link preload, _headers file path
-// and new Worker('/...') names a file in the build; every script and stylesheet is loaded by a page or another script
-// and has its own _headers block with an immutable Cache-Control.
-// (2026-11-06) Then every content-named script and stylesheet is stored Brotli-compressed at quality 11 (the window
-// 2^24, the size hinted) and its _headers block says Content-Encoding: br. Cloudflare compresses what it serves at
-// about quality 4 (world.js 143,281 B on the wire against 121,022 B at 11); a file whose response already carries
-// Content-Encoding is passed through to a client that accepts br, and decoded for one that does not (checked on a
-// preview: br 121,022 B, the original once decoded; gzip and identity the original). The content names are the hashes
-// of the bytes before compression, so the names do not change. The HTML, the fonts and the images are left to Cloudflare.
-//
-// The manifest: one line per file, "<sha256>  <path>", paths relative to the folder with '/' separators, sorted by
-// path in code-unit order; build.txt is left out (it changes with every commit).
-// build.txt: the commit the build was made from, a 40-hex first line (the post-deploy check reads /build.txt to know the
-// live site serves this build), then "stills: <why>", what the stills fetch did (no STILLS_TOKEN, no set for this world,
-// the answer it got, or N stills placed), so the live site says it without Cloudflare's build log. The why never holds
-// the token or a header: printable ASCII only, the token's value cut out if it were ever there, 160 characters at most. The commit is CF_PAGES_COMMIT_SHA (Cloudflare Pages' build), else GITHUB_SHA (CI),
-// else `git rev-parse HEAD`; anything but 40 hex characters is an error.
-// Node built-ins only (terser, pinned in package.json, is loaded by tools/minify.mjs). Deterministic: no time, no
-// absolute paths in any output byte.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -61,8 +13,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'src'), SITE = path.join(ROOT, 'site'), WING = path.join(SRC, 'birds', 'model');
 const PARTS = path.join(ROOT, 'tools', 'parts.mjs'), MINIFY = path.join(ROOT, 'tools', 'minify.mjs');
 const STAMP = 'build.txt';
-let stillsWhy = '';   // (build(): what the stills fetch did, for build.txt's second line)
-function stampText(stamp) {   // build.txt: the commit, then the stills' why (see the top), safe to serve
+let stillsWhy = '';
+function stampText(stamp) {
   const tok = process.env.STILLS_TOKEN;
   let w = String(stillsWhy || 'none');
   if (tok) w = w.split(tok).join('[token]');
@@ -74,11 +26,6 @@ const REWRITTEN = ['index.html', '404.html', 'work.html', '_headers', '_routes.j
 
 function die(msg) { console.error('build: FAIL: ' + msg); process.exit(1); }
 
-// (load-perf, 2026-11-07) the stylesheet served without its comments and indentation: it is render-blocking, and its
-// notes were 8 KB of its 19 (4,995 B at Brotli 11 before, 2,151 B after). Every comment is dropped but a /*! one, every
-// line trimmed, every blank line dropped; nothing inside a string is touched, and a rule stays on its own line (the
-// checks that read the stylesheet read it line by line). Proved here: the text with every comment and all white space
-// taken out is the same before and after, so only comments and white space between tokens went.
 function cssMin(css, name) {
   let o = '', i = 0, q = null;
   while (i < css.length) {
@@ -88,7 +35,7 @@ function cssMin(css, name) {
     if (c === '/' && css[i + 1] === '*') {
       const j = css.indexOf('*/', i + 2); if (j < 0) die(name + ': a comment that does not end');
       if (css[i + 2] === '!') o += css.slice(i, j + 2);
-      else if (o && /\S/.test(o[o.length - 1]) && /\S/.test(css[j + 2] || ' ')) o += ' ';   // (a comment between two tokens parts them)
+      else if (o && /\S/.test(o[o.length - 1]) && /\S/.test(css[j + 2] || ' ')) o += ' ';
       i = j + 2; continue;
     }
     o += c; i++;
@@ -100,7 +47,7 @@ function cssMin(css, name) {
   return min;
 }
 
-function files(dir, rel = '') {   // every file under dir, relative, '/'-separated, sorted
+function files(dir, rel = '') {
   const out = [];
   for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
     const r = rel ? rel + '/' + e.name : e.name;
@@ -125,7 +72,7 @@ function commit() {
   return c;
 }
 
-function run(cmd, args) {   // a child process; resolves with its stderr, rejects with it on a non-zero exit
+function run(cmd, args) {
   return new Promise((ok, no) => {
     const p = spawn(cmd, args, { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
@@ -135,23 +82,18 @@ function run(cmd, args) {   // a child process; resolves with its stderr, reject
   });
 }
 
-async function build(out, stamp) {   // the plain build
+async function build(out, stamp) {
   if (process.env.CF_PAGES && !fs.existsSync(path.join(ROOT, 'clips'))) await (await import('./preview-sets.mjs')).previewSets();   // (THROWAWAY branch: live's sets into the preview)
   if (path.resolve(out) === SITE || path.resolve(out) === SRC) die('the output folder cannot be site/ or src/');
   fs.rmSync(out, { recursive: true, force: true });
   fs.cpSync(SITE, out, { recursive: true });
-  // the openings' stills (the world's first frames, baked on the 4090 by tools/gpu/bake-stills.js): an input folder,
-  // STILLS_DIR or stills/ (never committed: whatever puts them there), its stills copied to assets/still/. Without
-  // it the page asks for stills that are not there and shows the hour's still sky until the world. Only the bake's
-  // own output is copied: each still listed in the folder's bake.json by the bake's name, its bytes' sha256 the one the
-  // bake recorded; anything else in the folder (but bake.json and the bake's .png/) stops the build
   const stills = process.env.STILLS_DIR ? path.resolve(process.env.STILLS_DIR) : path.join(ROOT, 'stills');
   if (fs.existsSync(stills)) {
     const mp = path.join(stills, 'bake.json');
     if (!fs.existsSync(mp)) die(stills + ' has no bake.json: the stills are the output of tools/gpu/bake-stills.js, nothing else');
     const man = JSON.parse(fs.readFileSync(mp, 'utf8')), sd = path.join(out, 'assets', 'still'); fs.mkdirSync(sd, { recursive: true });
     const names = fs.readdirSync(stills).sort().filter((n) => n !== 'bake.json' && n !== '.png');
-    for (const n of names) {   // (a still, or its sidecar: bake-stills.js --side, every still's or none)
+    for (const n of names) {
       const e = man[n], b = (STILL.test(n) || SIDE.test(n)) && e && e.sha ? fs.readFileSync(path.join(stills, n)) : null;
       if (!b || crypto.createHash('sha256').update(b).digest('hex') !== e.sha) die(path.join(stills, n) + ': not a still of the bake (its name and bytes are not in bake.json)');
       fs.writeFileSync(path.join(sd, n), b);
@@ -159,8 +101,6 @@ async function build(out, stamp) {   // the plain build
     const why = sidesWhole(names); if (why) die(stills + ': ' + why);
   }
   for (const n of fs.readdirSync(out).filter((x) => x.endsWith('.css')).sort()) fs.writeFileSync(path.join(out, n), cssMin(fs.readFileSync(path.join(out, n), 'utf8'), n));
-  // the ink birds' wing model, served as written: src/birds/model/'s scripts copied whole (two of them generated, by
-  // tools/birds/: CI makes them again and compares)
   const wing = fs.readdirSync(WING).filter((n) => n.endsWith('.js')).sort();
   for (const n of wing) {
     if (fs.existsSync(path.join(out, n))) die(n + ' is in site/ and in src/birds/model/: one source only');
@@ -169,42 +109,28 @@ async function build(out, stamp) {   // the plain build
   const parts = path.resolve(out) + '.parts', dev = path.join(parts, 'src'), ship = path.join(parts, 'ship');
   fs.rmSync(parts, { recursive: true, force: true });
   await Promise.all([run(process.execPath, [PARTS, 'assemble', '--min-glsl', SRC, dev]), run(process.execPath, [PARTS, 'assemble', '--ship', '--min-glsl', SRC, ship])]);
-  // the plan's worker, under the name the world starts it by
   const world = fs.readFileSync(path.join(dev, 'world.js'), 'utf8'), pn = workerName(world);
-  if (pn) fs.writeFileSync(path.join(out, pn), (await buildPlan(world, pn)).text);   // (minified as the world is: tools/plan.mjs)
+  if (pn) fs.writeFileSync(path.join(out, pn), (await buildPlan(world, pn)).text);
   await run(process.execPath, [MINIFY, '--build', ship, out]);
-  // the files the build wrote: the shipped scripts (minify.mjs writes each top-level script of the shipped build), the
-  // plan's worker
   const written = fs.readdirSync(ship).filter((n) => /\.js$/.test(n) && fs.statSync(path.join(ship, n)).isFile()).concat(wing);
   if (pn) written.push(pn);
   fs.rmSync(parts, { recursive: true, force: true });
-  // the openings' stills for this world (docs/deploy.md, "The stills"): with STILLS_TOKEN set (Cloudflare's build), the set
-  // baked for this build's world key, from its release; else, or when anything fails, none (today's first paint). A
-  // local bake folder (STILLS_DIR or stills/) is the bake's own and wins. Never fails the build.
-  // A page with no stills asks for none: without a bake folder the still's preload (hour.js's cue) is taken out
-  // BEFORE the world key is read, so the key is the same on the PC's served/head and here, and put back only where a
-  // set is placed
-  // (SPEED, 2026-12-23) and the clip's video out of every build, before the key too (tools/clips.mjs): it is put back
-  // only where a set of clips is placed, below
   const ix = path.join(out, 'index.html'), withVid = fs.existsSync(ix) ? fs.readFileSync(ix, 'utf8') : null, sd0 = path.join(out, 'assets', 'still');
   const withPre = withVid === null ? null : withoutVideo(withVid);
   if (withPre !== null) fs.writeFileSync(ix, withPre);
   if (withPre !== null && !fs.existsSync(sd0)) {
-    const noPre = withPre.replace(PRELOAD, '');   // (tools/stills.mjs: the stills job puts it back in the twin it bakes)
-    if (noPre === withPre) die('index.html: the still\'s preload (and its comment) not found to take out');
+    const noPre = withPre.replace(PRELOAD, '');
+    if (noPre === withPre) die('index.html: the still\'s preload not found to take out');
     fs.writeFileSync(ix, noPre);
   }
   stillsWhy = fs.existsSync(sd0) ? 'from the local bake folder' : 'no STILLS_TOKEN: built without stills';
   if (process.env.STILLS_TOKEN && !process.env.STILLS_DIR && !fs.existsSync(path.join(ROOT, 'stills'))) {
     try {
-      const key = worldKey(out), r = await fetchSet({ key, token: process.env.STILLS_TOKEN, repo: process.env.STILLS_REPO || undefined, api: process.env.STILLS_API || undefined });   // (STILLS_API: a stand-in, for the check)
+      const key = worldKey(out), r = await fetchSet({ key, token: process.env.STILLS_TOKEN, repo: process.env.STILLS_REPO || undefined, api: process.env.STILLS_API || undefined });
       if (r.stills) { place(out, r.stills); fs.writeFileSync(ix, withPre); }
       stillsWhy = r.why; console.error('build: stills: ' + r.why);
     } catch (e) { fs.rmSync(path.join(out, 'assets', 'still'), { recursive: true, force: true }); stillsWhy = 'none (' + e.message + ')'; console.error('build: stills: ' + stillsWhy); }
   }
-  // the openings' clips (tools/clips.mjs; docs/deploy.md, "The clips"): only over a set of stills (a clip's first frame
-  // sits on its still), keyed to what a clip can see; a local folder (CLIPS_DIR or clips/) wins, else the release
-  // clips-<key> with STILLS_TOKEN, as it fills. None: the page as before (no video, no cue). Never fails the build.
   if (withPre !== null && fs.existsSync(sd0)) {
     try {
       const cd = process.env.CLIPS_DIR || (fs.existsSync(path.join(ROOT, 'clips')) ? path.join(ROOT, 'clips') : null);
@@ -213,7 +139,6 @@ async function build(out, stamp) {   // the plain build
       console.error('build: clips: ' + (r.clips ? r.clips.size + ' clips, ' : '') + r.why);
     } catch (e) { fs.rmSync(path.join(out, 'assets', 'clip'), { recursive: true, force: true }); fs.writeFileSync(ix, withPre); console.error('build: clips: none (' + e.message + ')'); }
   }
-  // each placed set in a folder of its own (setFolders, below); a reference not found as expected drops both sets
   if (withPre !== null && fs.existsSync(sd0)) {
     try { setFolders(out); } catch (e) {
       fs.rmSync(sd0, { recursive: true, force: true }); fs.rmSync(path.join(out, 'assets', 'clip'), { recursive: true, force: true });
@@ -225,22 +150,15 @@ async function build(out, stamp) {   // the plain build
   return written.sort();
 }
 
-// The sets' own folders (SPEED, 2026-12-24; the hub). _headers serves /assets/* for a year, immutable, and a still or
-// clip has the same name in every world, so a returning visitor would keep an old still over a newer world. So each
-// placed set moves into a folder of its own: assets/still/<8 hex of the set's names and bytes>/ (the same frames under
-// a new world key keep their address) and assets/clip/<8 hex of the clip key and its files' form, CLIP_FORM>/ (a set that fills between landings keeps
-// the addresses already served), and the served scripts that name them are rewritten to match. This runs only here,
-// after both keys are read: the sources (and so the keys, and the bakes' pages) never carry a folder. Every reference
-// must be found exactly as many times as SET_REFS says, before anything is moved or written, or this throws
-const SET_REFS = {   // the text -> how many times each served script names it (the shipped, minified world.js)
+const SET_REFS = {
   still: [['/assets/still/', { 'hour.js': 1, 'world.js': 1 }], ['\\/assets\\/still\\/', { 'hour.js': 0, 'world.js': 1 }]],
   clip: [['/assets/clip/', { 'hour.js': 1, 'world.js': 0 }], ['\\/assets\\/clip\\/', { 'hour.js': 0, 'world.js': 1 }]],
 };
-function setFolders(out) {   // returns { still, clip }: each placed set's folder (or null)
+function setFolders(out) {
   const dirs = { still: path.join(out, 'assets', 'still'), clip: path.join(out, 'assets', 'clip') }, got = { still: null, clip: null };
   const read = (d) => new Map(fs.readdirSync(d).sort().map((n) => [n, fs.readFileSync(path.join(d, n))]));
   if (fs.existsSync(dirs.still)) got.still = setFolder(read(dirs.still));
-  if (fs.existsSync(dirs.clip)) got.clip = keyFolder(clipKey(out));   // (the scripts as yet unchanged: the key the bake read)
+  if (fs.existsSync(dirs.clip)) got.clip = keyFolder(clipKey(out));
   const texts = new Map(['hour.js', 'world.js'].map((f) => [f, fs.readFileSync(path.join(out, f), 'latin1')]));
   for (const k of ['still', 'clip']) {
     if (!got[k]) continue;
@@ -261,15 +179,13 @@ function setFolders(out) {   // returns { still, clip }: each placed set's folde
   return got;
 }
 
-// ------------------------------------------------------------------ step 5: content names
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// a reference to /NAME: the slash not inside a longer path (no name character or slash before it), the name whole
 const refRe = (n) => new RegExp('(?<![A-Za-z0-9_./-])/' + esc(n) + '(?![A-Za-z0-9_.-])', 'g');
-const readB = (p) => fs.readFileSync(p, 'latin1');   // (byte for byte: every name is ASCII)
+const readB = (p) => fs.readFileSync(p, 'latin1');
 const writeB = (p, t) => fs.writeFileSync(p, t, 'latin1');
 const short = (t) => crypto.createHash('sha256').update(Buffer.from(t, 'latin1')).digest('hex').slice(0, 8);
 
-function contentNames(out) {   // renames OUT's scripts and stylesheets by content; returns [[old, new], ...] sorted
+function contentNames(out) {
   const names = fs.readdirSync(out).filter((n) => NAMED.test(n) && fs.statSync(path.join(out, n)).isFile()).sort();
   const text = new Map(names.map((n) => [n, readB(path.join(out, n))]));
   const deps = new Map(names.map((n) => [n, names.filter((m) => m !== n && refRe(m).test(text.get(n)))]));
@@ -297,7 +213,7 @@ function contentNames(out) {   // renames OUT's scripts and stylesheets by conte
   return [...done].sort();
 }
 
-function headerBlocks(t) {   // _headers as [[path, [lines]]]
+function headerBlocks(t) {
   const out = []; let cur = null;
   for (const l of t.split(/\r?\n/)) {
     if (!l.trim() || l.trimStart().startsWith('#')) continue;
@@ -306,7 +222,7 @@ function headerBlocks(t) {   // _headers as [[path, [lines]]]
   return out;
 }
 
-function verify(out, map) {   // the deploy build's checks; returns a list of errors
+function verify(out, map) {
   const err = [];
   const top = fs.readdirSync(out).filter((n) => /\.(js|css)$/.test(n)).sort();
   for (const n of top) {
@@ -315,7 +231,7 @@ function verify(out, map) {   // the deploy build's checks; returns a list of er
   }
   const texts = files(out).filter((r) => /\.(js|css|html|json)$|^_headers$/.test(r)).map((r) => [r, readB(path.join(out, r))]);
   for (const [old] of map) for (const [r, t] of texts) if (refRe(old).test(t)) err.push(r + ' still names /' + old);
-  const has = (ref) => { const p = path.join(out, ref.slice(1)); return (fs.existsSync(p) && fs.statSync(p).isFile()) || (/^\/[a-z0-9-]+$/.test(ref) && fs.existsSync(p + '.html')); };   // (a page by its pretty URL, as Pages serves it: /work is work.html)
+  const has = (ref) => { const p = path.join(out, ref.slice(1)); return (fs.existsSync(p) && fs.statSync(p).isFile()) || (/^\/[a-z0-9-]+$/.test(ref) && fs.existsSync(p + '.html')); };
   const refs = [];
   for (const f of ['index.html', '404.html', 'work.html']) {
     if (!fs.existsSync(path.join(out, f))) continue;
@@ -337,7 +253,7 @@ function verify(out, map) {   // the deploy build's checks; returns a list of er
   return err;
 }
 
-function precompress(out) {   // each content-named script and stylesheet stored as Brotli 11, its block told so
+function precompress(out) {
   const H = path.join(out, '_headers'); let h = fs.readFileSync(H, 'utf8'); const done = [];
   for (const n of fs.readdirSync(out).filter((f) => HASHED.test(f)).sort()) {
     const p = path.join(out, n), raw = fs.readFileSync(p);
@@ -353,7 +269,7 @@ function precompress(out) {   // each content-named script and stylesheet stored
   return done;
 }
 
-async function deploy(out, stamp) {   // the plain build, named by content, checked
+async function deploy(out, stamp) {
   await build(out, null);
   const map = contentNames(out), err = verify(out, map);
   if (err.length) die('the deploy build fails its checks:\n  ' + err.join('\n  '));
@@ -362,7 +278,7 @@ async function deploy(out, stamp) {   // the plain build, named by content, chec
   return map;
 }
 
-function diff(a, b, la, lb) {   // the lines of two manifests that differ, as a report
+function diff(a, b, la, lb) {
   const A = new Map(a.trim().split('\n').map((l) => [l.slice(66), l.slice(0, 64)]));
   const B = new Map(b.trim().split('\n').map((l) => [l.slice(66), l.slice(0, 64)]));
   const out = [];
@@ -374,7 +290,7 @@ function diff(a, b, la, lb) {   // the lines of two manifests that differ, as a 
 const a = process.argv.slice(2);
 if (a[0] === '--check' && (a.length === 1 || (a.length === 3 && a[1] === '--against'))) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-'));
-  const d1 = a[2] ? path.resolve(a[2]) : path.join(tmp, 'one'), d2 = path.join(tmp, 'two');   // (dev-speed: --against, build one is the plain build made already)
+  const d1 = a[2] ? path.resolve(a[2]) : path.join(tmp, 'one'), d2 = path.join(tmp, 'two');
   if (a[2] && !fs.existsSync(path.join(d1, 'index.html'))) die('--against ' + a[2] + ': no plain build there');
   const t0 = Date.now();
   let written;
@@ -386,7 +302,6 @@ if (a[0] === '--check' && (a.length === 1 || (a.length === 3 && a[1] === '--agai
     console.error('::error::site/' + n + ' is a file the build writes: it is never committed (git rm it; its source is in src/)'); bad = 1;
   }
   if (bad) { fs.rmSync(tmp, { recursive: true, force: true }); process.exit(1); }
-  // (step 5) the deploy build, from each plain build: the same names and bytes from both, and its checks passed
   const h1 = path.join(tmp, 'one-named'), h2 = path.join(tmp, 'two-named');
   fs.cpSync(d1, h1, { recursive: true }); fs.cpSync(d2, h2, { recursive: true });
   const map = contentNames(h1); contentNames(h2);

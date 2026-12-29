@@ -1,0 +1,7 @@
+{
+  "test/unit/hold.mjs": [
+    {"file": "site/hour.js", "find": " && !(/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) <= 1)", "with": "", "why": "Safari on a Mac loses its hold: the words over the flat still sky again, the world cut in at 1.9 s"},
+    {"file": "src/world/520-start.js", "find": "if (EXT.wkMac) return HOLD_WK;", "with": "", "why": "Safari on a Mac held 2 s, not 1: a never-seen build's first visit blank for 2 s"},
+    {"file": "src/world/520-start.js", "find": " && (!/Macintosh/.test(ua) || (navigator.maxTouchPoints || 0) > 1)", "with": " && !/Macintosh/.test(ua)", "why": "an iPad behind a Mac user agent keeps the stage G trial a phone skips"}
+  ]
+}

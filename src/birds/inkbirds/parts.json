@@ -1,4 +1,3 @@
 {
-  "out": "inkbirds.js",
-  "divider": "^  /\\* (?:-{10,}|={10,})"
+  "out": "inkbirds.js"
 }

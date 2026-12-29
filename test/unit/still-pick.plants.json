@@ -1,0 +1,6 @@
+{
+  "test/unit/still-pick.mjs": [
+    {"file": "site/hour.js", "find": "  if (dk && crs) tier = 'lo';", "with": "", "why": "a touch device in landscape shown the desktop-baked still, and so the desktop's look"},
+    {"file": "site/hour.js", "find": "(lv ? innerWidth * ab[1] <= lv * ab[0] :", "with": "(lv ? innerWidth * ab[1] <= innerHeight * ab[0] :", "why": "the still picked by the visible height, not the canvas's 100lvh: with the bars shown it is shorter than the canvas it covers"}
+  ]
+}

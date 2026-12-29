@@ -1,0 +1,5 @@
+{
+  "tools/checks/16-asset-refs.sh": [
+    {"file": "build/site/index.html", "find": "href=\"/assets/favicon.svg\"", "with": "href=\"/assets/favicon-gone.svg\"", "why": "a reference to a file the build lacks"}
+  ]
+}

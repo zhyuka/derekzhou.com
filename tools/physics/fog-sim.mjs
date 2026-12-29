@@ -1,11 +1,3 @@
-// fog-sim.mjs (tools/physics): the fog pools (src/world/234-fog-pools.js) against the land at AIR's fog sites
-// (216-events.js), from the page's own probe. For each opening: the fog sites within --reach m of the landing (after the
-// cut, when the read's sites exist), and for each the basin as 234 reads it (its own fogPts, the surface drawn, mode 1: the land or the cloud sea's top):
-// the hollow 234 picks in the ring the site drains (fogPick: its distance from the site, floor, rim, the hollow's depth),
-// the pool's depth at --mist m of the flats' mist, whether the rim held it, and the share of the basin under its top
-// (a 32 x 32 grid within r: the fine floor beside 234's coarse one). Prints a JSON line a
-// site and a summary.
-//   node tools/physics/fog-sim.mjs [ROOT] [--seeds 0-15] [--reach 12000] [--mist 10]
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -50,7 +42,7 @@ const S = await serve(site(tmp)), br = await H.launch(), rows = [];
 try {
   for (const seed of SEEDS) {
     const arm = await H.openPage(br, S.url, { vp: [480, 300, 1], persona: 'generic', epoch: Date.parse('2026-11-05T06:30:00Z'), seeds: [seed] });
-    await H.stepToShow(arm); await H.step(arm, 4);   // (the cut: the frame after the show)
+    await H.stepToShow(arm); await H.step(arm, 4);
     const r = await arm.page.evaluate(([R, M]) => self.__FOG(0, 0, R, M), [REACH, MIST]);
     if (!r) throw new Error('the world did not show, or the cut has not come (seed ' + seed + ')');
     for (const x of r) { const row = { seed, ...x }; rows.push(row); console.log(JSON.stringify(row)); }

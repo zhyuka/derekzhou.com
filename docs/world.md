@@ -7,10 +7,10 @@ generated in code from the visit's seed (no model file; its only pictures
 are its own first frames and first seconds, the openings' stills and clips,
 made by the same code at build time and shown until the live world cuts in: see
 THE OPENINGS and THE CLIP). Each
-file's header comment (src/'s copy: the served one is minified) is its
-full design as of the build it came from (stage 2's changes are tagged
-inline: stage2, speed, quality; fast500's: fast500; where a header and
-its code differ, the code and this file are right); this is the outline.
+file's header comment, its full design as of the build it came from, is
+in git's history (no file has a comment since 2026-12-28: no-comments);
+where one and the code differ, the code and this file are right. This is
+the outline.
 
 ## THE WORLD
 
@@ -29,7 +29,7 @@ whole-cell lattice, (cell + aG) x cell size in one fp32 product, so the rings'
 seams meet to the bit however far the flight has gone: origin metres + aG x
 cell size parted them by 1.6 cm at 100 km and 12.5 cm at 681 km, the owner's
 one-pixel lines (2026-11-14); test/unit/clipmap.mjs replays it in fp32 and
-lints the old form, tools/gpu/seams.js reads both land programs on a GPU), the cloud bodies baked
+lints the old form), the cloud bodies baked
 once each into small 3D textures and marched at half resolution (brought
 up by a cubic interpolating spline clamped to the range of the 2x2 texels it lies
 between: sharp in the distance, never a ring), bloom, and the composite
@@ -100,7 +100,10 @@ rim whose top it stands above. On the world's coast the land's rim stands
 over the sea's top everywhere measured: on the recorded grounds of seeds 3
 and 11 (15.5 km of coast, 200 m landward of the coastline) the rim is
 7-32 m over the sea's top (p10-p90, median 18-22 m), and the sea clears it
-at 1 coast cell of 1,550, by 0.7 m. The physics that would lift it there is
+at 1 coast cell of 1,550, by 0.7 m. Seed 3's recording is no longer kept in
+test/golden/ground/ (nothing reads it); its data is in git's history, at
+main's commit 62400f7fa84c354d7316540bd1c2c4d974bdff66 (test/golden/ground/3.bin
+and 3.json there). The physics that would lift it there is
 an onshore wind piling the marine layer against the coast by U^2 / 2g'
 (g' = g dtheta / theta over an inversion of 5-10 K,
 https://doi.org/10.1175/MWR-D-11-00121.1; the reduced-gravity flow,
@@ -174,7 +177,7 @@ azure, silver and rose, never compiled in) are gone from the table. Each
 is a set of colours and amounts laid over each kit's own light and a
 paint of everything the kits paint (land, stones, isles, creatures), with
 a time of day, a hold (70-100 s, the moonlit sea's 190 s, x0.9-1.15 by
-the draw), a change of 55-60 s and its near skies. A visit opens on the
+the draw; a moonlit opening's runs SKY_MOON_AFTER, 480 s, past the cut), a change of 55-60 s and its near skies. A visit opens on the
 kept sky nearest the visitor's own time of day (hour.js: night 21-05,
 dawn 05-08, day 08-13, rain 13-16, sunset 16-19, dusk 19-21): dawn and day
 on first light, rain and sunset on the afterglow, dusk on the blue hour,
@@ -191,36 +194,57 @@ the shaders' low mist for it, uTwM, stays compiled out by NO_TWILIGHT,
 so that no vertex shader's text changes: T2 reads none back).
 The skies keep all their own light under a ceiling (uCeil, OKLab L 0.53
 with a soft knee, the same everywhere on the window: the world's own
-light, never a function of where the words are); the moon is a pale flat
-disc held under it too. Opposite the moon, the moonlit cloud sea holds a glory (a bright
-centre and pastel rings, the first red ring at 3.9 deg: the corona's 6 um
-droplets) and a broad white fogbow at 37 deg: more of the sea's own light,
-a function of the view's angle alone, on the sea's surface only (above-glsl's
-A_glory, the moon's direction from the air's airMoon; test/unit/glory.mjs). A sun or moon never fades where it stands (the
-owner: "yep this. same w sun."), and on a moonlit night the moon drifts
-all night (the owner's choice, over a moon still between the changes): it
-rises out of view as the night arrives, comes in through a side edge late
-in the change, above the words, drifts across one way at one pace on a
-nearly level path, leaves through the other side early in the change out
-and sets behind the sea, never stopping or turning back (a visitor who
-turns that way sees it rise or set; only its faint broad light on the sky
-follows its depth); where the window has no room under its top edge, only
-its glow passes along the edge. Its corona's coloured rings show only where
-the 7 km veil's streaks stand thicker in front of it than the veil's even
-mean, as patchy as those streaks; a clear patch or a clear night has none
-(physics: weather/moon-corona).
-The moonlit night is about twice as long
-as before (the owner chose a slower moon), so the moon drifts 6-10 px a
-second on a laptop and 2-3 on a phone; it shows on the visits that face
-the side its light comes from (about 1 in 5 on a laptop, 1 in 9 on a
-phone), and on every visit that opens on the moonlit sea (the hub's ask,
-2026-11-15: the stills of the moonlit openings showed no moon). There the
-opening's own stay is planned ahead, culminating at the view's own heading
-whatever the key's azimuth, and timed so that at the cut the moon stands a
-third of the window in from the edge it is heading for (never before its
-culmination, so it still sets behind the sea before the stay ends; its
-rising, before the cut, is never drawn): placed before the first frame, never
-moved or faded to get there. Where the window has no room under its top edge
+light, never a function of where the words are); the moon is a pale disc
+(the owner, 2026-12-28: pale and luminous as a full moon, never a grey-brown
+coin): round on the window and the same size wherever it stands (its edge
+measured on the image plane, so near a corner it is not the oval a wide lens
+makes of a disc), faintly warm white (L 0.62, C 0.008, h 95, for a disc held
+at the sky's ceiling; the air dims it low down but no longer tints it), its
+maria at MOON_DARK 0.38 of the highlands, with a soft glow close about it
+(glow L 0.42: at the limb it stands about 0.12 under the disc, so the disc is
+the brightest thing there; a tenth of the glow's light within three of the
+disc's radii). The disc alone passes the light ceiling, to its own,
+MOON_CEIL 0.85 (225; the owner, 2026-12-28, asked "Can I make the moon
+brighter than your white-text rule allows?": "Yes"; light-words-only): a
+warm cream white, its maria showing at 33 px, the value chosen by eye on
+true-size frames at 402x650 and 402x874 (0.80 read a little grey, 0.88 flat
+white). The composite lifts its ceiling to MOON_CEIL over the open disc alone
+(the moon's direction, the camera and MOON_R, measured on the image plane as
+the sky draws it; no cloud before it, no land: uMoon, never the words), and
+the disc's light is drawn scaled by MOON_CEIL over the sky's ceiling so its
+maria show. The glow, the stars, the clouds and all else stay under 0.53:
+every pixel outside a box the disc's size is the same as with the disc held
+at the sky's ceiling, to 3 levels of 255. test/unit/sky.mjs pins the three:
+the disc's own ceiling as light-words-only states it, every sky's ceiling
+under 0.53, and the opening moon's whole stay clear of the words on every
+iPhone window, the bar in and out. Nothing about the sun or
+the moon is drawn as a ring: the 22 deg halo, its moon dogs, the corona's
+coloured rings and the sun's faint ring are gone (the owner, 2026-12-28:
+"this big circle of light around? Is that intentional?"). The glory and the
+fogbow on the moonlit cloud sea are gone with them (the hub, 2026-12-28:
+rings of light in the same sky); there was none by sunlight. A sun or moon never fades where it stands (the
+owner: "yep this. same w sun.").
+
+The moon keeps the sky's one rate (THE CLOCK): where it can be seen it moves
+only along its daily path at SKY_RATE, 0.025 deg a second, about half a pixel
+a second on a laptop and a quarter on a phone (the owner, 2026-12-28: "y tf
+is it still moving so fast?!"), so a visitor who watches it for ten seconds
+sees no motion and over a minute it drifts a few pixels. It stands in view
+only on a visit that opens on the moonlit sea (the hub's ask, 2026-11-15:
+the stills of the moonlit openings showed no moon): there the opening's own
+stay is planned ahead, its path culminating at the view's own heading
+whatever the key's azimuth, and at the cut the moon stands high on the side
+its path leaves by, where the opening's still has it; it drifts toward that
+side edge at the sky's rate and leaves through it (3 deg beyond, GLARE, its
+glow with it), and then, out of sight, sets quickly behind the sea before the
+stay ends (its rising, before the cut, is never drawn). A moonlit opening
+holds SKY_MOON_AFTER, 480 s, past the cut whatever the visitor's hour, so
+the place at the cut is the still's; it stands as near the middle as it can
+and still leave in time (225's sNeed), never moved or faded to get there.
+On every later moonlit stay its slow stretch of path lies behind the view
+(the heading's opposite) and it rises and sets in the changes, out of sight:
+a visitor who turns that way sees it at the sky's rate. Where the window has
+no room under its top edge
 (the lo tier's wide windows, the words high), the room is taken where the
 moon stands, with less of the 12 px keep beyond the footprint and then less of
 the 1 deg under the top edge if it must, the footprint itself always clear;
@@ -228,10 +252,22 @@ where no row over the words fits at all (the lo tier's 2:1 windows) it
 stands beside the words on its leaving side and leaves through the side edge.
 It is planned in the still's own window (stillInputs: its size, frustum and
 pitch), so the live first frame and the still agree; against the words' boxes
-there, the union of the bake window's and its band's smallest window's (the
-words keep their CSS size, so a smaller window shows them bigger): clear on
-every window of the band from that one up, and a smaller window plans against
-its own words (STILL_MIN, STILL_WORDS; tools/still-words.mjs measures both).
+there, the union of the bake window's, its band's smallest window's (the
+words keep their CSS size, so a smaller window shows them bigger), and every
+phone window with the browser's bars in and out that takes that still
+(tools/still-words.mjs's BARS: iPhone Safari's and Android Chrome's real
+heights, 360-440 px wide), each in the cut's view and in the window's own
+view after the settle. The canvas, the still and the clip are the large
+viewport (100lvh), but the words are centred in the small one (100svh), so
+with Safari's bars shown they stand up to 110 px above the canvas's middle:
+planned against the bake's boxes alone, the moon could fall behind the words
+on an iPhone (the owner's screenshot, 2026-12-28), and the bars' union is
+the fix. hour.js picks the still by the large viewport's shape (--lvh, read
+back in px; the aspect-ratio queries where it cannot be read), the shape
+the canvas is, so the bars never pick a still of another shape; clear on
+every window of the band from its smallest up, and a smaller window plans
+against its own words (STILL_MIN, STILL_WORDS; tools/still-words.mjs
+measures them all).
 The plan is made in the part of the still every window of its band shows
 (STILL_BAND: a wider window loses the still's top and bottom, a narrower its
 sides), so the disc is whole on each, and its keep is the band's smallest
@@ -239,7 +275,7 @@ window's 12 px scaled into the still's pixels (stillFrame).
 The meteors (delight-night §2; src/world/219-meteors.js), on the night skies
 only (the Milky Way and the aurora; on the moonlit sea the bright ones only),
 each a stay's own (the opening stay's from its seed, every later one's from the
-visit's own read, as the halo's veils), at 1x real time: about one long grazer a stay,
+visit's own read), at 1x real time: about one long grazer a stay,
 from a radiant just under the horizon, running low and slow (3-5 deg/s) from
 under 2 deg up to under 2 deg again (151-173 deg along its path, 30-58 s), so
 no drag ever shows it ending in the open sky, its wake a rigid 2 deg
@@ -353,11 +389,11 @@ Scientific Visualization Studio CGI Moon Kit (https://svs.gsfc.nasa.gov/4720/,
 public domain; docs/licences.md), resampled by tools/night/moonmap.py to an
 orthographic 32 x 32 disc at 4 bits a cell (MOONA), read bilinear across the
 disc: the maria's true outlines and their varied darkness, Oceanus Procellarum
-with them; the map's darkest level at MOON_DARK (0.32) of the highlands' light,
-the highlands at the disc's own colour, so nothing passes the light ceiling;
+with them; the map's darkest level at MOON_DARK (0.38) of the highlands' light,
+the highlands at the disc's own colour, so nothing passes the disc's ceiling;
 lunar north toward the celestial pole (the sky's frame), so the face turns with
 the pole's tilt at 64 deg north; lit by the phase (its terminator crosses the
-features). At the disc's 36 px a cell is about a pixel: as the disc slides by
+features; its unlit sliver is the sky behind it, never darker: no-darkening). At the disc's 36 px a cell is about a pixel: as the disc slides by
 quarter pixels its mean light holds within 2% and no pixel jumps more than half
 its contrast (test/unit/sky.mjs).
 
@@ -425,12 +461,15 @@ out from a read-back at an eighth fell to 4.27:1 at 1920x1080, a thin lit
 edge under the credit averaged away). W8: on every sky no pixel the world
 draws stands above OKLab L 0.53 outside the moon's footprint (the ink
 birds aside), and the moon's footprint (4.5 degrees about it) stands
-clear of every block of words at the view's own heading (a visitor's drag
-can bring the moon behind them; they still read there, the credit
-at 4.80:1 the lowest measured so, at 1440x900, with the moon's
-route). So 4.5:1 held against every ground pixel measured under
-the words (docs/verify.md; the credit's lowest at the view's own
-heading 4.90:1). The ceiling bounds lightness (OKLab L), not
+clear of every block of words at the view's own heading. So 4.5:1 held
+against every ground pixel measured under the words (docs/verify.md; the
+credit's lowest at the view's own heading 4.90:1). A visitor's drag can
+bring the moon behind them (the condition of the owner's yes of 2026-12-28:
+by itself never; a visitor's own drag can put it there), and it stays where
+the drag leaves it (the tilt holds; it drifts 0.24 px/s on a
+phone, 0.45 on a 1440x900 window) until the next drag or the sky's first
+change: over the disc's own L 0.85 the letters it stands behind read about
+1.6:1 (1.55:1 over its brightest tenth, measured). The ceiling bounds lightness (OKLab L), not
 luminance, so the margin depends on hue: on a saturated green at the
 ceiling the credit would be about 4.4-4.5:1. A bird passing behind the
 words (since 2026-11-05 nothing masks it there) is not held to these
@@ -474,9 +513,9 @@ the Apple bench's film, 2026-11-16, Safari 26.6 on an M-series Mac with the gate
 shown after 298-399 ms and the words and the world together at 0.4-0.6 s, where today's path shows the
 world at 1.9 s; a build's first visit compiles the Metal pipelines afresh, about twice the time, and
 past the 1 s the page takes the path below) is the last net: past it
-the link is taken out and the path below goes on. T2 shows the world's
-first frame byte for byte the one without the hold (frame 0: gstep
-counts a world shown in the page's own load as shown at frame 0). The
+the link is taken out and the path below goes on. T2 showed the world's
+first frame byte for byte the one without the hold (a world shown in the
+page's own load counted as shown at frame 0). The
 ink birds stay deferred and join after the show.
 
 ## BOOT
@@ -629,7 +668,9 @@ with 8 GB or more) 2 and 1.4 Mpx (a 393x852 phone's 786x1704, it was
 Android 1.25 and 1.3 Mpx (every device's before); the canvas at the
 device's own px (at most 2 a CSS px and 2.5 Mpx, or the world's own size
 where that is larger), the world put up to it by one cubic interpolating spline clamped
-to the range of the 2x2 texels it lies between (it was bilinear). Every
+to the range of the 2x2 texels it lies between (it was bilinear). The scene's
+multisample count: the full phone and desktop tiers take the largest the
+context offers, over the design's memory caps (no-glitter outranks them). Every
 frame's time in a two-second ring, each second the median; three slow
 seconds (a median over 1.08 of the pace: under about 55 fps; the owner,
 2026-11-15, "Smooth, >=60 fps": at the old 1.35 a 90, 100, 144 or 165 Hz
@@ -678,6 +719,22 @@ neither that copy nor the ink birds read are freed (heldFree: 14.8 to 7.9 MB
 of textures at a 4 GB Android's tier on a 393x852 phone). A resize draws it
 whole again, its targets made again first. Reduced motion
 keeps its own still (the birds still too).
+
+The CPU's work in flight is cut so that no one slice holds a whole job
+(the flight lane, 2026-12-28, measured with tools/perf: frames.js at 4x
+CDP throttle, the same values before and after). The near weights'
+grid's new raw texels come KW_NEW (32) a slice, from where the last
+slice stopped within its row, so a 64 m step no longer bakes a whole row
+in one frame (15-28 ms at 4x). A new row is 125 texels out and the
+sampled window is 109 (bsGrid's clamp and the shader's), so no read
+meets a texel before it is made. The far field's follow visits only each
+ring's own cells and derives only when the window or the plan's arrays
+change. A cloud cell's lift visits its samples nearest now first and
+leaves a side once bandTopMost's bound less LIFT_V times the distance
+cannot raise the lift found so far, so a resolve makes one or two
+samples where it made 281 (35-70 ms at 1x). Their bars are
+test/unit/maps.mjs and test/unit/band.mjs, each beside the code it
+replaced, with plants.
 
 ## FALLBACKS
 
@@ -752,9 +809,24 @@ time as a clip, play over the still while the world starts, and the world cuts i
   words or world.js. It shows the video from its first presented frame (requestVideoFrameCallback). A clip not in
   the set, an autoplay refused, reduced motion, Save-Data or print all leave the still as before.
 - **Where it plays.** iOS, iPadOS and desktops (Macs, Windows, Linux, ChromeOS). Android phones and tablets are left
-  out until real Chrome on Android is measured with a clip: on the Galaxy A15's WebView the clip waited for the whole
-  compile, with its first frame at 12.6 s cold. site.js takes back hour.js's ask (--clip) on Android. The rule lives
+  out: on the Galaxy A15's WebView the clip waited for the whole compile, with its first frame at 12.6 s cold; and
+  measured on a high-tier phone (the Android lane, 2026-12-28, Test Lab run 52276471493: a OnePlus Nord CE 3 Lite,
+  8 GB, its own Chrome 117 and WebView 117, cold visits of a bench page that played the clip while the real world
+  booted), the clip stood still for 1.3-2.4 s of the boot by its own clock, the longest stand 0.9-1.6 s, whether it
+  played from its address or was fed through a MediaSource (two visits each), so the iPhones' cure does not carry over.
+  It also put the world's show at 9.7-11.6 s against 9.3 s without it, and the page's longest frame at 2.0-2.5 s
+  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each, too few
+  to open it on. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
+  drawn once.) site.js takes back hour.js's ask (--clip) on Android, and test/unit/clips.mjs pins it. The rule lives
   there, outside the clips' key (hour.js and world.js are in it), so opening Android later keeps the set.
+  Desktops play it from its address, Safari on a Mac too (iOS and iPadOS through ManagedMediaSource, site.js). The
+  same bench in desktop browsers on GitHub's runners (2026-12-28; virtual machines, so their times are only
+  indications) gave no reason to widen the media source. On an Apple-silicon runner (run 52278998297, its virtual GPU)
+  Safari's clip from its address did not stand during the compile, in one visit; through ManagedMediaSource the
+  page stopped answering for 609 s, in its one visit. Chrome, Edge and Firefox there stood about as long either way
+  (0.5-2.5 s, early in stage D). On an Intel runner, whose WebGL is drawn on the CPU (the world never showed), Safari
+  stood 0.28-0.83 s from its address and 0-0.17 s through ManagedMediaSource, with no hang in six visits (runs
+  52291219639, 52295238162). The Apple-silicon runner could not be had again that day, so Macs keep the address.
 - **The clip first.** (The hub, 2026-12-28; the owner, on cutting the wait before the opening moves: "Yes".) Where a
   clip is on its way, the world's boot waits for the clip's first frame on screen, two frames on (456 clipFirst, asked
   by 520 bootSoon after the page's paint). On a real iPhone (SE 3, cold) stage B's filter probe held the page from 382
@@ -1102,7 +1174,7 @@ physics: clouds/drift). It holds:
 - One moon direction (physics: air/moon-dir), AIRAPI.moonDir(): the
   moon's disc as drawn this frame (its direction, its weight on show,
   az and el), at the very moment and on the very route the night sky's
-  uMoon is drawn at, so a glory, a fogbow or a moonlit edge stands on the
+  uMoon is drawn at, so a moonlit edge stands on the
   disc. The key light (keyAt) is the moon's light on the land at night
   from a low, fixed place (5-14 deg up); it is not where the disc is.
 - The wind by sky (physics: air/wind-by-sky): the sky is the time of
@@ -1201,15 +1273,16 @@ physics: clouds/drift). It holds:
 
 THE CLOCK. Physical motion (the wind, the clouds, the birds, the
 particles, the aurora's own motion) runs at 1x real time, the flight's
-SIM.t. The sky's light (sun, moon, stars, galaxy) runs at one declared
-rate together, SKY_RATE, 100x. The stars and the galaxy turn with the
-sky's frame at exactly SKY_RATE times the sidereal rate. The sun does
-not yet: it sinks about 88x real through a change into a night, and
-test/unit/air.mjs's clock test is marked todo for it. The moon crosses
-at 78-96x real (0.33-0.40 deg/s, its median 87x, over 400 planned stays;
-its pace is fitted to its stay, 225's STEP 7), at most at SKY_RATE: over
-4000 plans its median is 0.86 of it and its fastest 1.002, where the
-setting leg's bounds quicken it; test/unit/sky.mjs holds it within 1%.
+SIM.t. The sky's light (the moon, the stars, the galaxy) runs at one
+declared rate together, SKY_RATE, 6x (100x until the owner's "Slower moon",
+2026-12-28). The stars and the galaxy turn with the sky's frame at exactly
+SKY_RATE times the sidereal rate, and the moon, wherever it can be seen,
+moves along its path at that rate (0.0251 deg/s; test/unit/sky.mjs holds it
+within 1% over 400 planned stays). Its legs out of sight, rising and
+setting, are fitted to the stay (225's mrPace) and quick. The sun's depth
+through a change is the change's own (about 70-90x real), and Venus is
+turned with the drawn sun; test/unit/air.mjs's clock test is marked todo
+for them.
 
 ## THE MIST POOLS
 
@@ -1567,6 +1640,6 @@ of land seeded past the cut's far plane or a seam: "Keep 16 lands"
 (2026-11-13). The world, the realm and kit files, the wing model, the ink birds and the
 plan's worker draw nothing of their own (the worker is
 handed the visit's seed): the hour's is the page's one entropy read. The
-world's one clock is clockNow() (performance.now, above INIT-END), read
+world's one clock is clockNow() (performance.now, its one read), read
 for budgets only, never for what is drawn; time is requestAnimationFrame's
 own.

@@ -1,7 +1,4 @@
 #!/bin/bash
-# tools/ios/run.sh URL OUT [SECS]: build tools/ios/Lab.swift for the iOS Simulator with swiftc, run it on a booted iPhone
-# simulator (the newest available iPhone unless SIM_UDID is set), and copy its wv-cold.txt and wv-return.txt to
-# OUT/<device>/. macOS with Xcode only (CI: .github/workflows/ios-sim.yml).
 set -euo pipefail
 URL=$1; OUT=$2; SECS=${3:-30}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -28,7 +25,7 @@ xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b >/dev/null
 xcrun simctl uninstall "$udid" com.derekzhou.lab 2>/dev/null || true
 xcrun simctl install "$udid" "$app"
-xcrun simctl launch --terminate-running-process "$udid" com.derekzhou.lab -url "$URL" -secs "$SECS" ${LAB_CLIP:+-clip 1} ${LAB_NOMMS:+-nomms 1} ${LAB_FAULT:+-fault $LAB_FAULT}   # (LAB_CLIP=1: tools/ios/clip-check.mjs; LAB_NOMMS=1: its plain-address half)
+xcrun simctl launch --terminate-running-process "$udid" com.derekzhou.lab -url "$URL" -secs "$SECS" ${LAB_CLIP:+-clip 1} ${LAB_NOMMS:+-nomms 1} ${LAB_FAULT:+-fault $LAB_FAULT}
 data=$(xcrun simctl get_app_container "$udid" com.derekzhou.lab data)
 for i in $(seq 1 $(( (SECS * 2 + 60) ))); do [ -f "$data/Documents/done" ] && break; sleep 1; done
 [ -f "$data/Documents/done" ] || echo "::warning::the lab app did not finish both visits"

@@ -1,0 +1,11 @@
+{
+  "test/unit/maps.mjs": [
+    {"file": "src/world/135-director.js", "find": "          if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;", "with": "", "why": "the director's new-slot scan walks the old disc's inside a column at a time again (thousands a tick)"},
+    {"file": "src/world/135-director.js", "find": "          if (ie > i && (ie + 0.5 * (j & 1)) * g < phi_) i = ie;", "with": "          if (ie + 2 > i) i = ie + 2;", "why": "the scan jumps past the old disc's far side: the first new slots beyond it never committed"},
+    {"file": "src/world/166-far-field-sampling.js", "find": "if (!sync && KFD.ix === KF.ix && KFD.ci === ci", "with": "if (false && KFD.ix === KF.ix && KFD.ci === ci", "why": "the far field derived again every frame though nothing it reads has moved (0.57 ms a frame at 4x, not 0.15)"},
+    {"file": "src/world/166-far-field-sampling.js", "find": "if (!sync && KFD.ix === KF.ix && KFD.ci === ci", "with": "if (!sync && KFD.ci === ci", "why": "the far field's derive skipped when the plan's arrays are replaced under the same window: the old derived field kept"},
+    {"file": "src/world/160-weights-grids.js", "find": "KF_FRAME = 48, KW_NEW = 32;", "with": "KF_FRAME = 48, KW_NEW = 1e9;", "why": "the near grid's new row baked whole in one slice again (15-28 ms at 4x every 64 m)"},
+    {"file": "src/world/160-weights-grids.js", "find": "KF_FRAME = 48, KW_NEW = 32;", "with": "KF_FRAME = 48, KW_NEW = 2;", "why": "the near grid's new texels too few a slice: a read meets one before it is made"},
+    {"file": "src/world/137-director-landing.js", "find": "      ['B', 'S'].forEach(function (n) {\n        var f = D.fam[n], list = [];", "with": "      Object.keys(D.fam).concat(D.fam.N ? [] : (D.fam.N = { name: 'N', g: 100, R: 160, lat: new Lattice(100, 7), tab: new Map(), n: 0 }, ['N'])).forEach(function (n) {\n        var f = D.fam[n], list = []; if (n === 'N') { f.lat.each(cam[0], cam[1], 4460, function (i, j) { if (!f.tab.has(key(i, j))) { f.tab.set(key(i, j), { v: new Float32Array(2), r: 160, t: t }); f.n++; } }); return; }", "why": "a third family committed beside B and S that nothing reads (the N family's 740 records a minute)"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "check": "The world's pure code, unit-tested",
+  "parts": 2,
+  "apart": [
+    "35-birds",
+    "37-ground-fresh",
+    "43-dune-census",
+    "42-one-air"
+  ],
+  "plants-also": "test/unit/*.mjs"
+}

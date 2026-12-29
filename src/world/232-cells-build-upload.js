@@ -1,7 +1,3 @@
-  /* ---------------------------------------------------------------- cells: building, uploading, baking, freeing */
-  /* the landmarks built into a builder until the vertex budget is spent (an item whose build is a generator, a great
-     temple, is built a part at a time, across frames); returns the vertices made. full: the rebuild in full detail
-     of a coarse cell come near (its own builder, index and generator) */
   function buildItems(C, full, budget) {
     var V = C.V, B = full ? C.RB : C.B, k = full ? C.rbi : C.bi, gen = full ? C.rgen : C.gen, made = 0;
     while (B && k < C.items.length && made < budget) {
@@ -24,10 +20,9 @@
   function cellUpload(C) {
     if (C.B && C.B.n) {
       C.mesh = uploadMesh(C.B, null);
-      if (DEVMODE && DEVKEEP) C.pts = C.B.F.slice(0, C.B.n * 6);   // (dev: the vertices kept, for the clearance check)
+      if (DEVMODE && DEVKEEP) C.pts = C.B.F.slice(0, C.B.n * 6);
     }
     C.B = null;
-    // the opaque cores of its clouds: what stands behind them is never marched
     var occ = [];
     for (var i = 0; i < C.vols.length; i++) { var o = C.vols[i].out; if (!o.kind) for (var j = 0; j < o.cores.length; j++) occ.push(o.cores[j]); }
     if (occ.length) {
@@ -41,7 +36,7 @@
     C.st = 3; C.vi = 0;
     C.mborn = lateBorn(C.V, cellDistFade(C));
   }
-  function cellBake(C, budget) {   // bakes its clouds; returns the layer draws made
+  function cellBake(C, budget) {
     var made = 0;
     while (C.vi < C.vols.length && made < budget) {
       var vb = C.vols[C.vi];
@@ -54,13 +49,13 @@
   function freeCell(C) {
     if (!C || C.gone) return;
     C.gone = true;
-    if (!LOST) {   // (queued, deleted among the next frame's GPU jobs: freeDrain)
+    if (!LOST) {
       if (C.mesh && C.mesh.vao) { glFree('VertexArray', C.mesh.vao); glFree('Buffer', C.mesh.vb); }
       if (C.occ) { glFree('VertexArray', C.occ.vao); glFree('Buffer', C.occ.b); }
       for (var i = 0; i < C.vols.length; i++) glFree('Texture', C.vols[i].out.t);
     }
     if (C.job) C.job.cancel = true;
-    C.mesh = null; C.occ = null; C.lift = null; C.liftN = null; C.liftT = undefined; C.vols = []; C.items = []; C.clouds = []; C.flocks = []; C.pois = []; C.obst = []; C.B = null; C.RB = null; C.gen = null; C.rgen = null; C.pts = null; C.soft = null; C.softB = null;
+    C.mesh = null; C.occ = null; C.lift = null; C.liftN = null; C.liftT = undefined; C.liftUL = null; C.vols = []; C.items = []; C.clouds = []; C.flocks = []; C.pois = []; C.obst = []; C.B = null; C.RB = null; C.gen = null; C.rgen = null; C.pts = null; C.soft = null; C.softB = null;
     if (C.V) C.V.poiGen = (C.V.poiGen || 0) + 1;
   }
   var DEVKEEP = false;

@@ -54,7 +54,7 @@ tools/birds/model/           Generates src/birds/model/model.js: make.py runs bu
                              on data/ and settings.json, then solve.js on the form; model_full.json keeps every
                              number's source and notes (never served); LICENSES.md and data/*/LICENSES.md the
                              sources' licences. make.py --check: CI's proof that both files are what it makes
-tools/parts.mjs              Splits a long script into its sections and assembles src/ into build/src/
+tools/parts.mjs              Assembles src/ into build/src/ (its sections joined in name order)
 src/**/glsl/                 The shaders' text: each plain GLSL literal as NAME.glsl, `@glsl NAME` in the part
 test/shaders.mjs             Every program the page issues, compiled and linked in Chrome (--compile)
 test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/24-unit.sh runs them, a process each), sharing
@@ -77,7 +77,6 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              test/unit/lenticular.mjs (terrain-held clouds: the lenses over the far ridges),
                              test/unit/letters.mjs (the name's letter draw: each letter with a ledge alike),
                              test/unit/kit.mjs (WORLD.kit: exactly the helpers the realms call, pinned),
-                             test/unit/glory.mjs (the glory and the fogbow on the moonlit cloud sea),
                              test/unit/fork-guard.mjs (no PC job a fork's PR can start), test/unit/ios-lift.mjs (the iPhone lab's lift reads LF, CRLF and CR logs alike), test/unit/check-shards.mjs (every check on exactly one of validate's shards), test/unit/check-cache.mjs (a check's declared inputs: its key, main's pass reused, no stray read), test/unit/flight.mjs (the heading and the bank), test/unit/flight-sim.mjs (the flight flown whole: the slip's plans, its chatter, the hard rules), test/unit/framing.mjs (the camera's framing),
                              test/unit/glslmin.mjs (the shaders' minifier), test/unit/governor.mjs (the render scale's
                              governor), test/unit/ground.mjs (the recorded ground's measure), test/unit/handoff.mjs (the gate's hand-off, run artifacts pinned by manifest), test/unit/height.mjs (the camera's height over the recorded ground), test/unit/held.mjs (the
@@ -95,6 +94,9 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
 test/fakepage.cjs            The one fake browser the static checks and the shader census share (devices, the page's scripts)
 test/sims/boot.mjs           The boot on the fake page, each device profile once: its frames to the show and its GPU work before it
                              (3D texels, draws; test/golden/boot-bakes.json) (tools/checks/39-boot-frames.sh)
+test/sims/soak.mjs           A visit's interruptions and a long visit on the fake page (its soak mode): hidden, back/forward
+                             cache, a lost context, turned, reduced motion, a locked phone, each drawn again at once with the
+                             same GL objects and one loop; a phone's 10 minutes, its GL objects, calls and heap held (tools/checks/56-soak.sh)
 test/birds-motion.mjs        The ink birds' drawn motion, frame by frame in the headless sim: no snap, flicker or jump
 test/birds-flock.mjs         How a flock's birds fly together in the headless sim: the skein's phase lock in wake bouts
 test/birds-wind.mjs          The birds in wind in the headless sim: air speed into a headwind, crabbing, landings against a side wind
@@ -122,6 +124,13 @@ tools/check.mjs              Every static check from one command (npm run check;
                              --shard i/n: the build and one shard's checks (CI runs 5 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
+tools/plants.mjs             The plants as data: move (a plant comment line left in a test into its JSON), carry (a branch
+                             cut before the move: its plant lines out, main merged, its own plants into main's JSON), list
+tools/strip-comments.py      Every comment out of test/, tools/, .github/, .claude/ and the root files, each language by
+                             a real tokenizer (tree-sitter, Python's tokenize), each file checked to keep its code tokens;
+                             first the checks' headers into tools/checks/NN-slug.json (--headers alone); --check (for
+                             57-no-comments); --merge MAIN, for any branch: its tree, MAIN's and their merge base's each
+                             stripped (src/ and site/ by nocomments.mjs --strip), then each file merged three ways
 tools/checks/prove-seconds.json  Each 35-birds test's seconds as a plant's run (alone, at 60 visits): check.mjs --prove deals the plants to its shards by them
 tools/check-quick.mjs        The checks that take seconds (npm run check:quick; the Stop hook)
 tools/dup-names.mjs          No name declared twice in one scope of a served script
@@ -164,8 +173,8 @@ tools/stills-release.mjs     A bake's stills up as the release the Cloudflare bu
 tools/stills-twin.mjs        The still's preload put back in the twin the bake renders (stills.yml)
 tools/stills-merge.mjs       The bake's shards as one set, the whole set or none (stills.yml)
 tools/stills-same.mjs        Whether two builds draw the same first frames: then the base's set goes up again, no bake (stills.yml)
-tools/gpu/                   GPU checks run by hand on a real GPU (no CI job runs them): T2 (t2.js), T3 (t3.js), the ground's recorder
-                             (record-ground.mjs), the stills' bake (bake-stills.js) and their helpers
+tools/gpu/                   The stills' and clips' bakes (bake-stills.js, bake-clips.js: stills.yml, clips.yml), the ground's
+                             recorder (record-ground.mjs) and their helpers
 tools/night/                 The moon's face (moonmap.py): the near side's albedo map resampled to sky-body.glsl's 32 x 32
                              MOONA (its source, NASA's SVS CGI Moon Kit, kept out of the repository: docs/licences.md)
 tools/physics/               The dunes' slope census against the sand's physics (physics: sand/S1): dune-census.mjs
@@ -199,6 +208,14 @@ tools/sound/page.mjs         The sound icon pressed in headless Chromium against
 tools/sound/world.mjs        The world running in headless Chromium for the sound's tools (SwiftShader under a GPU's name)
 tools/sound/cpu.mjs          The score's CPU with the world running: the audio thread's and the score's ticks, the main
                              thread slowed (tools/checks/49-sound-cpu.sh)
+tools/perf/frames.js         One visit after the cut-in, stepped as gstep.js steps it, every frame's CPU (CDP's throttle),
+                             GL calls, bytes uploaded and heap growth; --cheap skips the draws no CPU reads (the visit's
+                             CPU path the same, --digest proves it), --cpuprof names each frame's functions
+tools/perf/readable.sh       The plain build and a readable copy of it with the world's prof() stages given to the page
+tools/perf/report.js         A frames.js run: percentiles, the longest frames, their stages and functions, allocation sites
+tools/perf/causes.js         frames.js runs' long frames grouped by cause (the call the frame's time descends into)
+tools/perf/latency.js        A drag's latency frame by frame (frames.js --drag --probe): the drawn yaw against the
+                             finger at the frame's own time
 tools/footer.mjs             The home page's footer laid out in Chromium on six windows: the sound icon shown or hidden moves
                              nothing, 44 px targets clear, the stack's edges (tools/checks/51-footer.sh)
 tools/still-words.mjs        The words' boxes in each bake window and its band's smallest, measured in Chromium against a
@@ -213,7 +230,11 @@ package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; n
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
-tools/checks/NN-slug.sh      One static check each, its `# check:` line its name (numbers unique; they run in parallel):
+tools/checks/NN-slug.sh      One static check each, its header in tools/checks/NN-slug.json beside it ("check", its name;
+                             "kind", "parts", "alone", "apart", "inputs", "plants-also", "enforces": docs/deploy.md;
+                             numbers unique; they run in parallel), its
+                             planted failures beside it in tools/checks/NN-slug.plants.json (one object keyed by the
+                             check's script, one plant a line; a unit file's in test/unit/<area>.plants.json, keyed so):
                              tools/checks/00-assemble.sh, tools/checks/01-build.sh (the build every check reads),
                              tools/checks/10-dup-names.sh, tools/checks/11-required-files.sh, tools/checks/12-secrets.sh,
                              tools/checks/13-rules-data.sh (RULES.json), tools/checks/14-deploy-inputs.sh,
@@ -246,9 +267,15 @@ tools/checks/NN-slug.sh      One static check each, its `# check:` line its name
                              tools/checks/55-pre-gap.sh (PRE on the real clock: no freeze over the boot's own longest frame, never on a CPU renderer: tools/pre-gap.mjs)
                              tools/checks/55-workflows-yaml.sh (every workflow and action of .github parses, with its shape:
                              tools/checks/lib/workflows_yaml.py; check:quick runs it too, so the Stop hook stops a broken gate.yml)
+                             tools/checks/56-soak.sh (the world back whole from every interruption, and a long visit holding its GL objects, calls and heap: test/sims/soak.mjs)
+                             tools/checks/57-no-comments.sh (no comment in the code: nocomments.mjs --check, strip-comments.py --check)
                              tools/checks/70-still-words.sh (the words' boxes each still was baked with, still true)
-tools/checks/nocomments.mjs  A copy of a tree with every comment blanked, so a check that greps for code never reads prose
-tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with `# inputs:` reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
+tools/checks/nocomments.mjs  Every comment of the code taken out (--strip [PATH ...], default src site: in place, a tokenizer
+                             for each language) or named (--check: the quick check and 57-no-comments.sh); --merge REF, REF
+                             merged into a branch with every comment out of the branch (committed first), of REF's side
+                             and of their merge base, so only the code itself can conflict; FROM TO, a copy
+                             with every comment blanked, for the checks that grep for code
+tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (every file a check with "inputs" reads, written down), tools/checks/lib/rules_check.py (RULES.json's references exist),
                              tools/checks/lib/world_rules.py (the world's rules), tools/checks/lib/w7_unit.js (W7:
                              nothing darkens), tools/checks/lib/glsl_guard.js (every visit of a device, the same shader
                              sources; also the gate's shader census), tools/checks/lib/docs-drift.mjs (this map, checked),
@@ -262,8 +289,8 @@ tools/checks/lib/            What the checks run: tools/checks/lib/reads.mjs (ev
 Seven scripts are served minified: world.js, realm-kit.js,
 realm-dunes.js, realm-above.js, inkbirds.js, sound.js and score.js
 (and the plan's worker, made by tools/plan.mjs). src/ holds them
-as written. The world and the ink birds are kept as section files, one per
-divider of the old whole file (src/world/NNN-slug.js, src/birds/inkbirds/;
+as written. The world and the ink birds are kept as section files
+(src/world/NNN-slug.js, src/birds/inkbirds/;
 each folder's parts.json names the served file): edit the section you need;
 a new section is a new NNN between two others (they join in name order,
 nothing between). node tools/parts.mjs assemble src build/src writes the
@@ -303,8 +330,7 @@ as its default; the ink birds read no dev flag: checked), then terser
 (pinned in package.json) compresses (the ink birds in three passes) and
 mangles (and in the ink birds their own properties too: every name another
 served file or a string of theirs has kept; tools/props.mjs checks the list), every string's value and every shader's text (as assemble gave it) the same, every
-comment dropped but each file's two-line provenance note and the INIT-END
-marker. None of what they make is committed: a change
+comment dropped (the sources have none: no-comments). None of what they make is committed: a change
 is made in src/ and committed alone, and the build makes the rest. The
 rules that read the scripts' text (the absences, world_rules.py) read
 build/src/; every other check of a served file reads build/site/ (CI's
@@ -339,7 +365,7 @@ served as written. The stylesheet is served without its comments
 one dropped, every line trimmed, blank lines dropped, a rule still on its
 own line; the build fails unless only comments and white space went): it
 is render-blocking, and its notes were 8 KB of its 19 (4,995 B at Brotli
-11 before, 2,151 B after). Its notes stay in site/style.css.
+11 before, 2,151 B after). Since 2026-12-28 it has no comments to drop (no-comments).
 
 No Functions, no private pages. A private /studio/ needs an origin guard
 first (a Pages Function that checks the Cloudflare Access token again, in
@@ -361,9 +387,8 @@ build only, unreachable (the switches keep their defaults); the served
 copy is built without them (assemble --ship: the four functions called
 without a guard kept as empty ones; tools/minify.mjs: every switch read
 as its default; the ink birds read no dev flag). The
-comments, in src/ (a served copy keeps only its first two lines and the
-INIT-END marker), keep the dev build's tags and the names of its files
-(design-v5 and its sections, rounds, fixes and judges; notes.md,
-w04b_sky.js, diag.js and the like): they cite the world's development
-record, which lives outside this repository, so a file they name is not
-missing here (each script's first two lines say so).
+sources carry no comments (no-comments, 2026-12-28); the comments git's
+history keeps cite the world's development record (design-v5 and its
+sections, rounds, fixes and judges; notes.md, w04b_sky.js, diag.js and the
+like), which lives outside this repository, so a file they name is not
+missing here.

@@ -1,0 +1,5 @@
+{
+  "test/unit/roost.mjs": [
+    {"file": "src/birds/inkbirds/264-perch-life.js", "find": "var RO_PAIRS = 0.25;", "with": "var RO_PAIRS = 0.5;", "why": "pairs mornings half the time: the roost seldom leaves as one (the share over 30 %)"}
+  ]
+}

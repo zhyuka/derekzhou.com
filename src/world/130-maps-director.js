@@ -1,8 +1,5 @@
-  /* ---------------------------------------------------------------- the maps and the director (world6: gen/, wrapped by mkmaps.js) */
   var CW = (function () {
     var module = undefined, CWROOT = {};
-// gen/hash.js: the world's 32-bit integer hash and splitmix32 (bit-exact with GLSL's uint arithmetic: maps.glsl's
-// mix32 / hash2 / hash3 are the same lines). Plain ES5, usable in node and in a page.
 (function (root) {
   'use strict';
   function mix32(x) {
@@ -12,11 +9,9 @@
     x ^= x >>> 16;
     return x >>> 0;
   }
-  // lattice corner (ix, iy) of stream s: ints may be negative (two's complement, as GLSL's uint(int))
   function hash2(ix, iy, s) { return mix32(((ix | 0) ^ mix32(((iy | 0) ^ mix32(s >>> 0)) >>> 0)) >>> 0); }
   function hash3(ix, iy, iz, s) { return mix32(((ix | 0) ^ mix32(((iy | 0) ^ mix32(((iz | 0) ^ mix32(s >>> 0)) >>> 0)) >>> 0)) >>> 0); }
-  function u01(h) { return (h >>> 8) / 16777216; } // 24 bits -> [0,1), exact in float32
-  // splitmix32: a stream from a seed (the director's and the place's own streams)
+  function u01(h) { return (h >>> 8) / 16777216; }
   function splitmix32(seed) {
     var s = seed >>> 0;
     return function () {

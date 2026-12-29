@@ -1,0 +1,7 @@
+{
+  "check": "The build, the same bytes every time; site/ holds no built file",
+  "enforces": [
+    "built-files-uncommitted",
+    "changed-bytes-new-name"
+  ]
+}

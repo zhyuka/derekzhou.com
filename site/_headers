@@ -1,10 +1,3 @@
-# CSP note: Cloudflare Pages COMBINES headers from every matching rule —
-# it does not override. Two rules both setting Content-Security-Policy
-# means the browser receives both and enforces the intersection (this
-# once silently broke a page's own fetches when /* carried connect-src 'none').
-# So CSP lives only on the HTML document paths, scoped with no overlap.
-# CSP on non-HTML responses is inert anyway.
-
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
@@ -15,21 +8,11 @@
   Cross-Origin-Resource-Policy: same-origin
   X-Permitted-Cross-Domain-Policies: none
 
-# Early Hints: Link headers on the root document let Cloudflare send 103s
-# for the render-critical assets. crossorigin on the font links is mandatory
-# or the browser double-fetches them.
-# The order is the order Cloudflare sends them in (HTTP/2 in request order
-# without its Pro prioritisation): the stylesheet and the two fonts first,
-# since the first paint waits for them (font-display: optional), then the
-# hour. The world's four scripts are not early-hinted: the
-# build stores them Brotli-compressed, ready to send whole, and hinted they
-# went out ahead of the fonts and the hour on a slow link (first paint near
-# 550 ms in half the visits); requested from the page they come after.
 /
   Cache-Control: max-age=0, must-revalidate
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
   Link: </style.css>; rel=preload; as=style
-  Link: </assets/fonts/Geist-400-500.sub7.woff2>; rel=preload; as=font; crossorigin
+  Link: </assets/fonts/Geist-400-500.sub8.woff2>; rel=preload; as=font; crossorigin
   Link: </assets/fonts/GeistMono-Regular.sub6.woff2>; rel=preload; as=font; crossorigin
   Link: </hour.js>; rel=preload; as=script
 
@@ -41,18 +24,12 @@
   Cache-Control: max-age=0, must-revalidate
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
 
-# /work (2026-11-30): the paper page. Its own block: 404's policy plus frame-ancestors 'none' (no worker, no
-# 'self' in connect-src: it fetches nothing); the stylesheet and the Geist cut early-hinted, as the home page's.
 /work
   Cache-Control: max-age=0, must-revalidate
   Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://cloudflareinsights.com https://derekzhou.com/cdn-cgi/rum; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests
   Link: </style.css>; rel=preload; as=style
-  Link: </assets/fonts/Geist-400-500.sub7.woff2>; rel=preload; as=font; crossorigin
+  Link: </assets/fonts/Geist-400-500.sub8.woff2>; rel=preload; as=font; crossorigin
 
-# Immutable assets: changed bytes need a new name, or returning visitors keep
-# stale copies. The deploy build (tools/build.mjs) serves every script and the
-# stylesheet under its content's hash and rewrites these blocks; fonts and
-# images are renamed by hand (.sub4 Geist, .sub3 Geist Mono).
 /style.css
   Cache-Control: public, max-age=31536000, immutable
 
@@ -71,8 +48,6 @@
 /world.js
   Cache-Control: public, max-age=31536000, immutable
 
-# The plan's worker (fast500 step 11): its own response's CSP governs it (a worker's policy is its script's
-# headers, not the page's); it loads and reaches nothing. This path only: no other rule sets a CSP on it.
 /plan.js
   Cache-Control: public, max-age=31536000, immutable
   Content-Security-Policy: default-src 'none'
@@ -107,7 +82,5 @@
 /inkbirds.js
   Cache-Control: public, max-age=31536000, immutable
 
-# (2026-11-07) This covers the sound icon's one recording too (/assets/sound/score-N.mp3, fetched by sound.js only
-# at the press, the one reason the home pages' connect-src names 'self'; renamed by hand when its bytes change).
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

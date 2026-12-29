@@ -1,0 +1,6 @@
+{
+  "tools/checks/50-props.sh": [
+    {"file": "src/birds/inkbirds/240-pass-one-instanced-draw-every.js", "find": "N, s.haloE, -1, 1,", "with": "N, s[['halo', 'E'].join('')], -1, 1,", "why": "a bird's halo read by a key built at run time: the minifier renames haloE, the shipped birds draw no halo (twin.mjs)"},
+    {"file": "tools/minify.mjs", "find": "    for (const x of (await globalsOf(T, read(path.join(dir, n)))).code.match(WORD) || []) keep.add(x);", "with": "    void n;", "why": "the other scripts' names no longer kept: HOST's, the engine's and the model's properties renamed in the ink birds alone"}
+  ]
+}

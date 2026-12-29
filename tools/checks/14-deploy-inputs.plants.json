@@ -1,0 +1,5 @@
+{
+  "tools/checks/14-deploy-inputs.sh": [
+    {"file": ".github/ci/deploy-inputs.txt", "find": "tools/minify.mjs", "with": "tools/minify-gone.mjs", "why": "a tool the build loads, not listed"}
+  ]
+}

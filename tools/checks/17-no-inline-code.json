@@ -1,0 +1,6 @@
+{
+  "check": "No inline code on CSP'd pages",
+  "enforces": [
+    "csp-scoping"
+  ]
+}

@@ -1,14 +1,7 @@
-// far-origin.mjs: how fp32 world coordinates degrade in a long session (the large-world audit, 2026-11-14).
-// Each world-anchored value the GPU reads (the camera, vertex positions, the noise domains' inputs) rounded to fp32 at a
-// distance R from the start, as metres and as laptop pixels where it is drawn (1440x900, 72 deg: about 0.001 m a pixel
-// a metre). The flight goes 12 m/s: 131 km is three hours, 524 km twelve.
-//   node tools/precision/far-origin.mjs
-const F = Math.fround, PXM = 2 * Math.tan(36 * Math.PI / 180) / 1.6 / 900;   // (tanY = tanX / aspect)
+const F = Math.fround, PXM = 2 * Math.tan(36 * Math.PI / 180) / 1.6 / 900;
 function ulp(x) { x = Math.abs(F(x)); const a = new Float32Array([x]), b = new Int32Array(a.buffer); b[0]++; return a[0] - x; }
-// worst rounding error of x = p / s in fp32 (p at distance R), expressed back in metres: s * ulp(R / s) / 2 (plus p's own rounding, ulp(R)/2)
 const dom = (R, s) => ulp(R) / 2 + s * ulp(R / s) / 2;
 const rows = [
-  // [what, metres of the feature, distance drawn (m) for pixels]
   ['camera position uCam (whole frame judders as the camera moves)', null, 14, (R) => ulp(R) / 2],
   ['  same, at 3 m (a bird or a perch passing close)', null, 3, (R) => ulp(R) / 2],
   ['vertex positions (land rings, landmark and creature buffers: static snap)', null, 14, (R) => ulp(R) / 2],

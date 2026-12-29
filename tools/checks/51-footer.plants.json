@@ -1,0 +1,5 @@
+{
+  "tools/checks/51-footer.sh": [
+    {"file": "build/site/style.css", "find": ".sound[hidden] {\nvisibility: hidden;", "with": ".sound[hidden] {\ndisplay: none;", "why": "the icon's slot not kept: showing it moves the line"}
+  ]
+}

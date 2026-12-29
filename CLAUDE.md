@@ -13,7 +13,8 @@ change it. The standing rules are data in RULES.json, checked in CI.
 
 - Never darken the background, anywhere, ever: no lift, veil, floor or cap
   for the words; the composite takes no words input (no-darkening, W7).
-- The words are always light, on every sky (light-words-only).
+- The words are always light, on every sky; only the moon's disc passes the light
+  ceiling, to its own (light-words-only).
 - Nothing masks a bird for the words; the ink birds are the only birds
   (no-masking-boxes, no-2d-birds).
 - No fades anywhere: no keyframes, no transitions, no fading sun, moon or
@@ -38,6 +39,11 @@ change it. The standing rules are data in RULES.json, checked in CI.
   sky (read only), about -23 LUFS, never steering the world (sound-opt-in:
   docs/sound.md).
 - The page says exactly its words (page-words, lettered-name).
+- No comments in the code (the owner, 2026-12-28: "removing literally all
+  comments E2E across all files"): `node tools/checks/nocomments.mjs --strip`
+  (src/, site/) and `python3 tools/strip-comments.py` (the rest) take them
+  out, 57-no-comments fails on one, and `python3 tools/strip-comments.py
+  --merge` brings a branch cut before them over (no-comments).
 - Licences: MIT, BSD, Apache, ISC, zlib, Unlicense or CC0 only (licences).
 - Never name, in the repository, a commit or a PR, the reference game, its
   studio, a painter or any person but the owner (naming; hooks enforce it).
@@ -63,7 +69,7 @@ tools/         build.mjs (the build), parts.mjs (assemble src/), minify.mjs,
                sound/sheet.py and sound/render.mjs (the score's notes, measured),
                plan.mjs (the plan's worker),
                check-quick.mjs, dup-names.mjs (no name declared twice in
-               one scope), gpu/ (GPU checks run by hand), birds/ (generators)
+               one scope), gpu/ (the stills' and clips' bakes), birds/ (generators)
 test/          unit/<area>.mjs (pure code, one file an area), shaders.mjs (every shader compiles),
                golden/
 docs/          the full record, one file per area (below)
@@ -84,8 +90,8 @@ one is committed to site/ (built-files-uncommitted).
 2. Check it:
    - `npm ci --no-audit --no-fund --ignore-scripts` once.
    - `npm run check:quick`: a few seconds (assembles src/, the plan's stamp,
-     syntax, no name declared twice in one scope, RULES.json, no built file
-     in site/). The Stop hook runs it when
+     syntax, no name declared twice in one scope, no comment, RULES.json, no
+     built file in site/). The Stop hook runs it when
      sources changed.
    - `node tools/build.mjs --plain build/site`: the build CI checks.
    - `node --test 'test/unit/*.mjs'` (a few seconds, a process an area); after
@@ -150,6 +156,6 @@ bumps a version for a change; fonts and images are renamed by hand
 .claude/rules/ loads the short rules for an area when its files are read
 or edited (src/world/, src/birds/, site/, .github/).
 
-The comments in src/ cite the world's development record (design-v5,
-rounds, fixes, notes.md and the like), which lives outside this
-repository: a file they name is not missing here.
+The comments git's history keeps cite the world's development record (design-v5, rounds, fixes,
+notes.md and the like), which lives outside this repository: a file they
+name is not missing here.

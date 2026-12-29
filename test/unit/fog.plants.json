@@ -1,0 +1,8 @@
+{
+  "test/unit/fog.mjs": [
+    {"file": "src/world/234-fog-pools.js", "find": "Math.min(b[2] + evPoolDepth(s, L.mist), b[3] - FOG_SPILL)", "with": "b[2] + evPoolDepth(s, L.mist)", "why": "the fog pool over its basin's rim: it spills and shows an edge at r"},
+    {"file": "src/world/234-fog-pools.js", "find": "b[2] + evPoolDepth(s, L.mist)", "with": "b[2] + evPoolDepth(s, 10)", "why": "a fog pool deep whatever the mist (none with no mist, none moving with it)"},
+    {"file": "src/world/234-fog-pools.js", "find": " || kitAt(x, z).wC >= 0.5", "with": "", "why": "a fog pool over the cloud sea, where the land it fills is hidden"},
+    {"file": "src/world/280-ground-what-stands-ahead.js", "find": "return Math.max(yT, g0 + lc, fogTopAt(V, CS.x, CS.z) + 1 + MIST_OVER);", "with": "return Math.max(yT, g0 + lc);", "why": "the camera aimed down into a fog pool"}
+  ]
+}

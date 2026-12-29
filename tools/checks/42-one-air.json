@@ -1,0 +1,7 @@
+{
+  "check": "One air: the world's one state of wind, light and clock",
+  "kind": "fast",
+  "enforces": [
+    "one-world-state"
+  ]
+}

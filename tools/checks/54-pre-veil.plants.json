@@ -1,0 +1,6 @@
+{
+  "tools/checks/54-pre-veil.sh": [
+    {"file": "src/world/497-pre-birds.js", "find": "gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);", "with": "gl.clearColor(0, 0, 0, 0.03); gl.clear(gl.COLOR_BUFFER_BIT);", "why": "a veil over the still: the canvas cleared to a step of black in place of nothing"},
+    {"file": "src/world/497-pre-birds.js", "find": "M.step(SIM_DT);", "with": "0;", "why": "the birds over the still held mid-air: drawn, never stepped"}
+  ]
+}

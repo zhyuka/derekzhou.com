@@ -1,31 +1,3 @@
-// glsl_guard.js (CI: tools/checks/26-glsl-guard.sh, "Every visit compiles the same shaders"). A returning visitor's world is
-// quick only when Chrome's shader cache answers for every program, and it answers only for a source it has seen byte
-// for byte. So this guard holds two rules:
-//  1. No per-visit, per-window or per-hour value in any GLSL source. The site's scripts (every script index.html
-//     loads, in the order the page runs them, as shipped, minified or not) run in node in a small fake browser with a
-//     fake WebGL2 context. The fake keeps every source handed to shaderSource, until the world has shown and gone
-//     quiet (nothing is compiled after the show). That is done for several visits of several devices. A visit differs
-//     in its entropy, its hour, its window and density, its clock's start and its frame rate. The devices are a desktop
-//     Chrome (the reference), a phone Chrome, a WebKit phone, a GPU with half-float targets only and one with no float
-//     targets. Within a device every visit must compile the same programs with the same sources, byte for byte.
-//     Across devices the sources may differ only by #define lines just after "#version 300 es" (DEFS, per device).
-//  2. A deploy changes only the programs it edits. CI no longer holds this here (2026-11-06: no derived file is
-//     committed): the gate's census compares the base's build with the head's, and T2 names and reads back each changed
-//     program. --manifest/--write remain for a local look: the reference device's programs (each one's label and its
-//     two sources' hashes and lengths) and each device's count and defines, compared with or written to FILE.
-//     Programs are matched by their hashes; the labels (the world's own program names) are for people.
-//   node glsl_guard.js SITE_DIR [--manifest FILE] [--write FILE] [--selftest] [--json FILE] [--visits N] [--dump DIR]
-//   node glsl_guard.js SITE_DIR --reduced          the reference device's first visit under prefers-reduced-motion: the
-//                                                    world one still frame (RULES.json reduced-motion-still): after its
-//                                                    0.1 s redraw nothing more is drawn or asked for, a drag included
-//   node glsl_guard.js SITE_DIR --first --dump DIR [--device ID]   only the reference device's (or ID's) first visit (its seed, hour and window as in a
-//                                                    full run), dumped, nothing judged: test/shaders.mjs reads just that visit
-//   --manifest FILE  compare with that manifest (CI); --write FILE  write it (after a deliberate change, then commit it);
-//   --selftest  the guard's own proof: the same visits with a planted per-visit literal, a per-window literal and one
-//   program changed without its manifest line, each of which must be caught (CI runs it)
-// Exit 0: every rule holds. 1: a rule failed (each failure an ::error:: line). 2: usage, or node older than 22.8.
-// 3: the fake browser could not bring the world to its show (the page needs something the fake does not give: extend
-// the fake, never relax the rules). Plain node, no dependency; deterministic (every visit's inputs are fixed here).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const A = { _: [] };
@@ -35,13 +7,11 @@ if (!SITE || !fs.existsSync(path.join(SITE, 'index.html'))) { console.error('usa
 if (!vm.constants || vm.constants.DONT_CONTEXTIFY === undefined) { console.error('glsl_guard.js needs node 22.8 or later (vm.constants.DONT_CONTEXTIFY)'); process.exit(2); }
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex').slice(0, 24);
 
-// ------------------------------------------------------------------ the devices, the page and one visit: test/fakepage.cjs
-const FP = require('../../../test/fakepage.cjs'), { UA, EXT, DEVICES, HOURS, scriptsOf, loadScripts } = FP;
-const run = (V, page) => FP.run(V, page, { reduced: !!A.reduced });
+const FP = require('../../../test/fakepage.cjs'), { DEVICES, HOURS, scriptsOf, loadScripts } = FP;
 
 function visits() {
   const out = []; let k = 0;
-  for (const d of (A.first ? [A.device ? DEVICES.find((x) => x.id === A.device) : DEVICES[0]] : DEVICES)) {   // (--device ID: --first's one visit on that device, e.g. webkit; shaders.mjs --device)
+  for (const d of (A.first ? [A.device ? DEVICES.find((x) => x.id === A.device) : DEVICES[0]] : DEVICES)) {
     if (!d) { console.error('glsl_guard: no device ' + A.device); process.exit(2); }
     const n = A.first ? 1 : d === DEVICES[0] ? Math.max(3, +(A.visits || 5)) : Math.max(2, Math.min(+(A.visits || 5), d.wins.length));
     for (let i = 0; i < n; i++, k++) {
@@ -50,27 +20,25 @@ function visits() {
         hz: [60, 144, 120, 90, 75][k % 5], t0: 200 + 977 * k });
     }
   }
-  if (!A.first) out.push(Object.assign({}, out[0], { n: 'again' }));   // (the first visit once more: the fake itself must be deterministic)
+  if (!A.first) out.push(Object.assign({}, out[0], { n: 'again' }));
   return out;
 }
 
-// ------------------------------------------------------------------ the page's scripts, in the order it runs them
-// ------------------------------------------------------------------ the rules
 const VER = '#version 300 es\n';
-function split(src) {   // { defs: the #define lines just after #version (the device's DEFS), rest: the source without them }
+function split(src) {
   if (!src.startsWith(VER)) return { defs: [], rest: src };
   let i = VER.length; const defs = [];
   for (;;) { const j = src.indexOf('\n', i); if (j < 0) break; const L = src.slice(i, j); if (!/^#define [A-Za-z_]\w*[ \t]*$/.test(L)) break; defs.push(L.slice(8).trim()); i = j + 1; }
   return { defs, rest: VER + src.slice(i) };
 }
-function firstDiff(a, b) {   // where two sources part: the line and both texts, and whether only numbers differ
+function firstDiff(a, b) {
   const x = a.split('\n'), y = b.split('\n');
   let i = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++;
   const num = (s) => s.replace(/\d+/g, '#');
   const onlyNums = x.length === y.length && x.every((l, k) => l === y[k] || num(l) === num(y[k]));
   return `line ${i + 1}: "${(x[i] || '').trim().slice(0, 110)}" against "${(y[i] || '').trim().slice(0, 110)}"` + (onlyNums ? ' (only its numbers differ: a per-visit or per-window literal)' : '');
 }
-function label(R, labels) {   // each linked program with its label: the world's own name where the registration shows it
+function label(R, labels) {
   const used = new Set(), seen = new Map(); let un = 0;
   return R.programs.map((p) => {
     const bv = split(p.vs).rest, bf = split(p.fs).rest;
@@ -84,10 +52,8 @@ function label(R, labels) {   // each linked program with its label: the world's
 const tagOf = (v) => `${v.dev.id}#${v.n} ${v.w}x${v.h}@${v.dpr} ${v.hz}Hz hour ${v.hour}`;
 
 
-/* the rules over a set of visits: { errs, dev (each device's line), text (the manifest this site gives) } */
 function judge(runs, labels, oldLabels) {
   const errs = [], ids = [...new Set(runs.map((x) => x.v.dev.id))];
-  // rule 1a: within a device, every visit compiles the same programs, byte for byte
   for (const id of ids) {
     const rs = runs.filter((x) => x.v.dev.id === id), a = rs[0];
     for (const b of rs.slice(1)) {
@@ -104,7 +70,6 @@ function judge(runs, labels, oldLabels) {
       if (!told) errs.push(`${id}: the visits ${tagOf(a.v)} and ${tagOf(b.v)} hand shaderSource different sources (${sa.length} against ${sb.length})`);
     }
   }
-  // rule 1b: across devices only the #define lines after #version differ (every device's programs are the reference's)
   const ref = runs[0], refBodies = new Set(ref.P.map((p) => p.bv + '\u0000' + p.bf)), dev = {};
   for (const id of ids) {
     const x = runs.find((y) => y.v.dev.id === id), defs = new Map();
@@ -117,7 +82,6 @@ function judge(runs, labels, oldLabels) {
     }
     dev[id] = `device ${id} ${x.P.length} ` + [...defs].sort().map(([d, n]) => `${d === '|' ? '-' : d}:${n}`).join(' ');
   }
-  // the manifest this site gives: the reference's programs, then each device's count and defines
   const progs = ref.P.map((p) => `program ${p.name || oldLabels.get(sha(p.vs) + ' ' + sha(p.fs)) || 'program.' + sha(p.vs + p.fs).slice(0, 8)} vs ${sha(p.vs)} ${p.vs.length} fs ${sha(p.fs)} ${p.fs.length}`).sort();
   const text = HEADER.concat(progs, ids.map((id) => dev[id])).join('\n') + '\n';
   return { errs, dev, ids, text, nprog: progs.length };
@@ -127,7 +91,6 @@ const HEADER = ['# glsl_manifest.txt: every program the world compiles on the re
   '# guard runs: "device <id> <programs> <vertex|fragment #defines>:<count> ...". CI fails when this is not what the site compiles.',
   '# A change to any program\'s text comes with its lines here, in the same commit. After a deliberate change, regenerate it:',
   '#   node tools/checks/lib/glsl_guard.js site --write build/glsl_manifest.txt'];
-/* the manifest against the one committed: [] when they agree, else the problems (programs matched by their hashes) */
 function compare(old, text) {
   const lines = (s) => s.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
   const want = lines(old), got = lines(text), key = (l) => l.startsWith('program ') ? l.replace(/^program \S+ /, 'program ') : l;
@@ -137,12 +100,8 @@ function compare(old, text) {
   if (!out.length && want.length !== got.length) out.push(`the manifest has ${want.length} lines, the site gives ${got.length} (a line listed twice?)`);
   return out;
 }
-/* the guard's own proof (--selftest, as CI runs it): the same visits with a fault planted in what the fake recorded;
-   each must fail. A per-visit literal (a constant from the visit's entropy in one fragment source), a per-window one
-   (the window's width), and one program's text changed on every visit alike (the manifest must catch it). Each is
-   judged on what it adds to the run as it is (a site that already fails still proves the guard catches the plant) */
 function selftest(runs, labels, oldLabels, text) {
-  const target = runs[0].P[0].bf;   // (the reference's first program, planted in each device's own copy of it)
+  const target = runs[0].P[0].bf;
   const plant = (f) => runs.map(({ v, r, P }) => {
     const P2 = P.map((p) => p.bf === target ? Object.assign({}, p, { fs: f(p.fs, v), bf: f(p.bf, v) }) : p), was = new Map();
     P.forEach((p, k) => { if (P2[k] !== p) was.set('FRAGMENT_SHADER\n' + p.fs, 'FRAGMENT_SHADER\n' + P2[k].fs); });
@@ -156,7 +115,7 @@ function selftest(runs, labels, oldLabels, text) {
   const b = judge(plant((s, v) => after(s, `const float GG_SELFTEST_WIN = ${v.w}.0;\n`)), labels, oldLabels);
   res.push(['a per-window literal', !!hit(b, 'GG_SELFTEST_WIN'), hit(b, 'GG_SELFTEST_WIN') || b.errs[0]]);
   const c = judge(plant((s) => s + '\n// (selftest: one program\'s text changed)\n'), labels, oldLabels);
-  const cm = compare(text, c.text);   // (against the manifest of the run as it is: one line gone, one new)
+  const cm = compare(text, c.text);
   res.push(['one program changed, its manifest line not', cm.length === 2 && c.errs.length === judge(runs, labels, oldLabels).errs.length, cm[0] || c.errs[0]]);
   return res;
 }
@@ -164,7 +123,7 @@ function selftest(runs, labels, oldLabels, text) {
 (async () => {
   const scripts = scriptsOf(SITE), page = loadScripts(SITE, scripts), VS = visits(), t0 = Date.now();
   console.log(`glsl_guard: ${SITE}: the page runs ${scripts.join(', ')}; labels ${page.labels ? "from the world's compile()" : 'not shown by the source (minified?): programs matched by hash only'}`);
-  const runs = [], RS = await FP.runMany(VS, SITE, scripts, { reduced: !!A.reduced });   // (check-speed: the visits in threads, each as it ran alone)
+  const runs = [], RS = await FP.runMany(VS, SITE, scripts, { reduced: !!A.reduced });
   for (let vi = 0; vi < VS.length; vi++) {
     const v = VS[vi], r = RS[vi], P = label(r, page.labels);
     runs.push({ v, r, P });
@@ -172,7 +131,6 @@ function selftest(runs, labels, oldLabels, text) {
     for (const e of r.errors.slice(0, 3)) console.log('    page error: ' + e);
   }
   const t = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
-  // the fake must bring the world to its show (else what the page compiles later was never seen)
   const unshown = runs.filter((x) => !x.r.shown || !x.r.programs.length);
   if (unshown.length) {
     for (const x of unshown) console.log(`::error::the fake browser did not bring the world to its show (${tagOf(x.v)}: ${x.r.programs.length} programs; page errors: ${x.r.errors.slice(0, 2).join(' / ') || 'none'})`);
@@ -182,7 +140,7 @@ function selftest(runs, labels, oldLabels, text) {
   const mf = A.manifest || A.write, old = mf && fs.existsSync(mf) ? fs.readFileSync(mf, 'utf8') : null;
   const oldLabels = new Map();
   if (old) for (const L of old.split('\n')) { const m = /^program (\S+) vs (\w+) \d+ fs (\w+) \d+$/.exec(L.trim()); if (m) oldLabels.set(m[2] + ' ' + m[3], m[1]); }
-  if (A.reduced) {   // (RULES.json reduced-motion-still: one still frame; after its 0.1 s of redraws (sky.v2's rule for WebKit) the loop stops, and a drag starts nothing)
+  if (A.reduced) {
     const r = runs[0].r, lim = r.shownF + Math.ceil(0.1 * runs[0].v.hz) + 2, bad = [];
     if (!r.shown) bad.push('the still frame never showed');
     if (r.lastRafF > lim) bad.push(`a frame was still asked for at frame ${r.lastRafF} (shown at ${r.shownF}; the loop must stop by ${lim}, and stay stopped after the drag at ${r.shownF + 60})`);
@@ -192,7 +150,7 @@ function selftest(runs, labels, oldLabels, text) {
     if (!bad.length) console.log(`reduced motion: one still frame (shown at frame ${r.shownF}, the last frame asked ${r.lastRafF}, the last draw ${r.lastDrawF}; ${r.frames} frames run, a drag at ${r.shownF + 60} inert)`);
     process.exit(bad.length ? 1 : 0);
   }
-  if (A.first) {   // (dev-speed: shaders.mjs's one visit, dumped; nothing judged)
+  if (A.first) {
   if (A.dump) { fs.mkdirSync(A.dump, { recursive: true }); for (const { v, P } of runs) P.forEach((p, j) => { const b = path.join(A.dump, `${v.dev.id}${v.n}_${String(j).padStart(2, '0')}_${(p.name || 'p').replace(/[^\w.-]/g, '_')}`); fs.writeFileSync(b + '.vert', p.vs); fs.writeFileSync(b + '.frag', p.fs); }); }
     process.exit(runs.length === 1 && runs[0].P.length ? 0 : 1);
   }
