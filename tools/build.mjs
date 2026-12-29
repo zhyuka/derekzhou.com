@@ -83,6 +83,7 @@ function run(cmd, args) {
 }
 
 async function build(out, stamp) {
+  if (process.env.CF_PAGES && !fs.existsSync(path.join(ROOT, 'clips'))) await (await import('./preview-sets.mjs')).previewSets();
   if (path.resolve(out) === SITE || path.resolve(out) === SRC) die('the output folder cannot be site/ or src/');
   fs.rmSync(out, { recursive: true, force: true });
   fs.cpSync(SITE, out, { recursive: true });
