@@ -1,4 +1,5 @@
-import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
+import { test, assert, fs, path, ROOT, TMP } from '../unit-lib.mjs';
+import { spawnSync } from 'node:child_process';
 
 test('merge bot: a conflict is its session\'s, never the owner\'s (no label that holds the PR)', async () => {
   const { updateRefused, HOLD } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
@@ -311,4 +312,57 @@ test('merge bot: a PR\'s gate is read from its verdict check, current at once, n
   assert.match(gateAnswer({ run: { status: 'completed', conclusion: 'failure' }, sha }).why, /not green .*failure, no verdict.*skipped/);
   assert.match(gateAnswer({ run: g, sha, listed: true, v: { gate_ok: false, sha } }).why, /gate_ok false/);
   assert.match(gateAnswer({ run: g, sha, listed: true, v: { gate_ok: true, sha: S('c') } }).why, /not green/, "a verdict of another commit's");
+});
+
+const FAKE = `import fs from 'node:fs';
+const W = JSON.parse(fs.readFileSync(process.env.FAKE_WORLD, 'utf8')), seen = {};
+globalThis.setTimeout = ((real) => (f, ms, ...a) => real(f, Math.min(ms, 1), ...a))(globalThis.setTimeout);
+globalThis.fetch = async (url, o = {}) => {
+  const k = (o.method || 'GET') + ' ' + String(url).replace('https://api.github.com/repos/o/r', '');
+  fs.appendFileSync(process.env.FAKE_WORLD + '.log', JSON.stringify([k, o.body ? JSON.parse(o.body) : null]) + '\\n');
+  const hit = Object.keys(W).filter((x) => k === x || (x.endsWith('*') && k.startsWith(x.slice(0, -1)))).sort((a, b) => b.length - a.length)[0];
+  let a = hit ? W[hit] : { status: 404, json: { message: 'Not Found' } };
+  if (a && a.seq) { const n = seen[hit] = (seen[hit] || 0) + 1; a = a.seq[Math.min(n, a.seq.length) - 1]; }
+  const st = a && a.status !== undefined && a.json !== undefined ? a.status : 200, j = a && a.status !== undefined && a.json !== undefined ? a.json : a;
+  return new Response(st === 204 ? null : JSON.stringify(j), { status: st });
+};`;
+const M0 = '1'.repeat(40), H0 = '2'.repeat(40), run0 = (id, sha) => ({ id, head_sha: sha, path: '.github/workflows/gate.yml', status: 'completed', conclusion: 'success', run_attempt: 1, run_started_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:09:00Z', html_url: 'u' + id, head_branch: 'x' });
+const check0 = (id) => ({ check_runs: [{ id, name: 'verdict', status: 'completed', conclusion: 'success', started_at: '2026-01-01T00:08:00Z', details_url: `https://github.com/o/r/actions/runs/${id}/job/1` }] });
+const world0 = (more = {}, pr = {}) => ({
+  'GET /branches/main': { commit: { sha: M0 } }, 'GET /branches/live': { commit: { sha: M0 } },
+  [`GET /commits/${M0}/check-runs*`]: check0(1), 'GET /actions/runs/1': run0(1, M0), 'GET /issues?*': [],
+  'GET /pulls?*': [{ number: 5, title: 'a change', body: '', labels: [], draft: false, head: { ref: 'claude/x', sha: H0, repo: { full_name: 'o/r' } }, ...pr }],
+  'GET /pulls/5/files*': [{ filename: 'docs/world.md' }],
+  [`GET /commits/${H0}/check-runs*`]: check0(2), 'GET /actions/runs/2': run0(2, H0),
+  'GET /actions/runs/2/artifacts*': { artifacts: [{ id: 9, created_at: '2026-01-01T00:09:00Z', archive_download_url: 'https://zip/9' }] },
+  'GET https://zip/9': { gate_ok: true, sha: H0, base: M0, site_changed: false, frames_identical: true, reason: 'the build the base\'s' },
+  [`GET /compare/${M0}...${H0}`]: { status: 'ahead', behind_by: 0, commits: [], files: [] },
+  'PATCH /git/refs/heads/main': { object: { sha: H0 } }, 'GET /pulls/5': { merged: true }, ...more });
+function tick(world, env = {}) {
+  const d = fs.mkdtempSync(path.join(TMP, 'tick-')), w = path.join(d, 'world.json');
+  fs.writeFileSync(path.join(d, 'fake.mjs'), FAKE); fs.writeFileSync(w, JSON.stringify(world)); fs.writeFileSync(w + '.log', '');
+  fs.writeFileSync(path.join(d, 'unzip'), '#!/bin/bash\ncat "$2"\n', { mode: 0o755 });
+  const r = spawnSync(process.execPath, ['--import', path.join(d, 'fake.mjs'), path.join(ROOT, '.github/ci/merge-bot.mjs')], { cwd: ROOT, encoding: 'utf8',
+    env: { ...process.env, REPO: 'o/r', GITHUB_TOKEN: 'a', MERGE_TOKEN: 'b', DRY: '', GITHUB_STEP_SUMMARY: '', FAKE_WORLD: w, PATH: d + path.delimiter + process.env.PATH, ...env } });
+  const calls = fs.readFileSync(w + '.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  return { code: r.status, out: r.stdout + r.stderr, calls, landed: calls.some(([k]) => k === 'PATCH /git/refs/heads/main' || /^PUT \/pulls\/\d+\/merge$/.test(k)) };
+}
+
+test('merge bot, a whole tick against a stand-in GitHub: a green docs PR lands, one changing the bot waits', () => {
+  const ok = tick(world0()); assert.equal(ok.code, 0, ok.out); assert.ok(ok.landed, ok.out);
+  const own = tick(world0({ 'GET /pulls/5/files*': [{ filename: '.github/ci/merge-bot.mjs' }] }));
+  assert.ok(!own.landed, own.out); assert.match(own.out, /changes the merge bot itself/);
+});
+
+test('merge bot: a renamed file counts by its old name too, so moving one of the bot\'s files waits, and an edit to a file main moved is re-gated', () => {
+  const moved = tick(world0({ 'GET /pulls/5/files*': [{ filename: 'docs/old-bot.mjs', previous_filename: '.github/ci/merge-bot.mjs', status: 'renamed' }] }));
+  assert.ok(!moved.landed, moved.out); assert.match(moved.out, /changes the merge bot itself/);
+  const B = '3'.repeat(40), behind = (mainFiles) => world0({
+    'GET https://zip/9': { gate_ok: true, sha: H0, base: B, site_changed: false, frames_identical: true, reason: 'r' },
+    [`GET /compare/${M0}...${H0}`]: { status: 'diverged', behind_by: 1 }, [`GET /compare/${B}...${M0}`]: { status: 'ahead', behind_by: 0 },
+    [`GET /compare/${B}...${M0}?per_page=100`]: { files: mainFiles }, [`GET /compare/${B}...${H0}?per_page=100`]: { files: [{ filename: 'RULES.json' }] },
+    'PUT /pulls/5/merge': { sha: H0 }, 'PUT /pulls/5/update-branch': { status: 202, json: {} }, 'POST /issues/5/comments': {} });
+  assert.ok(tick(behind([{ filename: 'test/unit/air.mjs' }])).landed, 'main touched another file: merged');
+  const r = tick(behind([{ filename: 'docs/rules-old.json', previous_filename: 'RULES.json', status: 'renamed' }]));
+  assert.ok(!r.landed, r.out); assert.ok(r.calls.some(([k]) => k === 'PUT /pulls/5/update-branch'), r.out);
 });
