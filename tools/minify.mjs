@@ -22,14 +22,6 @@ async function loadTerser() {
   return import(pathToFileURL(path.join(dir, 'main.js')).href);
 }
 
-function cutInk(s) {
-  const log = [];
-  const n = s.split('HOST.dev').length - 1;
-  if (n !== 0) die('ink: HOST.dev ' + n + ' times (want none)');
-  log.push('HOST.dev: none');
-  return { code: s, log };
-}
-
 const NOTE1 = ' The comments in this file keep the tags and file names';
 const NOTE2 = ' fixes and judges; notes.md';
 const MARK = '---- INIT-END:';
@@ -123,8 +115,8 @@ const count = (s, re) => (s.match(re) || []).length;
 async function build(T, name, input, ctx = null) {
   if (input.includes('\r')) die(name + ': a CR in the input (LF only: a CRLF checkout changes every template literal)');
   const stem = name.match(NAME)[1];
-  let code = input, log = [];
-  if (stem === 'inkbirds') ({ code, log } = cutInk(input));
+  const code = input, dev = stem === 'inkbirds' ? count(input, /HOST\.dev/g) : 0;
+  if (dev) die('ink: HOST.dev ' + dev + ' times (want none)');
   const opts = Object.assign({}, OPTIONS, { format: Object.assign({}, OPTIONS.format, { ast: true, code: false }) });
   let props = null;
   if (stem === PROPS_STEM) {
@@ -164,7 +156,7 @@ async function build(T, name, input, ctx = null) {
   if (count(out, /@license|@preserve|\/\*!/g) < lic) die(name + ': a licence comment lost');
   const strictTop = (c) => /^[!(]*function\s*\([^)]*\)\s*\{\s*(['"])use strict\1/.test(c);
   if (strictTop(g1.code) !== strictTop(g0.code)) die(name + ': the script\'s function is ' + (strictTop(g0.code) ? '' : 'not ') + 'strict in the input, ' + (strictTop(g1.code) ? '' : 'not ') + 'in the output');
-  return { out, log, gone, props };
+  return { out, gone, props };
 }
 
 function scripts(dir) {
@@ -180,26 +172,13 @@ const sizes = (s) => ({ raw: Buffer.byteLength(s, 'utf8'), br4: br(s, 4), br11: 
 
 const a = process.argv.slice(2);
 const T = await loadTerser();
-if (a[0] === '--check') {
-  const [src, site] = a.slice(1);
-  if (!src || !site) die('usage: minify.mjs --check SRC SITE');
-  let bad = 0;
-  const F = scripts(src), ctx = await propsCtx(T, src, F);
-  for (const n of F) {
-    const { out } = await build(T, n, read(path.join(src, n)), ctx);
-    const p = path.join(site, n);
-    if (!fs.existsSync(p)) { console.error('minify: ' + p + ' is missing (the script makes it from ' + path.join(src, n) + ')'); bad = 1; continue; }
-    if (fs.readFileSync(p).equals(Buffer.from(out, 'utf8'))) console.log('ok   ' + p + ' is what the script makes from ' + path.join(src, n));
-    else { console.error('::error::' + p + ' is not what tools/minify.mjs makes from ' + path.join(src, n) + ' (rebuild: node tools/minify.mjs --build ' + src + ' ' + site + ')'); bad = 1; }
-  }
-  process.exit(bad);
-} else if (a[0] === '--report') {
+if (a[0] === '--report') {
   const src = a[1]; if (!src) die('usage: minify.mjs --report SRC');
   const rows = [];
   const F = scripts(src), ctx = await propsCtx(T, src, F);
   for (const n of F) {
-    const input = read(path.join(src, n)), { out, log, gone, props } = await build(T, n, input, ctx);
-    rows.push({ file: n, before: sizes(input), after: sizes(out), log, globalsOnlyTheCutUsed: gone.length ? gone : undefined, propsRenamed: props || undefined });
+    const input = read(path.join(src, n)), { out, gone, props } = await build(T, n, input, ctx);
+    rows.push({ file: n, before: sizes(input), after: sizes(out), globalsOnlyTheCutUsed: gone.length ? gone : undefined, propsRenamed: props || undefined });
   }
   console.log(JSON.stringify(rows, null, 1));
 } else if (a[0] === '--build') {
@@ -211,12 +190,4 @@ if (a[0] === '--check') {
     fs.writeFileSync(path.join(site, n), out);
     console.error('minify: ' + path.join(site, n) + ' made from ' + path.join(src, n) + ' (' + Buffer.byteLength(input) + ' -> ' + Buffer.byteLength(out) + ' bytes)');
   }
-} else if (a.length === 1 && !a[0].startsWith('--')) {
-  const dir = a[0];
-  const F = scripts(dir), ctx = await propsCtx(T, dir, F);
-  for (const n of F) {
-    const p = path.join(dir, n), input = read(p), { out, log } = await build(T, n, input, ctx);
-    fs.writeFileSync(p, out);
-    console.error('minify: ' + n + ' ' + Buffer.byteLength(input) + ' -> ' + Buffer.byteLength(out) + ' bytes' + (log.length ? ' (' + log.join('; ') + ')' : ''));
-  }
-} else die('usage: minify.mjs DIR | --build SRC SITE | --check SRC SITE | --report SRC');
+} else die('usage: minify.mjs --build SRC SITE | --report SRC');
