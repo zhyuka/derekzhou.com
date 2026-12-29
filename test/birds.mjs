@@ -274,12 +274,14 @@ test('a gull comes to the moving pointer in the page\'s wind along the camera\'s
   report('gale cursor: on the tip, 6.5 m/s head (by 16 s) or tail (by 10 s; a view under 36 m at the perch: down, or the tip given up, no time)', rows, 1);
   for (const [k, by] of [['head', 16], ['tail', 10]]) {
     const R = rows.filter((r) => r.wind === k), late = R.filter((r) => !(r.down <= 2 * by)).length / Math.max(1, R.length);
-    if (!R.length) continue;
+    if (!R.length && N < 4) continue;
+    assert.ok(R.length >= 3, `only ${R.length} scenes with a ${k} wind: the ${by} s bar holds nothing`);
     console.log(`#   ${k}: ${R.length} scenes, median ${fmt(med(R.map((r) => r.down)))}, not down by ${2 * by} s: ${(100 * late).toFixed(0)} %, heading against the perch's way in view: median ${med(R.map((r) => r.back)).toFixed(1)} s`);
     assert.ok(med(R.map((r) => r.down)) <= by, `${k} wind: median ${fmt(med(R.map((r) => r.down)))} over ${by} s`);
     assert.ok(late <= 1 / 3 + 1e-9, `${k} wind: ${(100 * late).toFixed(0)} % not down by ${2 * by} s`);
   }
   const nr = rows.filter((r) => r.wind === 'narrow');
+  assert.ok(N < 4 || nr.length >= 3, `only ${nr.length} scenes with a narrow view in a tail wind`);
   console.log(`#   narrow view, tail wind: ${nr.length} scenes (view ${nr.length ? Math.min(...nr.map((r) => r.width)).toFixed(0) + '-' + Math.max(...nr.map((r) => r.width)).toFixed(0) : '-'} m at the perch), down ${nr.filter((r) => r.down < Infinity).length} (${nr.filter((r) => r.down < Infinity).map((r) => `seed ${r.p.seed} ${fmt(r.down)}`).join(', ')}), gave up the tip ${nr.filter((r) => r.gave < Infinity).length} (${nr.filter((r) => r.gave < Infinity).map((r) => `seed ${r.p.seed} ${fmt(r.gave)}`).join(', ')}); heading against the perch's way in view ${nr.map((r) => r.back.toFixed(1)).join(', ')} s`);
   assert.equal(rows.filter((r) => r.hard).length, 0, 'a scene broke a rule (in view, feet, turns, unseen births; a narrow view: still on its way to the tip at its end)');
 });
