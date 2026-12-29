@@ -106,6 +106,10 @@ test('check-shards: a change to the file a plant edits, or to the source of the 
   const worldPlants = dry(['src/world/286-hard-rule.js']).length, tool = dry(['tools/minify.mjs']).length;
   assert.ok(worldPlants >= 1 && tool >= hour.length, `a section's plants (${worldPlants}), the minifier's every built file's (${tool})`);
   assert.equal(dry(['docs/world.md']).length, 0, 'a doc no plant edits runs none');
+  for (const [f, check] of [['tools/dup-names.mjs', '10-dup-names'], ['tools/tsc.mjs', '48-tsc'], ['tools/checks/nocomments.mjs', '31-no-fades'], ['tools/checks/lib/fades.mjs', '31-no-fades'], ['test/sims/boot.mjs', '39-boot-frames']]) {
+    const own = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/checks', check + '.plants.json'), 'utf8'))).flat().length;
+    assert.equal(dry([f]).filter((l) => l.startsWith('would  ' + check + ' ')).length, own, `${f}, the script ${check} runs: every plant of it`);
+  }
   fs.rmSync(d, { recursive: true, force: true });
 });
 test('check-shards: every plant on a source names a file that holds its find string (the hub\'s ruling (c), 2026-12-11)', () => {

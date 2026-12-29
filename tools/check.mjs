@@ -150,6 +150,7 @@ function dealPlants(list, n) {
   for (const i of order) { let k = 0; for (let j = 1; j < n; j++) if (load[j] < load[k]) k = j; at[i] = k; load[k] += plantCost(list[i]); }
   return at;
 }
+const runs = (c) => (fs.readFileSync(path.join(DIR, c.file), 'utf8').match(/\b(?:tools\/(?!gpu\/|checks\/lib\/)|test\/(?:sims\/|shaders))[\w./-]*\.(?:mjs|cjs|js|py)\b/g) || []).filter((f) => !BUILD_TOOL.includes(f) && fs.existsSync(path.join(ROOT, f)));
 if (has('--prove')) {
   const P = []; let bad = 0;
   for (const c of all) {
@@ -178,7 +179,7 @@ if (has('--prove')) {
       let had; try { had = new Set(Object.values(JSON.parse(old.stdout)).flat().map((p) => JSON.stringify(p))); } catch (e) { continue; }
       fresh.set(rel, new Set(P.filter((p) => p.from === rel && !had.has(p.line)).map((p) => p.line)));
     }
-    const whole = new Set(all.filter((c) => ch.has('tools/checks/' + c.file) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b))).map((c) => c.slug));
+    const whole = new Set(all.filter((c) => ch.has('tools/checks/' + c.file) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b)) || runs(c).some((f) => ch.has(f))).map((c) => c.slug));
     const targets = new Set([...ch].flatMap(builtTargets));
     todo = todo.filter((p) => whole.has(p.check) || ch.has(p.at) || (ch.has(p.from) && (!fresh.has(p.from) || fresh.get(p.from).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
     if (fresh.size) console.log(`--base: ${fresh.size} plants file(s) changed: their ${[...fresh.values()].reduce((n, x) => n + x.size, 0)} new or changed plant(s) run, not the rest`);
