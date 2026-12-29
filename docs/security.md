@@ -148,12 +148,12 @@ repository's old root files (/CLAUDE.md, /%43LAUDE.md, /.gitignore, the
 font scripts, /.github/*) home with a 301. It was meant to last until those
 entries expired (2026-11-12) and is there still. CI
 fails if site/ holds anything but the kinds of file the site serves
-(HTML, CSS, JS, WOFF2, PNG, SVG, robots.txt, security.txt, the fonts'
+(HTML, CSS, JS, WOFF2, PNG, SVG, assets/sound/'s MP3, robots.txt, security.txt, the fonts'
 OFL.txt, \_headers, \_redirects, \_routes.json) or a file of the
 repository's own, or if the root holds anything but its own (.github/,
-.gitignore, CLAUDE.md, the two font scripts, site/, a functions/ folder,
+.gitignore, .claude/, CLAUDE.md, RULES.json, docs/, test/, the two font scripts, site/, a functions/ folder,
 and the build's: .gitattributes, package.json, package-lock.json, src/,
-tools/, node_modules/ once npm ci has run): a new kind of file is a
+tools/, node_modules/ once npm ci has run, build/ once it has built): a new kind of file is a
 deliberate change to those lists. robots.txt blocks: GPTBot, ClaudeBot,
 CCBot, Google-Extended, ChatGPT-User, Bytespider, anthropic-ai, cohere-ai,
 FacebookBot.
