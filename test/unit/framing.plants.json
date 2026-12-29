@@ -1,5 +1,8 @@
 {
   "test/unit/framing.mjs": [
-    {"file": "src/world/320-camera-drawn-between-last-two.js", "find": "  var CAMUP = 9;", "with": "  var CAMUP = 12;", "why": "the wide windows tilted 12 degrees, not 9"}
+    {"file": "src/world/320-camera-drawn-between-last-two.js", "find": "  var CAMUP = 9;", "with": "  var CAMUP = 12;", "why": "the wide windows tilted 12 degrees, not 9"},
+    {"file": "src/world/410-drawing-frame.js", "find": "if (Math.abs(xc) > zc * FR.tanX + R * Math.sqrt(1 + FR.tanX * FR.tanX)) return false;", "with": "if (Math.abs(xc) > zc * FR.tanX + R) return false;", "why": "a cloud or a form dropped while its side still stands in the window's edge"},
+    {"file": "src/world/410-drawing-frame.js", "find": "var v = (a > 0 ? a * x1 : a * x0) + (b > 0 ? b * y1 : b * y0) + (c > 0 ? c * z1 : c * z0) + d;", "with": "var v = (a > 0 ? a * x1 : a * x0) + b * y0 + (c > 0 ? c * z1 : c * z0) + d;", "why": "the land's blocks culled by their lowest ground alone: holes where a dune stands into the window"},
+    {"file": "src/world/410-drawing-frame.js", "find": "if (k && st === pe) RR.n[k - 1] += cnt;", "with": "if (k && st >= pe) RR.n[k - 1] += cnt;", "why": "two runs joined over a culled block: the wrong triangles drawn, others lost"}
   ]
 }
