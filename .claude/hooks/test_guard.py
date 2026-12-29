@@ -83,6 +83,14 @@ def main():
             expect(B, bash(c, repo), c)
         for c in ('git push --follow-tags origin claude/x', 'git push --dry-run origin claude/x', 'git push --atomic --no-verify origin claude/x', "git push origin 'refs/heads/claude/*'"):
             expect(A, bash(c, repo), c)
+        for c in ('timeout 60 git push origin main', 'nice -n 10 git push --force origin claude/x', 'sudo -u me git push origin main', '/usr/bin/env -u X git push origin main',
+                  "bash -lc 'git push origin main'", "sh -ec 'gh pr merge 3'", "eval 'git push origin main'", 'if true; then git push origin main; fi',
+                  '{ git push origin main; }', '! git push origin main', 'while true; do git push -f origin claude/x; done', 'echo "$(git push origin main)"',
+                  'echo `git push origin main`', 'x=$(git push origin main)'):
+            expect(B, bash(c, repo), c)
+        for c in ('timeout 60 npm test', 'timeout 60 git push origin claude/x', 'if true; then git status; fi', "bash -lc 'git status'", 'for f in a b; do echo $f; done',
+                  "git commit -m \"$(cat <<'EOF'\nit's `git push origin main` (never)\nEOF\n)\"", "rg 'git push origin main' docs"):
+            expect(A, bash(c, repo), c)
         expect(B, bash('git commit -m "Add the Zorblax sky"', repo), 'name in -m')
         expect(B, bash('git commit -m "after quintor   vexley"', repo), 'two-word name, odd spacing')
         expect(B, bash('git commit -m "QuintorVexley"', repo), 'name run together')

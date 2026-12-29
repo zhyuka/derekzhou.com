@@ -3,7 +3,10 @@ import fnmatch, hashlib, json, os, re, shlex, signal, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEP = {'&&', '||', ';', '|', '&', '(', ')', '\n', ';;', '|&'}
-WRAP = {'sudo', 'env', 'command', 'time', 'nice', 'nohup', 'exec', 'xargs', 'timeout'}
+WRAP = {'sudo', 'env', 'command', 'time', 'nice', 'nohup', 'exec', 'xargs', 'timeout', 'stdbuf', 'setsid', 'ionice', 'doas'}
+WORDS = {'if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{'}
+SHELLS = {'bash', 'sh', 'zsh', 'dash'}
+JUDGED = SHELLS | {'git', 'gh', 'eval'}
 
 
 class Block(Exception):
@@ -206,16 +209,71 @@ def segments(cmd):
     return out
 
 def strip_wrappers(toks):
-    i = 0
+    i, wrapped = 0, False
     while i < len(toks):
         t = toks[i]
-        if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', t) or t in WRAP:
+        if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', t, re.S) or t in WORDS:
             i += 1
-        elif t.startswith('-') and i > 0 and toks[i - 1] in WRAP:
-            i += 1
+        elif os.path.basename(t) in WRAP:
+            i += 1; wrapped = True
         else:
             break
+    if wrapped and i < len(toks) and os.path.basename(toks[i]) not in JUDGED:
+        i = next((k for k in range(i, len(toks)) if os.path.basename(toks[k]) in JUDGED), i)
     return toks[i:]
+
+def substitutions(cmd):
+    out, i, q, n = [], 0, None, len(cmd)
+    while i < n:
+        c = cmd[i]
+        if c == '\\' and q != "'":
+            i += 2; continue
+        if q == "'":
+            if c == "'":
+                q = None
+            i += 1; continue
+        if c == "'" and q is None:
+            q = c; i += 1; continue
+        if c == '"':
+            q = None if q else c; i += 1; continue
+        if c == '`':
+            j = cmd.find('`', i + 1); j = n if j < 0 else j
+            out.append(cmd[i + 1:j]); i = j + 1; continue
+        if cmd.startswith('$(', i):
+            j = closing(cmd, i + 2)
+            out.append(cmd[i + 2:j]); i = j + 1; continue
+        i += 1
+    return out
+
+def closing(cmd, i):
+    deep, q, n, ends = 0, None, len(cmd), []
+    while i < n:
+        c = cmd[i]
+        if c == '\\' and q != "'":
+            i += 2; continue
+        if q:
+            if c == q:
+                q = None
+            i += 1; continue
+        if c in '\'"':
+            q = c; i += 1; continue
+        m = HEREDOC.match(cmd, i) if c == '<' else None
+        if m:
+            ends.append(m.group(2)); i = m.end(); continue
+        if c == '\n' and ends:
+            i += 1
+            while ends:
+                m = re.compile(r'^[ \t]*' + re.escape(ends.pop(0)) + r'[ \t]*$', re.M).search(cmd, i)
+                i = m.end() if m else n
+            continue
+        if c == '(':
+            deep += 1
+        elif c == ')':
+            if not deep:
+                return i
+            deep -= 1
+        i += 1
+    return n
 
 def check_bash(cmd, cwd, depth=0):
     if depth == 0 and names()[1] and re.search(r'\bgit\b[\s\S]*\bcommit\b', cmd):
@@ -224,16 +282,23 @@ def check_bash(cmd, cwd, depth=0):
         segs = segments(cmd)
     except ValueError:
         return check_raw(cmd, cwd)
+    if depth < 4:
+        for inner in substitutions(flatten(cmd)):
+            check_bash(inner, cwd, depth + 1)
     adds = False
     for seg in segs:
         toks = strip_wrappers(seg)
         if not toks:
             continue
         prog = os.path.basename(toks[0])
-        if prog in ('bash', 'sh', 'zsh', 'dash') and '-c' in toks and depth < 3:
-            j = toks.index('-c')
-            if j + 1 < len(toks):
-                check_bash(toks[j + 1], cwd, depth + 1)
+        if prog in SHELLS and depth < 4:
+            j = next((k for k in range(1, len(toks)) if re.fullmatch(r'-[a-zA-Z]*c[a-zA-Z]*', toks[k])), None)
+            j = None if j is None else next((k for k in range(j + 1, len(toks)) if not toks[k].startswith('-')), None)
+            if j is not None:
+                check_bash(toks[j], cwd, depth + 1)
+            continue
+        if prog == 'eval' and depth < 4:
+            check_bash(' '.join(toks[1:]), cwd, depth + 1)
             continue
         if prog == 'cd' and len(toks) > 1:
             cwd = os.path.join(cwd, os.path.expanduser(toks[1]))
