@@ -8,8 +8,9 @@ for (let i = 0; i < argv.length; i++) {
   if (n === undefined || after.length < n || after.some((x) => !x || x.startsWith('--'))) { console.error(`check.mjs: ${n === undefined ? 'no option' : 'no value for'} ${argv[i]} (it takes ${Object.keys(FLAGS).join(' ')})`); process.exit(2); }
   i += n;
 }
+const header = (j) => { try { return JSON.parse(fs.readFileSync(j, 'utf8')); } catch (e) { console.error(`check.mjs: ${path.relative(ROOT, j)} does not parse: ${e.message}`); process.exit(2); } };
 const all = fs.readdirSync(DIR).filter((f) => /^\d\d-[\w-]+\.sh$/.test(f)).sort().map((f) => {
-  const j = path.join(DIR, f.replace(/\.sh$/, '.json')), m = fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : {};
+  const j = path.join(DIR, f.replace(/\.sh$/, '.json')), m = fs.existsSync(j) ? header(j) : {};
   return { file: f, slug: f.replace(/\.sh$/, ''), name: m.check || f, kind: m.kind || '', alone: !!m.alone, apart: m.apart || [], parts: +(m.parts || 1), inputs: m.inputs || [], also: m['plants-also'] };
 });
 const expand = (list) => list.flatMap((c) => (c.parts > 1 ? Array.from({ length: c.parts }, (_, i) => Object.assign({}, c, { slug: c.slug + '#' + i, base: c.slug, part: i })) : [c]));
