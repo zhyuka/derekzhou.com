@@ -206,8 +206,8 @@ PFAR_K: the perch moves with the eye, so one ahead closes slowly), turns
 overlap, and up to 8 are on the name at once (since 2026-12-26 PMAX on
 the words: 14 on a laptop, 10 on a phone by day, 8 at dusk and night;
 the name's letters still 8 at most); at dusk and night the
-roost's rules hold as they were (one approach at a time, 200 m and 20 s,
-a crow coming to roost 400 m and 40 s, every 3-8 s at dusk; 6 at once).
+roost's rules hold as they were (nothing new called while one is coming down, 200 m and 20 s,
+a crow coming to roost 400 m and 40 s, every 3-8 s at dusk; 8 at once, PMAX).
 Measured (tools/birds/sim.mjs, 20 visits of 10 minutes a sky at 960x600,
 after the first 30 s): by day the name empty 29% of the time (main
 before: 56%), 2.35 arrivals a minute (0.85), the longest empty spell's
@@ -315,8 +315,8 @@ own time (between the last two steps), never the step's clock: the wings,
 the flare, the attitude, the perched life, the crouch; a bird stepped this
 step is drawn between where it was and is (at 144 Hz the wings move on every
 frame, not on the 42 % with a step). Getting up to leave, its rest is held.
-If the perch gets away it goes round once, far out, then flies on. At
-most 6 on the letters, one coming down at a time. On the perch it faces
+If the perch gets away it goes round once, far out, then flies on. How
+many may be down, and come down together: THE LIFE ON THE WORDS. On the perch it faces
 any way round, at random (the owner, 2026-11-30: "Shouldn't they be 360°";
 2026-12-25: "they should face in random directions"), no wind in it, turns by
 steps of 10-40 deg either way and now and then hops round 90 or 180 deg, scans with its head, raises its wings or rouses (a tenth
@@ -772,8 +772,8 @@ mean over its glyphs' ground stays under .034 (sentence), .014 (credit) and .053
 THE ROOST ON THE NAME (delight-life 1). Crows come in to roost on the letters
 at dusk and leave as one at first light, on the sky's state, never a timer:
 - afterglow and blue hour: a crow flock passing is much likelier to send
-  1-3 down (the letters look every 3-8 s, from up to 40 s away; one landing
-  at a time; 6 at most); more crows commute at blue hour;
+  1-3 down (the letters look every 3-8 s, from up to 40 s away; no new
+  call while one is coming down; 8 at most); more crows commute at blue hour;
 - afterglow, blue hour and night: a crow on the name never leaves of its own
   wish nor to a passing flock; it stays settled,
   with a rare rouse (every 12-30 s at most, no walks);
