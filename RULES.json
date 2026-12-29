@@ -659,6 +659,12 @@
           "date": "2026-12-13",
           "via": "the hub, relaying the owner; the hub set the anchors (line 1 Accenture, line 3 AI agents, line 5 Allstate and Norfolk Southern; Cisco no longer in the text, so no link) and asked for the reference page's inline links, measured",
           "doc": "docs/content.md (/work); docs/css.md (the paper's prose)"
+        },
+        {
+          "quote": "And change the company hyperlinks to just the main company sites",
+          "date": "2026-12-28",
+          "via": "the owner, to the hub: Accenture, Allstate and Norfolk Southern go to their home pages; AI agents, not a company's name, keeps its page",
+          "doc": "docs/content.md (/work)"
         }
       ],
       "enforced_by": [
