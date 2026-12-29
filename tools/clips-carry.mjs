@@ -2,33 +2,52 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { TAG, ASSET, CLIP, MANIFEST } from './clips.mjs';
+import { ask } from './stills.mjs';
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
-async function assetsOf(api, h, id, fetch) {
+export const isUp = (a) => a.state === undefined || a.state === 'uploaded';
+async function pages(url, headers, what, last, fetch, waitMs) {
   const out = [];
-  for (let page = 1; page < 20; page++) {
-    const r = await fetch(api + '/releases/' + id + '/assets?per_page=100&page=' + page, { headers: h });
-    if (!r.ok) throw new Error('the assets of release ' + id + ': ' + r.status);
-    const a = await r.json(); out.push(...a); if (a.length < 100) break;
+  for (let page = 1; page < last; page++) {
+    const r = await ask(url + '?per_page=100&page=' + page, { headers, read: (x) => x.json(), fetch, waitMs });
+    if (!r.ok) throw new Error(what + ': ' + r.status);
+    out.push(...r.body); if (r.body.length < 100) break;
   }
-  return out.filter((x) => ASSET.test(x.name));
+  return out;
+}
+const listed = (api, h, id, fetch, waitMs) => pages(api + '/releases/' + id + '/assets', h, 'the assets of release ' + id, 20, fetch, waitMs);
+export async function assetsOf(api, h, id, fetch = globalThis.fetch, waitMs = 500) {
+  return (await listed(api, h, id, fetch, waitMs)).filter((x) => ASSET.test(x.name) && isUp(x));
 }
 
-export async function carry({ key, samples, repo, token, check = false, fetch = globalThis.fetch, api: base = 'https://api.github.com', uploads = 'https://uploads.github.com', log = () => {} }) {
+export async function putAsset({ api, uploads, id, h, name, type, body, fetch = globalThis.fetch, tries = 4, waitMs = 2000 }) {
+  let said = '';
+  for (let t = 1; t <= tries; t++) {
+    try {
+      const r = await fetch(uploads + '/releases/' + id + '/assets?name=' + encodeURIComponent(name), { method: 'POST', headers: { ...h, 'content-type': type }, body, signal: AbortSignal.timeout(300000) });
+      if (r.ok) return;
+      said = 'answered ' + r.status;
+      if (r.status === 422) {
+        const had = (await listed(api, h, id, fetch, waitMs)).find((x) => x.name === name);
+        if (had && isUp(had)) return;
+        if (had) await fetch(api + '/releases/assets/' + had.id, { method: 'DELETE', headers: h, signal: AbortSignal.timeout(120000) });
+      }
+    } catch (e) { said = 'failed (' + (e && e.message || e) + ')'; }
+    if (t < tries) await new Promise((ok) => setTimeout(ok, waitMs * t));
+  }
+  throw new Error(name + ': the upload ' + said + ', ' + tries + ' times over');
+}
+
+export async function carry({ key, samples, repo, token, check = false, fetch = globalThis.fetch, api: base = 'https://api.github.com', uploads = 'https://uploads.github.com', waitMs = 500, log = () => {} }) {
   const api = base + '/repos/' + repo, h = { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-clips-carry' };
   if (!samples.size) return { carried: 0, why: 'no samples' };
-  const rels = [];
-  for (let page = 1; page < 10; page++) {
-    const r = await fetch(api + '/releases?per_page=100&page=' + page, { headers: h });
-    if (!r.ok) throw new Error('the releases: ' + r.status);
-    const a = await r.json(); rels.push(...a); if (a.length < 100) break;
-  }
+  const rels = await pages(api + '/releases', h, 'the releases', 10, fetch, waitMs);
   const mine = rels.find((x) => x.tag_name === TAG(key));
   if (!mine) throw new Error('no release ' + TAG(key) + ' (the prep job makes it)');
   const cands = check ? [mine] : rels.filter((x) => /^clips-[0-9a-f]{64}$/.test(x.tag_name) && x.tag_name !== TAG(key)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   let from = null, fromA = null;
-  for (const c of cands) { const a = await assetsOf(api, h, c.id, fetch); if (a.length > (fromA ? fromA.length : 0)) { from = c; fromA = a; } }
+  for (const c of cands) { const a = await assetsOf(api, h, c.id, fetch, waitMs); if (a.length > (fromA ? fromA.length : 0)) { from = c; fromA = a; } }
   if (!from) return { carried: 0, why: 'no other clip set to carry over' };
   const byName = new Map(fromA.map((x) => { const m = ASSET.exec(x.name); return [m[1] + '.mp4', { a: x, sha: m[2] }]; }));
   if (check) {
@@ -42,16 +61,15 @@ export async function carry({ key, samples, repo, token, check = false, fetch = 
     if (!o) return { carried: 0, base: from.tag_name, why: n + ' is not in ' + from.tag_name.slice(0, 18) + ': nothing to compare it with' };
     if (o.sha !== sha(b)) return { carried: 0, base: from.tag_name, why: n + ' differs from ' + from.tag_name.slice(0, 18) + "'s (" + sha(b).slice(0, 12) + ', not ' + o.sha.slice(0, 12) + '): the frames changed' };
   }
-  const have = new Set((await assetsOf(api, h, mine.id, fetch)).map((x) => x.name));
+  const have = new Set((await assetsOf(api, h, mine.id, fetch, waitMs)).map((x) => x.name));
   let n = 0;
   for (const [, o] of [...byName].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     if (have.has(o.a.name)) continue;
-    const d = await fetch(api + '/releases/assets/' + o.a.id, { headers: { ...h, accept: 'application/octet-stream' } });
+    const d = await ask(api + '/releases/assets/' + o.a.id, { headers: { ...h, accept: 'application/octet-stream' }, read: (x) => x.arrayBuffer(), fetch, waitMs });
     if (!d.ok) throw new Error(o.a.name + ': the download answered ' + d.status);
-    const b = Buffer.from(await d.arrayBuffer());
+    const b = Buffer.from(d.body);
     if (sha(b) !== o.sha) throw new Error(o.a.name + ': its bytes are not the sha256 its name carries');
-    const u = await fetch(uploads + '/repos/' + repo + '/releases/' + mine.id + '/assets?name=' + encodeURIComponent(o.a.name), { method: 'POST', headers: { ...h, 'content-type': 'video/mp4' }, body: b });
-    if (!u.ok && u.status !== 422) throw new Error(o.a.name + ': the upload answered ' + u.status);
+    await putAsset({ api, uploads: uploads + '/repos/' + repo, id: mine.id, h, name: o.a.name, type: 'video/mp4', body: b, fetch, waitMs: 4 * waitMs });
     n++; if (n % 50 === 0) log(n + ' carried');
   }
   return { carried: n, base: from.tag_name, why: samples.size + ' samples the same bytes as ' + from.tag_name.slice(0, 18) + "'s: " + n + ' clips carried over (' + have.size + ' were up)' };
