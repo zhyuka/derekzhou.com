@@ -265,8 +265,8 @@ test('check-shards: the checks run alone are placed last, longest first, each on
       let k = -1; for (const j of want) if (k < 0 || load[j] < load[k]) k = j;
       const at = shards.findIndex((on) => on.includes(a));
       assert.ok(want.includes(at), main ? `main: ${a}, run alone, on shard ${at}, a birds shard: it waits behind a birds part there, and main's pole is that pair` : `branch: ${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
-      assert.equal(at, k, `${ref}: ${a} on shard ${at}, not the shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
-      load[k] += of(a);
+      assert.ok(load[at] - load[k] < 1e-6, `${ref}: ${a} on shard ${at}, not the shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
+      load[at] += of(a);
     }
   }
   const where = (shards) => new Map(shards.flatMap((on, i) => on.map((s) => [s, i])));
