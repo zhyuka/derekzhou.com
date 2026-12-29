@@ -2,6 +2,12 @@ import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'tools/checks'), TMP = path.join(ROOT, 'build/.check');
 const argv = process.argv.slice(2), has = (f) => argv.includes(f), val = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
+const FLAGS = { '--only': 1, '--shard': 1, '--shards': 1, '--changed': 1, '--base': 1, '--strays': 2, '--list': 0, '--cache-key': 0, '--cache-keys': 0, '--prove': 0, '--dry': 0, '--fast': 0, '--scheduled': 0, '--no-build': 0 };
+for (let i = 0; i < argv.length; i++) {
+  const n = FLAGS[argv[i]], after = argv.slice(i + 1, i + 1 + (n || 0));
+  if (n === undefined || after.length < n || after.some((x) => !x || x.startsWith('--'))) { console.error(`check.mjs: ${n === undefined ? 'no option' : 'no value for'} ${argv[i]} (it takes ${Object.keys(FLAGS).join(' ')})`); process.exit(2); }
+  i += n;
+}
 const all = fs.readdirSync(DIR).filter((f) => /^\d\d-[\w-]+\.sh$/.test(f)).sort().map((f) => {
   const j = path.join(DIR, f.replace(/\.sh$/, '.json')), m = fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : {};
   return { file: f, slug: f.replace(/\.sh$/, ''), name: m.check || f, kind: m.kind || '', alone: !!m.alone, apart: m.apart || [], parts: +(m.parts || 1), inputs: m.inputs || [], also: m['plants-also'] };
