@@ -9,7 +9,7 @@ Auto-deploys on push to `live`, the branch the merge bot fast-forwards to the ne
 commit whose own gate is green (merge-bot.mjs, the deploy gate). Build watch paths (Settings > Build) limit that to
 pushes that touch a deploy input, .github/ci/deploy-inputs.txt (include site/*, src/*,
 tools/build.mjs, tools/minify.mjs, tools/parts.mjs, tools/glslmin.mjs, tools/plan.mjs, tools/stills.mjs,
-package.json, package-lock.json, .gitattributes; exclude nothing); post-deploy.yml waits
+tools/clips.mjs, package.json, package-lock.json, .gitattributes; exclude nothing); post-deploy.yml waits
 for the newest main commit that touched one, and CI fails if the build loads a tool not listed. The gate decides whether a change alters what
 is served by building base and head (.github/ci/served.sh) and comparing the
 two builds; T1 renders those builds (T1 renders each base build once: its frames' hashes
@@ -309,8 +309,8 @@ The owner's steps (once; until they are done the build ships without stills, as 
    Secret: a Secret reaches Pages Functions at runtime only, never the build, which then says "stills: no STILLS_TOKEN"
    on /build.txt, as it did 2026-11-13), named `STILLS_TOKEN`, the token as its value, for Production. Then retry the
    production deployment; /build.txt's second line says what the fetch did.
-3. The watch paths: Settings, Build, Build watch paths: add `tools/stills.mjs` (the list above, as
-   .github/ci/deploy-inputs.txt has it).
+3. The watch paths: Settings, Build, Build watch paths: add `tools/stills.mjs` and `tools/clips.mjs` (the list
+   above, as .github/ci/deploy-inputs.txt has it).
 Optional: a Pages deploy hook stored as the repository secret `STILLS_DEPLOY_HOOK`, which stills.yml calls once a new set
 is up. Live rebuilds only for a commit that touches a deploy input (.github/ci/deploy-inputs.txt, Cloudflare's build
 watch paths), so without the hook a set goes live with the next landing that touches one; a bump of src/sets.txt (below,
