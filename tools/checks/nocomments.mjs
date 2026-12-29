@@ -347,8 +347,8 @@ function settle(out, paths) {
   }
 }
 
-export function strip(s, css) {
-  const r = css ? cssRanges(s, 'css') : jsRanges(s, 'js', false).ranges;
+export function strip(s, css, where = css ? 'css' : 'js') {
+  const r = css ? cssRanges(s, where) : jsRanges(s, where, false).ranges;
   let o = '', at = 0;
   for (const [a, b] of r) { o += s.slice(at, a) + s.slice(a, b).replace(/[^\n\r]/g, ' '); at = b; }
   return o + s.slice(at);
@@ -359,7 +359,7 @@ function copy(from, to) {
   for (const e of fs.readdirSync(from, { withFileTypes: true })) {
     const a = path.join(from, e.name), b = path.join(to, e.name);
     if (e.isDirectory()) { if (e.name !== '.check' && e.name !== 'node_modules') copy(a, b); continue; }
-    if (/\.(js|mjs|css)$/.test(e.name)) fs.writeFileSync(b, strip(fs.readFileSync(a, 'utf8'), e.name.endsWith('.css')));
+    if (/\.(js|mjs|css)$/.test(e.name)) fs.writeFileSync(b, strip(fs.readFileSync(a, 'utf8'), e.name.endsWith('.css'), path.relative(process.cwd(), a)));
     else fs.copyFileSync(a, b);
   }
 }
@@ -450,7 +450,7 @@ if (MAIN) {
       const { minify } = await import('terser');
       let bad = 0, same = 0;
       for (const f of rest) {
-        const s = fs.readFileSync(f, 'utf8'), t = strip(s, false);
+        const s = fs.readFileSync(f, 'utf8'), t = strip(s, false, f);
         if (t === s) { same++; continue; }
         const o = { compress: false, mangle: false, format: { comments: false } };
         const [a, b] = [(await minify(s, o)).code, (await minify(t, o)).code];

@@ -14,7 +14,8 @@ const sd = 'build/site/assets/still';
 if (fs.existsSync(sd)) for (const f of fs.readdirSync(sd)) if (!/^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.avif$/.test(f)) err(sd + '/' + f + ': not a baked still by its name');
 process.exit(bad);
 JS
-node tools/checks/nocomments.mjs build/site "$RUNNER_TEMP/nc" 2>/dev/null || node tools/checks/nocomments.mjs site "$RUNNER_TEMP/nc"
+from=site; [ ! -d build/site ] || from=build/site
+node tools/checks/nocomments.mjs $from "$RUNNER_TEMP/nc"
 if grep -nE '^[[:space:]]*(import|export)[[:space:]]|\brequire\(|\bimport\(' "$RUNNER_TEMP"/nc/*.js | grep -v "^$RUNNER_TEMP/nc/plan" | head -5 | grep .; then
   echo "::error::a served script imports, exports or requires (pure JS: classic scripts only)"; exit 1
 fi
