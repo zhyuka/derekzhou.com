@@ -566,10 +566,11 @@ compiling; the programs for what no first frame can show (the ink birds',
 and the sand's ribbons where the flight cannot reach sand
 in the 30 s after the show) issued with the rest but finished after the
 show. On WebKit (Safari on the Mac, every browser on iOS and iPadOS,
-told by the user agent: it has the extension, but its links and first
-draws are synchronous, and a batch of programs linked at once froze the
-owner's iPhone for 20 s before): the old path, one program at a time, the
-warm-up after the links and never in the frame the noise is finished in.
+told by the user agent: it has the extension, but its queries and first
+draws are synchronous): every program issued at once and polled too, with
+rules of its own for what may run beside the links (WebKit's boot today,
+below). Only a WebKit without the extension takes the old path, one program at
+a time, the warm-up after the links and never in the frame the noise is finished in.
 Where the extension is missing and the browser is not WebKit (Firefox,
 Android's ANGLE-Vulkan, older drivers: EXT.issueAll): every program issued
 in one frame and flushed, then one status read a frame, the warm-up after
