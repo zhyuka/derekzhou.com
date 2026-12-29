@@ -1,7 +1,7 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import url from 'node:url';
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), root = args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : path.resolve(HERE, '../..');
-const A = {}; for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) A[args[i].slice(2)] = args[i + 1];
+const A = {}; for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) A[args[i].slice(2)] = args[i + 1] === undefined || args[i + 1].startsWith('--') ? true : args[i + 1];
 const HALF = +(A.half || 500), CELL = +(A.cell || 2), SEED = +(A.seed || 3);
 const { HOOK, hookedSite } = await import(url.pathToFileURL(path.join(HERE, '../ground-site.mjs')).href);
 const LAND_HOOK = HOOK.replace('probeJob(V, pts, m, 1, true)', 'probeJob(V, pts, m, 0, true)');
