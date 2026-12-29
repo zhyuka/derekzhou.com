@@ -103,7 +103,7 @@ jobs:
       - name: The build and its settled twin
         run: |
           (cd world-ref && node tools/build.mjs --plain "$GITHUB_WORKSPACE/served/head") > /dev/null
-          node tools/gpu/twin.js world-ref served/head served/head-twin
+          node world-ref/tools/gpu/twin.js world-ref served/head served/head-twin
           k=$(node --input-type=module -e "import('./tools/clips.mjs').then((m) => console.log(m.clipKey('served/head')))")
           [ "$k" = "${{ needs.prep.outputs.key }}" ] || { echo "::error::main moved between the jobs (key $k, not the prep's): the next run bakes it"; exit 1; }
       - name: The samples, and the last set carried over if they are its bytes
@@ -163,7 +163,7 @@ jobs:
       - name: The build and its settled twin
         run: |
           (cd world-ref && node tools/build.mjs --plain "$GITHUB_WORKSPACE/served/head") > /dev/null
-          node tools/gpu/twin.js world-ref served/head served/head-twin
+          node world-ref/tools/gpu/twin.js world-ref served/head served/head-twin
           k=$(node --input-type=module -e "import('./tools/clips.mjs').then((m) => console.log(m.clipKey('served/head')))")
           [ "$k" = "${{ needs.prep.outputs.key }}" ] || { echo "::error::main moved between the jobs (key $k, not the prep's): the next run bakes it"; exit 1; }
       - name: Bake this shard's clips, each uploaded as it is baked
