@@ -18,6 +18,10 @@ concurrency:
   group: clips-${{ inputs.check && 'check' || inputs.ks && format('ks-{0}', inputs.ks) || 'main' }}
   cancel-in-progress: false
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   prep:
     if: >-

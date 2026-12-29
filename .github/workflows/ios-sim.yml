@@ -22,6 +22,9 @@ permissions:
 concurrency:
   group: ios-sim-${{ github.ref }}
   cancel-in-progress: true
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 jobs:
   sim:
     if: (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'iphone') && (inputs.film || '0') == '0'

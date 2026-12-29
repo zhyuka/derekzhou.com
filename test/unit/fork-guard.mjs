@@ -94,3 +94,8 @@ test('workflows: every job says how long it may take (GitHub\'s own cap is six h
   for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
     for (const j of parse(fs.readFileSync(path.join(DIR, f), 'utf8')).jobs) if (!j.uses) assert.match(j.timeout, /^\d+$/, `${f}: job ${j.name} has no timeout-minutes`);
 });
+
+test('workflows: a git transfer that stalls is dropped after a minute, so actions/checkout tries it again', () => {
+  for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
+    assert.match(fs.readFileSync(path.join(DIR, f), 'utf8'), /\nenv:\n  GIT_HTTP_LOW_SPEED_LIMIT: '1'\n  GIT_HTTP_LOW_SPEED_TIME: '60'\n/, f);
+});

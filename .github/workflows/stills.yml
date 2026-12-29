@@ -21,6 +21,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
   SHA: ${{ github.event.workflow_run.head_sha || inputs.sha }}
   REF: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
   GATE_RUN: ${{ github.event.workflow_run.id || inputs.gate_run }}
