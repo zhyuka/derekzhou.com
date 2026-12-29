@@ -23,7 +23,9 @@ the press) is an asset: /assets/*'s immutable block covers it, and tools/sound/s
 under a new name when its bytes change, SHEET in src/sound.js with it (docs/sound.md).
 The stills and clips are assets too, and a still or clip has the same name in every world. So the build moves each
 placed set into a folder of its own (tools/build.mjs setFolders, SPEED, 2026-12-24): /assets/still/<8 hex of the
-set's names and bytes>/ and /assets/clip/<8 hex of the clip key>/. It then rewrites the served hour.js and world.js
+set's names and bytes>/ and /assets/clip/<8 hex of the clip key and of CLIP_FORM>/ (tools/clips.mjs keyFolder:
+CLIP_FORM names how the build fragments the MP4, fragment(); change that and bump it, or the changed bytes keep a
+year-cached address). It then rewrites the served hour.js and world.js
 to match, after both keys are read. The same frames under a new world key keep their address. A clip set that fills
 between landings keeps the addresses already served. Every other set gets new ones, so a returning visitor never
 keeps an old world's still. If a reference is not found exactly as often as expected, the build drops both sets
