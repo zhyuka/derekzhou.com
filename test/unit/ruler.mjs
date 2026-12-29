@@ -124,8 +124,8 @@ test('ruler: the gate measures the looks when looksKey moved, and its answer is 
 const DEST_MIN = 14 * 60;
 const DEST_R = Math.max(...[...(await import('node:fs')).readFileSync(new URL('./flight-sim.mjs', import.meta.url), 'utf8').matchAll(/\[(\d+), 3200\]/g)].map((m) => +m[1]));
 const destOf = (land) => land.places.filter((p) => p.kind === 'destination');
-const DEST_LANDS = Array.from({ length: 16 }, (_, k) => flyLand(k, DEST_MIN)), DEST_ANY = DEST_LANDS.some((l) => destOf(l).length > 0);
-test('ruler: the horizon destination: one a land on the landing heading 6-10 km out, reached in 8-14 min, the same from any path, passed by the slip', { todo: DEST_ANY ? false : 'LAND: no destination in any kit yet (C.poi({ kind: \'destination\', x, z, r, top, pass }))' }, () => {
+const DEST_LANDS = Array.from({ length: 16 }, (_, k) => flyLand(k, DEST_MIN));
+test('ruler: the horizon destination: one a land on the landing heading 6-10 km out, reached in 8-14 min, the same from any path, passed by the slip', () => {
   assert.ok(DEST_R >= 800, `the widest form flight-sim.mjs flies past: ${DEST_R} m`);
   for (let k = 0; k < 16; k++) {
     const land = DEST_LANDS[k], D = destOf(land);
