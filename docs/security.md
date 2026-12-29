@@ -121,7 +121,8 @@ rewrites the script tags and re-executes them through dynamic .src
 assignment — a TT sink — so require-trusted-types-for 'script' kills
 every script on the page on every TT-enforcing browser (verified by
 reproduction). If Rocket Loader is ever disabled in the Cloudflare
-dashboard, re-add to the three home-scope CSP blocks:
+dashboard, re-add to the four pages' CSP blocks (/, /index.html,
+/404.html and /work) and 404.html's meta tag:
   ; require-trusted-types-for 'script'; trusted-types
 CSP rules are scoped per HTML path with NO overlapping rules: Cloudflare
 Pages COMBINES same-named headers from every matching rule (it does not
