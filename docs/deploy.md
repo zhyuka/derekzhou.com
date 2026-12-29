@@ -324,7 +324,11 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
 - **When.** clips.yml runs after each green Stills run on main, or by hand. Its prep job makes the release
   clips-<key> if missing. The key is tools/clips.mjs clipKey: what a clip can see, which is the canvas's scripts
   (world, realms, plan, hour) by content, so a change to the words, the stylesheet, the sound or the birds keeps the set.
-- **The bake.** 16 jobs, 8 at once (the gates keep the other 12 runners). Each bakes its share with
+- **By hand** (clips.yml's dispatch). `masters` and `ks` bake some shapes or some openings alone (a run for some
+  openings has its own queue and skips the carry-over). `ref` bakes another branch of this repository, so a pull
+  request's set is up before it lands: that branch's world, main's tools. `check` bakes only the seven samples below
+  and compares them with this key's own set, to show whether the bake is reproducible; no set is touched.
+- **The bake.** 12 jobs, all at once (the gates keep the other 8 runners). Each bakes its share with
   tools/gpu/bake-clips.js on llvmpipe and OpenH264 v2.7.0 (BSD-2, built from its pinned commit), in the hub's order:
   iPhone Safari's bands (393x629, 393x676), then the other phone bands, landscape, squarish.
 - **The release.** Each clip is uploaded as soon as it is baked, named <sky>-<k>-<shape>.<sha256>.mp4, and a clip
@@ -355,4 +359,5 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
 
   clips.yml's last job then calls it once after every bake. Without the secret, that job does nothing.
 - **Size and time.** Per clip at 16 s, a phone band is about 0.5-0.9 MB and a wide one about 1.4 MB. The high tier is
-  9 shapes x 64 = 576 clips, about 5 h of wall time on 8 runners (llvmpipe is the cost).
+  9 shapes x 64 = 576 clips: about 5 h of wall time when 8 runners baked it (llvmpipe is the cost); 12 since
+  2026-12-28, each job stopped at 300 minutes.
