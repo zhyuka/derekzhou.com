@@ -12,6 +12,7 @@
     {"file": ".github/workflows/post-deploy.yml", "find": "            if [ -f \"$RUNNER_TEMP/stills.txt\" ]; then tail -3 \"$RUNNER_TEMP/stills.txt\" | sed 's/^/- /'; fi\n", "with": "", "why": "live serving the wrong stills opens an issue that names no reason"},
     {"file": ".github/ci/areas.mjs", "find": "const files = git('diff', '--no-renames', '--name-only', base, head).split('\\n').filter(Boolean);", "with": "const files = git('diff', '--name-only', base, head).split('\\n').filter(Boolean);", "why": "the gate's own code moved away reads as a docs change: T1 does not run"},
     {"file": ".github/workflows/merge.yml", "find": "          persist-credentials: false\n", "with": "", "why": "the merge bot's token, which writes to PRs and issues, left in .git/config for whatever runs after the checkout"},
-    {"file": ".github/workflows/stills.yml", "find": "    permissions:\n      contents: read\n      actions: read\n", "with": "", "why": "sixteen bake runners, with pip and npm packages on them, hold a token that writes the repository"}
+    {"file": ".github/workflows/stills.yml", "find": "    permissions:\n      contents: read\n      actions: read\n", "with": "", "why": "sixteen bake runners, with pip and npm packages on them, hold a token that writes the repository"},
+    {"file": ".github/workflows/stills.yml", "find": "    timeout-minutes: 50\n", "with": "    timeout-minutes: 15\n", "why": "the look-up killed at 15 min of a 30 min wait: nothing bakes for that tip"}
   ]
 }

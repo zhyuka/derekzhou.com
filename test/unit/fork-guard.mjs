@@ -162,3 +162,8 @@ test('stills: a call to GitHub is asked again after a 5xx (a lost "pending" stat
   const calls = fs.readFileSync(path.join(DIR, 'stills.yml'), 'utf8').match(/curl [^|]*?https:\/\/api\.github\.com/g);
   assert.ok(calls.length >= 5); for (const c of calls) assert.match(c, /--retry 3 --max-time 30 /, c);
 });
+
+test('stills: the look-up outlives its own wait for main\'s validate, so "the bake starts anyway" is reached', () => {
+  const y = fs.readFileSync(path.join(DIR, 'stills.yml'), 'utf8'), need = parse(y).jobs.find((j) => j.name === 'need'), wait = +/end=\$\(\( \$\(date \+%s\) \+ (\d+) \)\)/.exec(y)[1] / 60;
+  assert.ok(+need.timeout >= wait + 15, `the job's ${need.timeout} min against a wait of ${wait} min and the 15 the rest had`);
+});
