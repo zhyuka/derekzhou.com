@@ -20,5 +20,5 @@
   var LIFE_N = { skein: [[5, 8], [6, 5], [7, 32], [9, 35], [11, 20]],
                  line: [[3, 40], [5, 35], [6, 25]], loose: [[5, 40], [6, 35], [7, 25]] };
   var V_GEOM = { goose: { x: [1.9, 3.0], y: [1.15, 1.45] }, ibis: { x: [0.8, 1.0], y: [0.75, 0.9] } };
-  function skyCls() { var id = HOST.sky ? HOST.sky() : ''; return SKY_CLS[id] || 'day'; }
+  function skyCls() { if (SEEDS.on) return SEEDS.cls; var id = HOST.sky ? HOST.sky() : ''; return SKY_CLS[id] || 'day'; }
 

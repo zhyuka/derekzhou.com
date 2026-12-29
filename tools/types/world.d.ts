@@ -54,7 +54,7 @@ interface Targets { W: number; H: number; scene: RT; lind: RT; cloud: RT; bd: RT
 interface Ext { cbf: EXT_color_buffer_float | null; cbh: EXT_color_buffer_half_float | null; par: KHR_parallel_shader_compile | null;
   parAll: KHR_parallel_shader_compile | null; parWK: KHR_parallel_shader_compile | null; renderer: string; issueAll: boolean; wkMac: boolean; hp: boolean }
 interface BirdsModule { step(dt: number): void; draw(): void; visit(k: number): void; lost(): void; boot?(): void; prepare?(): boolean;
-  after?(seed: number): void }
+  after?(seed: number): void; ahead?(): void }
 type V3 = number[];
 interface Stream { f(): number; r(a: number, b: number): number; i(n: number): number; pick<T>(a: T[]): T; n(): number; sign(): number; seed(): number }
 interface KitApi {

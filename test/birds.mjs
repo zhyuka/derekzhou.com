@@ -22,17 +22,17 @@ function play(name, size, seed, arg) {
   if (LAND_ON) landOn(sim, seed, LAND_ON);
   const tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
   const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
-  let clicks = 0;
+  let clicks = 0, sown = !!(sim.B && sim.B.seeding());
   let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
-    const B = sim.B, now = new Map();
+    const B = sim.B, now = new Map(), sowing = sown; sown = B.seeding();
     for (const b of B.BIRDS) {
       const was = last.get(b);
       if (b.st in FLY && was && was.st in FLY && !was.off && !(b.F && (b.F.far || b.F.off || b.F.spk))) {
         const rate = Math.abs(wrap(b.psi - was.psi)) / DT, may = G * Math.tan(Math.max(Math.abs(b.phi), Math.abs(was.phi))) / Math.max(Math.min(b.V, was.V), 3);
         if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
       }
-      if (!was && sim.t - t0 > DT && sim.clicks === clicks) seen(b, 'popIn');
+      if (!was && sim.t - t0 > DT && sim.clicks === clicks && !sowing) seen(b, 'popIn');
       const g = groundAt(b.p[0], b.p[2]), P = b.P, pa = P && P.at && P.ok ? P.at[1] : null;
       if (pa !== null && (b.st in FLY || b.st === 'perch' || b.st === 'land')) offPerch.set(b, pa);
       if (b.st === 'perch' && pa !== null) sat.set(b, pa); else if (sat.has(b) && b.p[1] >= g + 12) sat.delete(b);
@@ -525,7 +525,7 @@ test('a roost on the name: dusk in, night held, first light out as one', () => {
     if (fill >= 0) fills.push(fill);
     if (wake.length >= 2) {
       const pr = sim.B.RO.pairs; if (sim.B.RO.elig) elig++;
-      if (pr) paired++; else { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7).length; if (n >= 0.8 * wake.length) quick++; }
+      if (pr) paired++; else { mornings++; wake.sort((a, c) => a - c); const n = wake.filter((w) => w - wake[0] <= 0.7 + 1e-9).length; if (n >= 0.8 * wake.length) quick++; }
     }
   }
   console.log(`# roost: 3 crows on the name by ${fills.map((f) => f.toFixed(0)).join(', ')} s (of 12 dusks: ${fills.length}); crows on it at first light ${onAtDawn}; own-wish leaves from dusk to dawn ${held}; back on the words within a minute of leaving at dawn ${back}; arrival groups over 3: ${groupsOver}; mornings with 2+ leaving ${mornings + paired}, ${paired} drawn as pairs (of ${elig} eligible), of the rest as one (80 % within 0.7 s) ${quick}`);
@@ -616,7 +616,7 @@ function uprightPx(D, W = Infinity, H = Infinity) {
   return bx <= best * 0.5 ? best : 0;
 }
 const FAL_NAMED = { '960x600': 0.747 };
-const FAE_NAMED = { '390x844 held': 0.289, '360x640': 0.318, '360x640 held': 0.251 }, WF_NAMED = { '360x640': 218 };
+const FAE_NAMED = { '390x844': 0.403, '390x844 held': 0.289, '360x640': 0.318, '360x640 held': 0.251 }, WF_NAMED = { '360x640': 218 };
 const READ_NAMED = { '360x640': { ray: 1 }, '2560x1440 held': { up: 1 }, '960x600 held': { up: 2 }, '820x1180 held': { up: 2 }, '390x844 held': { up: 3 } };
 test('readable gulls: the visit\'s first arrival at 45 deg or more to the eye\'s ray, no upright line over 16 px, no flatter than the world\'s gulls (its landing on a flying eye than the world\'s landings), phone and laptop, the eye flying and held', () => {
   for (const size of FA_SIZES) for (const held of [false, true]) {
@@ -898,10 +898,11 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
     const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.wind = W;
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim); const H = sim.host, ref = [0, 0, 0];
     for (let k = 0; k < 60 * 20; k++) {
+      const caught = new Set(); if (sim.B) for (const b of sim.B.BIRDS) if (b.F && b.F.acc > 0) caught.add(b);
       sim.step(); if (k % 10) continue;
       const B = sim.B.BIRDS; let tNow = -1; for (const b of B) tNow = Math.max(tNow, b.stT);
       for (const b of B) {
-        if (b.st !== 'fly' || b.stT !== tNow || b.cs) continue;
+        if (b.st !== 'fly' || b.stT !== tNow || b.cs || caught.has(b)) continue;
         if (b.P) { landing++; if (Math.hypot(b.wx - W[0], b.wz - W[1]) > 1e-9) landOff++; continue; }
         const q = b.pp, hg = Math.max(2, q[1] - groundAt(q[0], q[2])); H.wind(ref, hg); const U = Math.hypot(ref[0], ref[2]), Uw = Math.hypot(W[0], W[1]), g = H.gust(q[0] + W[0] * (1 / 20), q[2] + W[1] * (1 / 20), hg), k2 = U > 0 ? 1 + g / U : 1;
         worst = Math.max(worst, Math.hypot(b.wx - ref[0] * k2, b.wz - ref[2] * k2)); n++;

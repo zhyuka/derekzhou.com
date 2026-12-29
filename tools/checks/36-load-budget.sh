@@ -35,7 +35,7 @@ const BUDGET = {
   '/model.js': 6.5 * K,
   '/labbird.js': 13 * K,
   '/birdwing.js': 10.5 * K,
-  '/inkbirds.js': 45.4 * K,
+  '/inkbirds.js': 46.18 * K,
   '/assets/favicon.png': 1 * K,
   '/assets/favicon.svg': 1 * K,
   '/assets/still/393x861': 56 * K,

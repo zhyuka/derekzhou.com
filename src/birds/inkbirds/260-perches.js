@@ -38,13 +38,20 @@
     return NAME_INK;
   }
   function inkTops(c) { var I = nameInk()[c], o = []; if (!I) return o; for (var i = 0; i < I.length; i++) if (I[i][1] < PERCH_INK.h && (I[i][1] - I[i][0] >= PERCH_INK.room || I[i][0] <= 0)) o.push(I[i][1] - 1); return o; }
-  var NEAR = 12, REACH = [45, 114], REACH_INK = 0.015, SLOPE = 30, LETTER_GAP = 18, NAME_LEDGES = null, NAME_PMIN = null;
+  var NEAR = 12, REACH = [45, 114], REACH_INK = 0.015, SLOPE = 30, LETTER_GAP = 18, NAME_LEDGES = null, NAME_PMIN = null, NLS = null;
   var PITCH_HW = [[45, 104], [60, 85], [71, 68], [85, 45]];
   function pitchFor(w) { var T = PITCH_HW, i; if (w >= T[0][1]) return 0; for (i = 1; i < T.length; i++) if (w >= T[i][1]) return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * (T[i - 1][1] - w) / (T[i - 1][1] - T[i][1]); return T[T.length - 1][0]; }
   function nameLedges() {
-    if (NAME_LEDGES) return NAME_LEDGES;
-    var out = [], sp = PERCH_INK.span, col = PERCH_INK.col, nc = nameInk().length, c, i, k; NAME_PMIN = [];
-    for (c = sp; c < nc - sp; c += 2) {
+    if (!NAME_LEDGES) nameLedgesTo(Infinity);
+    return NAME_LEDGES;
+  }
+  function nameLedgesTo(n) {
+    if (NAME_LEDGES) return true;
+    var sp = PERCH_INK.span, col = PERCH_INK.col, nc = nameInk().length, c, i, k;
+    if (!NLS) NLS = { c: sp, out: [], pm: [] };
+    var out = NLS.out, pm = NLS.pm;
+    for (c = NLS.c; c < nc - sp; c += 2) {
+      if (n-- <= 0) { NLS.c = c; return false; }
       var T = inkTops(c);
       for (i = 0; i < T.length; i++) {
         var U = [], ok = true, y, d;
@@ -53,10 +60,10 @@
         U[sp] = T[i]; var V = [], rw = REACH[0];
         for (k = 0; k <= 2 * sp; k++) V.push((c - sp + k) * col + col / 2, U[k]);
         while (rw < PITCH_HW[0][1] && inkIn((c + 0.5) * col, T[i], Math.min(rw + 8, PITCH_HW[0][1])) <= 0) rw = Math.min(rw + 8, PITCH_HW[0][1]);
-        out.push(V); NAME_PMIN.push(rw);
+        out.push(V); pm.push(rw);
       }
     }
-    return (NAME_LEDGES = out);
+    NAME_PMIN = pm; NAME_LEDGES = out; NLS = null; return true;
   }
   function inkIn(x, y, rw) {
     var I = nameInk(), n = 0, m = 0;

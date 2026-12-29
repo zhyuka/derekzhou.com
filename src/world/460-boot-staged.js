@@ -33,12 +33,14 @@
   }
   function frame(ts) {
     if (!running) return;
+    var f0 = clockNow();
     rafId = requestAnimationFrame(frame);
     domFlush();
     if (BIRDF && !BIRDS && !LATEB.dead) birdsLate();
     frameBody(ts);
     if (CLIP.on && reduced()) clipEnd();
     if (!CLIP.on && (!shown || PRE.side)) preFrame(ts);
+    if (!READY) birdsAhead(f0);
   }
   function bootTail() {
     if (!WARM.done) { warmStep(false, clockNow() + BOOT_MS); if (WARM.done) bootMark('F warmed (after the still)'); if (!represent()) render(); return false; }

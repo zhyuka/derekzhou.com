@@ -15,7 +15,8 @@
     visit: clearAll,
     after: function (s) { afterCut(s >>> 0); },
     lost: function () { PROG = VAO = VBO = RING = BT = null; BROKEN = SAMPLERS = false; makeProgram(); },
-    boot: function () { makeProgram(); bootRing(); prebuild(); }
+    boot: function () { makeProgram(); bootRing(); prebuild(); },
+    ahead: ahead
   };
   });
 })();

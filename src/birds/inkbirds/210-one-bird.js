@@ -40,7 +40,7 @@
   }
   function hidden(b) { return b.p[1] + b.sz < LVC.y - 20 && b.p[1] + b.sz < hideTop(b.p[0], b.p[2]) - SEA_DEEP; }
   function airT(dx, dy, dz) {
-    var L = FORCED ? null : HOST.light(), f = L && L.fog; if (!f) return 1;
+    var L = FORCED || SEEDS.on ? null : HOST.light(), f = SEEDS.on ? SEEDS.fog : L && L.fog; if (!f) return 1;
     var t = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3, rdy = dy / t, b = f[1], k = b * rdy * t, ff = Math.abs(k) < 1e-4 ? 1 - 0.5 * k : (1 - Math.exp(-k)) / k;
     return Math.exp(-(f[0] * Math.exp(-b * (LVC.y - f[2])) * t * ff + f[3] * t));
   }

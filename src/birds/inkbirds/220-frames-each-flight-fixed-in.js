@@ -4,7 +4,7 @@
     FCAM.f[1] = sp; FCAM.f[2] = cp; FCAM.u[1] = cp; FCAM.u[2] = -sp; FCAM.pitch = p;
     return FCAM;
   }
-  function camStep() { return FORCED ? FCAM : HOST.cameraStep(); }
+  function camStep() { return FORCED ? FCAM : SEEDS.on ? SEEDC : HOST.cameraStep(); }
   function camDrawn() { return FORCED ? FCAM : HOST.camera(); }
   function projReal(x, y, z, C, o) {
     var dx = x - C.pos[0], dy = y - C.pos[1], dz = z - C.pos[2];

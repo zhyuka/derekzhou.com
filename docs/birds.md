@@ -252,7 +252,37 @@ every one). Where no draw's way keeps its wings off the ray even so (360x640 see
 seed 4 held: every way within 16 deg of it, and the visit had no first arrival), the first gull
 flies the best of them (a pair's second is let go); on a window wider than 1920 it is down by
 4.7 s, its letter deeper (58 m from the eye against 44) and its way in 0.5 s longer, in view and
-flying from 0.10-0.20 s (the hub, 2026-12-11 14:17Z). Its raised glide mixes toward a pose of its own
+flying from 0.10-0.20 s (the hub, 2026-12-11 14:17Z). Its way in is solved in the frame after the cut
+(faSolve): each edge's depths are scanned once for each of its two ways and every angle tried over that
+scan, not the scan made again for each of the seven angles (the same way in, bird for bird, from a seventh of the samples: the solve
+7-31 ms of that frame at 1x down to 3-10, test/unit/bird-first.mjs). The same frame takes each flying kind's beat
+mean (W.mean, 360 poses a kind): the wingbeat's pose takes its cosine and sine once a pose and sets its two
+sides together, the same bits (the cold means of gull and crow 7.5 to 6.1 ms in Chromium; the same test).
+Some of that is done before the cut instead (FLIGHT, 2026-12-28; the hub, 12:59Z): ahead() (250), called by the
+world at the end of a boot frame while the clip or the still is up, with what is left of its 8 ms (BOOT_MS) and
+never in a frame already past it (birdsAhead, 490), makes each kind's beat mean in slices of 45 poses (W.mean's
+third argument: the same sums in the same order) and the name's ledges a column at a time (nameLedgesTo), a slice
+a call while more is left than the most a slice of its kind has cost (from 1.5 ms, at most 4: cold in a fresh V8 a
+column took up to 3 ms and a beat mean's slice 1.3). The name's ledges were the boot's (prebuild, in the birds'
+boot block: 13-15 ms in a fresh V8, 23 in Chromium on a phone at 1x); whatever the boot frames leave undone is
+finished where it is first wanted, the same ledges and means. The words' ledges stay the first step's: one pass of 5-30 ms cold, larger than a
+slice. The visit's seed is then
+spread over the first steps after the show: seed() makes the two near flocks and the visit's first arrival at once
+and queues the rest (SEEDQ),
+which the next steps make (seedMore) from the seed's own snapshot (its camera, sky, fog, flight, the eye's place
+and wind, its time and streams, and the world's wind and gust held where and when the seed was: HOST.hold), the
+flock by flock, the crossings last, each step's units weighed at about 4 ms at 1x
+(SEED_W: a unit's own cost and 0.2 ms a bird it adds, 0.6 a far flock's, whose wings' first second is worked out
+in its first step: measured, 0.3 ms a bird on the phone and 0.6 on the laptop), a flock
+whole in its step, put in the lists where the seed would have put it (after the seed's own birds, before the first
+arrival and anything made since: seedPut). Every bird is made as the seed made it all at once, bit for bit, and the
+birds and flocks are in the seed's order (113,192 birds over 1,800 scenes), each starting from its own step, all in
+by the tenth step after the seed's (170 ms; test/unit/bird-first.mjs); a bird's way from there is the seed's within
+6 cm at 1 s in 95 % of birds, 13 cm at 3 s, as the world's wind and the far birds' step phase are those of its later
+start (the most, 46 m at 1 s, a far crossing skein beyond sight). The birds tests that count a bird made in sight
+count none of the seed's (sim.B.seeding()). A sky that changes its class while the spread is under way has the rest
+made at once in that step, before the turn's own draws (the roost's and the night's passage's streams are the
+spread's too: 250). Reduced motion and the forced draws seed all at once as before. Its raised glide mixes toward a pose of its own
 (PERCH.poses.raise, the flare before #650): toward today's flare, its arms
 20 deg up, the entry drew flat in 100 % of its frames on a flying laptop;
 now 5.4 % (the world's gulls 37.0 %), 42.7 % on a flying phone (47.2 %),

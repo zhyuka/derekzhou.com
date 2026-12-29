@@ -1,6 +1,11 @@
-  var BIRDB = { ms: 1.5, spent: 0, at: 0, prep: 6 };
+  var BIRDB = { ms: 1.5, spent: 0, at: 0, prep: 6 }, BHOLD = { on: false, x: 0, z: 0, t: 0 };
   var BIRDS = (null), LASTE = null, LASTU = 0, LASTBL = new Float32Array([0, 1, 1]), HW = { boxes: null, lines: null, kind: 'light', text: '#fdfcf7' }, BIRDPL = [];
   var CAMP = { pos: [0, 0, 0], f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], roll: 0, pitch: 0, inCloud: 0, arrive: 0, cover: 0, pmode: 0, hold: -1, open: -1, expo: 1, yaw: 0 };
+  function birdsAhead(f0) {
+    var left = BOOT_MS - (clockNow() - f0);
+    if (!BIRDS || !BIRDS.ahead || shown || DEAD || left <= 0) return;
+    BIRDB.spent = BIRDB.ms - left; BIRDB.at = clockNow(); BIRDS.ahead(); BIRDB.at = 0; BIRDB.spent = 0;
+  }
   var HOST = {
     gl: null,
     glsl: { HEAD: HEAD, FRAME_U: FRAME_U, LIB: LIB, AIR: LIB_AIR },
@@ -25,8 +30,9 @@
       return o;
     },
     camera: function () { return PRE.on ? PRE.cam : CAM; },
-    wind: function (o, y) { var a = windAt(CS.x, CS.z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); o[0] = a.x; o[1] = 0; o[2] = a.z; return o; },
-    gust: function (x, z, y) { return gustAt(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
+    wind: function (o, y) { var H = BHOLD.on, a = windAt(H ? BHOLD.x : CS.x, H ? BHOLD.z : CS.z, y === undefined ? AIR_H.birds : y, H ? BHOLD.t : SIM.t, SIM.V); o[0] = a.x; o[1] = 0; o[2] = a.z; return o; },
+    gust: function (x, z, y) { return gustAt(x, z, y === undefined ? AIR_H.birds : y, BHOLD.on ? BHOLD.t : SIM.t, SIM.V); },
+    hold: function (k) { if (k === 1) { BHOLD.x = CS.x; BHOLD.z = CS.z; BHOLD.t = SIM.t; } BHOLD.on = k > 0; },
     gustPhase: function (x, z, y) { return gustPhase(x, z, y === undefined ? AIR_H.birds : y, SIM.t, SIM.V); },
     gustSigma: function (y) { return gustSigma(y === undefined ? AIR_H.birds : y, SIM.V); },
     cameraStep: function () { if (PRE.on) return PRE.cam; var V = SIM.V; if (!V) return null; camPose(V, SIM.u, 1, CAMP); return CAMP; },

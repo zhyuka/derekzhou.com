@@ -8,7 +8,7 @@
   function WINGMODEL(MODEL, P) {
     var KM = MODEL.kinds, K = {}, kind;
     for (kind in KM) {
-      var m = KM[kind], c = m.channels, ks = { D: m.D, real: m.real, a0: new Float64Array(CH.length), A: [], B: [], N: new Int32Array(CH.length), mean: null };
+      var m = KM[kind], c = m.channels, ks = { D: m.D, real: m.real, a0: new Float64Array(CH.length), A: [], B: [], N: new Int32Array(CH.length), mean: null, mp: null };
       for (i = 0; i < CH.length; i++) {
         var s = c[CH[i]];
         if (!s) { ks.a0[i] = CH[i] === 'ext' ? 1 : 0; ks.A.push(new Float64Array(0)); ks.B.push(new Float64Array(0)); continue; }
@@ -27,15 +27,15 @@
       var s = Math.sin(Math.PI * D), w = Math.sin(Math.PI * ph);
       return fr(ph + (Ds - D) * w * w / (s * s));
     }
-    function ev(ks, i, ph, k) {
-      var A = ks.A[i], B = ks.B[i], n = A.length, y = 0, c1 = Math.cos(TAU * ph), s1 = Math.sin(TAU * ph), c = c1, s = s1, t;
+    function ev(ks, i, c1, s1, k) {
+      var A = ks.A[i], B = ks.B[i], n = A.length, y = 0, c = c1, s = s1, t;
       for (var j = 0; j < n; j++) { y += A[j] * c + B[j] * s; t = c * c1 - s * s1; s = s * c1 + c * s1; c = t; }
       return ks.a0[i] + k * y;
     }
     var NA = CH.length;
     function anatomy(kind, ph, o, out) {
-      var ks = K[kind], k = o && o.k !== undefined ? o.k : 1, p = warp(ph, o && o.D, ks.D);
-      for (var i = 0; i < NA; i++) out[i] = ev(ks, i, p, k);
+      var ks = K[kind], k = o && o.k !== undefined ? o.k : 1, p = warp(ph, o && o.D, ks.D), c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p);
+      for (var i = 0; i < NA; i++) out[i] = ev(ks, i, c1, s1, k);
       return out;
     }
     var AN = new Float64Array(NA);
@@ -43,14 +43,14 @@
       var F = P.kinds[kind], G = F.glide, TG = F.tipg, ks = K[kind], curl = o && o.curl !== undefined ? o.curl : CURL, twt = o && o.twt !== undefined ? o.twt : TWT;
       var k = o && o.k !== undefined ? o.k : 1;
       if (ks.rig && !(o && o.plain)) {
-        var p = warp(ph, o && o.D, ks.D), R = ks.rig;
-        for (var sd2 = 0; sd2 < 2; sd2++) for (var j = 0; j < 11; j++) {
-          var A = R.A[j], B = R.B[j], y = 0, c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p), c = c1, s = s1, t;
+        var p = warp(ph, o && o.D, ks.D), R = ks.rig, c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p);
+        for (var j = 0; j < 11; j++) {
+          var A = R.A[j], B = R.B[j], y = 0, c = c1, s = s1, t;
           for (var q = 0; q < A.length; q++) { y += A[q] * c + B[q] * s; t = c * c1 - s * s1; s = s * c1 + c * s1; c = t; }
-          pose[sd2 * P.NP + j] = R.a0[j] + k * y;
+          pose[j] = pose[P.NP + j] = R.a0[j] + k * y;
         }
         pose[3] = Math.min(1, pose[3]); pose[P.NP + 3] = pose[3];
-        if (body) { body[0] = ev(ks, IX.surge, p, k); body[1] = 0; body[2] = ev(ks, IX.heave, p, k); }
+        if (body) { body[0] = ev(ks, IX.surge, c1, s1, k); body[1] = 0; body[2] = ev(ks, IX.heave, c1, s1, k); }
         return pose;
       }
       anatomy(kind, ph, o, AN);
@@ -73,12 +73,13 @@
       if (body) { body[0] = AN[IX.surge]; body[1] = 0; body[2] = AN[IX.heave]; }
       return pose;
     }
-    function mean(kind, out) {
+    function mean(kind, out, step) {
       var ks = K[kind];
       if (!ks.mean) {
-        var m = new Float64Array(2 * P.NP), t = new Float64Array(2 * P.NP), n = 360, i, j;
-        for (i = 0; i < n; i++) { flap(kind, i / n, null, t, null); for (j = 0; j < m.length; j++) m[j] += t[j] / n; }
-        ks.mean = m;
+        var S = ks.mp || (ks.mp = { m: new Float64Array(2 * P.NP), t: new Float64Array(2 * P.NP), i: 0 }), m = S.m, t = S.t, n = 360, i, j, e = step ? Math.min(n, S.i + step) : n;
+        for (i = S.i; i < e; i++) { flap(kind, i / n, null, t, null); for (j = 0; j < m.length; j++) m[j] += t[j] / n; }
+        S.i = e; if (e < n) return null;
+        ks.mean = m; ks.mp = null;
       }
       for (var q = 0; q < ks.mean.length; q++) out[q] = ks.mean[q];
       return out;

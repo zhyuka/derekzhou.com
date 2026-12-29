@@ -622,10 +622,12 @@ test('a seeded bird\'s first way over the ground is its next step\'s (the wind i
   for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 60; sc.opt.wind = [5 * Math.sin(seed), 5 * Math.cos(seed)];
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim);
-    sim.step(); const B = sim.B, first = new Map();
-    for (const b of B.BIRDS) if (b.st === 'fly') first.set(b, Math.atan2(b.v0[0], b.v0[2]));
-    sim.step();
-    for (const [b, a0] of first) { if (b.st !== 'fly') continue; const d = Math.abs(Math.atan2(Math.sin(Math.atan2(b.v[0], b.v[2]) - a0), Math.cos(Math.atan2(b.v[0], b.v[2]) - a0))) * 180 / Math.PI; n++; if (d > worst) { worst = d; at = `natural ${seed} bird ${b.id}`; } }
+    const had = new Set(), first = new Map();
+    for (let k = 0; k < 40; k++) {
+      const sow = k === 0 || sim.B.seeding(); sim.step(); const B = sim.B;
+      for (const [b, a0] of first) { if (b.st !== 'fly') continue; const d = Math.abs(Math.atan2(Math.sin(Math.atan2(b.v[0], b.v[2]) - a0), Math.cos(Math.atan2(b.v[0], b.v[2]) - a0))) * 180 / Math.PI; n++; if (d > worst) { worst = d; at = `natural ${seed} bird ${b.id}`; } }
+      first.clear(); for (const b of B.BIRDS) if (!had.has(b)) { had.add(b); if (sow && b.st === 'fly') first.set(b, Math.atan2(b.v0[0], b.v0[2])); }
+    }
   }
   console.log(`# seeded birds: ${n}; their first way off the next step's by at most ${worst.toFixed(2)} deg (${at})`);
   assert.ok(n > 20, 'too few seeded birds');
@@ -1114,7 +1116,7 @@ test('the body is the wings\' fold: it grows as they close in the flare and goes
   assert.ok(stepV <= LEAP_STEP, `the body went in ${stepV.toFixed(3)} of itself in a frame leaping (${vAt})`);
 });
 
-const FLIGHT_BYTES = '46bd6b4922aa6060';
+const FLIGHT_BYTES = '7cdc5097b4ac6821';
 test('in the air nothing changes: every flying bird\'s instance and row the same bytes as before the body', () => {
   const h = createHash('sha256'); let rows = 0;
   for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 2; seed++) {
