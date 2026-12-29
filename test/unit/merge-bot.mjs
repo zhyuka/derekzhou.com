@@ -323,6 +323,7 @@ globalThis.fetch = async (url, o = {}) => {
   const hit = Object.keys(W).filter((x) => k === x || (x.endsWith('*') && k.startsWith(x.slice(0, -1)))).sort((a, b) => b.length - a.length)[0];
   let a = hit ? W[hit] : { status: 404, json: { message: 'Not Found' } };
   if (a && a.seq) { const n = seen[hit] = (seen[hit] || 0) + 1; a = a.seq[Math.min(n, a.seq.length) - 1]; }
+  if (a && a.drop) throw new TypeError('fetch failed');
   const st = a && a.status !== undefined && a.json !== undefined ? a.status : 200, j = a && a.status !== undefined && a.json !== undefined ? a.json : a;
   return new Response(st === 204 ? null : JSON.stringify(j), { status: st });
 };`;
@@ -401,4 +402,13 @@ test('merge bot: what it has said on a PR is found past the first hundred commen
   const said = (r) => r.calls.filter(([k]) => k === 'POST /issues/5/comments').length;
   assert.equal(said(tick(w([]))), 1, 'not said yet: said'); assert.equal(said(tick(w([mark]))), 0, 'the 101st comment is the bot\'s own');
   assert.equal(said(tick(w({ status: 502, json: null }))), 0, 'unread: the next tick');
+});
+
+test('merge bot: a PR the tick breaks on is left for the next; the other PRs and the deploy gate go on', () => {
+  const H6 = '6'.repeat(40), up = world0(), pr = up['GET /pulls?*'][0];
+  const r = tick({ ...up, 'GET /pulls?*': [pr, { ...pr, number: 6, head: { ...pr.head, ref: 'claude/y', sha: H6 } }], 'GET /pulls/5/files*': { drop: true }, 'GET /pulls/6/files*': [{ filename: 'docs/sky.md' }], 'GET /pulls/6': { merged: true },
+    [`GET /commits/${H6}/check-runs*`]: check0(3), 'GET /actions/runs/3': run0(3, H6), 'GET /actions/runs/3/artifacts*': { artifacts: [{ id: 8, created_at: '2026-01-01T00:09:00Z', archive_download_url: 'https://zip/8' }] },
+    'GET https://zip/8': { ...up['GET https://zip/9'], sha: H6 }, [`GET /compare/${M0}...${H6}`]: up[`GET /compare/${M0}...${H0}`] });
+  assert.match(r.out, /::warning::#5: this tick broke on it \(fetch failed\)/); assert.match(r.out, /landed #6/); assert.match(r.out, /deploy gate: /);
+  assert.equal(r.code, 1, 'and the run is red, so it is seen');
 });

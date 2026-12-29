@@ -191,7 +191,7 @@ async function updateBranch(pr, sha, why, run, files) {
 
 const plan = [];
 const dryLanded = [];
-for (const pr of prs) {
+for (const pr of prs) try {
   const n = pr.number, sha = pr.head.sha, names = (pr.labels || []).map((l) => l.name);
   const note = (m) => { plan.push(`#${n}: ${m}`); say(`#${n}: ${m}`); };
   const approved = await hubReviewed(pr, sha);
@@ -254,6 +254,11 @@ for (const pr of prs) {
     await gh('POST', `/issues/${n}/comments`, { body: `Landed on main as \`${main}\` (main fast-forwarded to this PR's tested head).${FOOT}` });
     await gh('PATCH', `/pulls/${n}`, { state: 'closed' });
   });
+} catch (e) {
+  console.error(e); say(`::warning::#${pr.number}: this tick broke on it (${e.message}): left for the next, the other PRs go on`); process.exitCode = 1;
+  const now = (await gh('GET', '/branches/main').catch(() => null))?.json?.commit?.sha;
+  if (!now) break;
+  main = now;
 }
 
 async function ownerMerge(sha) {
