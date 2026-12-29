@@ -1,4 +1,4 @@
-import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
+import { test, assert, fs, path, ROOT, TMP } from '../unit-lib.mjs';
 
 const { challenged, said } = await import(new URL('../../.github/ci/cf-challenge.mjs', import.meta.url));
 const CSP = "default-src 'self'; script-src 'self'";
@@ -140,4 +140,21 @@ test('smoke: every path it holds unserved is a file of the repository (one long 
   const list = /const NOT_SERVED = \[([^\]]+)\]/.exec(fs.readFileSync(path.join(ROOT, '.github/ci/smoke.mjs'), 'utf8'))[1].split(',').map((p) => p.trim().slice(1, -1));
   assert.ok(list.some((p) => p.startsWith('/src/')) && list.some((p) => p.startsWith('/tools/')), 'the source and the tools are asked for');
   assert.deepEqual(list.filter((p) => !fs.existsSync(path.join(ROOT, decodeURIComponent(p)))), []);
+});
+
+test('serve: _headers as Pages reads it, and nothing outside the build or its own rules served', async () => {
+  const { parseHeaders, headersFor, serve } = await import(new URL('../../.github/ci/serve.mjs', import.meta.url)), http = await import('node:http');
+  const rules = parseHeaders('# a note\r\n/*\r\n  X-A: 1: 2\r\n\r\n/a.js\n  X-B: b\n/p/:id/x\n  X-C: c\n');
+  const names = (p) => headersFor(rules, p).map(([k]) => k).join(' ');
+  assert.deepEqual(headersFor(rules, '/'), [['X-A', '1: 2']], 'a value keeps its colons'); assert.equal(names('/a.js'), 'X-A X-B'); assert.equal(names('/aXjs'), 'X-A', 'a dot is a dot');
+  assert.equal(names('/p/9/x'), 'X-A X-C'); assert.equal(names('/p/9/8/x'), 'X-A', ':id is one segment');
+  const d = fs.mkdtempSync(path.join(TMP, 'serve-')), site = path.join(d, 'site'); fs.mkdirSync(site);
+  for (const [f, t] of [['index.html', 'home'], ['404.html', 'none'], ['work.html', 'work'], ['_headers', '/*\n  X-A: 1\n']]) fs.writeFileSync(path.join(site, f), t); fs.writeFileSync(path.join(d, 'secret.txt'), 'secret');
+  const s = await serve(site), port = new URL(s.url).port;
+  const get = (p) => new Promise((ok, no) => http.get({ host: '127.0.0.1', port, path: p }, (r) => { let b = ''; r.on('data', (c) => (b += c)); r.on('end', () => ok([r.statusCode, b, r.headers['x-a']])); }).on('error', no));
+  try {
+    assert.deepEqual(await get('/'), [200, 'home', '1']); assert.deepEqual(await get('/work'), [200, 'work', '1']); assert.deepEqual(await get('/nope'), [404, 'none', '1']);
+    for (const p of ['/_headers', '/..%2fsecret.txt', '/%2e%2e/secret.txt']) assert.deepEqual((await get(p)).slice(0, 2), [404, 'none'], p);
+    assert.equal((await get('/%zz'))[0], 400);
+  } finally { await s.close(); }
 });
