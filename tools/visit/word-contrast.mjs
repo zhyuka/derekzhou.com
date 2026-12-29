@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve } from '../../.github/ci/serve.mjs';
 import * as H from '../../.github/ci/harness.mjs';
+import { worldKey } from '../stills.mjs';
 
 const arg = (f, d) => { const i = process.argv.indexOf(f); return i >= 0 ? process.argv[i + 1] : d; };
 const BUILD = path.resolve(arg('--build', 'build/site')), OUT = arg('--out', 'build/word-contrast.json'), PNG = arg('--png', null), VIEW = arg('--view', null);
@@ -14,7 +15,9 @@ const ROLES = { name: '.name svg', line: '.words span', credit: '.credit', links
 const lin = (c) => { c /= 255; return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92; };
 const Y = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 
-const res = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {};
+const KEY = worldKey(BUILD), old = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : {}, res = old.build === KEY ? old : { build: KEY };
+if (old.build !== undefined && old.build !== KEY) console.log(`word-contrast: ${OUT} was measured on another build: every opening again`);
+let failed = 0;
 if (PNG) fs.mkdirSync(PNG, { recursive: true });
 const s = await serve(BUILD);
 try {
@@ -45,6 +48,7 @@ try {
       if (PNG) fs.writeFileSync(path.join(PNG, `k${k}-${v.name}.png`), await arm.page.screenshot());
       res[key] = row; fs.writeFileSync(OUT, JSON.stringify(res, null, 1));
       console.log(key, Object.entries(row).map(([r, q]) => `${r} ${q.ratio}`).join(', '));
-    } catch (e) { console.log(key, 'error', e.message); } finally { await b.close(); }
+    } catch (e) { failed++; console.log(key, 'error', e.message); } finally { await b.close(); }
   }
 } finally { await s.close(); }
+if (failed) { console.error(`word-contrast: ${failed} opening(s) not measured`); process.exitCode = 1; }
