@@ -51,8 +51,9 @@ for (const d of FP.DEVICES) {
   if (!bad.length) console.log(`boot: webkit, its GPU process modelled: no first draw while a program compiles, no call waiting on a link; on a fast compile the warm table from frame ${fd.length ? fd[0][0] : -1}, beside C; ${ws.length} queries waited for a build before the show, ${ws.reduce((a, x) => a + x[1], 0)} ms in all, the longest ${max} ms (the largest build ${big} ms)`);
 }
 if (WRITE) {
+  if (bad.length) { for (const b of bad) console.log('::error::boot: ' + b); console.log('boot: the golden counts not written: the boot fails above'); process.exit(1); }
   fs.writeFileSync(GOLD, JSON.stringify(now, null, 1) + '\n'); fs.writeFileSync(GOLDB, JSON.stringify(bakes, null, 1) + '\n');
-  console.log('boot: wrote ' + path.relative(ROOT, GOLD) + ': ' + JSON.stringify(now) + ' and ' + path.relative(ROOT, GOLDB) + ': ' + JSON.stringify(bakes)); process.exit(bad.length ? 1 : 0);
+  console.log('boot: wrote ' + path.relative(ROOT, GOLD) + ': ' + JSON.stringify(now) + ' and ' + path.relative(ROOT, GOLDB) + ': ' + JSON.stringify(bakes)); process.exit(0);
 }
 const gold = JSON.parse(fs.readFileSync(GOLD, 'utf8')), better = [];
 for (const [id, f] of Object.entries(now)) {
