@@ -188,6 +188,7 @@ jobs:
     if: always() && needs.bake.result != 'skipped' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Rebuild live with the set (the deploy hook, if the owner set one)
         env:

@@ -151,3 +151,9 @@ test('workflows: a checkout leaves no token on the runner, but for validate.yml\
     assert.equal(kept, f === 'validate.yml' ? 2 : 0, f);
   }
 });
+
+test('workflows: each says what its token may do; the stills\' sixteen bake runners only read', () => {
+  for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x))) assert.match(fs.readFileSync(path.join(DIR, f), 'utf8'), /\npermissions:\n  \w/, f + ': the repository\'s default token, whatever it is set to');
+  const y = fs.readFileSync(path.join(DIR, 'stills.yml'), 'utf8'), bake = y.slice(y.indexOf('\n  bake:\n'), y.indexOf('\n  up:\n'));
+  assert.match(bake, /\n    permissions:\n      contents: read\n      actions: read\n    \w/); assert.ok(!/GITHUB_TOKEN:|GH_TOKEN:/.test(bake), 'and is handed to none of its scripts');
+});
