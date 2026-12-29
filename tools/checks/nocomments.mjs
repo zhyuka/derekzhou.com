@@ -447,14 +447,15 @@ if (MAIN) {
       process.exit(bad ? 1 : 0);
     } else if (mode === '--self-test') {
       const { minify } = await import('terser');
-      let bad = 0;
+      let bad = 0, same = 0;
       for (const f of rest) {
         const s = fs.readFileSync(f, 'utf8'), t = strip(s, false);
+        if (t === s) { same++; continue; }
         const o = { compress: false, mangle: false, format: { comments: false } };
         const [a, b] = [(await minify(s, o)).code, (await minify(t, o)).code];
         if (a !== b || t.length !== s.length || t.split('\n').length !== s.split('\n').length) { console.log('::error::nocomments changed the program of ' + f); bad = 1; }
       }
-      console.log(bad ? 'nocomments: FAILED' : 'nocomments: ' + rest.length + ' scripts keep their programs, lines and columns');
+      console.log(bad ? 'nocomments: FAILED' : 'nocomments: ' + rest.length + ' scripts keep their programs, lines and columns (' + same + ' without a comment, the same text)');
       process.exit(bad);
     } else if (mode && rest[0] && !mode.startsWith('--')) copy(path.resolve(mode), path.resolve(rest[0]));
     else { console.error(USAGE); process.exit(2); }
