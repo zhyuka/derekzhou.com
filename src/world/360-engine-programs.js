@@ -48,7 +48,7 @@
   function probeOwed() {
     if (!PFW) return true;
     if (EXT.parWK && !gl.getProgramParameter(PFW.P, EXT.parWK.COMPLETION_STATUS_KHR)) return false;
-    var tq = clockNow(); PFW.late = true; probeRead(PFW); vtmpMake(); BOOT.probe1 = clockNow() - tq;
+    PFW.late = true; probeRead(PFW); vtmpMake();
     return true;
   }
   function vtmpMake() {

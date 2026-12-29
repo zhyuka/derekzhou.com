@@ -5,7 +5,7 @@
   var CORE_LATE = ['birds:ink', 'birds:paper', 'engine.creature'];
   function bootMark(name) { BOOT.marks.push([name, +clockNow().toFixed(1), FRAMEN]); }
   function bootReset(restore) {
-    BOOT.st = 'B'; BOOT.cDone = false; BOOT.cDoneF = -1; BOOT.world = false; BOOT.bake = BOOT_BAKE0; BOOT.dBaked = 0; BOOT.gq = []; BOOT.g0 = false; BOOT.hOk = false; BOOT.hFails = 0; BOOT.restore = !!restore;
+    BOOT.st = 'B'; BOOT.cDone = false; BOOT.cDoneF = -1; BOOT.wkFast = false; BOOT.world = false; BOOT.bake = BOOT_BAKE0; BOOT.dBaked = 0; BOOT.gq = []; BOOT.g0 = false; BOOT.hOk = false; BOOT.hFails = 0; BOOT.restore = !!restore;
     PROGX.compiled = PROGX.linked = PROGX.broken = 0; PROGX.cur = null; PORDER = null;
   }
   function bootSlice(t0, label) {
@@ -42,11 +42,11 @@
         if (!ORDER.some(function (x) { return !REALMS[x].bad; })) { decline('no realm will link here'); return; }
       }
     }
-    if (!NOISE.done) { var noised = EXT.parWK ? noiseStep(false, afterC ? dl : 0) : noiseStep(afterC); label += ' noise' + NOISE.z; if (noised) bootMark('E noise baked'); }
-    if (PFW && BOOT.cDone && !wkWait && !noised && probeOwed()) label += ' probe';
+    if (!NOISE.done) { var nk = afterC || (BOOT.cDone && !wkFast()), noised = EXT.parWK ? (nk || NOISE.z < NOISE_N - 1) && noiseStep(false, nk ? dl : 0) : noiseStep(afterC); label += ' noise' + NOISE.z; if (noised) bootMark('E noise baked'); }
+    if (PFW && (BOOT.cDone || wkFast()) && !wkWait && !noised && probeOwed()) label += ' probe';
     var gpuFree = afterC && !wkWait && NOISE.done && (WARM.done || reduced()) && !PFW;
-    if ((EXT.parAll || (EXT.parWK && BOOT.cDone && !noised && !wkWait && !PFW)) && WARM.tg && !WARM.done && !reduced()) {
-      var wj = WARM.ms.length; warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
+    if ((EXT.parAll || (EXT.parWK && (BOOT.cDone || wkFast()) && !noised && !wkWait && !PFW)) && WARM.tg && !WARM.done && !reduced()) {
+      var wj = WARM.ms.length; if (EXT.parWK) wkPrior(); warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
       if (WARM.done) bootMark('F warmed (' + WARM.list.length + ' keys)');
     } else if (!EXT.parAll && !EXT.parWK && afterC && NOISE.done && !WARM.done && !reduced() && !noised) {
       var wi = WARM.ms.length; warmStep(false, dl); label += ' F';

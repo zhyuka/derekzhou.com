@@ -126,8 +126,12 @@ function run(V, page, O = {}) {
         if (curP && !curP.drawn) {
           curP.drawn = true;
           if (O.compileLag) { const n = linked.filter((q) => q !== curP && compiling(q)).length; if (n) R.drawsInC.push([R.frames, n]); }
-          if (O.buildMs) gpuAt = Math.max(gpuAt, clock, compAt) + O.buildMs * Math.max(1, curP.kb || 1);
+          if (O.buildMs) gpuAt = Math.max(gpuAt, clock, O.cached ? 0 : compAt) + O.buildMs * Math.max(1, curP.kb || 1);
         }
+      };
+      if (p === 'generateMipmap') return () => {
+        if (O.compileLag) { const n = linked.filter((q) => compiling(q)).length; if (n) R.drawsInC.push([R.frames, n, 'generateMipmap']); }
+        if (O.buildMs) gpuAt = Math.max(gpuAt, clock, O.cached ? 0 : compAt) + O.buildMs * 2;
       };
       if (/^(blitFramebuffer$|clear$)/.test(p)) return () => { R.lastDrawF = R.frames; };
       if (p === 'texImage3D') return (tg, lv, f, w, h, d) => { if (!R.shown) R.vox += w * h * d; };
