@@ -74,7 +74,8 @@ jobs:
           git fetch -q --no-tags origin main
           base=$(git merge-base FETCH_HEAD HEAD)
           git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
-          c=$(node tools/check.mjs --prove --changed "$RUNNER_TEMP/changed.txt" --base "$base" --dry | grep -c '^would ' || true)
+          set -o pipefail
+          c=$(node tools/check.mjs --prove --changed "$RUNNER_TEMP/changed.txt" --base "$base" --dry | tee "$RUNNER_TEMP/plants.txt" | { grep -c '^would ' || true; }) || { cat "$RUNNER_TEMP/plants.txt"; echo "::error::check.mjs could not list the plants this change can break"; exit 1; }
           n=$(( (c + PLANTS_PER - 1) / PLANTS_PER )); [ "$n" -le "$PROVE_MAX" ] || n=$PROVE_MAX
           echo "$c plant(s): $n runner(s)"
           echo "n=$n" >> "$GITHUB_OUTPUT"; echo "shards=$(node -e "console.log(JSON.stringify([...Array($n).keys()]))")" >> "$GITHUB_OUTPUT"

@@ -74,3 +74,12 @@ test('gate: a PR query that fails is compared as a PR\'s, never skipped as a pre
   assert.equal(ask("echo '[{}]'"), 'true', 'an open PR');
   assert.equal(ask("echo '[]'"), 'false', 'no PR: a preview');
 });
+
+test('validate: a plants list check.mjs could not make fails the job, never "no plants"', () => {
+  const s = stepScript('validate.yml', 'The plants a change can break, and the runners for them');
+  const run = (list) => runStep(s, { bin: { git: 'echo abc', node: `[ "$1" = -e ] && exec "${process.execPath}" "$@"\n${list}` }, env: { PLANTS_PER: '4', PROVE_MAX: '5' } });
+  assert.notEqual(run('echo "Error: boom" >&2; exit 1').code, 0, 'a crash: the gate goes red, not on with no prove runner');
+  assert.deepEqual(run('echo "--changed: 1 path(s)"').set, { n: '0', shards: '[]' }, 'none: no runner');
+  assert.deepEqual(run('for i in 1 2 3 4 5; do echo "would  $i"; done').set, { n: '2', shards: '[0,1]' }, 'five plants: two runners');
+  assert.equal(run('for i in $(seq 99); do echo "would  $i"; done').set.n, '5', 'five runners at most');
+});
