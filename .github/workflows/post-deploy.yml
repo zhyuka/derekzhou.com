@@ -49,7 +49,8 @@ jobs:
         run: |
           if ! git cat-file -e "${{ steps.live.outputs.built }}:tools/gpu/bake-stills.js" 2>/dev/null; then echo "no bake at the live commit: no stills to check"; exit 0; fi
           env -u STILLS_TOKEN node tools/build.mjs --plain "$RUNNER_TEMP/plain"
-          node .github/ci/stills-live.mjs --plain "$RUNNER_TEMP/plain" --url https://derekzhou.com --timeout 300
+          rc=0; node .github/ci/stills-live.mjs --plain "$RUNNER_TEMP/plain" --url https://derekzhou.com --timeout 300 > "$RUNNER_TEMP/stills.txt" 2>&1 || rc=$?
+          cat "$RUNNER_TEMP/stills.txt"; exit $rc
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Open an issue
@@ -60,9 +61,10 @@ jobs:
           title="Post-deploy smoke failed for ${GITHUB_SHA::10}"
           if gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number' | grep -q .; then echo "already open"; exit 0; fi
           {
-            echo "The live site failed its smoke after \`$GITHUB_SHA\` reached main."
+            echo "The live site failed its smoke after \`$GITHUB_SHA\` reached live."
             echo
             if [ -f "$RUNNER_TEMP/smoke.json" ]; then jq -r '.fail[] | "- **" + . + "**"' "$RUNNER_TEMP/smoke.json"; else echo "- the smoke did not finish"; fi
+            if [ -f "$RUNNER_TEMP/stills.txt" ]; then tail -3 "$RUNNER_TEMP/stills.txt" | sed 's/^/- /'; fi
             echo
             echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "Rollback: Cloudflare dashboard, Workers & Pages, derekzhou, Deployments: the previous production deployment, Rollback."

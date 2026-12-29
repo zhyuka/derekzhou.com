@@ -119,3 +119,16 @@ test('gate: a cache key or a build hash that could not be made fails its step, n
   assert.notEqual(at('base').code, 0, 'no head');
   const r = at('base', 'head'); assert.equal(r.code, 0, r.log); assert.match(r.set.base, /^[0-9a-f]{24}$/); assert.notEqual(r.set.base, r.set.head);
 });
+
+test('post-deploy: the issue says what failed, the smoke\'s own checks or the stills\'', () => {
+  const s = stepScript('post-deploy.yml', 'Open an issue'), d = fs.mkdtempSync(path.join(TMP, 'issue-'));
+  const body = (files) => {
+    for (const f of ['smoke.json', 'stills.txt', 'issue.md']) fs.rmSync(path.join(d, f), { force: true });
+    for (const [f, t] of Object.entries(files)) fs.writeFileSync(path.join(d, f), t);
+    const r = runStep(s, { bin: { gh: '' }, env: { RUNNER_TEMP: d, GITHUB_SHA: 'a'.repeat(40), GITHUB_REPOSITORY: 'o/r' } });
+    assert.equal(r.code, 0, r.log); return fs.readFileSync(path.join(d, 'issue.md'), 'utf8');
+  };
+  assert.match(body({ 'smoke.json': '{"fail":["/ answers 500"]}' }), /\n- \*\*\/ answers 500\*\*\n/);
+  assert.match(body({ 'smoke.json': '{"fail":[]}', 'stills.txt': 'stills-live: FAIL: x answered 404: live does not serve its stills\n' }), /\n- stills-live: FAIL: x answered 404/, 'the smoke passed, the stills failed');
+  assert.match(body({}), /the smoke did not finish/);
+});
