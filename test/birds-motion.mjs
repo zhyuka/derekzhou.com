@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { makeSim, SIZES } from '../tools/birds/sim.mjs';
-import { SCENES, CI_SIZES, SIDE_SIZES } from './birds-scenes.mjs';
+import { SCENES, CI_SIZES, SIDE_SIZES, skiesApart } from './birds-scenes.mjs';
 
 const NV = 46, SEEDS = +(process.env.BIRDS_N || 4), RATE = { gull: 1.95, crow: 2.45, swallow: 4.8, finch: 3 };
 function run(cs, seed, hz, secs, each, size, all, sched) {
@@ -1645,7 +1645,7 @@ test('perched neighbours never stand as one stamp: never the same pose and yaw i
   let looks = 0, pairs = 0, same = 0, at = '', near = 1e9;
   const runs = [];
   for (const cs of ['perch', 'drop', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= 4; seed++) runs.push([SCENES[cs](seed, size), 30, `${cs} ${size} ${seed}`]);
-  for (const sky of ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'aurora']) for (const size of CI_SIZES) { const sc = SCENES.natural(1, size); sc.opt.sky = sky; sc.opt.yaw = 0; sc.opt.speed = 12; runs.push([sc, 300, `natural ${sky} ${size}`]); }
+  for (const sky of skiesApart(['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'aurora'])) for (const size of CI_SIZES) { const sc = SCENES.natural(1, size); sc.opt.sky = sky; sc.opt.yaw = 0; sc.opt.speed = 12; runs.push([sc, 300, `natural ${sky} ${size}`]); }
   for (const [sc, secs, name] of runs) {
     sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null }; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; sim.t < secs; k++) {

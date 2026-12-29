@@ -1,4 +1,4 @@
-import { GROUND } from '../tools/birds/sim.mjs';
+import { GROUND, makeSim } from '../tools/birds/sim.mjs';
 const D2R = Math.PI / 180, LONG = !!process.env.BIRDS_LONG;
 function rand(seed) { let a = (seed * 0x9e3779b9) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; }
 const mix = (r, a, b) => a + (b - a) * r();
@@ -78,3 +78,9 @@ export const SCENES = {
   naturalTo: (seed, size, secs) => { const sc = SCENES.natural(seed, size); sc.secs = secs; return sc; },
   low: (seed, size, cs) => { const sc = SCENES[cs || 'drop'](seed, size); sc.opt.pos = [0, 5, 0]; return sc; },
 };
+export function skiesApart(skies) {
+  const by = new Map();
+  for (const sky of skies) { const sc = SCENES.natural(1, '960x600'); sc.opt.sky = sky; sc.opt.draw = null; const sim = makeSim(sc.opt); sim.step(); const cls = sim.B.skyCls(); by.set(cls, (by.get(cls) || []).concat(sky)); }
+  for (const [cls, s] of by) if (s.length > 1) console.log(`# ${s.slice(1).join(', ')}: ${s[0]}'s own birds (the class ${cls}), not run again`);
+  return [...by.values()].map((s) => s[0]);
+}
