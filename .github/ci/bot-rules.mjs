@@ -21,7 +21,7 @@ export const revertedTip = (message) => (/^Reverts-main-tip: ([0-9a-f]{40})$/m.e
 export function botLanded(message, prs, sha) {
   const m = /^Merge #(\d+): /.exec(message || '');
   if (m) return +m[1];
-  const p = (prs || []).find((x) => x.head && x.head.sha === sha && !x.merged_at && x.state === 'closed');
+  const p = (prs || []).find((x) => x.head && x.head.sha === sha && x.state === 'closed');
   return p ? p.number : null;
 }
 export function revertMessage(n, tip, base, url) {
