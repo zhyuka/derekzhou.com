@@ -266,38 +266,40 @@ test('144 Hz: a hop-turn on a narrow glyph does not kink (every perched bird tur
 });
 
 test('no bird in the air loses a step (a state switch flies the step it switches in)', () => {
-  let lost = 0, at = '';
+  let lost = 0, at = ''; const sw = {};
   const LOST = { perch: [9, 15, 16, 20], drop: [7, 14], click: [9, 20] };
   for (const cs of ['perch', 'drop', 'click']) for (const seed of [...Array(SEEDS).keys()].map((i) => i + 1).concat(LOST[cs].filter((x) => x > SEEDS))) {
     const sc = SCENES[cs](seed, '960x600'); sc.opt.dt = 1 / 60; const sim = makeSim(sc.opt); sc.setup(sim);
     for (let k = 0; k < 24 * 60; k++) {
       const q = new Map(sim.B.BIRDS.map((b) => [b, [b.p[0], b.p[1], b.p[2], b.st]])); sim.step();
       for (const b of sim.B.BIRDS) {
-        const p = q.get(b); if (!p || (b.F && (b.F.off || b.F.far || b.F.spk)) || (p[3] === 'perch' && b.st === 'perch')) continue;
+        const p = q.get(b); if (p && p[3] !== b.st) { const s = `${p[3]} to ${b.st}`; sw[s] = (sw[s] || 0) + 1; }
+        if (!p || (b.F && (b.F.off || b.F.far || b.F.spk)) || (p[3] === 'perch' && b.st === 'perch')) continue;
         if (Math.hypot(b.p[0] - p[0], b.p[1] - p[1], b.p[2] - p[2]) < 1e-9 && Math.hypot(...b.v) > 1) { lost++; at = `${cs} ${seed} step ${k} ${p[3]} to ${b.st}`; }
       }
     }
   }
-  console.log(`# lost steps: ${lost} (${at})`);
+  console.log(`# lost steps: ${lost} (${at}); switches: ${Object.entries(sw).map(([s, n]) => `${s} ${n}`).join(', ')}`);
+  for (const s of ['fly to appr', 'appr to land', 'land to perch', 'perch to fly']) assert.ok(SEEDS < 4 || sw[s] >= 8, `only ${sw[s] || 0} switches ${s} watched`);
   assert.equal(lost, 0, `${lost} lost steps (last ${at})`);
 });
 
 test('every landing starts its flare from none (a second landing keeps nothing of the first)', () => {
-  let lands = 0, stale = 0, at = '';
+  let lands = 0, again = 0, stale = 0, at = '';
   for (const cs of ['natural', 'cursor', 'click']) for (const size of CI_SIZES) for (let seed = 1; seed <= SEEDS; seed++) {
     const sc = SCENES[cs](seed, size); sc.opt.dt = 1 / 60; sc.opt.frames = true; sc.opt.draw = { data: null };
-    const sim = makeSim(sc.opt); sc.setup(sim); const was = new Map();
+    const sim = makeSim(sc.opt); sc.setup(sim); const was = new Map(), landed = new Set();
     if (sim.B) for (const b of sim.B.BIRDS) was.set(b, b.st);
     for (let k = 0; k < 80 * 60; k++) {
       sim.frame(1 / 60);
       for (const b of sim.B.BIRDS) {
-        if (b.st === 'land' && was.get(b) !== 'land') { lands++; if (b.flareU > 0.5) { stale++; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}`; } }
+        if (b.st === 'land' && was.get(b) !== 'land') { lands++; if (landed.has(b)) again++; landed.add(b); if (b.flareU > 0.5) { stale++; at = `${cs} ${size} ${seed} t ${sim.t.toFixed(2)}`; } }
         was.set(b, b.st);
       }
     }
   }
-  console.log(`# landings begun: ${lands}; begun with the last one's flare ${stale}`);
-  assert.ok(lands > 0, 'no landing');
+  console.log(`# landings begun: ${lands}, ${again} of them a bird's second or later; begun with the last one's flare ${stale}`);
+  assert.ok(SEEDS < 4 || again >= 15, `only ${again} of ${lands} landings are a bird's second or later`);
   assert.equal(stale, 0, `${stale} landings began with the last landing's flare (${at})`);
 });
 
