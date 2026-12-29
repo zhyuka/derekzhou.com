@@ -4,12 +4,17 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { render } from '../../tools/work.mjs';
 import * as S from '../../tools/stills.mjs';
 import * as C from '../../tools/clips.mjs';
 import { putAsset, assetsOf } from '../../tools/clips-carry.mjs';
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const run = (args, env = {}) => new Promise((ok) => execFile(process.execPath, args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ...env } }, (e, out, err) => ok({ code: e ? e.code : 0, out: out + err })));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'tools-'));
 const R = (body, status = 200) => new Response(Buffer.isBuffer(body) ? body : JSON.stringify(body), { status });
 
@@ -70,4 +75,28 @@ test('tools: a clip whose upload broke off (an empty asset, state "starter") is 
   g = github(['cut']); await putAsset({ ...at, name, type: 'video/mp4', body: Buffer.from('clip'), fetch: g.fetch });
   assert.equal(g.assets.length, 1, 'a dropped connection: sent again');
   await assert.rejects(putAsset({ ...at, name, type: 'video/mp4', body: Buffer.from('clip'), fetch: async (u, o) => (o.method === 'POST' ? R({}, 422) : R([])) }), /the upload answered 422, 4 times over/, 'a 422 with no such asset is a refusal, not a clip that is up');
+});
+
+test('tools: a stills pack whose upload broke off is not up: it is deleted and sent again (stills-release.mjs)', async () => {
+  const site = tmp(), bk = tmp(), st = { rel: null, packs: [], fail: 1, seen: [] }, name = 'day-0-hi-393x861.avif', still = Buffer.from('still');
+  fs.writeFileSync(path.join(site, 'index.html'), '<p>w</p>');
+  fs.writeFileSync(path.join(bk, name), still); fs.writeFileSync(path.join(bk, 'bake.json'), JSON.stringify({ [name]: { key: 'k', sha: sha(still) } }));
+  const srv = http.createServer((q, r) => {
+    const J = (s, o) => { r.writeHead(s, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
+    q.resume(); q.on('end', () => {
+      if (/^\/up/.test(q.url)) { if (st.rel.assets.length) return J(422, {}); st.rel.assets.push({ id: 5, name: S.ASSET, state: st.fail-- > 0 ? 'starter' : 'uploaded' }); return J(st.rel.assets[0].state === 'starter' ? 502 : 201, {}); }
+      if (q.method === 'DELETE') { st.seen.push('deleted'); st.rel.assets = []; return J(200, {}); }
+      if (q.method === 'POST') { st.rel = { assets: [], upload_url: `http://127.0.0.1:${srv.address().port}/up{?name}` }; return J(201, st.rel); }
+      return st.rel ? J(200, st.rel) : J(404, {});
+    });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const env = { GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'o/r', STILLS_API: 'http://127.0.0.1:' + srv.address().port, STILLS_DEPLOY_HOOK: '', STILLS_RETRY_MS: '1' }, REL = 'tools/stills-release.mjs';
+  try {
+    const x = await run([REL, '--site', site, '--bake', bk], env);
+    assert.equal(x.code, 0, x.out); assert.deepEqual([st.seen, st.rel.assets.map((a) => a.state)], [['deleted'], ['uploaded']], x.out);
+    assert.equal((await run([REL, '--site', site, '--have'], env)).code, 0, 'whole: up');
+    st.rel.assets[0].state = 'starter';
+    assert.equal((await run([REL, '--site', site, '--have'], env)).code, 3, 'an empty pack is not up: the set is baked again');
+  } finally { srv.close(); for (const d of [site, bk]) fs.rmSync(d, { recursive: true, force: true }); }
 });

@@ -64,7 +64,24 @@ async function release() {
   if (r.status === 404) return null;
   return j(r);
 }
-const up = (rel) => !!rel && (rel.assets || []).some((a) => a.name === ASSET);
+const packOf = (rel) => (rel && rel.assets || []).find((a) => a.name === ASSET), whole = (a) => !!a && (a.state === undefined || a.state === 'uploaded');
+const up = (rel) => whole(packOf(rel));
+const RETRY = +(process.env.STILLS_RETRY_MS || 5000);
+async function send(rel, buf) {
+  for (let t = 1; ; t++) {
+    const left = packOf(rel);
+    if (left) await fetch(api + '/releases/assets/' + left.id, { method: 'DELETE', headers: h });
+    try {
+      await j(await fetch(rel.upload_url.replace(/\{.*\}$/, '') + '?name=' + ASSET, { method: 'POST', headers: { ...h, 'content-type': 'application/octet-stream', 'content-length': String(buf.length) }, body: buf }));
+      return;
+    } catch (e) {
+      if (t >= 3) throw e;
+      console.log(`stills-release: the upload failed (${e.message}): again`);
+    }
+    await new Promise((ok) => setTimeout(ok, RETRY * t));
+    rel = (await release()) || rel; if (up(rel)) return;
+  }
+}
 
 if (A.have) {
   if (!need()) return 2; const ok = up(await release());
@@ -73,8 +90,8 @@ if (A.have) {
   return ok ? 0 : 3;
 }
 async function setOf(k) {
-  const r0 = await fetch(api + '/releases/tags/' + TAG(k), { headers: h }), rel0 = r0.status === 404 ? null : await j(r0), a0 = rel0 && (rel0.assets || []).find((a) => a.name === ASSET);
-  return a0 ? unpack(await fetchBytes(api + '/releases/assets/' + a0.id, { ...h, accept: 'application/octet-stream' }), k) : null;
+  const r0 = await fetch(api + '/releases/tags/' + TAG(k), { headers: h }), rel0 = r0.status === 404 ? null : await j(r0), a0 = packOf(rel0);
+  return whole(a0) ? unpack(await fetchBytes(api + '/releases/assets/' + a0.id, { ...h, accept: 'application/octet-stream' }), k) : null;
 }
 if (typeof A.fetch === 'string') {
   if (!need()) return 2;
@@ -113,8 +130,7 @@ else {
     tag_name: TAG(key), target_commitish: process.env.STILLS_TARGET || process.env.GITHUB_SHA || undefined, name: 'stills ' + key.slice(0, 12),
     body: `The openings' stills for world ${key} (${n} stills${ns ? ', each with its sidecar' : ''}${from ? `, the same as world ${from}'s: tools/stills-same.mjs found the two builds draw the same first frames` : ''}). Fetched by tools/build.mjs; docs/deploy.md, "The stills".`, prerelease: true, make_latest: 'false',
   }) }));
-  const u = rel.upload_url.replace(/\{.*\}$/, '') + '?name=' + ASSET;
-  await j(await fetch(u, { method: 'POST', headers: { ...h, 'content-type': 'application/octet-stream', 'content-length': String(buf.length) }, body: buf }));
+  await send(rel, buf);
   console.log('stills-release: ' + TAG(key) + ' up (' + buf.length + ' B)');
   if (process.env.STILLS_DEPLOY_HOOK) {
     const r = await fetch(process.env.STILLS_DEPLOY_HOOK, { method: 'POST' });
