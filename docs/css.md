@@ -25,7 +25,11 @@ exactly once each, and fails below 4.5 and 3). The canvas
 (.sky) is fixed behind everything (z-index -1) on the large viewport
 (100lvh: a phone's toolbar coming and going never resizes the world;
 :root's --lvh reads it back in px, so hour.js picks the still by the
-canvas's own shape), unseen until drawn; touch-action pinch-zoom (pan-y too where the page
+canvas's own shape), unseen until drawn (`.on`, or `.pre` while the ink birds alone fly over
+the still). Under it, on the same box: the opening's still, body::before with
+background var(--still) (z-index -2, gone once the canvas is on), and its clip,
+`video.clip` (z-index -3, under the still until its first frame, then `.on`, -1, over
+it): docs/world.md, THE OPENINGS and THE CLIP. touch-action pinch-zoom (pan-y too where the page
 scrolls, everything the browser's while zoomed: data-touch), no text
 selected while a drag steers (data-steer). No transitions, and no
 keyframes but /work's sweep's (below; the owner: "There shouldn't be any fade-ins/outs at
@@ -60,10 +64,9 @@ the ring #173a63, selection #173a63 under #fdfcf7), touch-action auto so it scro
 lettered name as the home link, 7.5rem wide, 9.5rem from 48rem), main (its h1 visually hidden, then the prose) and the
 footer (Home, Email, LinkedIn). The column is anchored left (2026-12-12, after a reference page the owner linked:
 docs/content.md): the body's side padding clamp(1.5rem, 3.6vw, 6rem) (24 px on a phone, 52 at 1440 wide, 92 at 2560:
-the reference's 93; growing with the type, as the reference's does) is the one left edge the lettered name, the paragraphs and the footer's first link all stand on. main's padding-top
-max(5rem, min(40vh, 28vw)) puts the first paragraph about 45 % down a desktop's first screen (y 444 of 900 at 1440 by
-900, 660 of 1440 at 2560 by 1440) and about a fifth down a phone's (171 of 844 at 390 by 844; 307 of 1180 at 820 by
-1180): lots of empty paper above it.
+the reference's 93; growing with the type, as the reference's does) is the one left edge the lettered name, the paragraphs and the footer's first link all stand on. main's padding-top,
+calc(50svh - max(5.3rem, 1.5 x the type)), stands the first paragraph about the window's middle on every window, lots of
+empty paper above it (since 2026-12-23; before, about 45 % down a desktop's first screen and a fifth down a phone's).
 
 The paper's prose (2026-12-12, the owner: "No cards. Research what these projects are/could be and make like this"; the
 words src/work/projects.json, the markup tools/work.mjs's: docs/content.md): `div.prose`, every paragraph a plain `p` in
@@ -71,7 +74,8 @@ Geist 400, the ink, at font-size clamp(2.125rem, 1.25rem + 3.6vw, 7rem) (34 px a
 1920, 112 at 2560, the most: the owner, 2026-12-13, "Larger text maybe?", about a fifth over the reference's 58, 70 and
 93), line-height 1, letter-spacing -0.015em, at most 17em wide, so the column grows with the type and keeps air on its
 right (1,221 px at 1440; 1,904 at 2560), 1em
-between paragraphs and 5em (five lines) after the last before the footer, `text-wrap: pretty`. No line ends on a
+between paragraphs and calc(50svh - max(6.4rem, 1.5 x the type)) after the last, so it too stands about the window's
+middle at the scroll's end, `text-wrap: pretty`. No line ends on a
 one-letter word, no paragraph's last line is one word and no hyphenated word breaks (since 2026-12-23 a bare `<span>`,
 `white-space: nowrap`): tools/work.mjs puts a no-break space after each one-letter word
 (I, a) and between a paragraph's last two words when together they are at most 15 characters (at 2560 the browser's

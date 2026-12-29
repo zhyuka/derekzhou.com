@@ -3,7 +3,6 @@ paths:
   - "src/world/**"
   - "src/realm-*.js"
   - "src/glsl/**"
-  - "src/dev/**"
   - "tools/plan.mjs"
 ---
 
@@ -16,8 +15,7 @@ the governor and tiers (## THE GOVERNOR AND COST); no WebGL2, lost context, forc
 and streams (## THE WEATHER). docs/verify.md before anything visible ships.
 
 - Edit a section file (src/world/NNN-slug.js); a new section is a new NNN between two others. A shader lives in its
-  folder's glsl/NAME.glsl, `@glsl NAME` in the code. src/dev/ is the dev build only: give a dev part a stub
-  (NNN-slug.ship.js) beside the world's parts.
+  folder's glsl/NAME.glsl, `@glsl NAME` in the code. There is no dev build: what you write there ships.
 - Never darken the background, never fade, never mask a bird, never read the words (no-darkening, no-fades,
   no-masking-boxes; W7 and world_rules.py check them).
 - No entropy in the world (hour.js's one read, data-seed, picks the opening and seeds all after the cut); no clock but

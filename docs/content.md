@@ -78,9 +78,10 @@ Its links (2026-12-13, the owner: "And hyperlink stuff too like" four pages, "et
 paragraph may link words to a page about the work, as the reference's inline links do.
 The source marks one as `[words](https://...)`; tools/work.mjs writes it as a plain
 `<a href>` (same tab: no target, no rel, no script), the words bound and escaped as all
-the prose is. Today's four: line 1's "Accenture" (the Advanced Intelligence Group's
-launch on Accenture's newsroom), line 3's "AI agents" (Accenture's AI Refinery page), line
-5's "Allstate" (its employees' MyHR portal) and "Norfolk Southern" (its employees' page).
+the prose is. Today's four: line 1's "Accenture", and line 4's "Allstate" and "Norfolk
+Southern", each to the company's home page (the owner, 2026-12-28: "And change the company
+hyperlinks to just the main company sites"), and line 3's "AI agents" (Accenture's AI
+Refinery page).
 The owner also sent Cisco's partner program post; Cisco is no longer in the text, so it
 has no link. The look is the reference's, in the paper's ink (docs/css.md, the paper's
 prose).
@@ -94,15 +95,18 @@ description for now"). Title "Work — Derek Zhou"; the description, og and twit
 Platform Engineering, and Product Development."; canonical https://derekzhou.com/work;
 its JSON-LD a WebPage about the home page's Person (@id https://derekzhou.com/#person).
 
-The nine paragraphs (2026-12-12) are the hub's, written from the owner's answers about
+Today's five paragraphs are first person and name no year: AI efficiency at Accenture,
+generative UI, life sciences at Accenture (the lab agents), talent technology at Allstate
+and Norfolk Southern, and what the owner is passionate about.
+The first nine (2026-12-12) were the hub's, written from the owner's answers about
 each project: the usage coach gathers a person's AI usage from Copilot, ChatGPT and
 Claude and coaches better model choice; the design system is the kit coding agents build
 with; the lab agents schedule lab work; Cisco was AI strategy for the partner program. Of
 the first two, "Those first 2 for Accenture Advanced Intelligence Group." and "And ya
-both were 2026". The source holds them word for word, in the page's order: Accenture
+both were 2026". Their order was Accenture
 (the lead line), the usage coach and the design system (2026), the lab agents and Cisco
 (2025), Allstate (2024), AT&T Marketing (2023), Norfolk Southern (2022–2023), ExxonMobil
-in Mexico (2022).
+in Mexico (2022). git's history has their words.
 
 ## Adding a project to /work
 
@@ -138,8 +142,9 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
    fonttools for python3; if it is missing the command prints the line to install it
    (`python3 -m pip install fonttools==4.69.1 brotli==1.2.1`). Never edit
    site/work.html's paragraphs by hand: CI compares them with the source.
-4. Check: `npm run check` (every static check, a few minutes). The ones that read the
-   paragraphs: "/work's paragraphs are whole, and the page is their render"
+4. Check: `node tools/check.mjs --only 53-work,19-page-words,40-font-glyphs,36-load-budget,21-absences`
+   (under a minute; `npm run check`, every static check, takes an hour or so on one 4-core machine, most of it the
+   birds': the pull request's gate runs it on ten). These read the paragraphs: "/work's paragraphs are whole, and the page is their render"
    (tools/checks/53-work.sh), "The page says what it says" (/work's words, from the
    source), "Every letter the pages show is in its font", "The page loads within its
    budget" (/work's document may grow 100 B a paragraph and the fonts about 120 B a

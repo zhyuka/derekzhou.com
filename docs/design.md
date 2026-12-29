@@ -144,9 +144,9 @@ inconsistent and off for general audiences". The cards that followed were rename
 link to a reference page (a personal site, named nowhere here): "No cards. Research what these projects
 are/could be and make like this". So /work is prose on the paper: one column of large Geist paragraphs
 in the ink (34 px on a phone, 72 at 1440 wide, 112 at 2560; the owner, 2026-12-13: "Larger text maybe?"), anchored left with the lettered name and the
-footer, the first paragraph about a third down a desktop's first screen and a fifth down a phone's,
-empty paper above it; no card, box, list or link (the reference's scroll-linked grey was not taken
-then). Home stands at the bottom left where the home page's Work link stands
+footer, the first paragraph about the window's middle when the page opens (since 2026-12-23),
+empty paper above it; no card, box or list; a word may link to a page about the work (since 2026-12-13:
+docs/content.md); the reference's scroll-linked grey was not taken then. Home stands at the bottom left where the home page's Work link stands
 (docs/content.md, docs/css.md).
 
 /work's sweep (2026-12-13, the owner, by the hub, of the same reference page, whose copy goes from grey to full

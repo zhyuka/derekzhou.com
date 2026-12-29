@@ -65,7 +65,7 @@
       "enforced_by": [
         {
           "kind": "prose",
-          "note": "W8 and the words' contrast through every sky are measured in the dev build (docs/verify.md)"
+          "note": "W8 and the words' contrast through every sky are measured on the site as built (docs/verify.md)"
         },
         {
           "kind": "ci-step",

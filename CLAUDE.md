@@ -31,7 +31,8 @@ change it. The standing rules are data in RULES.json, checked in CI.
   the owner, 2026-12-23: "Ok go instant everywhere pls").
 - The absences: no chrome vocabulary, no hover/idle/key/exit handlers (but the
   birds' two passive pointer listeners, in hoverSync: docs/birds.md, and the sound
-  icon's one click), no JS-made DOM, no network, eval, URL hooks or cursor rules, no
+  icon's one click), no JS-made DOM, no eval, URL hooks or cursor rules, no network
+  but the still's sidecar, the clip on iOS and the sound's sheet, one fetch each, no
   sound until the visitor presses the sound icon, no dev hooks in shipped code
   (absence-*).
 - The sound is opt-in: silent until the icon is pressed; then one sheet of notes
@@ -63,7 +64,7 @@ src/           the scripts the build minifies: src/world/ (the world, in
                sound icon's switch), src/score.js (the score it plays),
                src/birds/inkbirds/,
                src/birds/model/ (the wing model, served as written),
-               src/**/glsl/ (each shader as NAME.glsl), src/dev/ (dev build only)
+               src/**/glsl/ (each shader as NAME.glsl), src/work/ (/work's words)
 tools/         build.mjs (the build), parts.mjs (assemble src/), minify.mjs,
                sound/page.mjs (the sound icon pressed in headless Chromium),
                sound/sheet.py and sound/render.mjs (the score's notes, measured),
@@ -94,22 +95,25 @@ one is committed to site/ (built-files-uncommitted).
      built file in site/). The Stop hook runs it when
      sources changed.
    - `node tools/build.mjs --plain build/site`: the build CI checks.
-   - `node --test 'test/unit/*.mjs'` (a few seconds, a process an area); after
-     a deliberate change to what one pins, `node test/unit/<area>.mjs --write`.
+   - `node --test test/unit/<area>.mjs` for what you touched (seconds; the whole
+     folder, 'test/unit/*.mjs', about 3 minutes on 4 cores); after a deliberate
+     change to what one pins, `node test/unit/<area>.mjs --write`.
    - A shader changed: nothing derived to commit; the gate's census and
      T1 compare the base's build with the head's.
    - The plan's spans changed: nothing to do; every assembly writes their stamp into PW_V.
    - `node tools/build.mjs --check`: two builds the same bytes.
    - `npm run check`: every static check CI runs (tools/check.mjs: the
-     build once, then tools/checks/*.sh in parallel; about a minute).
-     `npm run check:fast`: a few seconds, no site build.
+     build once, then tools/checks/*.sh in parallel). It is long: CI spreads it
+     over ten runners, 10-12 minutes each (an hour or so on one). While you work, run what you touched:
+     `node tools/check.mjs --only 53-work,19-page-words` (`--list` names them all).
+     `npm run check:fast`: about 20 seconds, no site build.
 3. Anything a visitor sees: measure it as docs/verify.md says (stills,
-   contrast, the W7 twin, reduced motion, no WebGL2, a real iPhone).
+   contrast, W7, reduced motion, no WebGL2, a real iPhone).
 
 Names: source names are plain (world.js, style.css). The deploy build
 serves every script and the stylesheet under its content's hash, so no one
-bumps a version for a change; fonts and images are renamed by hand
-(changed-bytes-new-name, docs/caching.md).
+bumps a version for a change; `npm run fonts` renames a font, an image is
+renamed by hand (changed-bytes-new-name, docs/caching.md).
 
 ## Shipping
 
@@ -118,7 +122,8 @@ bumps a version for a change; fonts and images are renamed by hand
   head and compares them; the shader census; T1 (software frames, base
   against head); the ruler's looks (the words clear of cloud on every
   opening, measured live when look-rule.mjs's looksKey moved: no stored
-  record), all on GitHub's runners. Read the gate's verdict, not one job's.
+  record); the first paint, timed base against head (tools/paint-trend.mjs,
+  when the served build changed); all on GitHub's runners. Read the gate's verdict, not one job's.
 - The merge bot (merge.yml, .github/ci/merge-bot.mjs) merges a ready
   claude/* PR when its own gate is green and its served build is byte for
   byte the base's (every T1 frame the same is not enough: T1 sees only its
@@ -139,11 +144,11 @@ bumps a version for a change; fonts and images are renamed by hand
 
 | doc | read it before you touch |
 |---|---|
-| docs/structure.md | the files, the build, src/ parts, the dev build |
+| docs/structure.md | the files, the build, src/ parts |
 | docs/content.md | the page's words, the credit row, the links |
 | docs/design.md | the look: the owner's briefs, verbatim |
 | docs/world.md | src/world/, the realms, the sky, the plan |
-| docs/birds.md | src/birds/ (the ink birds and the wing model) |
+| docs/birds.md | src/birds/ (the ink birds and the wing model; docs/birds-design.md is why they are so) |
 | docs/sound.md | src/sound.js, src/score.js, site/assets/sound/ (the icon, the score, its notes) |
 | docs/css.md, docs/js.md, docs/type.md | site/style.css, site.js, the lettering |
 | docs/fonts-performance.md | fonts, subsets, load budget |

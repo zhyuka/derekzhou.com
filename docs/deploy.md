@@ -9,7 +9,7 @@ Auto-deploys on push to `live`, the branch the merge bot fast-forwards to the ne
 commit whose own gate is green (merge-bot.mjs, the deploy gate). Build watch paths (Settings > Build) limit that to
 pushes that touch a deploy input, .github/ci/deploy-inputs.txt (include site/*, src/*,
 tools/build.mjs, tools/minify.mjs, tools/parts.mjs, tools/glslmin.mjs, tools/plan.mjs, tools/stills.mjs,
-package.json, package-lock.json, .gitattributes; exclude nothing); post-deploy.yml waits
+tools/clips.mjs, package.json, package-lock.json, .gitattributes; exclude nothing); post-deploy.yml waits
 for the newest main commit that touched one, and CI fails if the build loads a tool not listed. The gate decides whether a change alters what
 is served by building base and head (.github/ci/served.sh) and comparing the
 two builds; T1 renders those builds (T1 renders each base build once: its frames' hashes
@@ -75,8 +75,10 @@ line in two entry formats, and main's gate went red on the ruler test until the 
 regateAnswer) a PR sharing any file with main's commits since its gate's base is brought up to date and gated again,
 the review holding through that merge of main (#361); a reviewed PR sharing only an area still merges at once.
 A doc only people read is not such a file (the hub, 03:01Z Nov 25: #427, reviewed, was re-gated at 02:54Z only
-because #414 had also edited docs/world.md, and nearly every PR edits a doc): docs/*.md is never served, and no check
-reads one's content but docs-drift's docs/structure.md, which still re-gates (bot-rules.mjs mergeSafe). Of the 7
+because #414 had also edited docs/world.md, and nearly every PR edits a doc): docs/*.md is never served, and the one doc
+a check holds to the files is docs-drift's docs/structure.md, which still re-gates (bot-rules.mjs mergeSafe). (Two checks
+read the others' text: test/unit/ripples.mjs wants the sand's two source links in docs/world.md, and 45-citations reads
+every tracked file. Neither can fail from two edits that each passed, joined.) Of the 7
 landings on main from 18:00Z Nov 24 that shared a file with main's changes since their base, 3 shared docs/world.md
 alone and would not have been re-gated; 2 shared docs/structure.md and 2 shared code.
 
@@ -103,10 +105,10 @@ admin as a bypass actor so the merge bot's own landings (MERGE_TOKEN is the owne
 private repository need a paid plan (GitHub Pro).
 
 The static checks on ten runners (five from 2026-11-24, eight from 2026-12-09, ten from 2026-12-11): on one 4-core hosted runner validate's 40 checks took about 7.6
-minutes, each slowed by the others beside it; on five, by 2026-12-08, the slowest shard took 10.8-17.5 minutes, a 35-birds part (96 tests in three parts, 672-924 s each) and the checks beside it. validate.yml is a matrix of eight shards; each builds once and runs its
+minutes, each slowed by the others beside it; on five, by 2026-12-08, the slowest shard took 10.8-17.5 minutes, a 35-birds part (96 tests in three parts, 672-924 s each) and the checks beside it. validate.yml is a matrix of ten shards; each builds once and runs its
 share (tools/check.mjs --shard i/10), split by tools/checks/costs.json's seconds, longest first to the least-loaded
 shard, so every shard computes the same split (test/unit/check-shards.mjs: each check on exactly one shard, the matrix
-the command's n). A check not in costs.json counts 10 s; refresh the table from a validate log when the split drifts. (2026-11-24, from three sharded main gates: the table had the one-runner seconds, so 35-birds, 177 s with its 55 test processes, shared a shard with the wing model, 98 s beside it, and that shard took 3.5 minutes against the others' 1-2; now birds has a shard to itself.) A check whose header has `"parts": N` runs on a push as N checks, slug#0 .. slug#N-1, each with CHECK_PART=i/N, which the shards take side by side; its plants and --only run it whole. 35-birds is six parts (its tests dealt longest first by tools/checks/birds-seconds.json, each to the part with the least so far, by tools/checks/lib/birds-parts.mjs, since 2026-12-10, when by their place in the list part 2 held both the facing test and afterglow's first minute, 632 s locally and 696-706 s on main; the clock test in part 0; two parts until 2026-11-24, when its part 0, 148 s, was the gate's pole; three until 2026-12-09, when its 96 tests made each part 672-924 s, and as long alone on a shard of its own: its processes fill the runner), so no shard waits on more than a sixth of it (331-467 s), and two of the eight shards are free of it. 24-unit is two parts (2026-11-25: 104 s on one shard, and every lane's iteration waited on it; not three, which would put one beside a part of 35-birds: 119 and 141 s there). A check whose header has `"apart": [<check>, ...]` never shares a shard with those checks, either way round, while a shard free of them is left; a parted check's parts never share one either, and the most kept apart are placed first (24-unit: 35-birds and both ground sweeps, so its parts take the two shards the six birds parts leave; 37-ground-fresh: 43-dune-census, the sweeps on two birds shards; 13-rules-data, whose hook timing failed at 1059 ms beside 35-birds: 35-birds): its area files dealt longest first, each to the part with the least so far, by the seconds 24-unit.sh lists for them (a file not listed counts 1 s).
+the command's n). A check not in costs.json counts 10 s; refresh the table from a validate log when the split drifts. (2026-11-24, from three sharded main gates: the table had the one-runner seconds, so 35-birds, 177 s with its 55 test processes, shared a shard with the wing model, 98 s beside it, and that shard took 3.5 minutes against the others' 1-2; now birds has a shard to itself.) A check whose header has `"parts": N` runs on a push as N checks, slug#0 .. slug#N-1, each with CHECK_PART=i/N, which the shards take side by side; its plants and --only run it whole. 35-birds is six parts (its tests dealt longest first by tools/checks/birds-seconds.json, each to the part with the least so far, by tools/checks/lib/birds-parts.mjs, since 2026-12-10, when by their place in the list part 2 held both the facing test and afterglow's first minute, 632 s locally and 696-706 s on main; the clock test in part 0; two parts until 2026-11-24, when its part 0, 148 s, was the gate's pole; three until 2026-12-09, when its 96 tests made each part 672-924 s, and as long alone on a shard of its own: its processes fill the runner), so no shard waits on more than a sixth of it (403-725 s on costs.json's gates of 2026-12-11), and four of the ten shards are free of it. 24-unit is two parts (2026-11-25: 104 s on one shard, and every lane's iteration waited on it; not three, which would put one beside a part of 35-birds: 119 and 141 s there). A check whose header has `"apart": [<check>, ...]` never shares a shard with those checks, either way round, while a shard free of them is left; a parted check's parts never share one either, and the most kept apart are placed first (24-unit: 35-birds, 37-ground-fresh, 43-dune-census and 42-one-air, so its parts take two of the four shards the six birds parts leave; 37-ground-fresh: 43-dune-census, the sweeps on the other two; 13-rules-data, whose hook timing failed at 1059 ms beside 35-birds: 35-birds): its area files dealt longest first, each to the part with the least so far, by the seconds 24-unit.sh lists for them (a file not listed counts 1 s).
 A check whose header has `"inputs": [GLOB, ...]` (2026-11-25, the hub's gate p90: 35-birds, whose three parts took 160-200 s each and set the static pole on PRs that never touch a bird) reads nothing but those files: check.mjs preloads tools/checks/lib/reads.mjs into its node processes, and a run that read a repository file no glob matches fails, wherever it runs (its sim now assembles src/birds alone: the same inkbirds.js, byte for byte, without reading the world). Its key is the sha256 of its script, its header, check.mjs, the preload, its part and its inputs' paths and bytes. Main's gate saves each pass's key (CHECK_CACHE_SAVE; the cache entry checkpass-v1-<shard>-<check.mjs --cache-key>); a branch's restores it (CHECK_CACHE) and does not run a check whose key it finds ("cached: main's gate passed it on these very inputs"). Main always runs every check.
 50-props is two parts (2026-12-10, the hub's gate p90: on a PR that touches no bird it was the static pole, 272-354 s beside 24-unit's part 1, validate 1/8 413-553 s against the next shard's 179-242 s): part 0 lists the renamed properties, and each part runs half the twin's 36 cases (tools/birds/twin.mjs --part); both land on the two shards free of 35-birds (three would put one beside a birds part).
 The checks run alone (`"alone": true`) are placed last (2026-12-10, the hub's gate p90): longest first, each on the shard with the least summed seconds among those holding a part of a check main's cache can skip (`"inputs"`, 35-birds), never on a shard free of one. Each adds its seconds to its shard's wall after the rest; on a PR touching none of those inputs the birds parts are main's cached passes, so the timed checks wait behind nothing, and the two shards free of 35-birds (24-unit, 50-props) carry the PR: with four timed checks there they took 399 and 415 s, against 195 and 181 without. On a birds shard the part fills the runner, so what runs beside it adds about its own seconds: the summed seconds are the right measure there (test/unit/check-shards.mjs replays the placement). costs.json was refreshed the same day from the medians of the seven gates since 35-birds' tests were dealt by seconds: 38-sound, listed at 35 s and run in 128 s, had sat after 35-birds' longest part on one shard, 650-695 s, the gate's static pole on main.
@@ -144,8 +146,9 @@ A change also runs every plant whose target it touches (2026-12-11, the hub's ru
 every plant of the check. The ruleset requires `verdict`, never a job's name, so the shards' names (validate (0/10) ...) need no setting.
 
 Where CI runs (2026-11-23): nowhere on the owner's PC (the owner: "None on my PC", 2026-11-23). The repository is
-public, so GitHub's standard hosted runners are free, and every job runs on `ubuntu-latest`: the gate's static, plan,
-T1 and verdict; merge, post-deploy, scheduled, validate; the Stills look-up. test/unit/fork-guard.mjs fails on any
+public, so GitHub's standard hosted runners are free, and every job of the gate, the merge bot, the deploy and the
+bakes runs on `ubuntu-latest`; the two iPhone labs, which need Xcode, run on GitHub's macOS runners (ios-sim.yml,
+iphone-lab.yml: `macos-15`, `macos-15-intel`). test/unit/fork-guard.mjs fails on any
 job that names a self-hosted runner. (From 2026-11-06, while the repository was private and its included minutes had
 run out, every job ran on the PC: Linux ones in WSL2 labelled pc-wsl, the GPU ones on its RTX 4090, labelled
 gpu-4090 / gpu-exclusive.) With the PC went T2 and T3 (gpu.yml: base against head on Direct3D 11, the changed
@@ -234,7 +237,8 @@ header, not the smoke's user agent, which anyone can copy.
 The openings' stills (the world's first frames, baked by tools/gpu/bake-stills.js, #197) are not
 in the repository: each served build's set is a release of it, `stills-<key>` with one asset `stills.pack`, where the
 key is tools/stills.mjs worldKey, a sha256 of the plain build but its stills and build.txt.
-The Cloudflare build fetches its own key's set with STILLS_TOKEN (a Pages secret) and ships without it on any failure.
+The Cloudflare build fetches its own key's set with STILLS_TOKEN (a Pages variable of type Text, not Secret: the
+owner's steps below) and ships without it on any failure.
 The key is the whole served build, so any served change (a sound, a stylesheet, a font) is a new key, and a set is
 only ever its own world's:
 - stills.yml, after every green Gate run on main: is the set for the tip's key up (one request)? Then the tip's commit
@@ -309,8 +313,8 @@ The owner's steps (once; until they are done the build ships without stills, as 
    Secret: a Secret reaches Pages Functions at runtime only, never the build, which then says "stills: no STILLS_TOKEN"
    on /build.txt, as it did 2026-11-13), named `STILLS_TOKEN`, the token as its value, for Production. Then retry the
    production deployment; /build.txt's second line says what the fetch did.
-3. The watch paths: Settings, Build, Build watch paths: add `tools/stills.mjs` (the list above, as
-   .github/ci/deploy-inputs.txt has it).
+3. The watch paths: Settings, Build, Build watch paths: add `tools/stills.mjs` and `tools/clips.mjs` (the list
+   above, as .github/ci/deploy-inputs.txt has it).
 Optional: a Pages deploy hook stored as the repository secret `STILLS_DEPLOY_HOOK`, which stills.yml calls once a new set
 is up. Live rebuilds only for a commit that touches a deploy input (.github/ci/deploy-inputs.txt, Cloudflare's build
 watch paths), so without the hook a set goes live with the next landing that touches one; a bump of src/sets.txt (below,
@@ -323,7 +327,11 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
 - **When.** clips.yml runs after each green Stills run on main, or by hand. Its prep job makes the release
   clips-<key> if missing. The key is tools/clips.mjs clipKey: what a clip can see, which is the canvas's scripts
   (world, realms, plan, hour) by content, so a change to the words, the stylesheet, the sound or the birds keeps the set.
-- **The bake.** 16 jobs, 8 at once (the gates keep the other 12 runners). Each bakes its share with
+- **By hand** (clips.yml's dispatch). `masters` and `ks` bake some shapes or some openings alone (a run for some
+  openings has its own queue and skips the carry-over). `ref` bakes another branch of this repository, so a pull
+  request's set is up before it lands: that branch's world, main's tools. `check` bakes only the seven samples below
+  and compares them with this key's own set, to show whether the bake is reproducible; no set is touched.
+- **The bake.** 12 jobs, all at once (the gates keep the other 8 runners). Each bakes its share with
   tools/gpu/bake-clips.js on llvmpipe and OpenH264 v2.7.0 (BSD-2, built from its pinned commit), in the hub's order:
   iPhone Safari's bands (393x629, 393x676), then the other phone bands, landscape, squarish.
 - **The release.** Each clip is uploaded as soon as it is baked, named <sky>-<k>-<shape>.<sha256>.mp4, and a clip
@@ -354,4 +362,5 @@ The openings' first seconds (docs/world.md, THE CLIP), baked as the stills are a
 
   clips.yml's last job then calls it once after every bake. Without the secret, that job does nothing.
 - **Size and time.** Per clip at 16 s, a phone band is about 0.5-0.9 MB and a wide one about 1.4 MB. The high tier is
-  9 shapes x 64 = 576 clips, about 5 h of wall time on 8 runners (llvmpipe is the cost).
+  9 shapes x 64 = 576 clips: about 5 h of wall time when 8 runners baked it (llvmpipe is the cost); 12 since
+  2026-12-28, each job stopped at 300 minutes.

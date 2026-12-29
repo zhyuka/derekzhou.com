@@ -10,7 +10,7 @@ here is the repository's own, and never served.
 
 site/index.html              Home page: the words over a 3D world, drawn live behind them
 site/style.css           All styles (named by its content in the deploy build: docs/caching.md): the words' colours, the still skies of each time of day
-site/site.js                 Email obfuscation only
+site/site.js                 The email's address, the opening's clip started, /work's sweep given its weight (docs/js.md)
 site/hour.js              The hour: which time of day the world opens on (the page's one clock read)
 site/world.js             The world: the engine, the camera, the time of day, the words' colours, the governor (docs/world.md) (built)
 site/realm-kit.js         The builders the world's kits share (rocks, ruins, stupas, temples, isles) (built)
@@ -33,7 +33,7 @@ site/assets/fonts/           Self-hosted WOFF2: Geist and Geist Mono, full faces
 site/robots.txt              Allow search engines, block AI crawlers
 site/.well-known/security.txt  Vulnerability reporting
 site/\_headers               Cloudflare Pages security + caching + Early Hints headers
-site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com)
+site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com), and the repository's old root files sent home (docs/security.md)
 CLAUDE.md                    The short version; docs/ the full record, one file an area
 subset-fonts.sh              Regenerates the font subsets under their current names (the pages' letters: tools/fontglyphs.mjs) in site/assets/fonts (manual tooling; npm run fonts does it and the renaming in one step)
 download-fonts.sh            Fetches the full source fonts into site/assets/fonts (manual tooling)
@@ -121,8 +121,10 @@ tools/pre-veil.mjs           The ink birds over the still before the show (PRE),
 tools/pre-gap.mjs            PRE on the real clock (SwiftShader, real fences): no freeze of its own over the boot's, and none on a CPU renderer
 tools/paint-trend.mjs        The first paint, base against head (the gate's paint-loads runners, --samples, and its paint job, --judge): words and the world's first frame, cold, timed
 tools/check.mjs              Every static check from one command (npm run check; CI's validate job): the build once, then
-                             tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures)
-                             --shard i/n: the build and one shard's checks (CI runs 5 side by side; --shards n prints the split)
+                             tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures: all of them,
+                             --only or not, each edited into the tree and out again; --changed FILE, a list of paths, for
+                             those a change there can break, --dry to name them)
+                             --shard i/n: the build and one shard's checks (CI runs 10 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
 tools/plants.mjs             The plants as data: move (a plant comment line left in a test into its JSON), carry (a branch
@@ -227,7 +229,7 @@ tools/sound/render.mjs       Renders the score offline against a scripted flight
 tools/plan.mjs               Makes the plan's worker from the world's plan spans, stamped (fillStamp writes PW_V at assembly), minified as the world is
 package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; node_modules/ after it)
 .gitattributes               src/ and site/ never converted to CRLF (minify.mjs refuses a CR)
-.github/workflows/validate.yml  CI checks: tools/check.mjs on eight runners (--shard i/8), every check a file of tools/checks/
+.github/workflows/validate.yml  CI checks: tools/check.mjs on ten runners (--shard i/10), every check a file of tools/checks/
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
@@ -377,14 +379,14 @@ Access application on
 derekzhou.com still lists paths for pages that no longer exist: Access asks
 for a sign-in there, and past it they serve 404.
 
-The shipped scripts have no development harness: the world is built and
-measured in a dev build with hooks on `<html>` (a seed, a moment, a still,
-switches, a record), and src/'s files are that build with every
-hook cut out by counted edits (docs/verify.md), the served copies built
-from them. Nothing on the page reads such a hook, and what those hooks
-reached has gone from src/ too (the record, the switches, the dev helpers
-and the flags that guarded them: git's history keeps them; the ink birds
-read no dev flag, tools/minify.mjs checks). The
+The shipped scripts have no development harness, and there is no dev build
+any more: until 2026-12-28 the world was built and measured in one, with
+hooks on `<html>` (a seed, a moment, a still, switches, a record), and
+src/'s files were that build with every hook cut out. The hooks, the
+record, the switches, the dev helpers and the flags that guarded them are
+gone (git's history keeps them; the ink birds read no dev flag,
+tools/minify.mjs checks). The world is measured as built (docs/verify.md),
+where a tool needs a hook it edits a copy of the build (tools/gpu/twin.js). The
 sources carry no comments (no-comments, 2026-12-28); the comments git's
 history keeps cite the world's development record (design-v5 and its
 sections, rounds, fixes and judges; notes.md, w04b_sky.js, diag.js and the
