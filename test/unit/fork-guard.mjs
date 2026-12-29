@@ -83,3 +83,9 @@ test('validate: a plants list check.mjs could not make fails the job, never "no 
   assert.deepEqual(run('for i in 1 2 3 4 5; do echo "would  $i"; done').set, { n: '2', shards: '[0,1]' }, 'five plants: two runners');
   assert.equal(run('for i in $(seq 99); do echo "would  $i"; done').set.n, '5', 'five runners at most');
 });
+
+test('gate: a job of a superseded run stops with it (always() alone keeps a cancelled run\'s job running, the new gate queued behind it)', () => {
+  const jobs = parse(fs.readFileSync(path.join(DIR, 'gate.yml'), 'utf8')).jobs.filter((j) => /always\(\)/.test(j.if));
+  assert.ok(jobs.length >= 4, 't1, looks, paint-loads and paint');
+  for (const j of jobs) assert.match(j.if, /!cancelled\(\)/, j.name);
+});

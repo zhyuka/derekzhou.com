@@ -3,6 +3,7 @@
     {"file": ".github/workflows/merge.yml", "find": "startsWith(github.event.pull_request.head.ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository ||", "with": "startsWith(github.event.pull_request.head.ref, 'claude/') ||", "why": "a fork's PR wakes the merge bot with MERGE_TOKEN"},
     {"file": ".github/workflows/stills.yml", "find": "      && github.event.workflow_run.head_repository.full_name == github.repository", "with": "      && true", "why": "a fork's own Gate run starts the Stills look-up with a write token"},
     {"file": ".github/workflows/gate.yml", "find": "&& n=$(jq -e length <<<\"$r\") || n=error", "with": "|| r=; n=$(jq length <<<\"$r\") || n=error", "why": "a PR query GitHub failed reads as no open PR: T1, the looks and the paint skipped"},
-    {"file": ".github/workflows/validate.yml", "find": "          set -o pipefail\n", "with": "", "why": "check.mjs crashing over the plants reads as no plants: prove skipped, the gate green"}
+    {"file": ".github/workflows/validate.yml", "find": "          set -o pipefail\n", "with": "", "why": "check.mjs crashing over the plants reads as no plants: prove skipped, the gate green"},
+    {"file": ".github/workflows/gate.yml", "find": "    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()", "with": "    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false'", "why": "T1's four runners finish a superseded gate while the push's own waits"}
   ]
 }

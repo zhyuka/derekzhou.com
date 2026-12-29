@@ -125,7 +125,7 @@ jobs:
 
   t1:
     needs: plan
-    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -211,7 +211,7 @@ jobs:
 
   looks:
     needs: plan
-    if: always() && needs.plan.outputs.looks_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.outputs.looks_changed == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -266,7 +266,7 @@ jobs:
 
   paint-loads:
     needs: plan
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -298,7 +298,7 @@ jobs:
 
   paint:
     needs: [plan, paint-loads]
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
