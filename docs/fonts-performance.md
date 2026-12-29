@@ -49,7 +49,7 @@ hinted they went out ahead of the fonts on a slow link.) As
 built, before Brotli (2026-12-29): world.js 353 KB (119 KB as sent), the kits 46 KB,
 inkbirds.js 122 KB (47 as sent), its wing model 109 KB (model.js 25 KB of it: its
 notes stay in tools/birds/model/model_full.json, 2026-11-06), the
-plan's worker 28 KB (node tools/minify.mjs --report build/ship, after a
+plan's worker 28 KB (node tools/minify.mjs --report build/src, after a
 build: the seven minified, before and after, raw and brotli).
 
 theme-color is #173a63 in the HTML (the day still's top: a visit with no

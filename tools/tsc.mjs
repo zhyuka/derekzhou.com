@@ -21,9 +21,9 @@ function cast(name, t) {
 const wf = path.join(out, 'world.js'), worldPlain = fs.readFileSync(wf, 'utf8'), worldRaw = cast('world.js', worldPlain);
 fs.writeFileSync(wf, worldRaw.replace(/\bmodule\b/g, 'CJS_MODULE').replace(/\brequire\(/g, 'CJS_REQUIRE(')
   .replace('var CJS_MODULE = undefined', 'var CJS_MODULE = /** @type {any} */ (undefined)'));
-function startsOf(dir, asm, keep) {
+function startsOf(dir, asm) {
   const starts = []; let pos = 0;
-  for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((x) => /^\d{3}-.*\.js$/.test(x) && keep(x)).sort()) {
+  for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((x) => /^\d{3}-.*\.js$/.test(x)).sort()) {
     const t = fs.readFileSync(path.join(ROOT, dir, f), 'utf8'), probe = t.split('\n').find((l) => l.trim().length > 20 && !l.includes('@glsl'));
     const i = probe ? asm.indexOf(probe, pos) : -1; if (i < 0) continue;
     starts.push([asm.slice(0, i).split('\n').length - (t.slice(0, t.indexOf(probe)).split('\n').length - 1), dir + '/' + f]); pos = i;
@@ -31,7 +31,7 @@ function startsOf(dir, asm, keep) {
   return starts;
 }
 const inPart = (starts, line) => { let s = starts[0]; for (const x of starts) if (x[0] <= line) s = x; return s ? `${s[1]}:${line - s[0] + 1}` : null; };
-const starts = startsOf('src/world', worldPlain, () => true);
+const starts = startsOf('src/world', worldPlain);
 const realms = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => /^realm-.*\.js$/.test(f)).map((f) => path.join(ROOT, 'src', f));
 const soundCopies = ['sound.js', 'score.js'].map((f) => { const c = path.join(out, f); fs.writeFileSync(c, cast(f, fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'))); return c; });
 const SITE_CASTS = {
@@ -56,7 +56,7 @@ const modelDir = path.join(ROOT, 'src/birds/model'), modelCopies = [];
 for (const f of fs.readdirSync(modelDir).filter((x) => x.endsWith('.js')).sort()) {
   const c = path.join(out, 'model-' + f); fs.writeFileSync(c, fs.readFileSync(path.join(modelDir, f), 'utf8').replace(/\bmodule\b/g, 'CJS_MODULE')); modelCopies.push(c);
 }
-const ib = path.join(out, 'inkbirds.js'), ibAsm = fs.readFileSync(ib, 'utf8'), ibStarts = startsOf('src/birds/inkbirds', ibAsm, (x) => !x.endsWith('.ship.js'));
+const ib = path.join(out, 'inkbirds.js'), ibAsm = fs.readFileSync(ib, 'utf8'), ibStarts = startsOf('src/birds/inkbirds', ibAsm);
 fs.writeFileSync(ib, cast('inkbirds.js', ibAsm));
 const pw = path.join(out, 'plan.js'), pwText = makePlan(worldRaw).text, pwLines = pwText.split('\n'), wLines = worldRaw.split('\n');
 fs.writeFileSync(pw, pwText.replace(/\bmodule\b/g, 'CJS_MODULE').replace(/\brequire\(/g, 'CJS_REQUIRE(')

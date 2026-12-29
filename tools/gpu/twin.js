@@ -9,7 +9,7 @@ let made = false;
 process.on('exit', () => { fs.rmSync(tmp, { recursive: true, force: true }); if (!made) fs.rmSync(out, { recursive: true, force: true }); });
 fs.cpSync(build, out, { recursive: true });
 const node = (args) => execFileSync(process.execPath, args, { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
-node([path.join(repo, 'tools', 'parts.mjs'), 'assemble', '--ship', path.join(repo, 'src'), ship]);
+node([path.join(repo, 'tools', 'parts.mjs'), 'assemble', path.join(repo, 'src'), ship]);
 const worlds = fs.readdirSync(ship).filter((f) => /^world(\.v\d+)?\.js$/.test(f));
 if (worlds.length !== 1) { console.error('twin: want one world script in the shipped build, found ' + worlds.join(', ')); process.exit(1); }
 console.log(node([path.join(__dirname, 'settle.js'), path.join(ship, worlds[0])]).trim());

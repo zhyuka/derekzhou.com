@@ -1,10 +1,11 @@
 #!/bin/bash
 set -e
 R=$1; O=$2
+[ -n "$R" ] && [ -n "$O" ] || { echo 'usage: tools/perf/readable.sh REPO OUT (OUT is emptied first)' >&2; exit 2; }
 case $R in /*) ;; *) R=$PWD/$R ;; esac; case $O in /*) ;; *) O=$PWD/$O ;; esac
 rm -rf "$O"; mkdir -p "$O"
 ( cd "$R" && node tools/build.mjs --plain "$O/site" >/dev/null )
-( cd "$R" && node tools/parts.mjs assemble --ship --min-glsl src "$O/ship" >/dev/null )
+( cd "$R" && node tools/parts.mjs assemble --min-glsl src "$O/ship" >/dev/null )
 cp -r "$O/site" "$O/rd"
 for f in world.js realm-kit.js realm-dunes.js realm-above.js inkbirds.js; do cp "$O/ship/$f" "$O/rd/$f"; done
 node -e '
