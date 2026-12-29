@@ -31,8 +31,10 @@ for on iOS and iPadOS site.js feeds the clip through ManagedMediaSource, whose o
 address (a clip played from its own address stops while the GPU process compiles the world's programs);
 it fetches the clip itself, a literal /assets/clip/ path from 'self' (the same file the video element
 downloads everywhere else), under the connect-src 'self' already there.
+The world fetches one thing, the opening still's sidecar, a literal /assets/still/ path from 'self' (2026-12-09), under
+the same connect-src.
 Otherwise WebGL2 from same-origin scripts, that one worker, no other blobs,
-no other fetches, no eval; Web Audio only after the visitor presses the sound icon
+no other fetches but the sound's (next), no eval; Web Audio only after the visitor presses the sound icon
 (the switch, sound.js, makes the one AudioContext inside that press and fetches its one
 sheet of notes, a literal /assets/sound/ path from 'self', hence the home page's connect-src
 'self'; no module, worklet or media element; Permissions-Policy's autoplay=() stays, as

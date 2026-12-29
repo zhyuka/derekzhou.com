@@ -451,11 +451,12 @@ once, a convolver and a few filters.
 ## Security
 
 - The home page's CSP (/ and /index.html in \_headers) has `connect-src 'self'` first: fetch() is governed by
-  connect-src, and the sheet is the only same-origin fetch. 404.html's policy, and its meta copy, keep their
+  connect-src (the sheet was the first same-origin fetch; the still's sidecar and, on iOS, the clip use it too:
+  docs/security.md). 404.html's policy, and its meta copy, keep their
   connect-src unchanged; world_rules.py rule 3 pins both.
 - Permissions-Policy's `autoplay=()` stays, because a press is a user gesture. The check plays the page under that
   header, with the autoplay policy that needs a gesture.
-- 21-absences allows one `fetch(` in all the scripts, sound.js's `fetch(SHEET)` of a literal `/assets/sound/` path;
+- 21-absences allows sound.js one `fetch(`, `fetch(SHEET)` of a literal `/assets/sound/` path, and score.js none;
   one `new AudioContext(`, in sound.js; no audio element, worklet, media-element source, OfflineAudioContext or
   microphone anywhere; no entropy or clock in sound.js or score.js.
 

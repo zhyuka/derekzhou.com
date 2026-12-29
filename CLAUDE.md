@@ -31,7 +31,8 @@ change it. The standing rules are data in RULES.json, checked in CI.
   the owner, 2026-12-23: "Ok go instant everywhere pls").
 - The absences: no chrome vocabulary, no hover/idle/key/exit handlers (but the
   birds' two passive pointer listeners, in hoverSync: docs/birds.md, and the sound
-  icon's one click), no JS-made DOM, no network, eval, URL hooks or cursor rules, no
+  icon's one click), no JS-made DOM, no eval, URL hooks or cursor rules, no network
+  but the still's sidecar, the clip on iOS and the sound's sheet, one fetch each, no
   sound until the visitor presses the sound icon, no dev hooks in shipped code
   (absence-*).
 - The sound is opt-in: silent until the icon is pressed; then one sheet of notes
