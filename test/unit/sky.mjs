@@ -121,6 +121,13 @@ test('night: an opening\'s moon stands in frame at the cut, clear of the words, 
   }  console.log('# opening moon [top margin past the disc, keep share, margin, beside, x]: ' + JSON.stringify(MARG));
 });
 
+function boxRays(M, C, I, boxes) {
+  const r = new Float64Array(boxes.length * 41 * 4 * 3); let k = 0;
+  for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) { const v = M.mrPix(C, I, px, py), l = Math.hypot(v[0], v[1], v[2]); r[k++] = v[0] / l; r[k++] = v[1] / l; r[k++] = v[2] / l; }
+  return r;
+}
+function footOff(rays, d) { let m = -1; const x = d[0], y = d[1], z = d[2]; for (let i = 0; i < rays.length; i += 3) { const c = x * rays[i] + y * rays[i + 1] + z * rays[i + 2]; if (c > m) m = c; } return Math.acos(Math.min(1, m)) * 180 / Math.PI; }
+
 test('night: every place the opening moon may take is whole and clear of the words on each band\'s smallest window', () => {
   const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =');
   const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {') +
@@ -130,15 +137,14 @@ test('night: every place the opening moon may take is whole and clear of the wor
     cut(WORLD, '  function frustumFor(', '  function setFrustum(') + cut(WORLD, '  var STILL_MIN = ', '  function stillInputs(') + ' return { stillFrame, stillView }; })')();
   const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'golden', 'still-words.json'), 'utf8'));
   let bars = 0;
-  const foot = (C, I, d, boxes) => { let f = 180; for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) f = Math.min(f, M.mrAng(d, M.mrPix(C, I, px, py))); return f; };
   const whole = (C, I, d) => { const q = M.mrProj(C, I, d); if (!(q[2] > 0 && Math.abs(q[0]) < 1 && Math.abs(q[1]) < 1)) return -1; return Math.min(M.mrAng(d, M.mrRay(C, I, q[0], 1)), M.mrAng(d, M.mrRay(C, I, q[0], -1)), M.mrAng(d, M.mrRay(C, I, 1, q[1])), M.mrAng(d, M.mrRay(C, I, -1, q[1]))) - M.MRK.R; };
   let n = 0, least = 180, edge = 180;
   for (const key of Object.keys(G)) {
     const [tier, sh] = key.split('-'), [w0, h0] = sh.split('x').map(Number), F = SF.stillFrame(tier, w0, h0, FRAME0), [sw, shh] = G[key].min;
     assert.ok(F, key + ': in the tables');
     const vS = SF.stillView(F.bw, F.bh, FRAME0, {});
-    const views = (W, H, sets) => { const c = Math.max(W / F.bw, H / F.bh), aw = W / H, ty = aw >= F.bw / F.bh ? vS.tanX / aw : vS.tanY, vL = SF.stillView(W, H, FRAME0, {});
-      return [['at the cut', { W, H, tanX: ty * aw, tanY: ty }, vS.pN, sets, c], ['in its own view', { W, H, tanX: vL.tanX, tanY: vL.tanY }, vL.pN, sets, c]]; };
+    const views = (W, H, sets) => { const aw = W / H, ty = aw >= F.bw / F.bh ? vS.tanX / aw : vS.tanY, vL = SF.stillView(W, H, FRAME0, {});
+      return [['at the cut', { W, H, tanX: ty * aw, tanY: ty }, vS.pN, sets, {}], ['in its own view', { W, H, tanX: vL.tanX, tanY: vL.tanY }, vL.pN, sets, {}]]; };
     const wins = [[`${sw}x${shh}`, views(sw, shh, [G[key].small])]];
     for (const [W, Hs, Hl, shown, hidden] of G[key].bars || []) { wins.push([`${W}x${Hs}/${Hl} (the bar in and out)`, views(W, Hl, [shown, hidden])]); bars++; }
     for (const sigma of [1, -1]) for (const psi of [37, 151]) for (const up of M.MOON_UPS) {
@@ -149,10 +155,11 @@ test('night: every place the opening moon may take is whole and clear of the wor
         const sk = M.moonPlaceS(P, I, x);
         if (sk > P.thetaE - 2 * M.MRK.R - 1) continue;
         const d = M.moonBandDir(P, sk, [0, 0, 0]);
-        for (const [wn, vs] of wins) for (const [view, V, pN, sets] of vs) {
-          const C = M.mrCam(psi, pN), e = whole(C, V, d); n++; edge = Math.min(edge, e);
+        for (const [wn, vs] of wins) for (const [view, V, pN, sets, RC] of vs) {
+          if (!RC[psi]) { const C = M.mrCam(psi, pN); RC[psi] = { C, rays: sets.map((bx) => boxRays(M, C, V, bx)) }; }
+          const e = whole(RC[psi].C, V, d); n++; edge = Math.min(edge, e);
           assert.ok(e >= -1e-6, `${key} at ${wn} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the disc not whole in the window (${e.toFixed(2)} deg)`);
-          for (const bx of sets) { const f = foot(C, V, d, bx); least = Math.min(least, f);
+          for (const rays of RC[psi].rays) { const f = footOff(rays, d); least = Math.min(least, f);
             assert.ok(f >= M.MRK.FOOT - 1e-9, `${key} at ${wn} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the footprint ${f.toFixed(2)} deg from a word box (4.5)`); }
         }
       }
@@ -171,8 +178,6 @@ test('night: the opening moon keeps clear of the words along its whole stay, on 
     '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +
     cut(WORLD, '  function frustumFor(', '  function setFrustum(') + cut(WORLD, '  var STILL_MIN = ', '  function stillInputs(') + ' return { stillFrame, stillView }; })')();
   const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'golden', 'still-words.json'), 'utf8'));
-  const edge = (C, I, boxes) => { const r = []; for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) { const v = M.mrPix(C, I, px, py), l = Math.hypot(v[0], v[1], v[2]); r.push([v[0] / l, v[1] / l, v[2] / l]); } return r; };
-  const foot = (rays, d) => { let m = -1; for (const r of rays) { const c = d[0] * r[0] + d[1] * r[1] + d[2] * r[2]; if (c > m) m = c; } return Math.acos(Math.min(1, m)) * 180 / Math.PI; };
   const W8 = new Set(), KEEP = +/MOON_FOOT = ([\d.]+)/.exec(WORLD)[1];
   let n = 0, wins = 0, least = 180, out = { d: [0, 0, 0] };
   for (const key of Object.keys(G)) {
@@ -199,9 +204,9 @@ test('night: the opening moon keeps clear of the words along its whole stay, on 
           M.moonAt(P2, t + 1e-6, out); if (!(out.w > 0)) continue;
           for (const [wn, V, pN, sets, RC] of views) {
             const C = RC[psi] ? RC[psi].C : M.mrCam(psi, pN), q = M.mrProj(C, V, out.d), mx = 1 + 2 * Math.tan(M.MRK.R * Math.PI / 180) / Math.min(V.tanX, V.tanY);
-            if (!RC[psi]) RC[psi] = { C, rays: sets.map((bx) => edge(C, V, bx)) };
+            if (!RC[psi]) RC[psi] = { C, rays: sets.map((bx) => boxRays(M, C, V, bx)) };
             if (!(q[2] > 0 && Math.abs(q[0]) < mx && Math.abs(q[1]) < mx)) continue;
-            for (const rays of RC[psi].rays) { const f = foot(rays, out.d); n++; least = Math.min(least, f);
+            for (const rays of RC[psi].rays) { const f = footOff(rays, out.d); n++; least = Math.min(least, f);
               assert.ok(f >= KEEP - 1e-9, `${key} at ${wn} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x}) at ${t} s: the footprint ${f.toFixed(2)} deg from a word box (${KEEP})`); }
           }
         }
