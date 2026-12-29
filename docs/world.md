@@ -791,9 +791,9 @@ both, go with 96"). hour.js's one entropy read, written whole as
 data-seed, picks the seed, k = read mod N (opening k's seed: (11 + k *
 0x9e3779b9) mod 2^32, the world's OPENN and SEED0), before the first
 paint, and asks for that opening's still: the world's
-first frame for it, baked on the 4090 for the window's shape (twelve
-shapes: the frustum's bands; portrait below h/w 1.893 the shorter still,
-above it the taller, landscape the narrower) and the memory tier (lo: the
+first frame for it, baked in CI (docs/deploy.md, "The stills") for the window's shape (twelve
+shapes, hour.js's SHAPES: seven phone bands, 393 wide by 524 to 861 tall, taken by the
+canvas's width over its height; 1080x1080; and four wide ones, 1350 to 2268 by 1080) and the memory tier (lo: the
 phones the world gives its least memory, Android under 8 GB; hi: the
 rest) by tools/gpu/bake-stills.js, named <sky>-<k>-<tier>-<W>x<H>.avif.
 The build copies the stills from an input folder (STILLS_DIR, or stills/,
