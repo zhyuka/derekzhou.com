@@ -75,8 +75,10 @@ line in two entry formats, and main's gate went red on the ruler test until the 
 regateAnswer) a PR sharing any file with main's commits since its gate's base is brought up to date and gated again,
 the review holding through that merge of main (#361); a reviewed PR sharing only an area still merges at once.
 A doc only people read is not such a file (the hub, 03:01Z Nov 25: #427, reviewed, was re-gated at 02:54Z only
-because #414 had also edited docs/world.md, and nearly every PR edits a doc): docs/*.md is never served, and no check
-reads one's content but docs-drift's docs/structure.md, which still re-gates (bot-rules.mjs mergeSafe). Of the 7
+because #414 had also edited docs/world.md, and nearly every PR edits a doc): docs/*.md is never served, and the one doc
+a check holds to the files is docs-drift's docs/structure.md, which still re-gates (bot-rules.mjs mergeSafe). (Two checks
+read the others' text: test/unit/ripples.mjs wants the sand's two source links in docs/world.md, and 45-citations reads
+every tracked file. Neither can fail from two edits that each passed, joined.) Of the 7
 landings on main from 18:00Z Nov 24 that shared a file with main's changes since their base, 3 shared docs/world.md
 alone and would not have been re-gated; 2 shared docs/structure.md and 2 shared code.
 
