@@ -72,8 +72,11 @@ def check_diff(diff, where):
         check_text('\n'.join(ls), f'{where}, {f}')
 
 
-def git(cwd, *args):
-    r = subprocess.run(['git', '-C', cwd, *args], capture_output=True, text=True, timeout=6)
+def git(cwd, *args, timeout=6):
+    try:
+        r = subprocess.run(['git', '-C', cwd, *args], capture_output=True, text=True, errors='replace', timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError):
+        return ''
     return r.stdout if r.returncode == 0 else ''
 
 def git_parts(toks):
@@ -172,7 +175,7 @@ def flatten(cmd):
             q = c; out.append(c); i += 1; continue
         m = HEREDOC.match(cmd, i) if c == '<' else None
         if m:
-            ends.append(m.group(2)); out.append(' '); i += m.end(); continue
+            ends.append(m.group(2)); out.append(' '); i = m.end(); continue
         if c == '\n':
             out.append(' ; '); i += 1
             while ends:
