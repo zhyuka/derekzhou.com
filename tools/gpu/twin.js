@@ -4,8 +4,10 @@ const SIDE = process.argv.includes('--side');
 const [repo, build, out] = process.argv.slice(2).filter((a) => a !== '--side').map((p) => p && path.resolve(p));
 if (!repo || !build || !out) { console.error('usage: twin.js REPO BUILD OUT'); process.exit(2); }
 if (fs.existsSync(out)) { console.error('twin: ' + out + ' exists (give a new folder)'); process.exit(2); }
-fs.cpSync(build, out, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'twin-')), ship = path.join(tmp, 'ship');
+let made = false;
+process.on('exit', () => { fs.rmSync(tmp, { recursive: true, force: true }); if (!made) fs.rmSync(out, { recursive: true, force: true }); });
+fs.cpSync(build, out, { recursive: true });
 const node = (args) => execFileSync(process.execPath, args, { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] }).toString();
 node([path.join(repo, 'tools', 'parts.mjs'), 'assemble', '--ship', path.join(repo, 'src'), ship]);
 const worlds = fs.readdirSync(ship).filter((f) => /^world(\.v\d+)?\.js$/.test(f));
@@ -33,4 +35,5 @@ node([path.join(repo, 'tools', 'minify.mjs'), '--build', ship, min]);
 fs.copyFileSync(path.join(min, worlds[0]), path.join(out, worlds[0]));
 const a = fs.readFileSync(path.join(build, worlds[0])), b = fs.readFileSync(path.join(out, worlds[0]));
 if (a.equals(b)) { console.error('twin: the twin\'s ' + worlds[0] + ' is the build\'s own (the settle edit did not reach it)'); process.exit(1); }
+made = true;
 console.log('twin: ' + out + ' (' + worlds[0] + ' ' + a.length + ' -> ' + b.length + ' B)');

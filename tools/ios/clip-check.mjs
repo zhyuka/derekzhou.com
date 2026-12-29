@@ -8,6 +8,7 @@ import { start } from '../gpu/serve.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = path.resolve(process.argv[2] || 'out/clip');
 const FIX = path.join(ROOT, 'test', 'fixtures', 'clip'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-check-'));
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const BANDS = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524'];
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 

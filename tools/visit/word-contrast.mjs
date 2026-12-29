@@ -47,4 +47,4 @@ try {
       console.log(key, Object.entries(row).map(([r, q]) => `${r} ${q.ratio}`).join(', '));
     } catch (e) { console.log(key, 'error', e.message); } finally { await b.close(); }
   }
-} finally { s.server ? s.server.close() : s.close && s.close(); }
+} finally { await s.close(); }
