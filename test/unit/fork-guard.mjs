@@ -167,3 +167,11 @@ test('stills: the look-up outlives its own wait for main\'s validate, so "the ba
   const y = fs.readFileSync(path.join(DIR, 'stills.yml'), 'utf8'), need = parse(y).jobs.find((j) => j.name === 'need'), wait = +/end=\$\(\( \$\(date \+%s\) \+ (\d+) \)\)/.exec(y)[1] / 60;
   assert.ok(+need.timeout >= wait + 15, `the job's ${need.timeout} min against a wait of ${wait} min and the 15 the rest had`);
 });
+
+test('stills: a server that never comes up is said, with its log, not left to the bake to trip on', () => {
+  const bin = { curl: 'exit 7', sleep: '', node: 'case "$1" in *cfserve.js) echo "EADDRINUSE 9690";; esac', npm: '', 'xvfb-run': 'echo BAKED', grep: '' }, d = fs.mkdtempSync(path.join(TMP, 'bake-'));
+  fs.mkdirSync(path.join(d, 'served/head-twin'), { recursive: true });
+  const main = runStep(stepScript('stills.yml', 'Bake this job\'s openings'), { bin, cwd: d }), side = runStep(stepScript('stills.yml', 'This job\'s openings\' sidecars'), { bin, cwd: d });
+  assert.equal(main.code, 1); assert.equal(side.code, 0, 'the sidecars never fail the job'); assert.match(side.log, /the set goes up without sidecars/);
+  for (const r of [main, side]) { assert.match(r.log, /EADDRINUSE[^]*cfserve\.js did not answer/); assert.ok(!/BAKED/.test(r.log)); }
+});

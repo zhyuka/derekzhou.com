@@ -166,7 +166,8 @@ jobs:
           [ -d served/head-twin ] || { echo "::error::no settled twin of served/head (served.sh makes it with tools/gpu/twin.js)"; exit 1; }
           node tools/stills-twin.mjs site/index.html served/head-twin
           node tools/gpu/cfserve.js served/head-twin 9690 > "$RUNNER_TEMP/cfserve.log" 2>&1 &
-          for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9690/ && break; sleep 0.2; done
+          up=; for _ in $(seq 1 50); do if curl -fsS -o /dev/null http://127.0.0.1:9690/; then up=1; break; fi; sleep 0.2; done
+          [ -n "$up" ] || { cat "$RUNNER_TEMP/cfserve.log"; echo "::error::cfserve.js did not answer in 10 s (its log is above)"; exit 1; }
           xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --same --procs 3 --shard "$I/16" --url http://127.0.0.1:9690/ --twin served/head-twin --out "$RUNNER_TEMP/stills/shard"
       - name: This job's openings' sidecars
         env:
@@ -179,8 +180,9 @@ jobs:
           if [ "$ok" = 1 ]; then node tools/stills-twin.mjs site/index.html served/head-side || ok=0; fi
           if [ "$ok" = 1 ]; then
             node tools/gpu/cfserve.js served/head-side 9691 > "$RUNNER_TEMP/cfserve-side.log" 2>&1 &
-            for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9691/ && break; sleep 0.2; done
-            xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --side --procs 3 --shard "$I/16" --url http://127.0.0.1:9691/ --twin served/head-side --out "$RUNNER_TEMP/stills/shard" || ok=0
+            up=; for _ in $(seq 1 50); do if curl -fsS -o /dev/null http://127.0.0.1:9691/; then up=1; break; fi; sleep 0.2; done
+            [ -n "$up" ] || { cat "$RUNNER_TEMP/cfserve-side.log"; echo "::warning::cfserve.js did not answer in 10 s (its log is above)"; ok=0; }
+            [ "$ok" != 1 ] || xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-stills.js --soft --mesa --side --procs 3 --shard "$I/16" --url http://127.0.0.1:9691/ --twin served/head-side --out "$RUNNER_TEMP/stills/shard" || ok=0
           fi
           if [ "$ok" != 1 ]; then echo "::warning::this job's side pass failed: the set goes up without sidecars (stills-merge leaves out an incomplete set's)"; fi
           mkdir -p "$RUNNER_TEMP/stills/shard"; [ -f "$RUNNER_TEMP/stills/shard/bake.json" ] || echo '{}' > "$RUNNER_TEMP/stills/shard/bake.json"
