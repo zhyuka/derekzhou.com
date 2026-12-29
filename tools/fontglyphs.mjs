@@ -2,7 +2,7 @@ import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:z
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const FONTS = [
-  { cut: 'assets/fonts/Geist-400-500.sub7.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
+  { cut: 'assets/fonts/Geist-400-500.sub8.woff2', full: 'assets/fonts/Geist-Variable.woff2', role: 'sans' },
   { cut: 'assets/fonts/GeistMono-Regular.sub6.woff2', full: 'assets/fonts/GeistMono-Regular.woff2', role: 'mono' },
 ];
 const PAGES = ['index.html', '404.html', 'work.html'];
