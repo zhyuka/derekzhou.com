@@ -1,5 +1,6 @@
 {
   "tools/checks/18-lettered-name.sh": [
-    {"file": "build/site/index.html", "find": "<span class=\"visually-hidden\">Derek Zhou</span>", "with": "<span class=\"visually-hidden\">Derek</span>", "why": "the h1 lost its words"}
+    {"file": "build/site/index.html", "find": "<span class=\"visually-hidden\">Derek Zhou</span>", "with": "<span class=\"visually-hidden\">Derek</span>", "why": "the h1 lost its words"},
+    {"file": "build/site/index.html", "find": "<path", "with": "<animate attributeName=\"d\" dur=\"2s\"/><path", "why": "the lettering holds more than its one path"}
   ]
 }

@@ -20,7 +20,7 @@ for need in ['aria-hidden="true"', 'focusable="false"', 'viewBox="']:
         print('::error::the lettering svg lacks', need); fail = 1
 if len(re.findall(r'<path\b', body)) != 1 or 'fill="currentColor"' not in body:
     print('::error::the lettering must be one path filled with currentColor'); fail = 1
-if re.search(r'<(text|script|style|a|image|use|foreignObject|linearGradient|radialGradient|pattern|filter)\b|\bstyle=|href=|\bon[a-z]+=', body, re.I):
+if re.search(r'<(?!/?(path|g)\b)[a-z/!?]|\bstyle\s*=|href\s*=|\bon[a-z]+\s*=', body, re.I):
     print('::error::the lettering holds more than its drawing'); fail = 1
 vb = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', attrs)
 ar = re.search(r'\.name svg\s*\{[^}]*aspect-ratio:\s*([\d.]+)\s*/\s*([\d.]+)', css)
