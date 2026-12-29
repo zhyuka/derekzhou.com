@@ -329,16 +329,18 @@ function clickOffered() {
 test('a clicked bird lands on a letter (a slack perch: down or given up)', () => { landTest('click: down by 23 s from its send (as the page would send it, from 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }); clickOffered(); });
 const CHASE = { '960x600': [15], '390x844': [4, 15] };
 test('a bird nearing its perch is not sent round for want of progress (the chase)', () => {
-  const bad = [];
+  const bad = []; let appr = 0, round = 0;
   for (const size of SIZES) for (const seed of [...new Set([...Array.from({ length: N }, (_, i) => i + 1), ...(CHASE[size] || [])])]) {
     const p = play('click', size, seed);
+    for (const tr of p.tracks) appr += tr.some((q) => q.st === 'appr');
     for (const tr of p.tracks) for (let i = 1; i < tr.length; i++) {
-      if (tr[i].st !== 'round' || tr[i - 1].st !== 'appr') continue;
+      if (tr[i].st !== 'round' || tr[i - 1].st !== 'appr') continue; round++;
       const ago = tr.find((q) => q.t >= tr[i].t - 4 && q.rng !== undefined), gain = ago && tr[i - 1].rng !== undefined ? ago.rng - tr[i - 1].rng : NaN;
       if (gain > 2) bad.push(`${size} seed ${seed}: round at ${(tr[i].t - p.t0).toFixed(1)} s, ${gain.toFixed(1)} m nearer its perch than 4 s before`);
     }
   }
-  console.log(`# chase: sent round while nearing its perch: ${bad.length}` + (bad.length ? '\n#   ' + bad.join('\n#   ') : ''));
+  assert.ok(N < 4 || appr >= 12, `only ${appr} birds on their way to a perch`);
+  console.log(`# chase: ${appr} birds on their way, ${round} sent round; sent round while nearing its perch: ${bad.length}` + (bad.length ? '\n#   ' + bad.join('\n#   ') : ''));
   assert.equal(bad.length, 0, bad.join('; '));
 });
 test('a gull carried off its last leg again and again goes round on its fourth way in, never chasing its perch on and on', () => {
