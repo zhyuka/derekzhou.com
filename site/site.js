@@ -23,24 +23,38 @@
   function plain() { if (failed) return; failed = true; if (!shown && (!ou || v.getAttribute('src') == ou)) { v.setAttribute('src', url); play(); } }
   if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
     try {
-      var ms = new MS(), sb = null, buf = null, open = false; ou = URL.createObjectURL(ms);
+      var ms = new MS(), sb = null, c = new Uint8Array(0), n = 0, end = 0, cut = 0, head = 0, frags = 0, put = 0, done = false, open = false; ou = URL.createObjectURL(ms);
+      var take = function (b) {
+        if (n + b.length > c.length) { var g = new Uint8Array(Math.max(2 * c.length, n + b.length)); g.set(c.subarray(0, n)); c = g; }
+        c.set(b, n); n += b.length;
+        for (var z; end + 8 <= n && (z = (c[end] << 24 | c[end + 1] << 16 | c[end + 2] << 8 | c[end + 3]) >>> 0) >= 8 && end + z <= n;) {
+          end += z;
+          if (c[end - z + 4] == 109 && c[end - z + 5] == 100 && c[end - z + 6] == 97 && c[end - z + 7] == 116) { cut = end; if (++frags == 8) head = end; }
+        }
+      };
       var go = function () {
-        if (failed || !open || !buf || sb) return;
-        var c = new Uint8Array(buf), t = '';
-        for (var i = 4; i + 8 < c.length && i < 65536; i++) if (c[i] == 97 && c[i + 1] == 118 && c[i + 2] == 99 && c[i + 3] == 67) { t = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + c[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
-        if (!t || !MS.isTypeSupported(t)) { plain(); return; }
+        if (failed || !open || (sb && sb.updating) || (!head && !done)) return;
         try {
-          var d = new DataView(buf), at = 0, n = 0, rest = null;
-          while (at + 8 <= buf.byteLength && n < 16) { var z = d.getUint32(at); if (z < 8) break; if (d.getUint32(at + 4) == 0x6d646174) n += 2; at += z; }
-          rest = at < buf.byteLength ? buf.slice(at) : null;
-          sb = ms.addSourceBuffer(t);
-          sb.addEventListener('updateend', function () { try { if (rest) { var r = rest; rest = null; sb.appendBuffer(r); } else if (ms.readyState == 'open') ms.endOfStream(); } catch (e) { plain(); } });
-          sb.addEventListener('error', plain);
-          sb.appendBuffer(buf.slice(0, at));
+          if (!sb) {
+            var t = '';
+            for (var i = 4; i + 8 < n && i < 65536; i++) if (c[i] == 97 && c[i + 1] == 118 && c[i + 2] == 99 && c[i + 3] == 67) { t = 'video/mp4; codecs="avc1.' + [5, 6, 7].map(function (k) { return ('0' + c[i + k].toString(16)).slice(-2); }).join('') + '"'; break; }
+            if (!t || !MS.isTypeSupported(t)) { plain(); return; }
+            sb = ms.addSourceBuffer(t);
+            sb.addEventListener('updateend', go);
+            sb.addEventListener('error', plain);
+          }
+          var to = !put ? head || n : done ? n : sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - v.currentTime < .7 ? cut : put;
+          if (to > put) { sb.appendBuffer(c.subarray(put, to)); put = to; } else if (done && ms.readyState == 'open') ms.endOfStream();
         } catch (e) { plain(); }
       };
       ms.addEventListener('sourceopen', function () { open = true; URL.revokeObjectURL(ou); go(); });
-      fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (!b) { plain(); return; } buf = b; go(); }, plain);
+      fetch(url).then(function (r) {
+        if (!r.ok) { plain(); return; }
+        var rd = r.body && r.body.getReader ? r.body.getReader() : null;
+        if (!rd) return r.arrayBuffer().then(function (b) { take(new Uint8Array(b)); done = true; go(); });
+        c = new Uint8Array(+r.headers.get('content-length') || 0);
+        return (function next() { return rd.read().then(function (x) { if (failed) { rd.cancel(); return; } if (x.done) done = true; else take(x.value); go(); return x.done || next(); }); })();
+      }).then(null, plain);
       v.disableRemotePlayback = true; v.setAttribute('src', ou);
     } catch (e) { failed = false; ou = ''; plain(); }
   } else v.setAttribute('src', url);

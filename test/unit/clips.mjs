@@ -224,3 +224,94 @@ test('clips: the cut: a drag holds the clip still, before the catch-up or in it;
   const B = cutPage(); B.first(() => {}); B.v.paused = true; assert.equal(B.cut(), true, 'never shown: the world comes in as it is'); assert.ok(!B.CLIP.on && B.W.steps === 0 && !B.cls.has('on'));
   for (const o of [{ none: true }, { reduced: true }]) { const C1 = cutPage(o); let go = 0; C1.first(() => { go++; }); assert.ok(!C1.CLIP.on && C1.v.src === null && go === 1, `${Object.keys(o)[0]}: no clip asked, the boot goes at once`); }
 });
+
+function feedSite({ status = 200, stream = true, failAt = -1 } = {}) {
+  const clip = C.fragment(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'clip', 'clip.mp4'))), log = [];
+  const ends = []; for (let at = 0; at + 8 <= clip.length;) { const z = clip.readUInt32BE(at); at += z; if (clip.toString('latin1', at - z + 4, at - z + 8) === 'mdat') ends.push(at); }
+  const S = { clip, ends, log, sent: 0, done: false, reads: [], ms: null, sb: null, appended: [] };
+  const video = { muted: false, currentTime: 0, a: {}, setAttribute(n, x) { this.a[n] = x; log.push(['src', x]); }, getAttribute(n) { return this.a[n] ?? null; }, play: () => Promise.resolve(), classList: { add() {} }, requestVideoFrameCallback() {} };
+  class SB {
+    constructor() { this.updating = false; this.l = {}; this.buffered = { get length() { return S.appended.length ? 1 : 0; }, end: () => S.ends.filter((e) => e <= S.appended.reduce((a, b) => a + b.length, 0)).length * 0.1 }; }
+    addEventListener(k, f) { this.l[k] = f; }
+    appendBuffer(b) { if (this.updating) throw new Error('append while updating'); this.updating = true; S.appended.push(Buffer.from(b.buffer, b.byteOffset, b.byteLength)); log.push(['append', b.byteLength, S.sent, S.done]); }
+  }
+  class MMS {
+    static isTypeSupported() { return true; }
+    constructor() { S.ms = this; this.readyState = 'closed'; this.l = {}; }
+    addEventListener(k, f) { this.l[k] = f; }
+    addSourceBuffer(t) { log.push(['type', t]); return (S.sb = new SB()); }
+    endOfStream() { log.push(['end']); this.readyState = 'ended'; }
+  }
+  const reader = { read: () => new Promise((ok, no) => S.reads.push([ok, no])), cancel() {} };
+  const ctx = {
+    document: { documentElement: { style: { getPropertyValue: () => '"/assets/clip/abcd1234/day-3-393x676"' } }, querySelector: (s) => (s === 'video' ? video : null), getElementById: () => null },
+    navigator: { userAgent: IPHONE, maxTouchPoints: 5 }, ManagedMediaSource: MMS, URL: { createObjectURL: () => 'blob:clip', revokeObjectURL() {} },
+    requestAnimationFrame: () => 0, matchMedia: () => ({ matches: false }),
+    fetch: (u) => { log.push(['fetch', u]); return Promise.resolve({ ok: status === 200, status, headers: { get: (k) => (k === 'content-length' ? String(clip.length) : null) }, body: stream ? { getReader: () => reader } : null, arrayBuffer: () => Promise.resolve(clip.buffer.slice(clip.byteOffset, clip.byteOffset + clip.length)) }); },
+  };
+  ctx.window = ctx;
+  vm.runInNewContext(SITE, ctx);
+  const flush = () => new Promise((ok) => setImmediate(() => setImmediate(ok)));
+  S.video = video;
+  S.open = async () => { S.ms.readyState = 'open'; S.ms.l.sourceopen(); await flush(); };
+  S.send = async (k) => {
+    await flush();
+    const r = S.reads.shift(); if (!r) throw new Error('no read waiting');
+    if (S.sent >= failAt && failAt >= 0) { r[1](new Error('cut off')); await flush(); return; }
+    if (S.sent >= clip.length) { S.done = true; r[0]({ done: true, value: undefined }); } else { const b = clip.subarray(S.sent, Math.min(clip.length, S.sent + k)); S.sent += b.length; r[0]({ done: false, value: new Uint8Array(b) }); }
+    await flush();
+  };
+  S.settle = async () => { if (S.sb && S.sb.updating) { S.sb.updating = false; S.sb.l.updateend(); } await flush(); };
+  S.appends = () => log.filter((x) => x[0] === 'append');
+  return S;
+}
+
+test('clips: on iOS the head goes in as soon as its eight fragments have come, the rest once all of it is in, so the first frame no longer waits for the whole clip', async () => {
+  const S = feedSite(); await S.open();
+  const head = S.ends[7];
+  while (S.sent < head) { assert.equal(S.appends().length, 0, 'nothing appended before the head is whole (' + S.sent + ' of ' + head + ')'); await S.send(4096); }
+  const [a1] = S.appends();
+  assert.ok(a1, 'the head appended the moment its eighth fragment came');
+  assert.equal(a1[1], head, 'the first append: the init segment, the index and the first eight fragments, no more');
+  assert.equal(a1[3], false, 'before the clip was all in');
+  assert.ok(S.log.find((x) => x[0] === 'type')[1].startsWith('video/mp4; codecs="avc1.'), 'the codec read from the clip\'s own avcC');
+  await S.settle();
+  while (S.sent < S.clip.length) { await S.send(4096); await S.settle(); }
+  assert.equal(S.appends().length, 1, 'while a second of the head is still ahead, nothing more until the clip is all in');
+  await S.send(4096);
+  assert.equal(S.appends().length, 2, 'then the rest in one append');
+  await S.settle();
+  assert.deepEqual(S.log[S.log.length - 1], ['end'], 'and the stream ended');
+  assert.ok(Buffer.concat(S.appended).equals(S.clip), 'the appends are the clip\'s bytes, in order, each once');
+  assert.ok(!S.log.some((x) => x[0] === 'src' && !/^blob:/.test(x[1])), 'never the plain address');
+});
+
+test('clips: on a slow link the fragments in hand go in as the time ahead runs short (under 0.7 s), each append ending on a fragment', async () => {
+  const S = feedSite(); await S.open();
+  while (S.sent < S.ends[7]) await S.send(4096);
+  await S.settle();
+  S.video.currentTime = 0.4;
+  await S.send(12000);
+  const a = S.appends();
+  assert.equal(a.length, 2, 'a second append before the clip is all in');
+  assert.ok(S.ends.includes(a[0][1] + a[1][1]), 'it ends where a fragment ends');
+  assert.ok(a[0][1] + a[1][1] <= S.sent, 'only bytes in hand');
+  await S.settle();
+  while (!S.done) { await S.send(8192); await S.settle(); }
+  await S.settle();
+  assert.ok(Buffer.concat(S.appended).equals(S.clip), 'the appends are the clip\'s bytes, in order, each once');
+  assert.deepEqual(S.log[S.log.length - 1], ['end']);
+});
+
+test('clips: the clip is read whole as before where its body cannot be read as it comes, the head still first; a refused or cut-off fetch plays from the address', async () => {
+  const S = feedSite({ stream: false }); await S.open(); await S.settle(); await S.settle();
+  const a = S.appends();
+  assert.deepEqual(a.map((x) => x[1]), [S.ends[7], S.clip.length - S.ends[7]], 'no stream: the head, then the rest');
+  assert.ok(Buffer.concat(S.appended).equals(S.clip));
+  for (const o of [{ status: 404 }, { failAt: 8192 }]) {
+    const F = feedSite(o); await F.open();
+    if (o.failAt) { await F.send(4096); await F.send(4096); await F.send(4096); }
+    await new Promise((ok) => setImmediate(ok));
+    assert.ok(F.log.some((x) => x[0] === 'src' && x[1] === '/assets/clip/abcd1234/day-3-393x676.mp4'), JSON.stringify(o) + ': the plain address');
+  }
+});

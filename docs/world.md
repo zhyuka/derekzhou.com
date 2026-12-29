@@ -864,6 +864,19 @@ time as a clip, play over the still while the world starts, and the world cuts i
   its address; first frames 1.2-2.4 s against 1.4-1.7 s, the world shown at 6.1-7.7 s against 6.0-8.1 s. (Safari
   gave the media source's frames a presentation time with an offset; their gaps, 0.31-0.85 s, agree that it stood.)
   So Macs keep the address.
+- **The feed (iOS and iPadOS).** (The hub, 2026-12-29: "the first moving frame no longer waits for the whole 400 to
+  640 KB".) site.js reads the clip as it comes (its one fetch's body, read chunk by chunk) and appends its head, the
+  init segment, the index and the first eight fragments (1.07 s, 15-55 KB), the moment the eighth fragment is in. The
+  rest goes in once all of it has come, in one append, as before; on a link too slow for that, what has come goes in,
+  whole fragments only, whenever less than 0.7 s is left ahead of the playing frame. The head stays small and first
+  even when the whole clip is in hand: WebKit took 4 s to take in a whole clip in one append while the world booted.
+  Where the body cannot be read as it comes, the clip is read whole and goes in head first, as before; a refused
+  fetch, a body cut off or a codec WebKit cannot play leaves the plain address, as before. test/unit/clips.mjs pins
+  the appends. Measured headless (Chromium as an iPhone at 375x667, its MediaSource standing in, a day clip of
+  638 KB, two cold and two return visits a link, base against head): on a 2.6 MB/s link at 90 ms the first frame came
+  at 0.47 s against 0.74 s cold and 0.27 against 0.52 return; at 375 KB/s and 150 ms, 1.26 s against 3.03 s cold;
+  at 94 KB/s and 300 ms, 3.9 s against 11.0 s cold; at 8 MB/s with the CPU slowed four times, 0.34 s against 0.37 s.
+  The clip never stood (no gap over 100 ms by its own clock) on any of them.
 - **The clip first.** (The hub, 2026-12-28; the owner, on cutting the wait before the opening moves: "Yes".) Where a
   clip is on its way, the world's boot waits for the clip's first frame on screen, two frames on (456 clipFirst, asked
   by 520 bootSoon after the page's paint). On a real iPhone (SE 3, cold) stage B's filter probe held the page from 382
