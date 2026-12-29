@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawn, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { start } from '../gpu/serve.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = path.resolve(process.argv[2] || 'out/clip');
 const FIX = path.join(ROOT, 'test', 'fixtures', 'clip'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-check-'));
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const BANDS = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524'];
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
@@ -24,12 +26,9 @@ execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs'), '--plain'
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
 if (!/<video class="clip"/.test(html) || !/class="still" data-clips/.test(html)) { console.error('clip-check: the build did not place the set (no video, or no data-clips cue)'); process.exit(1); }
 
-const PORT = 9799, srv = spawn(process.execPath, [path.join(ROOT, 'tools', 'gpu', 'cfserve.js'), site, String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
 const ranged = [], seen = [];
-let part = '';
-srv.stdout.on('data', (d) => { const ls = (part + String(d)).split('\n'); part = ls.pop(); for (const l of ls) { try { const j = JSON.parse(l); if (!j.p) continue; seen.push(j.code + ' ' + j.p); if (/\.mp4/.test(j.p)) ranged.push(j.code); } catch (e) { } } });
-await new Promise((ok) => setTimeout(ok, 800));
-const lab = (out = OUT, extra = {}) => execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), `http://127.0.0.1:${PORT}/`, out, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1', ...extra } });
+const srv = await start(site, { line: (l) => { const j = JSON.parse(l); seen.push(j.code + ' ' + j.p); if (/\.mp4/.test(j.p)) ranged.push(j.code); } });
+const lab = (out = OUT, extra = {}) => execFileSync('bash', [path.join(ROOT, 'tools', 'ios', 'run.sh'), srv.url, out, '60'], { stdio: 'inherit', env: { ...process.env, LAB_CLIP: '1', ...extra } });
 function faulted(dir) {
   const d = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => fs.existsSync(path.join(dir, x, 'wv-clip.txt')));
   if (!d) return 'no readings';
@@ -64,7 +63,7 @@ try {
     lab(OUT + '-' + f, { LAB_FAULT: f }); await drain();
     console.log(`clip-check fault ${f}: ` + faulted(OUT + '-' + f));
   }
-} finally { srv.kill(); }
+} finally { srv.close(); }
 if (!seen.length) { console.error('clip-check: FAIL: the Simulator never loaded the page (no request reached the server in two launches): the Simulator\'s, not the clip\'s'); process.exit(1); }
 
 const dev = fs.readdirSync(OUT).find((d) => fs.existsSync(path.join(OUT, d, 'wv-clip.txt')));

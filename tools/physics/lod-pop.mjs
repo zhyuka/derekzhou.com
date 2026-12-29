@@ -1,7 +1,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import url from 'node:url';
 import { landAt, landFull, s1Slope, s1Rb, setRoundNear } from './dune-census.mjs';
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '../..');
-const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+const A = {}; for (let i = 2; i < process.argv.length; i++) { const v = process.argv[i + 1], bare = v === undefined || v.startsWith('--'); A[process.argv[i].replace(/^--/, '')] = bare ? true : v; if (!bare) i++; }
 export function clipmapSpec(root = ROOT) {
   const vs = fs.readFileSync(path.join(root, 'src/world/350-shaders-scene.js'), 'utf8');
   const m = vs.match(/float m = clamp\(\(d - \(uLev\.w - ([0-9.]+)\) \* uLev\.z\) \/ \(([0-9.]+) \* uLev\.z\), 0\.0, 1\.0\);/);

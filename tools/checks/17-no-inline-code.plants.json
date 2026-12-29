@@ -1,5 +1,7 @@
 {
   "tools/checks/17-no-inline-code.sh": [
-    {"file": "build/site/index.html", "find": "<main>", "with": "<script>1</script><main>", "why": "an inline script"}
+    {"file": "build/site/index.html", "find": "<main>", "with": "<script>1</script><main>", "why": "an inline script"},
+    {"file": "build/site/index.html", "find": "<main>", "with": "<script src=\"/site.js\"></script><script>1</script><main>", "why": "an inline script on the line of a served one"},
+    {"file": "build/site/work.html", "find": "<main", "with": "<main style='color: red'", "why": "an inline style in single quotes"}
   ]
 }

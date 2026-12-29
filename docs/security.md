@@ -10,7 +10,7 @@ lettered name keeps its words" fails if the h1 loses its visually hidden
 words, the drawing loses aria-hidden or grows anything but its one
 currentColor path, or the stylesheet stops reserving its box.
 External JS and CSS files (enables strict CSP with no unsafe-inline —
-CI greps index.html and 404.html for inline style, handlers and script).
+CI greps index.html, 404.html and work.html for inline style, handlers and script).
 site/\_headers: script-src 'self' https://static.cloudflareinsights.com;
 style-src 'self'; connect-src https://cloudflareinsights.com
 https://derekzhou.com/cdn-cgi/rum (the home page's, / and /index.html, with 'self' first:
@@ -31,8 +31,10 @@ for on iOS and iPadOS site.js feeds the clip through ManagedMediaSource, whose o
 address (a clip played from its own address stops while the GPU process compiles the world's programs);
 it fetches the clip itself, a literal /assets/clip/ path from 'self' (the same file the video element
 downloads everywhere else), under the connect-src 'self' already there.
+The world fetches one thing, the opening still's sidecar, a literal /assets/still/ path from 'self' (2026-12-09), under
+the same connect-src.
 Otherwise WebGL2 from same-origin scripts, that one worker, no other blobs,
-no other fetches, no eval; Web Audio only after the visitor presses the sound icon
+no other fetches but the sound's (next), no eval; Web Audio only after the visitor presses the sound icon
 (the switch, sound.js, makes the one AudioContext inside that press and fetches its one
 sheet of notes, a literal /assets/sound/ path from 'self', hence the home page's connect-src
 'self'; no module, worklet or media element; Permissions-Policy's autoplay=() stays, as
@@ -48,9 +50,10 @@ JavaScript Detections (Bot Fight Mode) also injects an inline script;
 the CSP still blocks it (its hash changes every request), and turning
 it off is a dashboard choice for the owner.
 CI checks that security.txt has not expired.
-CI step "Absences are enforced" (scoped to index.html, 404.html, site.js,
-hour.js, the five minified scripts as written (src/'s
-world.js, the kits and inkbirds.js), the wing model, plan.js,
+CI step "Absences are enforced" (scoped to index.html, 404.html, work.html
+(its paragraphs left out of the vocabulary), site.js,
+hour.js, the seven minified scripts as written (src/'s
+world.js, the kits, inkbirds.js, sound.js and score.js), the wing model, plan.js,
 plus style.css for cursors and a bird rule, and \_headers for a bird
 script's name — never to this prose) fails on:
 arrows/cookie/analytics/Loading/navigation-role vocabulary in the HTML;
@@ -75,30 +78,34 @@ the owner, 2026-12-26), any sound
 outside sound.js and score.js (the one AudioContext the switch's, made once; the score builds only on it), and any worker but the plan's (one, started by the world by its
 literal name); any dev or record hook (window.__*, window.claude,
 console) or an attribute read on `<html>` but the hour's data-sky,
-data-sky-at and data-seed; and any `cursor:` rule in the stylesheet (OS cursors
+data-sky-at, data-seed and data-look; and any `cursor:` rule in the stylesheet (OS cursors
 only). And the old 2D birds stay retired (absence 7): it fails on a
 birds.vN.js in site/ or src/; on a bird class (bird in any class list,
 in either quotes), a polyline or a birds.vN.js named in index.html,
 404.html or \_headers; on a .bird rule or a [class=bird] selector in the
 stylesheet; or on skyAir, SKYAIR, handover, handTo, HASSVG, DISSOLVE_S,
 bootWaitWhy or handoverToldMs in any script; CI step "The world's page
-loads in order" fails on a bird class or a polyline in the page too.
+loads in order" fails on a bird class or a polyline in the page too, and
+holds the script order (the world and the kits first, parser-blocking after
+the footer (the first-paint hold), fetchpriority high, then the wing model,
+the ink birds and the score, deferred, low; the head's one link rel=expect
+blocking=render; no script async).
 CI step "The world's rules" (world_rules.py) adds: every script tag
-tagged for Rocket Loader; every home-scope CSP (and 404.html's meta)
+tagged for Rocket Loader; every page's CSP (/, /index.html, /404.html,
+/work, and 404.html's meta)
 with exactly script-src 'self' https://static.cloudflareinsights.com and
 connect-src https://cloudflareinsights.com
-https://derekzhou.com/cdn-cgi/rum, and none on /*; no diagnostics,
+https://derekzhou.com/cdn-cgi/rum ('self' before them on / and /index.html
+alone), and none on /*; no diagnostics,
 control or lab page; the world's
 listeners only in world.js and only by name (its two on the plan's
-worker, its answer and its failure, one each); the script order (the
-world and the kits first, parser-blocking after the footer (the
-first-paint hold), fetchpriority high, then the wing model and the ink
-birds, deferred, low; the head's one link rel=expect blocking=render; no script async); the plan's worker (rule 2b: at most one, plan.js,
+worker, its answer and its failure, one each); the plan's worker (rule 2b: at most one, plan.js,
 by its literal name; its block in \_headers exactly its immutable cache
 and default-src 'none', worker-src exactly 'self' where it is started;
 its code the world's own spans verbatim, stamped with their md5; rule 4:
 pure arithmetic, no DOM, window, storage, network, entropy or clock, one
-listener, message, and two postMessage calls, its answer and its refusal);
+listener, message, and three postMessage calls, its two answers (the first
+frame's plan, then the rest) and its refusal);
 the scripts' text read from src/ (world_rules.py site build/src); and the
 owner's rule as code: the composite takes no words input (its uniforms a
 fixed list: a new one is a deliberate change there), the old lift's parts
@@ -114,7 +121,8 @@ rewrites the script tags and re-executes them through dynamic .src
 assignment — a TT sink — so require-trusted-types-for 'script' kills
 every script on the page on every TT-enforcing browser (verified by
 reproduction). If Rocket Loader is ever disabled in the Cloudflare
-dashboard, re-add to the three home-scope CSP blocks:
+dashboard, re-add to the four pages' CSP blocks (/, /index.html,
+/404.html and /work) and 404.html's meta tag:
   ; require-trusted-types-for 'script'; trusted-types
 CSP rules are scoped per HTML path with NO overlapping rules: Cloudflare
 Pages COMBINES same-named headers from every matching rule (it does not
@@ -130,7 +138,8 @@ Nothing but the site is served: the site is the build of site/ and src/
 (tools/build.mjs; dist/ is the Pages project's build output directory), and
 CLAUDE.md, .github/ and the font scripts stay outside it (404 from the
 site, a percent-encoded spelling such as /%43LAUDE.md too). The
-repository is private (2026-11-03). Before the move Pages served the
+repository was private from 2026-11-03 and has been public since
+2026-11-23 at the latest (below). Before the move Pages served the
 repository's root, and /%43LAUDE.md reached this file past the
 exact-path redirects of /CLAUDE.md and /.github/* (Cloudflare matches a
 redirect on the raw path); those two lines left \_redirects with the
@@ -141,15 +150,15 @@ reach it) and answers from it when the deployment has no file there: so
 after a file leaves the site, its old URL can still answer 200 for up to a
 week. A \_redirects rule is checked first: site/\_redirects sends the
 repository's old root files (/CLAUDE.md, /%43LAUDE.md, /.gitignore, the
-font scripts, /.github/*) home with a 301 until those entries expire
-(2026-11-12). CI
+font scripts, /.github/*) home with a 301. It was meant to last until those
+entries expired (2026-11-12) and is there still. CI
 fails if site/ holds anything but the kinds of file the site serves
-(HTML, CSS, JS, WOFF2, PNG, SVG, robots.txt, security.txt, the fonts'
+(HTML, CSS, JS, WOFF2, PNG, SVG, assets/sound/'s MP3, robots.txt, security.txt, the fonts'
 OFL.txt, \_headers, \_redirects, \_routes.json) or a file of the
 repository's own, or if the root holds anything but its own (.github/,
-.gitignore, CLAUDE.md, the two font scripts, site/, a functions/ folder,
+.gitignore, .claude/, CLAUDE.md, RULES.json, docs/, test/, the two font scripts, site/, a functions/ folder,
 and the build's: .gitattributes, package.json, package-lock.json, src/,
-tools/, node_modules/ once npm ci has run): a new kind of file is a
+tools/, node_modules/ once npm ci has run, build/ once it has built): a new kind of file is a
 deliberate change to those lists. robots.txt blocks: GPTBot, ClaudeBot,
 CCBot, Google-Extended, ChatGPT-User, Bytespider, anthropic-ai, cohere-ai,
 FacebookBot.

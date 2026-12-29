@@ -1,4 +1,4 @@
-import { test, assert, golden, WORLD } from '../unit-lib.mjs';
+import { test, assert, golden, ROOT, WORLD } from '../unit-lib.mjs';
 const { flyLand, measure, report, HOURS, MIST_BY_SKY, DUNE_MIN, NEAR } = await import('../../tools/visit/ruler.mjs');
 
 test('ruler: a 10-minute visit on two lands, measured, the same twice', () => {
@@ -30,7 +30,7 @@ test('ruler: the 16 openings\' land at the cut, pinned; a land opens over dunes 
   golden('ruler.cut', rows);
 });
 test('ruler: the mist at the cut is by the visit\'s moisture (AIR\'s weather, when in the world)', () => {
-  if (!MIST_BY_SKY) return;
+  assert.ok(MIST_BY_SKY, 'the ruler reads no AIR_MIST in the world (its mist by the sky is unmeasured)');
   const at = (k) => measure(flyLand(k, 5), 'dawn', k + 16, 0.5, 600);
   const k3 = at(3), k4 = at(4);
   assert.equal(k3.sky0, 'firstlight');
@@ -76,11 +76,11 @@ test('ruler: viewsFor keeps the night view for the table\'s heading and for an o
 
 test('ruler: looksKey moves with a cloud, the opening\'s view, the words and the table, not with a comment or the sky', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-  const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'looks-key-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'looks-key-'));
   const files = [...LR.KEY_INPUTS.map((x) => (Array.isArray(x) ? x[0] : x)), ...LR.MEASURE_INPUTS, 'src/world/glsl/sky-body.glsl'];
-  for (const f of files) { fs.mkdirSync(path.join(d, path.dirname(f)), { recursive: true }); fs.copyFileSync(path.join(root, f), path.join(d, f)); }
+  for (const f of files) { fs.mkdirSync(path.join(d, path.dirname(f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(d, f)); }
   const k0 = await LR.looksKey(d);
-  assert.equal(k0, await LR.looksKey(root), 'the copy keys as the tree');
+  assert.equal(k0, await LR.looksKey(ROOT), 'the copy keys as the tree');
   assert.match(k0, /^[0-9a-f]{16}$/);
   const edit = async (f, a, b, moves, why) => {
     const p = path.join(d, f), src = fs.readFileSync(p, 'utf8'); assert.ok(src.includes(a), `${f}: ${a} not found`);
@@ -124,8 +124,8 @@ test('ruler: the gate measures the looks when looksKey moved, and its answer is 
 const DEST_MIN = 14 * 60;
 const DEST_R = Math.max(...[...(await import('node:fs')).readFileSync(new URL('./flight-sim.mjs', import.meta.url), 'utf8').matchAll(/\[(\d+), 3200\]/g)].map((m) => +m[1]));
 const destOf = (land) => land.places.filter((p) => p.kind === 'destination');
-const DEST_LANDS = Array.from({ length: 16 }, (_, k) => flyLand(k, DEST_MIN)), DEST_ANY = DEST_LANDS.some((l) => destOf(l).length > 0);
-test('ruler: the horizon destination: one a land on the landing heading 6-10 km out, reached in 8-14 min, the same from any path, passed by the slip', { todo: DEST_ANY ? false : 'LAND: no destination in any kit yet (C.poi({ kind: \'destination\', x, z, r, top, pass }))' }, () => {
+const DEST_LANDS = Array.from({ length: 16 }, (_, k) => flyLand(k, DEST_MIN));
+test('ruler: the horizon destination: one a land on the landing heading 6-10 km out, reached in 8-14 min, the same from any path, passed by the slip', () => {
   assert.ok(DEST_R >= 800, `the widest form flight-sim.mjs flies past: ${DEST_R} m`);
   for (let k = 0; k < 16; k++) {
     const land = DEST_LANDS[k], D = destOf(land);

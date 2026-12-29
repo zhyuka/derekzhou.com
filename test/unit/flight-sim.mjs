@@ -55,7 +55,7 @@ function face(L, x, y, z, t = 0, aw = [0, 0]) {
   return m;
 }
 function dragged(seed, secs, real) {
-  const L = solids(seed, real), AW = AWS[seed % AWS.length], F = MAKE(G, L, AW), { SIM, CS, INP } = F, r = lcg(seed * 2654435761);
+  const L = solids(seed, real), AW = AWS[seed % AWS.length], F = MAKE(G, L, AW), { SIM, CS } = F, r = lcg(seed * 2654435761);
   const CL = L.map((C) => ({ air: C.air, dL: C.dL, obst: C.obst.filter((o) => o.cloud) }));
   let drag = null, turnSteps = 0, turnPlans = 0, flips = 0, lastSv = 0, jerk = 0, lastAy = 0, near = 1e9, nearCl = 1e9;
   for (let k = 0; k < secs * 60; k++) {

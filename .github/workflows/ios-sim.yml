@@ -16,12 +16,15 @@ on:
         required: false
   pull_request:
     types: [opened, synchronize, labeled]
-    paths: [tools/ios/**, .github/workflows/ios-sim.yml, src/world/456-clip-cut.js, site/hour.js, site/style.css, site/index.html, site/_headers, tools/clips.mjs, tools/build.mjs, tools/gpu/cfserve.js, test/fixtures/clip/**]
+    paths: [tools/ios/**, .github/workflows/ios-sim.yml, src/world/456-clip-cut.js, site/hour.js, site/style.css, site/index.html, site/_headers, tools/clips.mjs, tools/build.mjs, tools/gpu/cfserve.js, tools/gpu/serve.js, test/fixtures/clip/**]
 permissions:
   contents: read
 concurrency:
   group: ios-sim-${{ github.ref }}
   cancel-in-progress: true
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 jobs:
   sim:
     if: (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'iphone') && (inputs.film || '0') == '0'
@@ -29,6 +32,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - name: The page
         id: plan
         env:
@@ -70,6 +74,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci --no-audit --no-fund --ignore-scripts
@@ -95,6 +100,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - name: Films of the cut
         env:
           URL: ${{ inputs.url || 'https://derekzhou.com/' }}

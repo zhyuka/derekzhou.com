@@ -1,6 +1,9 @@
 {
   "tools/checks/19-page-words.sh": [
     {"file": "build/site/index.html", "find": "Product&nbsp;Development.", "with": "Product&nbsp;Development!", "why": "the line under the name changed"},
-    {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"Planted ", "why": "words the source has and the page does not say"}
+    {"file": "src/work/projects.json", "find": "\"paragraphs\": [\n    \"", "with": "\"paragraphs\": [\n    \"Planted ", "why": "words the source has and the page does not say"},
+    {"file": "build/site/index.html", "find": "</footer>", "with": "</footer><p>And more</p>", "why": "words on the page beside its own"},
+    {"file": "build/site/404.html", "find": "<main>", "with": "<main><p>Oops</p>", "why": "words on the 404 page beside its own"},
+    {"file": "build/site/index.html", "find": "<meta property=\"og:title\" content=\"Derek Zhou", "with": "<meta property=\"og:title\" content=\"D. Zhou", "why": "a share title that is not the page's"}
   ]
 }

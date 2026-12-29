@@ -94,7 +94,7 @@ export function render(html, paragraphs) {
   if (!paragraphs.length) return frame;
   const p = (x, i) => `${i ? '        ' : '      '}<p>${markup(x)}</p>`, rest = paragraphs.slice(1).map((x) => p(x, 1));
   const block = ['    <div class="prose">', p(paragraphs[0], 0), ...(rest.length ? ['      <div class="rest">', ...rest, '      </div>'] : []), '    </div>'].join('\n');
-  return frame.replace(END, '\n' + block + END);
+  return frame.replace(END, () => '\n' + block + END);
 }
 
 export function words(paragraphs) {

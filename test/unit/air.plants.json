@@ -48,6 +48,7 @@
     {"file": "src/score.js", "find": "return a ? [WIND_DAY * a[0], a[2]] : [0, 0];", "with": "return { afterglow: [0.35, 1], bluehour: [0.2, 0.65] }[id] || [0.2, 0.65];", "why": "the score with a breeze of its own by sky"},
     {"file": "src/world/215-air.js", "find": "for (c = 0; c < AIR_NC; c++) AIR_WX[c] = A[c] + (B[c] - A[c]) * q;", "with": "for (c = 0; c < AIR_NC; c++) AIR_WX[c] = k < 0.5 ? A[c] : B[c];", "why": "the wind jumps at a change of sky"},
     {"file": "src/world/210-cloud-volumes-baking.js", "find": "var sd = keyAt(V), cy", "with": "var sd = dirAzEl(V.light.sunAz, 9), cy", "why": "the clouds baked along a sun of their own"},
-    {"file": "src/world/215-air.js", "find": "function airMoist(V) { return 1 - airEase(AIR_MOIST[0], AIR_MOIST[1], u10Of(V)); }", "with": "function airMoist(V) { return 1; }", "why": "the pools blind to the wind (mist and fog pools on a windy visit)"}
+    {"file": "src/world/215-air.js", "find": "function airMoist(V) { return 1 - airEase(AIR_MOIST[0], AIR_MOIST[1], u10Of(V)); }", "with": "function airMoist(V) { return 1; }", "why": "the pools blind to the wind (mist and fog pools on a windy visit)"},
+    {"file": "src/world/215-air.js", "find": "if (!V || !V.light) return F;", "with": "if (!V || !V.light) { F.M[0] = 1; F.M[4] = 1; return F; }", "why": "the sky's frame thrown away before a visit has its light (the test compared the frame with itself)"}
   ]
 }

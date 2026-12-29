@@ -5,18 +5,18 @@ import https from 'node:https';
 import http from 'node:http';
 import { parseHeaders, headersFor } from './serve.mjs';
 import { challenged, said } from './cf-challenge.mjs';
-import { SET_SCRIPT, again, setScripts } from './smoke-sets.mjs';
+import { SET_SCRIPT, again, setScripts, tried } from './smoke-sets.mjs';
 
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
-const URL0 = (A.url || 'https://derekzhou.com').replace(/\/$/, ''), SITE = A.site || 'site', SHA = A.sha || '', TIMEOUT = +(A.timeout || 600), SHAS = SHA.split(',').filter(Boolean);
+const URL0 = (A.url || 'https://derekzhou.com').replace(/\/$/, ''), SITE = A.site || 'site', SHA = A.sha || '', TIMEOUT = +(A.timeout || 600), RETRY = { every: +(A.retry || 2000) }, SHAS = SHA.split(',').filter(Boolean);
 const PRIVATE = (A.private || '/studio/,/studio').split(',');
-const NOT_SERVED = ['/CLAUDE.md', '/%43LAUDE.md', '/.gitignore', '/.github/workflows/validate.yml', '/subset-fonts.sh', '/download-fonts.sh', '/package.json', '/src/world.v8.js', '/tools/minify.mjs'];
+const NOT_SERVED = ['/CLAUDE.md', '/%43LAUDE.md', '/.gitignore', '/.github/workflows/validate.yml', '/subset-fonts.sh', '/download-fonts.sh', '/package.json', '/src/sound.js', '/tools/minify.mjs'];
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const UA = 'derekzhou.com-post-deploy-smoke', ENC = 'br, gzip, deflate';
-const get = async (p, opt = {}) => { const r = await fetch(URL0 + p, { redirect: 'manual', headers: { 'cache-control': 'no-cache', 'accept-encoding': ENC, 'user-agent': UA }, ...opt }); return { status: r.status, headers: r.headers, body: Buffer.from(await r.arrayBuffer()) }; };
-const raw = (p) => new Promise((res, rej) => (URL0.startsWith('https:') ? https : http).get(URL0 + p, { headers: { 'cache-control': 'no-cache', 'accept-encoding': ENC, 'user-agent': UA } }, (r) => {
+const get = (p) => tried(p, async () => { const r = await fetch(URL0 + p, { redirect: 'manual', signal: AbortSignal.timeout(30000), headers: { 'cache-control': 'no-cache', 'accept-encoding': ENC, 'user-agent': UA } }); return { status: r.status, headers: r.headers, body: Buffer.from(await r.arrayBuffer()) }; }, RETRY);
+const raw = (p) => tried(p, () => new Promise((res, rej) => (URL0.startsWith('https:') ? https : http).get(URL0 + p, { headers: { 'cache-control': 'no-cache', 'accept-encoding': ENC, 'user-agent': UA }, timeout: 30000 }, (r) => {
   const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => res({ status: r.statusCode, headers: r.headers, body: Buffer.concat(c) })); r.on('error', rej);
-}).on('error', rej));
+}).on('timeout', function () { this.destroy(new Error('no answer in 30 s')); }).on('error', rej)), RETRY);
 const refsOf = (html) => [...new Set([...html.matchAll(/(?:href|src)="(\/[^"#?]+)"/g)].map((m) => m[1]))];
 const files = fs.readdirSync(SITE, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(SITE, f)).isFile() && !path.basename(f).startsWith('_'));
 
@@ -56,7 +56,7 @@ for (const s of [15, 30, 60]) {
 const homeChallenged = challenged(home, homeCsp);
 if (homeChallenged) warn.push(`/ challenged by Cloudflare: can't tell (${home.status}; ${said(home)}; still so after 3 tries over 105 s): / answering 200 with _headers' CSP and HSTS, no start file, and the files / references were not checked`);
 else {
-  check(home.status === 200, `/ answers ${home.status}`);
+  check(home.status === 200, `/ answers ${home.status || home.body}`);
   const csp = home.headers.get('content-security-policy') || '';
   check(csp && csp === homeCsp, `/'s CSP is _headers' own${csp ? '' : ' (none served)'}`);
   check(/max-age=\d+/.test(home.headers.get('strict-transport-security') || ''), `/ has HSTS`);
@@ -72,7 +72,11 @@ if (challenged(work, workCsp)) warn.push(`/work challenged by Cloudflare: can't 
 else {
   check(work.status === 200, `/work answers ${work.status}`);
   check((work.headers.get('content-security-policy') || '') === workCsp, `/work's CSP is _headers' own`);
-  for (const p of ['/work.html', '/work/']) { const x = await get(p), loc = x.headers.get('location') || ''; check(!challenged(x) ? x.status === 308 && /\/work$/.test(loc) : true, `${p} -> /work (${x.status}${loc ? ' ' + loc : ''})`); }
+  for (const p of ['/work.html', '/work/']) {
+    const x = await get(p), loc = x.headers.get('location') || '';
+    if (challenged(x)) warn.push(`${p} challenged by Cloudflare: can't tell whether it goes to /work (${x.status}; ${said(x)})`);
+    else check(x.status === 308 && /\/work$/.test(loc), `${p} -> /work (${x.status}${loc ? ' ' + loc : ''})`);
+  }
 }
 const refs = new Set([...(homeChallenged ? [] : refsOf(home.body.toString())), ...refsOf((await get('/404.html')).body.toString()), ...(challenged(work, workCsp) ? [] : refsOf(work.body.toString()))]);
 for (const r of refs) {

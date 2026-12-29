@@ -1,4 +1,4 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const MOVE = cut(WORLD, '  function onMove(e) {', '  function onUp(e) {');
 const GAIN = /\n(\s*var G = \(PI \/ 2\) \/ Math\.max\(OUT\.cssW \|\| 800, 240\),)/.exec(WORLD);

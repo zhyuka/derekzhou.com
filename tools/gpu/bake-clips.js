@@ -48,22 +48,17 @@ let REL = null;
 async function release(C) {
   const repo = process.env.GITHUB_REPOSITORY, token = process.env.GITHUB_TOKEN; if (!repo || !token) throw new Error('--upload: GITHUB_REPOSITORY and GITHUB_TOKEN');
   const h = { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-clips' }, api = 'https://api.github.com/repos/' + repo;
-  const r = await fetch(api + '/releases/tags/' + C.TAG(WK), { headers: h }); if (!r.ok) throw new Error('--upload: no release ' + C.TAG(WK) + ' (' + r.status + '): the prep job makes it');
-  const id = (await r.json()).id, have = new Set();
-  for (let page = 1; page < 20; page++) { const a = await (await fetch(api + '/releases/' + id + '/assets?per_page=100&page=' + page, { headers: h })).json(); for (const x of a) { const m = C.ASSET.exec(x.name); if (m) have.add(m[1] + '.mp4'); } if (a.length < 100) break; }
+  const { ask } = await import(path.join(__dirname, '..', 'stills.mjs')), { assetsOf, putAsset } = await import(path.join(__dirname, '..', 'clips-carry.mjs'));
+  const r = await ask(api + '/releases/tags/' + C.TAG(WK), { headers: h, read: (x) => x.json() }); if (!r.ok) throw new Error('--upload: no release ' + C.TAG(WK) + ' (' + r.status + '): the prep job makes it');
+  const id = r.body.id, have = new Set((await assetsOf(api, h, id)).map((x) => C.ASSET.exec(x.name)[1] + '.mp4'));
   const n0 = jobs.length; jobs = jobs.filter((j) => !have.has(j.name));
   console.log(`bake-clips: release ${C.TAG(WK).slice(0, 18)}: ${have.size} clips up, ${n0 - jobs.length} of this shard's among them, ${jobs.length} to bake`);
-  REL = { id, repo, h, C };
+  REL = { C, put: (name, body) => putAsset({ api, uploads: 'https://uploads.github.com/repos/' + repo, id, h, name, type: 'video/mp4', body }) };
 }
 async function upload(j) {
   if (!REL) return;
-  const b = fs.readFileSync(path.join(OUT, j.name)), name = REL.C.assetName(j.name, b);
-  for (let t = 0; t < 4; t++) {
-    const r = await fetch('https://uploads.github.com/repos/' + REL.repo + '/releases/' + REL.id + '/assets?name=' + encodeURIComponent(name), { method: 'POST', headers: { ...REL.h, 'content-type': 'video/mp4' }, body: b });
-    if (r.ok || r.status === 422) return;
-    await new Promise((ok) => setTimeout(ok, 2000 * (t + 1)));
-  }
-  throw new Error(j.name + ': the upload failed');
+  const b = fs.readFileSync(path.join(OUT, j.name));
+  await REL.put(REL.C.assetName(j.name, b), b);
 }
 const PROCS = Math.max(1, +(A.procs || 1) | 0);
 

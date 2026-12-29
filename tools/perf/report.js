@@ -13,7 +13,7 @@ for (const f of files) {
   console.log(`heap growth a frame: median ${(pos.sort((a, b) => a - b)[pos.length >> 1] / 1024).toFixed(0)} KB; frames with a GC (heap shrank >100 KB): ${gcs}`);
   const sum = {}; for (const x of r) for (const k in (x.st || {})) sum[k] = (sum[k] || 0) + x.st[k];
   console.log('stages, ms a frame (mean): ' + Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => k + ' ' + (v / r.length).toFixed(2)).join(', '));
-  let prof = null, map = null;
+  let prof = null;
   const cpf = f.replace(/\.json$/, '.cpuprofile');
   if (fs.existsSync(cpf)) {
     const P = JSON.parse(fs.readFileSync(cpf, 'utf8')), pr = P.profile, nodes = new Map();
@@ -23,16 +23,16 @@ for (const f of files) {
     const off = [];
     for (const an of P.anchors) {
       const s = []; for (let i = 0; i < pr.samples.length; i++) { const n = nodes.get(pr.samples[i]); if (n.callFrame.functionName === '__anchor') s.push(ts[i] / 1000); }
-      const inside = s.filter((x) => true); if (!inside.length) continue;
-      const pick = off.length === 0 ? inside.filter((x) => x < inside[0] + 20) : inside.filter((x) => x > inside[inside.length - 1] - 20);
+      if (!s.length) continue;
+      const pick = off.length === 0 ? s.filter((x) => x < s[0] + 20) : s.filter((x) => x > s[s.length - 1] - 20);
       off.push((pick[0] + pick[pick.length - 1]) / 2 - (an[0] + an[1]) / 2);
     }
     console.log('profile clock offsets (ms): ' + off.map((x) => x.toFixed(2)).join(', '));
     const OFF = off[0];
     const label = (n) => { const c = n.callFrame; return (c.functionName || '(anon)') + ':' + (c.lineNumber + 1) + (c.url ? ' ' + c.url.replace(/^.*\//, '') : ''); };
     prof = { ts, pr, nodes, OFF, label };
-    const self = {}; let tot = 0;
-    for (let i = 0; i < pr.samples.length; i++) { const n = nodes.get(pr.samples[i]); const L = label(n); const dt = (pr.timeDeltas[i + 1] || 0) / 1000; self[L] = (self[L] || 0) + dt; tot += dt; }
+    const self = {};
+    for (let i = 0; i < pr.samples.length; i++) { const n = nodes.get(pr.samples[i]); const L = label(n); const dt = (pr.timeDeltas[i + 1] || 0) / 1000; self[L] = (self[L] || 0) + dt; }
     console.log('self time, the whole run (top 20):');
     for (const [k, v] of Object.entries(self).sort((a, b) => b[1] - a[1]).slice(0, 20)) console.log('   ' + v.toFixed(0).padStart(7) + ' ms  ' + k);
   }

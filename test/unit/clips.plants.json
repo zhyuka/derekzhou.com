@@ -1,5 +1,9 @@
 {
   "test/unit/clips.mjs": [
-    {"file": "site/hour.js", "find": "    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';", "with": "", "why": "a wide window asks for a clip the bake never makes (its band's), and keeps its band's still"}
+    {"file": "site/hour.js", "find": "    if (+q[0] > +q[1] && shape != '1080x1080') shape = '1350x1080';", "with": "", "why": "a wide window asks for a clip the bake never makes (its band's), and keeps its band's still"},
+    {"file": "src/world/456-clip-cut.js", "find": "if (SIM.t >= tgt - SIM_DT / 2) { done = true; break; }", "with": "if (SIM.t >= tgt - 0.5) { done = true; break; }", "why": "the cut half a second before the world is where the clip is: the picture jumps back"},
+    {"file": "src/world/456-clip-cut.js", "find": "      if (clockNow() > dl) break;\n", "with": "", "why": "the whole catch-up in one frame: the page frozen for seconds"},
+    {"file": "src/world/456-clip-cut.js", "find": "if (CLIP.t0 >= 0) clipHold(); }", "with": "}", "why": "a drag in the catch-up leaves the clip running under the finger"},
+    {"file": "src/world/456-clip-cut.js", "find": "p.catch(function () { if (!CLIP.seen) clipEnd(); });", "with": "p.catch(function () {});", "why": "a clip the browser refuses keeps the boot waiting"}
   ]
 }

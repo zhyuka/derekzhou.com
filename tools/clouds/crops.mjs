@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -41,7 +41,7 @@ function twinOf(ref, tmp) {
   fs.writeFileSync(path.join(ship, worlds[0]), twinEdit(fs.readFileSync(path.join(ship, worlds[0]), 'utf8')));
   fs.mkdirSync(min); run(wt, process.execPath, ['tools/minify.mjs', '--build', ship, min]);
   fs.copyFileSync(path.join(min, worlds[0]), path.join(site, worlds[0]));
-  return { site, wt };
+  return { site };
 }
 
 async function main() {
@@ -52,6 +52,10 @@ async function main() {
   fs.mkdirSync(A.out, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crops-')), tb = path.join(tmp, 'base'), th = path.join(tmp, 'head');
   fs.mkdirSync(tb); fs.mkdirSync(th);
+  process.on('exit', () => {
+    for (const d of [tb, th]) if (fs.existsSync(path.join(d, 'wt'))) spawnSync('git', ['worktree', 'remove', '--force', path.join(d, 'wt')], { cwd: ROOT, stdio: 'ignore' });
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
   const B = twinOf(A.base, tb), H = twinOf(A.head, th);
   const hold = (arm, x, z, psi, y) => arm.page.evaluate(([x, z, psi, y]) => {
     const D = window.__D; D.hold = { x, z, psi, y };
@@ -133,8 +137,6 @@ async function main() {
     throw new Error(closedWhy(e && e.message, msFrame, +A.frames, +(A.shots || 1), +(A.every || 1250)));
   } finally {
     await sb.close().catch(() => {}); await sh.close().catch(() => {}); await browser.close().catch(() => {});
-    for (const T of [B, H]) execFileSync('git', ['worktree', 'remove', '--force', T.wt], { cwd: ROOT, stdio: 'ignore' });
-    fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e.message); process.exit(1); });

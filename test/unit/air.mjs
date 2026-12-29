@@ -159,10 +159,10 @@ test('air: the wind profile (the log law over sand under 100 m, veering aloft to
 });
 
 test('air: one gust field, frozen and carried downwind (16 visits x 10 min at 10 Hz; the rate at 60 Hz)', () => {
-  const G = page(), Gs = [], taus = [], lags = []; let fastest = 0, still = 0;
+  const G = page(), Gs = [], taus = [], lags = []; let fastest = 0;
   for (let k = 0; k < 16; k++) {
     const V = visit(G, SEEDS[k]), y = 40, W = Math.hypot(G.windAt(0, 0, y, 0, V).x, G.windAt(0, 0, y, 0, V).z);
-    if (W < 1) { still++; continue; }
+    if (W < 1) continue;
     const dt = 0.1, N = 6000, u = new Float64Array(N), u2 = new Float64Array(N), w = V.wind, d = 100;
     for (let i = 0; i < N; i++) { const t = i * dt; u[i] = W + G.gustAt(0, 0, y, t, V); u2[i] = W + G.gustAt(w[0] * d, w[1] * d, y, t, V); }
     let mean = 0, v0 = 0; for (let i = 0; i < N; i++) mean += u[i] / N; for (let i = 0; i < N; i++) v0 += (u[i] - mean) ** 2 / N;
@@ -368,7 +368,8 @@ test('air: the mist by the visit\'s moisture (its marine layer in on a calm day)
   assert.ok(n / N > 0.22 && n / N < 0.36, `moist on ${(100 * n / N).toFixed(1)}% of visits, not about 1 in 3 to 1 in 4`);
   let last = 2; for (let u = 3; u <= 7.5; u += 0.1) { const m = G.airWx(5, { seed: 1, u10: u }).moist; assert.ok(m <= last + 1e-12, 'calmer is moister'); last = m; }
   assert.equal(G.airWx(5, { seed: 1, u10: 4.5 }).mist, 0, 'a breezy first light: no mist (the marine layer mixed out)');
-  for (const id of Object.keys(G.WSKY)) { G.SKY.seq.length = 0; G.SKY.seq.push({ id, at: 0, hold: 1e6, move: 60 }); assert.equal(G.airWx(5, { seed: 1, u10: 3.9 }).moist, G.airWx(5, { seed: 1, u10: 3.9 }).moist, 'the same in every sky'); }
+  const moist0 = G.airWx(5, { seed: 1, u10: 3.9 }).moist; assert.ok(moist0 > 0, 'a calm visit is moist');
+  for (const id of Object.keys(G.WSKY)) { G.SKY.seq.length = 0; G.SKY.seq.push({ id, at: 0, hold: 1e6, move: 60 }); assert.equal(G.airWx(5, { seed: 1, u10: 3.9 }).moist, moist0, `${id}: the moisture the visit's own, the same in every sky`); }
   const M1 = G.AIRAPI.MIST(); M1.firstlight = 99; assert.equal(G.AIR_MIST.firstlight, 10, 'MIST hands a reader a copy, never the table');
 });
 
@@ -449,7 +450,7 @@ test('air: the sky\'s frame (one celestial sphere: the pole at the latitude, the
   assert.ok(Math.min(...decs) < -15 && Math.max(...decs) > -8, 'the visits\' seasons spread over the dark half');
   G.SKY.seq.length = 0; G.SKY.seq.push({ id: 'firstlight', at: -20, hold: 80, move: 55 }); const W = { seed: 9, light: { sunAz: 40 } };
   const m = G.skySphere(0, W).sun; assert.ok(Math.abs(el(m) - -3) < 1e-3 && adiff(az(m), 40) > 30, 'a first-light opening: its sun 3 deg down, in the morning');
-  G.SIM.V = null; assert.deepEqual(Array.from(G.skyFrame(0)), Array.from(G.skyFrame(0)), 'before a visit: the frame unchanged');
+  const held = Array.from(G.skyFrame(50)); G.SIM.V = null; assert.deepEqual(Array.from(G.skyFrame(0)), held, 'before a visit: the frame unchanged');
   const sunRead = (t) => { if (/skySphere\s*\((?:[^()]|\([^()]*\))*\)\s*\.\s*sun\b/.test(t)) return true; for (const m of t.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*(?:[\w$.]+\.)?skySphere\s*\(/g)) if (new RegExp('\\b' + m[1].replace(/\$/g, '\\$') + '\\s*\\.\\s*sun\\b').test(t)) return true; return false; };
   const SECS = fs.readdirSync(path.join(ROOT, 'src/world')).filter((n) => n.endsWith('.js') && n !== '215-air.js').map((n) => 'src/world/' + n);
   const READERS = execFileSync('git', ['ls-files', 'src/*.js', 'src/birds/*.js', 'src/birds/**/*.js'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && !f.startsWith('src/world/') && !f.startsWith('src/dev/'));
@@ -595,7 +596,6 @@ test('air: a milkyway opening frames its band (the hub\'s round 11): across the 
   for (const w of [0, 1]) {
     const t = rows.filter((x) => x[1] === w).map((x) => x[3]).sort((p, q) => p - q);
     assert.ok(t[t.length >> 1] <= 40, `${w ? 'phone' : 'desktop'}: the band's median tilt ${t[t.length >> 1].toFixed(1)} deg (at most 40)`);
-    const br = rows.filter((x) => x[1] === w).map((x) => x[5]).sort((p, q) => p - q);
     const cyg = rows.filter((x) => x[1] === w && x[4] >= 55 && x[4] <= 95).length / rows.filter((x) => x[1] === w).length;
     assert.ok(cyg >= (w ? 0.5 : 0.4), `${w ? 'phone' : 'desktop'}: the Cygnus star cloud (l 55-95) in frame on ${(100 * cyg).toFixed(0)}% of the openings (at least ${w ? 50 : 40}%; the rest is the heading's: FLIGHT)`);
     if (process.env.GALBAND) console.log(w ? 'phone' : 'desktop', 'tilt median', t[t.length >> 1].toFixed(1), 'max', t[t.length - 1].toFixed(1), 'cygnus in frame', (100 * cyg).toFixed(0) + '%');

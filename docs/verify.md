@@ -4,9 +4,11 @@
 
 Before a change to the world, its kits or the ink birds:
 
-- CI, every step, locally as the runner runs it (each `run:` step in
-  `bash -eo pipefail` from the repository's root; W7's step needs
-  playwright-core and a Chrome: PW_CORE and CHROME_PATH name them).
+- CI's static checks, locally as the runners run them: `npm run check`, or
+  `node tools/check.mjs --only NAME,...` for the ones a change touches (it
+  builds first and runs each in `bash -eo pipefail` from the repository's
+  root). The checks in a browser fetch playwright-core themselves and need
+  a Chrome (PW_CORE and CHROME_PATH name others).
 - The world is measured as built (node tools/build.mjs --plain
   build/site): stills
   of every sky at 393x852, 430x932, 768x1024, 1024x768, 1366x768,
@@ -40,17 +42,15 @@ Before a change to the world, its kits or the ink birds:
   10-minute visit with the screen on is never reloaded by Safari (the
   full phone tier draws at 2 device px a CSS px; if it reloads, that
   tier goes down to 1.6).
-- Then the dev build is cut to src/'s files by its counted edits
-  (each must match exactly once), those built by
-  tools/minify.mjs, and the
-  build proved to change nothing a visitor sees: both builds
-  served side by side, the same visit (the page's one entropy
+- A change meant to change nothing a visitor sees is proved so by the gate's
+  T1 (.github/ci/t1.mjs, its harness harness.mjs): the base's build and the
+  head's side by side, the same visit (the page's one entropy
   read answered alike) and the same hour (the clock faked), the
   frames driven by the harness, a fixed interval each, and at each
-  moment the canvas read back and the DOM serialised: identical,
-  at 1440x900 and 393x852 at least. In that harness the GPU's name is
-  faked and its fences and parallel compiles report done (or llvmpipe
-  would rightly get the still sky, and this shared machine's timing would
+  moment the canvas read back and the DOM serialised: identical. In that
+  harness the GPU's name is
+  faked and its fences and parallel compiles report done (or SwiftShader
+  would rightly get the still sky, and the machine's timing would
   decide what is drawn when).
 - /work's sweep (docs/css.md; 2026-12-13): frames of the plain build at
   390x844 (2x), 1440x900 and 2560x1440, at the top, mid-scroll and the end,
@@ -72,7 +72,8 @@ Before a change to the world, its kits or the ink birds:
 - The live check after a deploy: the page's words, the world drawing at a
   day and a night hour, the still skies with no WebGL2 and no script; the
   home page served from the build (/build.txt names the commit), and /CLAUDE.md, /%43LAUDE.md,
-  /.github/workflows/validate.yml and /subset-fonts.sh each answering 404.
+  /.github/workflows/validate.yml and /subset-fonts.sh each sent home with a 301 by site/\_redirects
+  (a 404 without it; .github/ci/smoke.mjs takes either).
 - Known cells (LAND, 2026-11-26; the hub's ruling: accepted, no change): the words' worst contrast
   against the brightest ground pixel under each role, on the two bright horizons of all 16 openings
   (tools/visit/word-contrast.mjs), is at or over the stage-2 4.90 everywhere but two credit cells,

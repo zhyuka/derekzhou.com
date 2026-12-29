@@ -27,7 +27,7 @@ const [sA, sL, sW] = num(/y = ([\d.]+) \* sin\(a1\)/, 'swell amplitude').concat(
 const [fL, fW] = num(/a2 = SKYTAU \* s \/ ([\d.]+) - ([\d.]+) \* uT/, 'folds');
 const [fA, fAB] = num(/fa = min\(mix\(([\d.]+), ([\d.]+), b\) \* smoothstep\(8\.0, 16\.0, 40\.0(?: \* cw)? \/ max\(rho \* pa, 1e-4\)\), [\d.]+ \* cp \/ max\(abs\(sp\), 1e-3\)\);/, 'fold amplitude (by its projected span, and the crossing held to converge)');
 const [rP, rP2, rV, rW] = num(/textureLod\(uN3, vec3\(s \/ ([\d.]+) \+ uT \/ ([\d.]+), 0\.5 \+ s \/ ([\d.]+), 0\.19 \+ f0 \+ s \/ ([\d.]+)\), 0\.0\)\.a\)/, 'rays (level 0, v and w drifting with s)');
-const [rMean, rLo, rHi, rSpan] = num(/float ry = mix\(([\d.]+), smoothstep\(0\.45, 0\.9, textureLod\(.*\), smoothstep\((-?[\d.]+), (-?[\d.]+), ([\d.]+) \* cpr \/ max\(rho \* pa, 1e-4\)\)\);/, 'the rays eased to their mean where they would alias');
+const [, rLo, rHi, rSpan] = num(/float ry = mix\(([\d.]+), smoothstep\(0\.45, 0\.9, textureLod\(.*\), smoothstep\((-?[\d.]+), (-?[\d.]+), ([\d.]+) \* cpr \/ max\(rho \* pa, 1e-4\)\)\);/, 'the rays eased to their mean where they would alias');
 const [EOK] = num(/float eo = inversesqrt\(cps \* cps \+ ([\d.]+)\);/, 'edge-on');
 const EO = 1 / Math.sqrt(EOK);
 const [gC] = [num(/vec3\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\) \* g \* eo/, 'green')];
@@ -170,18 +170,16 @@ const SHB = (() => {
   const a = GLSL.indexOf('vec3 auroraSheet('), b = GLSL.indexOf('\n}\n', a);
   let body = GLSL.slice(GLSL.indexOf('{', a) + 1, b).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.ok(!/\bn3v\(|texture\(/.test(body), 'auroraSheet reads its noise with a mip (texture or n3v): 1x and 2x2 read different texels before the hard smoothstep');
-  body = body.replace(/\bfloat\s+/g, 'let ').replace(/for \(int /g, 'for (let ').replace(/textureLod\(uN3, vec3\(([^;]*?)\), 0\.0\)\.a/g, (m, x) => 'NA(' + x + ')').replace(/\bvec3\(/g, 'V3(');
+  body = body.replace(/\bfloat\s+/g, 'let ').replace(/for \(int /g, 'for (let ').replace(/textureLod\(uN3, vec3\(([^;]*?)\), 0\.0\)\.a/g, (m, x) => 'NA(' + x + ')').replace(/\bvec3\(/g, 'V3(ch, ').replace(/\breturn ([^;]+);/g, 'return [0, 1, 2].map((ch) => $1);');
   return new Function('el', 'cp', 'sp', 'D', 'f0', 'bk', 'rk', 'pa', 'U', 'const { uT, uAurB, NA, V3 } = U, SKYTAU = 2 * Math.PI, { abs, sqrt, exp, sin, cos, min, max } = Math, inversesqrt = (x) => 1 / Math.sqrt(x), mix = (x, y, t) => x + (y - x) * t, smoothstep = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };' + body);
 })();
 const auroraJS = (rd, Un) => {
   const e = Math.asin(rd[1]) / DEG, eb = (eb0 + (eb1 + (eb2 - eb1) * Un.uAurB.x - eb0) * Un.uAur.x) * DEG, D = R * (Math.acos(Math.cos(eb) / (1 + h0D / R)) - eb);
   const phi = Math.atan2(rd[0], rd[2]) - Un.uAur.y, cp = Math.cos(phi), sp = Math.sin(phi);
   if (cp < 0.05) return [0, 0, 0];
-  const el = Math.asin(rd[1]), c = [0, 0, 0];
-  for (let ch = 0; ch < 3; ch++) {
-    const U = { uT: Un.uT, uAurB: Un.uAurB, NA: n3a, V3: (p, q, r) => [p, q, r][ch] };
-    c[ch] = SHB(el, cp, sp, D, Un.uAur.z, Un.uAurB.w, 1, Un.pa, U) + (Un.uAurB.z > 0 ? 0.6 * SHB(el, cp, sp, D + Un.uAurB.z, Un.uAur.z + 0.37, 0, 0, Un.pa, U) : 0);
-  }
+  const el = Math.asin(rd[1]), U = { uT: Un.uT, uAurB: Un.uAurB, NA: n3a, V3: (ch, p, q = p, r = p) => (ch === 0 ? p : ch === 1 ? q : r) };
+  let c = SHB(el, cp, sp, D, Un.uAur.z, Un.uAurB.w, 1, Un.pa, U);
+  if (Un.uAurB.z > 0) { const b = SHB(el, cp, sp, D + Un.uAurB.z, Un.uAur.z + 0.37, 0, 0, Un.pa, U); c = c.map((x, i) => x + 0.6 * b[i]); }
   const yl = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], k = (yl > 1e-6 ? Ym * (1 - Math.exp(-yl / Ym)) / yl : 1) * ss(0.5, 2.5, e);
   return c.map((x) => x * k);
 };
@@ -191,15 +189,15 @@ function auroraMeter({ W = 1440, H = 900, degpx, yaw, pitch, step = 5, Un }) {
   const f = [Math.sin(y0) * Math.cos(p), Math.sin(p), Math.cos(y0) * Math.cos(p)], r = [Math.cos(y0), 0, -Math.sin(y0)];
   const u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
   const dir = (x, y) => { const nx = (2 * x / W - 1) * tv * W / H, ny = (1 - 2 * y / H) * tv, d = [0, 1, 2].map((i) => f[i] + r[i] * nx + u[i] * ny), l = Math.hypot(...d); return d.map((v) => v / l); };
-  let worst = 0, at = null, lit = 0;
+  let worst = 0, at = null, lit = 0, nan = 0;
   for (let y = 0.5; y < H; y += step) for (let x = 0.5; x < W; x += step) {
     const one = auroraJS(dir(x, y), U), ref = [0, 0, 0];
     for (const [dx, dy] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) auroraJS(dir(x + dx, y + dy), U).forEach((v, i) => { ref[i] += v / 4; });
     if (one[1] + ref[1] > 1e-4) lit++;
     const d = Math.max(...[0, 1, 2].map((i) => Math.abs(code(one[i]) - code(ref[i]))));
-    if (d > worst) { worst = d; at = [x, y]; }
+    if (!Number.isFinite(d)) nan++; if (d > worst) { worst = d; at = [x, y]; }
   }
-  return { worst, at, lit };
+  return { worst, at, lit, nan };
 }
 test('physics: aurora/sampling: auroraAt at 1x within 3 codes of 2x2, quiet and in a breakup, face on and seen along it', () => {
   assert.ok(/float cw = abs\(cos\(el\) \* \(cp - ys \* sp\)\) \/ sqrt\(1\.0 \+ ys \* ys\), fa = min\(mix\([\d.]+, [\d.]+, b\) \* smoothstep\(8\.0, 16\.0, 40\.0 \* cw \/ max\(rho \* pa, 1e-4\)\)/.test(AUR), 'the folds fade by their face-on span, not their projected span (40 cos psi / rho pa)');
@@ -208,6 +206,7 @@ test('physics: aurora/sampling: auroraAt at 1x within 3 codes of 2x2, quiet and 
   for (const [name, B] of [['a quiet stay', { x: 0.5, y: -1e5, z: 0, w: 0 }], ['a breakup with its second arc', { x: 0.3, y: -1e5, z: 220, w: 1 }]])
     for (const [yaw, pitch, both] of [[0, 8, 1], [40, 6, 1], [70, 3, 1], [80, 2, 0], [-45, 12, 0], [55, 4, 0]]) for (const degpx of both ? [0.0578, 0.0376] : [0.0578]) {
       const m = auroraMeter({ degpx, yaw, pitch, Un: { uT: 523.7, uAur: { x: 1, y: 0.3, z: 6.2, w: 1 }, uAurB: B } });
+      assert.equal(m.nan, 0, `${name}, ${yaw} deg along, ${degpx} deg/px: ${m.nan} samples are not a number (never compared)`);
       assert.ok(m.lit > 2000, `${name}, ${yaw} deg along, ${degpx} deg/px: the view holds only ${m.lit} lit samples (the meter looks past the sheet)`);
       assert.ok(m.worst <= 3, `${name}, ${yaw} deg along the sheet, ${degpx} deg/px: 1x is ${m.worst.toFixed(1)} codes from 2x2 at (${m.at.map(Math.round)}) (at most 3: it glitters)`);
     }

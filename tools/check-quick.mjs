@@ -66,9 +66,11 @@ try {
     if (r.status !== 0) fail('/work\'s projects (tools/work.mjs --check): ' + out.split('\n').slice(0, 6).join(' | '));
     else ok(out.split('\n').pop());
   }
-  const jsons = ['RULES.json', '.claude/settings.json', 'package.json', '.github/ci/areas.json', 'src/work/projects.json'];
-  (function walk(d) { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) walk(p); else if (e.name === 'parts.json') jsons.push(p); } })('src');
-  for (const j of jsons) { const p = path.join(ROOT, j); if (!fs.existsSync(p)) continue; try { JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { fail(j + ' does not parse: ' + e.message); } }
+  const jl = spawnSync('git', ['ls-files', '-co', '--exclude-standard', '-z', '--', '*.json'], { cwd: ROOT, encoding: 'utf8' });
+  const need = ['RULES.json', '.claude/settings.json', 'package.json', '.github/ci/areas.json', 'src/work/projects.json'];
+  const jsons = [...new Set(need.concat(jl.status === 0 ? jl.stdout.split('\0').filter((f) => f && fs.existsSync(path.join(ROOT, f))) : []))];
+  for (const j of jsons) try { JSON.parse(fs.readFileSync(path.join(ROOT, j), 'utf8')); } catch (e) { fail(j + ' does not parse: ' + e.message); }
+  if (jl.status !== 0) fail('the JSON files could not be listed: ' + (jl.stderr || String(jl.error)).trim());
   ok(jsons.length + ' JSON files parse');
   const py = spawnSync(process.platform === 'win32' ? 'python' : 'python3', [path.join('tools', 'checks', 'lib', 'rules_check.py')], { cwd: ROOT, encoding: 'utf8' });
   if (py.error) ok('rules_check.py skipped (no python)');

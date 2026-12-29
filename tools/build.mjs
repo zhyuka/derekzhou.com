@@ -289,6 +289,7 @@ function diff(a, b, la, lb) {
 const a = process.argv.slice(2);
 if (a[0] === '--check' && (a.length === 1 || (a.length === 3 && a[1] === '--against'))) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'build-'));
+  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
   const d1 = a[2] ? path.resolve(a[2]) : path.join(tmp, 'one'), d2 = path.join(tmp, 'two');
   if (a[2] && !fs.existsSync(path.join(d1, 'index.html'))) die('--against ' + a[2] + ': no plain build there');
   const t0 = Date.now();
@@ -300,7 +301,7 @@ if (a[0] === '--check' && (a.length === 1 || (a.length === 3 && a[1] === '--agai
   for (const n of written) if (fs.existsSync(path.join(SITE, n))) {
     console.error('::error::site/' + n + ' is a file the build writes: it is never committed (git rm it; its source is in src/)'); bad = 1;
   }
-  if (bad) { fs.rmSync(tmp, { recursive: true, force: true }); process.exit(1); }
+  if (bad) process.exit(1);
   const h1 = path.join(tmp, 'one-named'), h2 = path.join(tmp, 'two-named');
   fs.cpSync(d1, h1, { recursive: true }); fs.cpSync(d2, h2, { recursive: true });
   const map = contentNames(h1); contentNames(h2);
@@ -308,7 +309,6 @@ if (a[0] === '--check' && (a.length === 1 || (a.length === 3 && a[1] === '--agai
   if (!err.length) { precompress(h1); precompress(h2); }
   const n1 = manifest(h1);
   for (const l of diff(n1, manifest(h2), 'deploy build one', 'deploy build two')) err.push('not deterministic: ' + l);
-  fs.rmSync(tmp, { recursive: true, force: true });
   if (err.length) { for (const e of err) console.error('::error::the deploy build: ' + e); process.exit(1); }
   const n = m1.trim().split('\n').length, h = (m) => crypto.createHash('sha256').update(m).digest('hex').slice(0, 16);
   console.log('build: ok: two builds, the same bytes, site/ holding none of the ' + written.length + ' built files (' + n + ' files, manifest sha256 ' + h(m1) + ', ' +

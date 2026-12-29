@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('fs');
 const PW = process.env.PW_CORE ? require(process.env.PW_CORE) : require('playwright'), chromium = PW.chromium;
-const path = require('path'), net = require('net'), { spawn } = require('child_process');
+const path = require('path'), { start } = require('../gpu/serve.js');
 const A = {}; for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''), v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
 const [W, H, DPR] = A.vp.split(/[x@]/).map(Number);
 const EPOCH = Date.parse(A.hour), SEED = Number(A.seed) >>> 0, NF = +(A.frames || 600), DT = +(A.dt || 68267 / 4096), HASH = +(A.hash || 0);
@@ -144,9 +144,7 @@ const INIT = `(() => {
     '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows'];
   let srv = null;
   if (A.site) {
-    const port = await new Promise((r) => { const t = net.createServer().listen(0, '127.0.0.1', () => { const p = t.address().port; t.close(() => r(p)); }); });
-    srv = spawn(process.execPath, [path.join(__dirname, '..', 'gpu', 'cfserve.js'), path.resolve(A.site), String(port)], { stdio: 'ignore' });
-    await new Promise((r) => setTimeout(r, 800)); A.url = 'http://127.0.0.1:' + port + '/';
+    srv = await start(path.resolve(A.site)); A.url = srv.url;
   }
   const b = await (process.env.CHROME_PATH ? chromium.launch({ executablePath: process.env.CHROME_PATH, args }) : chromium.launch({ args }));
   const ctxo = { viewport: { width: W, height: H }, deviceScaleFactor: DPR, isMobile: MOBILE, hasTouch: MOBILE, timezoneId: 'UTC' };
@@ -162,7 +160,7 @@ const INIT = `(() => {
   let f = 0;
   while (!(await p.evaluate(() => window.__H.shown())) && f < 4000) { await p.evaluate((dt) => window.__H.step(5, dt, 0, false, 0), DT); f += 5; }
   const bootF = await p.evaluate(() => window.__H.frames());
-  if (!(await p.evaluate(() => window.__H.shown()))) { console.error('never shown', errs); if (srv) srv.kill(); process.exit(2); }
+  if (!(await p.evaluate(() => window.__H.shown()))) { console.error('never shown', errs); if (srv) srv.close(); process.exit(2); }
   if (A.cheap) await p.evaluate(() => window.__H.cheap(true));
   if (A.digest) await p.evaluate(() => window.__H.digest(true));
   const cdp = await ctx.newCDPSession(p);
@@ -187,5 +185,5 @@ const INIT = `(() => {
   fs.writeFileSync(A.out || 'prof.json', JSON.stringify(out));
   const cpus = rows.map((r) => r.cpu).sort((a, b) => a - b), q = (x) => cpus[Math.min(cpus.length - 1, Math.floor(x * cpus.length))];
   console.log(`${A.vp} seed ${SEED} ${A.hour}: boot ${bootF} f, ${rows.length} f in ${out.wallS.toFixed(0)} s; cpu p50 ${q(0.5).toFixed(2)} p95 ${q(0.95).toFixed(2)} p99 ${q(0.99).toFixed(2)} max ${cpus[cpus.length - 1].toFixed(2)} ms; errs ${errs.length}`);
-  await b.close(); if (srv) srv.kill();
+  await b.close(); if (srv) srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

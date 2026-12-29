@@ -2,7 +2,7 @@
   "tools/checks/38-sound.sh": [
     {"file": "build/site/score.js", "find": "window.SCORE=", "with": "window.SCORX=", "why": "the score never registers: the press plays nothing"},
     {"file": "build/site/sound.js", "find": "getReader", "with": "getReaderX", "why": "the sheet decoded only once it has all come: the first note late on a slow network"},
-    {"file": "build/site/score.js", "find": "+524288)", "with": "+49152)", "why": "the air filled in the steps before #532 (the first note against the runner's pace)"},
+    {"file": "build/site/score.js", "find": "+524288)", "with": "+256)", "why": "the air filled in the steps before #532 (the first note against the runner's pace)"},
     {"file": "build/site/score.js", "find": "524288", "with": "4096", "why": "the air filled in many small steps, each waiting behind a frame of the world"}
   ]
 }

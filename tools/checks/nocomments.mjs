@@ -337,8 +337,8 @@ function settle(out, paths) {
   }
 }
 
-export function strip(s, css) {
-  const r = css ? cssRanges(s, 'css') : jsRanges(s, 'js', false).ranges;
+export function strip(s, css, where = css ? 'css' : 'js') {
+  const r = css ? cssRanges(s, where) : jsRanges(s, where, false).ranges;
   let o = '', at = 0;
   for (const [a, b] of r) { o += s.slice(at, a) + s.slice(a, b).replace(/[^\n\r]/g, ' '); at = b; }
   return o + s.slice(at);
@@ -349,7 +349,7 @@ function copy(from, to) {
   for (const e of fs.readdirSync(from, { withFileTypes: true })) {
     const a = path.join(from, e.name), b = path.join(to, e.name);
     if (e.isDirectory()) { if (e.name !== '.check' && e.name !== 'node_modules') copy(a, b); continue; }
-    if (/\.(js|mjs|css)$/.test(e.name)) fs.writeFileSync(b, strip(fs.readFileSync(a, 'utf8'), e.name.endsWith('.css')));
+    if (/\.(js|mjs|css)$/.test(e.name)) fs.writeFileSync(b, strip(fs.readFileSync(a, 'utf8'), e.name.endsWith('.css'), path.relative(process.cwd(), a)));
     else fs.copyFileSync(a, b);
   }
 }
@@ -424,6 +424,7 @@ if (MAIN) {
       console.log('nocomments: ' + r.comments + ' comment(s) taken out of ' + r.files + ' of ' + r.total + ' code files');
     } else if (mode === '--check') {
       const { jobs, loose } = scan(rest);
+      if (!jobs.length) refuse((rest.length ? rest : DEFAULT_PATHS).join(' '), 'no code file found there (run it at the repository\'s root)');
       let files = 0, comments = 0;
       for (const j of jobs) {
         if (!j.ranges.length) continue;
@@ -437,14 +438,15 @@ if (MAIN) {
       process.exit(bad ? 1 : 0);
     } else if (mode === '--self-test') {
       const { minify } = await import('terser');
-      let bad = 0;
+      let bad = 0, same = 0;
       for (const f of rest) {
-        const s = fs.readFileSync(f, 'utf8'), t = strip(s, false);
+        const s = fs.readFileSync(f, 'utf8'), t = strip(s, false, f);
+        if (t === s) { same++; continue; }
         const o = { compress: false, mangle: false, format: { comments: false } };
         const [a, b] = [(await minify(s, o)).code, (await minify(t, o)).code];
         if (a !== b || t.length !== s.length || t.split('\n').length !== s.split('\n').length) { console.log('::error::nocomments changed the program of ' + f); bad = 1; }
       }
-      console.log(bad ? 'nocomments: FAILED' : 'nocomments: ' + rest.length + ' scripts keep their programs, lines and columns');
+      console.log(bad ? 'nocomments: FAILED' : 'nocomments: ' + rest.length + ' scripts keep their programs, lines and columns (' + same + ' without a comment, the same text)');
       process.exit(bad);
     } else if (mode && rest[0] && !mode.startsWith('--')) copy(path.resolve(mode), path.resolve(rest[0]));
     else { console.error(USAGE); process.exit(2); }

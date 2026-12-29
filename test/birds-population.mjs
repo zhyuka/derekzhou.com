@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSim, frustumFor } from '../tools/birds/sim.mjs';
-import { SCENES } from './birds-scenes.mjs';
+import { SCENES, skiesApart } from './birds-scenes.mjs';
 
 const DT = 0.1, LOOK = 0.5, PX = 4, SPECK = 2, ROW = 30;
 function visits(sky, s0, s1, secs, size) {
@@ -40,16 +40,29 @@ function dust(sky, r) {
   assert.ok(r.share >= SHARE, `${sky} ${r.size}: the median share at ${PX} px or more ${(100 * r.share).toFixed(0)} % (at least ${100 * SHARE} %)`);
 }
 const N = +(process.env.BIRDS_VISITS || 1000), OPEN = 60, H = Math.ceil(N / 2);
+const SAMPLE = 8, MOONLIT = new Map();
+function asMoonlit(sky) {
+  const run = (id, seed, size) => {
+    const sc = SCENES.natural(seed, size); sc.opt.dt = DT; sc.opt.draw = null; sc.opt.sky = id; sc.opt.yaw = 0; sc.opt.speed = 12;
+    const sim = makeSim(sc.opt); sc.setup(sim); const out = [], every = Math.round(LOOK / DT);
+    for (let k = 0; k * DT < OPEN; k++) { sim.step(); if (k % every === 0) out.push(sim.B.skyCls(), ...sim.B.BIRDS.map((b) => [b.kind, b.st, b.sz, b.psi, ...b.p].join())); }
+    return out;
+  };
+  let n = 0;
+  for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= SAMPLE; seed++) { const a = run(sky, seed, size), at = size + ' ' + seed, b = MOONLIT.get(at) || run('moonlit', seed, size); MOONLIT.set(at, b); if (a.length !== b.length || a.some((x, i) => x !== b[i])) return false; n += a.length; }
+  console.log(`# ${sky}: the moonlit night's birds, bird for bird, in ${2 * SAMPLE} visits of ${OPEN} s (${n} places): moonlit's visits are its own`);
+  return n > 0;
+}
 function opening(sky) { for (const size of ['960x600', '390x844']) bars(sky, visits(sky, 1, H, OPEN, size), H, OPEN); }
 test('every sky has birds from the first minute: fair weather, 1,000 visits', () => opening('fair'));
 test('every sky has birds from the first minute: afterglow, 1,000 visits', () => opening('afterglow'));
 test('every sky has birds from the first minute: blue hour, 1,000 visits', () => opening('bluehour'));
 test('every sky has birds from the first minute: first light, 1,000 visits', () => opening('firstlight'));
 test('every sky has birds from the first minute: moonlit, 1,000 visits', () => opening('moonlit'));
-test('every sky has birds from the first minute: aurora, 1,000 visits', () => opening('aurora'));
+test('every sky has birds from the first minute: aurora, 1,000 visits', () => { for (const sky of ['aurora', 'milkyway']) if (!asMoonlit(sky)) opening(sky); });
 const SKIES = ['fair', 'afterglow', 'bluehour', 'firstlight', 'moonlit', 'aurora'];
-test('a long stay keeps birds on every sky, laptop: 6 visits of 15 minutes each, six skies', () => { for (const sky of SKIES) { const r = visits(sky, 1, 6, 900, '960x600'); bars(sky, r, 6, 900); dust(sky, r); } });
-test('a long stay keeps birds on every sky, phone: 6 visits of 15 minutes each, six skies', () => { for (const sky of SKIES) { const r = visits(sky, 1, 6, 900, '390x844'); bars(sky, r, 6, 900); dust(sky, r); } });
+test('a long stay keeps birds on every sky, laptop: 6 visits of 15 minutes each, six skies', () => { for (const sky of skiesApart(SKIES)) { const r = visits(sky, 1, 6, 900, '960x600'); bars(sky, r, 6, 900); dust(sky, r); } });
+test('a long stay keeps birds on every sky, phone: 6 visits of 15 minutes each, six skies', () => { for (const sky of skiesApart(SKIES)) { const r = visits(sky, 1, 6, 900, '390x844'); bars(sky, r, 6, 900); dust(sky, r); } });
 test('a crossing is put to sleep only where no window draws it, nor after a drag of a second', () => {
   const FR = frustumFor(2560 / 1440), DRAG = 70 * Math.PI / 180; let n = 0, bad = 0, at = '';
   for (const sky of ['fair', 'moonlit']) for (const size of ['960x600', '390x844']) for (let seed = 1; seed <= 8; seed++) {

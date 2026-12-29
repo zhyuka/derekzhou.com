@@ -34,6 +34,9 @@ permissions:
 concurrency:
   group: testlab
   cancel-in-progress: false
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 jobs:
   phones:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'testlab'
@@ -43,6 +46,7 @@ jobs:
       HAS_KEY: ${{ secrets.GCP_TESTLAB_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - name: The page and the phones
         id: plan
         env:

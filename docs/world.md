@@ -34,8 +34,8 @@ once each into small 3D textures and marched at half resolution (brought
 up by a cubic interpolating spline clamped to the range of the 2x2 texels it lies
 between: sharp in the distance, never a ring), bloom, and the composite
 (a shoulder that keeps hue, the grade, one fixed 8-bit dither: no bands,
-nothing that fizzes). The light shafts' pass is still in the code, but no
-sky draws it: the amount is 0 in all six skies (see THE TIME OF DAY).
+nothing that fizzes). The light shafts' pass is gone: the amount was 0 in all six skies
+(see THE TIME OF DAY), and the composite is handed 0.
 
 
 Terrain-held clouds (delight-weather 3): on a windy visit (the wind over
@@ -191,7 +191,7 @@ change between skies of different words passed, the quick crossing of the
 inks' band and the structure's own clock, which ran apart from the light's
 only about them, went in the deep sweep (every sky's words are light;
 the shaders' low mist for it, uTwM, stays compiled out by NO_TWILIGHT,
-so that no vertex shader's text changes: T2 reads none back).
+so that no vertex shader's text changes).
 The skies keep all their own light under a ceiling (uCeil, OKLab L 0.53
 with a soft knee, the same everywhere on the window: the world's own
 light, never a function of where the words are); the moon is a pale disc
@@ -505,7 +505,7 @@ no KHR_parallel_shader_compile, a phone GPU by name, or a hold foretold
 to show the world later than HOLD_WORLD (1000 ms from the navigation's
 start): from stage A (38 x A - 150 ms; only a clearly slow A, over
 1.3 x HOLD_WORLD, skips there: stage A swings 15-45 ms at 1x on the 4090)
-and from the first hold frame (26 x f1 + 220 ms), measured on an RTX 4090 with Chrome's CPU throttled
+and from the first hold frame (24 x f1 + 425 ms, the probe's wait aside: HOLD_K, HOLD_C), measured on an RTX 4090 with Chrome's CPU throttled
 1x-6x. Where a hold may run, world.js makes the canvas's context as its script
 ends, so the GPU process starts while the kits come, not inside stage A.
 The deadline (2 s from the hold's start, 1.5 s on 5-7 cores; 1 s in Safari on a Mac, HOLD_WK:
@@ -542,7 +542,7 @@ have registered, once the page has painted (without the hold: the browser's pain
 record, observed, at most PAINT_WAIT = 1 s; a page that painted already boots at once.
 The owner, 2026-11-12: "make the world boot after the first paint"; on a return visit
 the scripts come from cache and the boot used to run before any paint; then, on a page with the opening's still, the programs' batch (its issue and its one flush) waits until the still is on screen too, while the context and the objects (stages A and B) do not (load-perf, the lab's runs 21 and 22: waiting with the whole boot cost the A15 about 2 s): its file in, STILL_SHOW = 150 ms for its decode and two frames, or its largest-contentful-paint entry, at most STILL_WAIT = 1 s more (load-perf, 2026-11-14: the boot's one flush holds a phone's GPU process 2.6-2.7 s, and a still not yet uploaded waited behind it, to 5.75 s on the lab's Nord; test/sims/boot.mjs holds the first program after the still)) (the world, the kit and the realms are fetched first,
-at high priority and Early-Hinted, the ink birds' wing model and the ink
+at high priority (not Early-Hinted since 2026-11-06: docs/fonts-performance.md), the ink birds' wing model and the ink
 birds after them, at low: the boot waits for neither those scripts nor
 the page's load), and is staged a step a frame, the context first. The
 ink birds join whenever their scripts come (their programs, from stage
@@ -566,10 +566,11 @@ compiling; the programs for what no first frame can show (the ink birds',
 and the sand's ribbons where the flight cannot reach sand
 in the 30 s after the show) issued with the rest but finished after the
 show. On WebKit (Safari on the Mac, every browser on iOS and iPadOS,
-told by the user agent: it has the extension, but its links and first
-draws are synchronous, and a batch of programs linked at once froze the
-owner's iPhone for 20 s before): the old path, one program at a time, the
-warm-up after the links and never in the frame the noise is finished in.
+told by the user agent: it has the extension, but its queries and first
+draws are synchronous): every program issued at once and polled too, with
+rules of its own for what may run beside the links (WebKit's boot today,
+below). Only a WebKit without the extension takes the old path, one program at
+a time, the warm-up after the links and never in the frame the noise is finished in.
 Where the extension is missing and the browser is not WebKit (Firefox,
 Android's ANGLE-Vulkan, older drivers: EXT.issueAll): every program issued
 in one frame and flushed, then one status read a frame, the warm-up after
@@ -717,7 +718,7 @@ ten seconds under half the pace at the last rung, or under 15 fps
 that the scale cannot help, and the world is held (below).
 A resize keeps the density being drawn (the rung nearest it in device
 px a CSS px), so a rotation or a window dragged to a new size neither
-sharpens nor softens the world. The scatter and the particles thin to
+sharpens nor softens the world. The scatter thins to
 0.6 on the rungs under 0.65 of the old size (its 0.6 and 0.5, as on
 live: TIER). The first rung is the tier's top (what the boot's timed
 trials chose on every arm timed: none run at load now), and one frame
@@ -790,9 +791,9 @@ both, go with 96"). hour.js's one entropy read, written whole as
 data-seed, picks the seed, k = read mod N (opening k's seed: (11 + k *
 0x9e3779b9) mod 2^32, the world's OPENN and SEED0), before the first
 paint, and asks for that opening's still: the world's
-first frame for it, baked on the 4090 for the window's shape (twelve
-shapes: the frustum's bands; portrait below h/w 1.893 the shorter still,
-above it the taller, landscape the narrower) and the memory tier (lo: the
+first frame for it, baked in CI (docs/deploy.md, "The stills") for the window's shape (twelve
+shapes, hour.js's SHAPES: seven phone bands, 393 wide by 524 to 861 tall, taken by the
+canvas's width over its height; 1080x1080; and four wide ones, 1350 to 2268 by 1080) and the memory tier (lo: the
 phones the world gives its least memory, Android under 8 GB; hi: the
 rest) by tools/gpu/bake-stills.js, named <sky>-<k>-<tier>-<W>x<H>.avif.
 The build copies the stills from an input folder (STILLS_DIR, or stills/,
@@ -830,9 +831,10 @@ time as a clip, play over the still while the world starts, and the world cuts i
   others at 1.5x.
 - **The page.** index.html has one static `<video class="clip">` (muted, playsinline, preload none), which the build
   keeps only over a placed set. hour.js, where the still's preload is marked data-clips, motion is wanted, data is
-  not saved and the tier is high, picks the clip's shape and hands world.js its address as --clip. world.js
-  (456-clip-cut.js) sets the source and starts it once world.js is in, so the clip never delays the still, the
-  words or world.js. It shows the video from its first presented frame (requestVideoFrameCallback). A clip not in
+  not saved and the tier is high, picks the clip's shape and writes its address as --clip. site.js, right after the
+  footer, sets the source and starts it a frame later, and shows the video from its first presented frame
+  (requestVideoFrameCallback). world.js (456-clip-cut.js) takes that video over when it boots, and starts it itself only
+  if site.js did not. A clip not in
   the set, an autoplay refused, reduced motion, Save-Data or print all leave the still as before.
 - **Where it plays.** iOS, iPadOS and desktops (Macs, Windows, Linux, ChromeOS). Android phones and tablets are left
   out: on the Galaxy A15's WebView the clip waited for the whole compile, with its first frame at 12.6 s cold; and
@@ -886,7 +888,7 @@ heading (airHeading0, SEED0's), 7-8 km out (217: destOf, { x, z, d,
 bearing }, the seed's alone). So it stands in the first frame, and the
 flight, held on its heading, meets it in 9.7-11.1 minutes at 12 m/s. It
 is never aimed at: a drag takes the flight anywhere, and the slip passes
-it as any form. It is an inselberg, a bornhardt (realm-dunes: bornG): a
+it as any form. On the sand it is an inselberg, a bornhardt (realm-dunes: bornG; over the cloud sea, an isle: below): a
 dome of bare rock 620-720 m tall and about 1.2 km across. Its flanks
 steepen to a sharp foot on the sand (a superellipse, exponent 1.5-1.9: a sugarloaf, its crown off centre so one flank is the steeper, its skyline uneven),
 its sides are fluted by the runoff, and its crown is smooth and a little
@@ -896,13 +898,13 @@ over their plains. Far off, the cell's coarse build gives it 16 columns
 and 10 rows a dome, about 580 faces with a lower dome on its shoulder (a silhouette at 7 km); in full, 44 and 23 a dome. It is pale granite (D_PALE): its sunlit side lighter than the haze before it, its shaded side darker, two tones where the strata's rock read as one.
 An earlier volcanic neck on its shoulder read as a steeple and was
 dropped (hub, 2026-11-25). Its draws are its own, so each land's
-differs. Where the heading leads out
-over the cloud sea, it rises out of it, seated on the sunken land as the
-coast's formations are. Its kind (217: destKind, agreed with the cloud
-lane) is read once from the maps: 'isle' where the cloud sea's weight at
+differs. Its kind (217: destKind) is read once from the maps: 'isle' where the cloud sea's weight at
 the point is over 0.5 (5 of 16 lands on today's maps), else 'rock'. Scale
-5 hands an isle's cell to the above kit's dest once that kit has one, and
-otherwise to the dunes kit's rock.
+5 (180) hands an isle's cell to the above kit's dest, and a rock's to the dunes
+kit's. The isle (realm-above.js, aDest) is one great floating isle at the point,
+640-690 m in radius, its keel 150 m over the flight's cruise there, so the
+flight passes under it; no other isle stands within 10 deg of its
+bearing nearer than it (destClear; test/unit/dest-isle.mjs).
 
 It is laid out by its own layout scale (the sixth: 16 km cells reaching
 12 km), which makes only the cell that holds it (one: true, 236's
@@ -918,8 +920,7 @@ form keeps 14-16% of the contrast at its foot and 30-40% at 400-700 m.
 Its rock against the horizon sky shows at about 17-25% at 7.5 km
 (tools/physics/destination.mjs). test/unit/destination.mjs checks the
 bearing, the distance and the minutes for all 16 openings, path
-independence, and the scale's dispatch. Every land's still shows it
-once the stills are baked again (tools/gpu/bake-stills.js).
+independence, and the scale's dispatch. Every land's still shows it.
 
 ## THE AIR
 
@@ -1034,10 +1035,12 @@ physics: clouds/drift). It holds:
   while the visit's wind, AIR_DIR, is any of 360 deg; the drawn dunes lie
   across the visit's wind (realm-dunes.js's A.draw) and the veils run along
   it, so the sand always blows square to the crests: the maps' field steers
-  only the plan's coarse dunes and the director's cover, never drawn), the wing gusts' private 25 s timers
-  (birdwing.js) and the score's own gusts (score.js: its breeze by sky
-  is the air's table, its gusts its own until it reads the field). The
-  test fails when a listed reader is joined and still listed.
+  only the plan's coarse dunes and the director's cover, never drawn) and the wing gusts' private 25 s timers
+  (birdwing.js). The list still names the score's gusts, though the score
+  has read the field at the camera since 2026-11-25 (score.js: the feed's
+  wind; its own walks play only with no world: docs/sound.md). The
+  test fails when a listed reader it knows (the dunes, the veils, the birds,
+  the clouds, the deck) is joined and still listed.
 - The gusts (physics: air/gust-field): one field of turbulence, frozen
   and carried downwind at the mean wind (the frozen-turbulence
   hypothesis, https://glossary.ametsoc.org/wiki/Frozen_turbulence;
@@ -1307,7 +1310,7 @@ physics: clouds/drift). It holds:
   cloud sea).
 
 THE CLOCK. Physical motion (the wind, the clouds, the birds, the
-particles, the aurora's own motion) runs at 1x real time, the flight's
+sand's veils, the aurora's own motion) runs at 1x real time, the flight's
 SIM.t. The sky's light (the moon, the stars, the galaxy) runs at one
 declared rate together, SKY_RATE, 6x (100x until the owner's "Slower moon",
 2026-12-28). The stars and the galaxy turn with the sky's frame at exactly
@@ -1325,7 +1328,7 @@ delight-weather 1 (src/world/229-mist-pools.js). Mist lies in the dunes'
 troughs and about the mesas' feet. The pool's top is the ground the
 dunes stand on (the swell, sunk with the basins and toward the cloud
 sea) plus a depth, times the sand weight. The depth is the weather's
-one model, AIR's airWx(t).mist (## THE WEATHER BY WIND): 10 m at first
+one model, AIR's airWx(t).mist (## THE AIR, "The weather the wind makes"): 10 m at first
 light, so the crests stand out as islands; 3.5 m at night; 1 m in the
 blue hour; none in the afterglow (AIR_MIST), times the visit's
 moisture, and through a change moved toward the next sky's at
@@ -1375,7 +1378,7 @@ level's rate.
 ## THE FOG POOLS
 
 src/world/234-fog-pools.js, the reader of AIR's fog-pool sites
-(216-events.js, ## THE EVENTS). A site is placed by AIR about 8 km from the
+(216-events.js, ## THE AIR, "The events"). A site is placed by AIR about 8 km from the
 next, with its basin's radius (500-900 m), the ring it drains (twice the
 radius) and its depth for the mist now (evPoolDepth: four times the flats'
 mist, at most 145 m; none with no mist). AIR places it without the land's

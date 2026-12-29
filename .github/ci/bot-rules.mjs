@@ -100,6 +100,8 @@ export function unreviewedLands(v) {
   return { ok: true };
 }
 
+export const namesOf = (files) => files.flatMap((f) => (f.previous_filename ? [f.filename, f.previous_filename] : [f.filename]));
+
 export const mergeSafe = (f) => /^docs\/[^/]+\.md$/.test(f) && f !== 'docs/structure.md';
 export function regateAnswer({ shared = [], same: all = [], approved = false }) {
   const same = all.filter((f) => !mergeSafe(f));

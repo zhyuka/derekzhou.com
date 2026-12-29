@@ -37,10 +37,11 @@ function serveFile(req, res, fsP, p, code) {
   send(req, res, code || 200, body, ctype, p, /^video\//.test(ctype) ? { 'accept-ranges': 'bytes' } : undefined);
 }
 function notFound(req, res, p) { const nf = path.join(ROOT, '404.html'); if (fs.existsSync(nf)) return serveFile(req, res, nf, p, 404); send(req, res, 404, Buffer.from('not found'), 'text/plain', p); }
-http.createServer((req, res) => {
+const srv = http.createServer((req, res) => {
   const raw = req.url.split('?')[0];
   for (const [src, dst, code] of REDIR) { if (patRe(src).test(raw)) return send(req, res, code, Buffer.alloc(0), 'text/plain', raw, { location: dst }); }
-  const p = decodeURIComponent(raw), f = path.resolve(path.join(ROOT, p));
+  let p; try { p = decodeURIComponent(raw); } catch (e) { return send(req, res, 400, Buffer.from('bad request'), 'text/plain', '/'); }
+  const f = path.resolve(path.join(ROOT, p));
   if (!(f === ROOT || f.startsWith(ROOT + path.sep))) return notFound(req, res, raw);
   if (p.endsWith('/index.html')) return send(req, res, 308, Buffer.alloc(0), 'text/plain', raw, { location: p.slice(0, -10) });
   if (p.endsWith('.html') && fs.existsSync(f)) return send(req, res, 308, Buffer.alloc(0), 'text/plain', raw, { location: p.slice(0, -5) });
@@ -48,4 +49,6 @@ http.createServer((req, res) => {
   if (fs.existsSync(f)) return serveFile(req, res, f, raw);
   if (fs.existsSync(f + '.html')) return serveFile(req, res, f + '.html', raw);
   return notFound(req, res, raw);
-}).listen(PORT, '127.0.0.1', () => console.log(JSON.stringify({ listening: PORT, root: ROOT, br: BRQ })));
+});
+if (process.argv.includes('--with-parent')) process.stdin.on('end', () => process.exit(0)).resume();
+srv.listen(PORT, '127.0.0.1', () => console.log(JSON.stringify({ listening: srv.address().port, root: ROOT, br: BRQ })));

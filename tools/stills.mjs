@@ -78,23 +78,35 @@ export function unpack(buf, key) {
   return out;
 }
 
-export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetch = globalThis.fetch, timeoutMs = 120000, api: base = 'https://api.github.com' }) {
+export async function ask(url, { headers, read = null, fetch = globalThis.fetch, timeoutMs = 120000, tries = 3, waitMs = 500 }) {
+  for (let t = 1; ; t++) {
+    const last = t >= tries;
+    try {
+      const r = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      if (last || (r.status < 500 && r.status !== 429)) return { status: r.status, ok: r.ok, body: r.ok && read ? await read(r) : null };
+    } catch (e) { if (last || (e && e.name === 'TimeoutError')) throw e; }
+    await new Promise((ok) => setTimeout(ok, waitMs * t));
+  }
+}
+
+export async function fetchSet({ key, token, repo = 'zhyuka/derekzhou.com', fetch = globalThis.fetch, timeoutMs = 120000, waitMs = 500, api: base = 'https://api.github.com' }) {
   if (!token) return { stills: null, why: 'no STILLS_TOKEN: built without stills' };
   try {
     const h = { authorization: 'Bearer ' + token, 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-build' }, api = base + '/repos/' + repo;
-    const rel = await fetch(api + '/releases/tags/' + TAG(key), { headers: { ...h, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(timeoutMs) });
+    const get = (url, accept, read) => ask(url, { headers: { ...h, accept }, read, fetch, timeoutMs, waitMs }), JSONS = 'application/vnd.github+json';
+    const rel = await get(api + '/releases/tags/' + TAG(key), JSONS, (r) => r.json());
     if (rel.status === 404) {
-      const repoR = await fetch(api, { headers: { ...h, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(timeoutMs) });
+      const repoR = await get(api, JSONS);
       if (!repoR.ok) return { stills: null, why: 'the token cannot see ' + repo + ' (' + repoR.status + '): its repository access, its Contents permission or its expiry' };
       return { stills: null, why: 'no set baked for this world yet (' + key.slice(0, 12) + ')' };
     }
     if (rel.status === 401) return { stills: null, why: 'the token was refused (401): expired or revoked' };
     if (!rel.ok) return { stills: null, why: 'the release lookup answered ' + rel.status };
-    const a = ((await rel.json()).assets || []).find((x) => x.name === ASSET);
+    const a = (rel.body.assets || []).find((x) => x.name === ASSET);
     if (!a) return { stills: null, why: 'the release has no ' + ASSET };
-    const r = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accept: 'application/octet-stream' }, signal: AbortSignal.timeout(timeoutMs) });
+    const r = await get(api + '/releases/assets/' + a.id, 'application/octet-stream', (x) => x.arrayBuffer());
     if (!r.ok) return { stills: null, why: 'the download answered ' + r.status };
-    const stills = unpack(Buffer.from(await r.arrayBuffer()), key), ns = [...stills.keys()].filter((n) => STILL.test(n)).length;
+    const stills = unpack(Buffer.from(r.body), key), ns = [...stills.keys()].filter((n) => STILL.test(n)).length;
     return { stills, why: ns + ' stills for this world' + (stills.size > ns ? ', each with its sidecar' : '') };
   } catch (e) {
     return { stills: null, why: 'the fetch failed (' + (e && e.message || e) + ')' };

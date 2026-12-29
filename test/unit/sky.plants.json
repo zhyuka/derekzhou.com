@@ -55,6 +55,8 @@
     {"file": "src/world/glsl/sky-body.glsl", "find": "float ml = nightLim(c - gL) + moonLim(rd);", "with": "float ml = nightLim(c - gL);", "why": "a moon-blind limit: the stars as many beside a near-full moon as on a dark night"},
     {"file": "src/world/glsl/lib-air.glsl", "find": "c = max(c * T + fq * (1.0 - T), c * T0 + fq * (1.0 - T0))", "with": "c = c * T + fq * (1.0 - T)", "why": "the physical aerosol pulling sunlit cloud rims down toward the sky (darkened)"},
     {"file": "src/world/glsl/lib-air.glsl", "find": "m * pow(vec3(680.0, 550.0, 440.0) / 550.0, vec3(-uAer.w))", "with": "m * pow(vec3(680.0, 550.0, 440.0) / 440.0, vec3(-uAer.w))", "why": "the wavelength factor normalised at blue: green's extinction off the look's amount"},
-    {"file": "src/world/227-night-bodies.js", "find": "for (i = 0; i < 3; i++) { out[i] = sh * h[i] - S[i]; n += out[i] * out[i]; }", "with": "for (i = 0; i < 3; i++) { out[i] = S[i] - sh * h[i]; n += out[i] * out[i]; }", "why": "the comet's tails toward the sun"}
+    {"file": "src/world/227-night-bodies.js", "find": "for (i = 0; i < 3; i++) { out[i] = sh * h[i] - S[i]; n += out[i] * out[i]; }", "with": "for (i = 0; i < 3; i++) { out[i] = S[i] - sh * h[i]; n += out[i] * out[i]; }", "why": "the comet's tails toward the sun"},
+    {"file": "src/world/glsl/lib-air.glsl", "find": "  c = mix(c, uSky[4], smoothstep(uSkyE.y, uSkyE.z, e));", "with": "  c = mix(c, uSky[4], smoothstep(uSkyE.x, uSkyE.z, e));", "why": "the shader's sky changed and the browser bars left with the old one"},
+    {"file": "src/world/223-sun.js", "find": "var lt = Math.exp(-Math.max(e + SUNU.D, 0) / SUNU.kT[1]) * SUNU.band,", "with": "var lt = Math.exp(-Math.max(e, 0) / SUNU.kT[1]) * SUNU.band,", "why": "the bars' warm band not sunk with the sun while the sky changes over"}
   ]
 }

@@ -35,11 +35,11 @@ const READABLE = (f) => f.startsWith('src/') || /^site\/.*\.(js|html)$/.test(f);
 
 export function inputChanges(base, head, git) {
   const hits = new Set();
-  const files = git('diff', '--name-only', base, head).split('\n').filter(Boolean).filter(READABLE);
+  const files = git('diff', '--no-renames', '--name-only', base, head).split('\n').filter(Boolean).filter(READABLE);
   for (const f of files) if (INPUT_FILE.test(f)) hits.add(f);
   if (files.length) {
     let cur = null;
-    for (const line of git('diff', '-U0', base, head, '--', ...files).split('\n')) {
+    for (const line of git('diff', '--no-renames', '-U0', base, head, '--', ...files).split('\n')) {
       if (line.startsWith('+++ ')) { cur = line.replace(/^\+\+\+ (b\/)?/, ''); continue; }
       if (/^[+-](?![+-]{2} )/.test(line) && INPUT_LINE.test(line) && cur && cur !== '/dev/null') hits.add(cur);
     }
@@ -51,7 +51,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const [base, head, flag, served] = process.argv.slice(2);
   if (flag !== '--served' || !served) { console.error('usage: areas.mjs BASE_SHA HEAD_SHA --served DIR'); process.exit(2); }
   const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28 });
-  const files = git('diff', '--name-only', base, head).split('\n').filter(Boolean);
+  const files = git('diff', '--no-renames', '--name-only', base, head).split('\n').filter(Boolean);
   const { areas, unknown } = areasOf(files);
   const tree = (d) => { const m = new Map(); for (const f of fs.readdirSync(d, { recursive: true }).map(String)) { const p = path.join(d, f); if (fs.statSync(p).isFile()) m.set(f.split(path.sep).join('/'), crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')); } return m; };
   const B = tree(path.join(served, 'base')), H = tree(path.join(served, 'head'));
