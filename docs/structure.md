@@ -122,7 +122,7 @@ tools/pre-gap.mjs            PRE on the real clock (SwiftShader, real fences): n
 tools/paint-trend.mjs        The first paint, base against head (the gate's paint-loads runners, --samples, and its paint job, --judge): words and the world's first frame, cold, timed
 tools/check.mjs              Every static check from one command (npm run check; CI's validate job): the build once, then
                              tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures)
-                             --shard i/n: the build and one shard's checks (CI runs 5 side by side; --shards n prints the split)
+                             --shard i/n: the build and one shard's checks (CI runs 10 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
 tools/plants.mjs             The plants as data: move (a plant comment line left in a test into its JSON), carry (a branch
@@ -227,7 +227,7 @@ tools/sound/render.mjs       Renders the score offline against a scripted flight
 tools/plan.mjs               Makes the plan's worker from the world's plan spans, stamped (fillStamp writes PW_V at assembly), minified as the world is
 package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; node_modules/ after it)
 .gitattributes               src/ and site/ never converted to CRLF (minify.mjs refuses a CR)
-.github/workflows/validate.yml  CI checks: tools/check.mjs on eight runners (--shard i/8), every check a file of tools/checks/
+.github/workflows/validate.yml  CI checks: tools/check.mjs on ten runners (--shard i/10), every check a file of tools/checks/
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
