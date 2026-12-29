@@ -1,7 +1,8 @@
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
 
-export function root(env = process.env, platform = process.platform) {
-  return env.HANDOFF_ROOT || (platform === 'win32' ? 'C:\\ci-handoff' : '/mnt/c/ci-handoff');
+export function root(env = process.env) {
+  if (!env.HANDOFF_ROOT) throw new Error('handoff: no HANDOFF_ROOT (each job sets it to its own runner.temp/handoff)');
+  return env.HANDOFF_ROOT;
 }
 export const runKey = (env = process.env) => {
   if (!env.GITHUB_RUN_ID) throw new Error('handoff: no GITHUB_RUN_ID (and no --run)');
@@ -41,10 +42,9 @@ export function check(dir, m) {
   for (const f of have) if (!(f in m)) bad.push('not in the manifest ' + f);
   return bad;
 }
-export const manifestSha = (mf) => sha(mf);
 export function get(name, dest, base, pin) {
   const src = path.join(base, name), mf = src + '.manifest.json';
-  if (!fs.existsSync(src) || !fs.existsSync(mf)) throw new Error(`handoff get: ${src} is not there (its run's job did not hand it off, or it was swept)`);
+  if (!fs.existsSync(src) || !fs.existsSync(mf)) throw new Error(`handoff get: ${src} is not there (its run's job did not hand it off)`);
   if (pin !== undefined) {
     if (!/^[0-9a-f]{64}$/.test(pin || '')) throw new Error(`handoff get: ${name} is pinned, but HANDOFF_SHA is not a sha256 ("${pin || ''}": the putting job's output is missing)`);
     if (sha(mf) !== pin) throw new Error(`handoff get: ${name}'s manifest is not the one its job handed off (sha256 ${sha(mf).slice(0, 12)}, the job's output ${pin.slice(0, 12)}): another run's code rewrote it`);
@@ -56,23 +56,16 @@ export function get(name, dest, base, pin) {
   if (bad.length) throw new Error(`handoff get: ${name} is not the bytes handed off (${bad.length}: ${bad.slice(0, 5).join('; ')})`);
   return Object.keys(m).length;
 }
-export function sweep(r, hours, now = Date.now()) {
-  const g = path.join(r, 'gate'); let n = 0;
-  if (fs.existsSync(g)) for (const e of fs.readdirSync(g)) { const p = path.join(g, e); if (now - fs.statSync(p).mtimeMs > hours * 3600e3) { fs.rmSync(p, { recursive: true, force: true }); n++; } }
-  const v = path.join(r, 'verdict');
-  if (fs.existsSync(v)) for (const e of fs.readdirSync(v)) { const p = path.join(v, e); if (now - fs.statSync(p).mtimeMs > 30 * 24 * 3600e3) { fs.rmSync(p, { force: true }); n++; } }
-  return n;
-}
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const a = process.argv.slice(2), opt = (k) => { const i = a.indexOf(k); return i >= 0 ? a.splice(i, 2)[1] : null; };
   const pinned = a.includes('--pinned'); if (pinned) a.splice(a.indexOf('--pinned'), 1);
   const as = opt('--as') || 'sha';
-  const run = opt('--run'), hours = +(opt('--hours') || 24), [cmd, x, y] = a, r = root();
-  const base = () => path.join(r, 'gate', run || runKey());
+  const run = opt('--run'), [cmd, x, y] = a;
+  const base = () => path.join(root(), 'gate', run || runKey());
   const from = (name) => {
     const [id, at] = (run || runKey()).split('-');
-    for (let k = +at || 1; k >= 1; k--) { const b = path.join(r, 'gate', `${id}-${k}`); if (fs.existsSync(path.join(b, name + '.manifest.json'))) return b; }
+    for (let k = +at || 1; k >= 1; k--) { const b = path.join(root(), 'gate', `${id}-${k}`); if (fs.existsSync(path.join(b, name + '.manifest.json'))) return b; }
     return base();
   };
   try {
@@ -83,13 +76,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       console.log(`handoff: ${n} files of ${x} handed off as ${path.join(base(), y)} (manifest sha256 ${h})`);
     }
     else if (cmd === 'get') console.log(`handoff: ${get(x, y, from(x), pinned ? (process.env.HANDOFF_SHA || '') : undefined)} files of ${x} checked against their manifest${pinned ? ', pinned to its job\'s output' : ''}, in ${y}`);
-    else if (cmd === 'has') process.exitCode = fs.existsSync(path.join(from(x), x + '.manifest.json')) ? 0 : 1;
-    else if (cmd === 'drop') {
-      const id = (run || runKey()).split('-')[0], g = path.join(r, 'gate'); let n = 0;
-      if (fs.existsSync(g)) for (const e of fs.readdirSync(g)) if (e.split('-')[0] === id) { fs.rmSync(path.join(g, e), { recursive: true, force: true }); n++; }
-      console.log(`handoff: dropped run ${id}'s hand-off (${n} attempt folder(s))`);
-    }
-    else if (cmd === 'sweep') { fs.mkdirSync(r, { recursive: true }); console.log(`handoff: swept ${sweep(r, hours)} hand-off(s) older than ${hours} h from ${r}`); }
     else if (cmd === 'selftest') {
       const src = path.join(from(x), x), m = JSON.parse(fs.readFileSync(src + '.manifest.json', 'utf8')), f = Object.keys(m).sort()[0];
       if (!f) throw new Error('handoff selftest: ' + x + ' is empty');
@@ -103,7 +89,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
         console.log(`handoff selftest: one byte changed in ${x}/${f} is caught ("${bad[0]}"); the untouched copy passes`);
       } finally { fs.rmSync(t, { recursive: true, force: true }); }
     }
-    else if (cmd === 'verdict-put') { const d = path.join(r, 'verdict'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, (run || runKey()) + '.json'), fs.readFileSync(x)); console.log('handoff: verdict kept as ' + path.join(d, (run || runKey()) + '.json')); }
-    else { console.error('usage: handoff.mjs put|get|has|drop|sweep|verdict-put ...'); process.exitCode = 2; }
+    else { console.error('usage: handoff.mjs put|get|selftest ...'); process.exitCode = 2; }
   } catch (e) { console.log('::error::' + e.message); process.exitCode = 1; }
 }

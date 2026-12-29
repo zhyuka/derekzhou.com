@@ -6,6 +6,14 @@ const A = {};
 for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i].replace(/^--/, ''); const v = process.argv[i + 1]; if (v === undefined || v.startsWith('--')) A[k] = true; else { A[k] = v; i++; } }
 class Fail extends Error {}
 const fail = (m) => { throw new Fail(m); };
+async function ask(url, headers) {
+  for (let i = 1; ; i++) {
+    let why;
+    try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(120000) }); if (r.status < 500 || i === 3) return r; why = 'answered ' + r.status; await r.body?.cancel(); }
+    catch (e) { why = 'no answer (' + (e.cause?.code || e.message) + ')'; if (i === 3) fail(`${url}: ${why}`); }
+    console.log(`stills-live: ${url}: ${why}: asked again`); await new Promise((f) => setTimeout(f, i * +(A.retry || 2000)));
+  }
+}
 async function main() {
 if (!A.plain || !A.url) { console.error('usage: stills-live.mjs --plain PLAIN_BUILD --url URL [--timeout S]'); return 2; }
 const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY;
@@ -14,10 +22,10 @@ const h = { authorization: 'Bearer ' + token, 'x-github-api-version': '2022-11-2
 const api = (process.env.STILLS_API || 'https://api.github.com') + '/repos/' + repo;
 
 const key = worldKey(path.resolve(A.plain));
-const rel = await fetch(api + '/releases/tags/' + TAG(key), { headers: { ...h, accept: 'application/vnd.github+json' } });
+const rel = await ask(api + '/releases/tags/' + TAG(key), { ...h, accept: 'application/vnd.github+json' });
 if (rel.status === 404) {
   await rel.body?.cancel();
-  const base = A.url.replace(/\/$/, ''), get = (p) => fetch(base + p, { headers: { 'cache-control': 'no-cache', 'user-agent': 'derekzhou.com-post-deploy' } });
+  const base = A.url.replace(/\/$/, ''), get = (p) => ask(base + p, { 'cache-control': 'no-cache', 'user-agent': 'derekzhou.com-post-deploy' });
   const page = await (await get('/')).text(), bt = await (await get('/build.txt')).text();
   if (/class="still"|\/assets\/still\//.test(page)) fail(`no release ${TAG(key)}, yet live's page asks for a still (a stale still from another world)`);
   const line = bt.split('\n').find((l) => l.startsWith('stills: ')) || '';
@@ -28,7 +36,7 @@ if (rel.status === 404) {
 if (!rel.ok) fail('the release lookup answered ' + rel.status);
 const a = ((await rel.json()).assets || []).find((x) => x.name === ASSET);
 if (!a) fail(TAG(key) + ' has no ' + ASSET);
-const d = await fetch(api + '/releases/assets/' + a.id, { headers: { ...h, accept: 'application/octet-stream' } });
+const d = await ask(api + '/releases/assets/' + a.id, { ...h, accept: 'application/octet-stream' });
 if (!d.ok) fail('the pack download answered ' + d.status);
 const set = unpack(Buffer.from(await d.arrayBuffer()), key), name = [...set.keys()].sort()[0];
 const want = crypto.createHash('sha256').update(set.get(name)).digest('hex');

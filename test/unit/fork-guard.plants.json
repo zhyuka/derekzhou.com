@@ -1,6 +1,18 @@
 {
   "test/unit/fork-guard.mjs": [
     {"file": ".github/workflows/merge.yml", "find": "startsWith(github.event.pull_request.head.ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository ||", "with": "startsWith(github.event.pull_request.head.ref, 'claude/') ||", "why": "a fork's PR wakes the merge bot with MERGE_TOKEN"},
-    {"file": ".github/workflows/stills.yml", "find": "      && github.event.workflow_run.head_repository.full_name == github.repository", "with": "      && true", "why": "a fork's own Gate run starts the Stills look-up with a write token"}
+    {"file": ".github/workflows/stills.yml", "find": "      && github.event.workflow_run.head_repository.full_name == github.repository", "with": "      && true", "why": "a fork's own Gate run starts the Stills look-up with a write token"},
+    {"file": ".github/workflows/gate.yml", "find": "&& n=$(jq -e length <<<\"$r\") || n=error", "with": "|| r=; n=$(jq length <<<\"$r\") || n=error", "why": "a PR query GitHub failed reads as no open PR: T1, the looks and the paint skipped"},
+    {"file": ".github/workflows/validate.yml", "find": "          set -o pipefail\n", "with": "", "why": "check.mjs crashing over the plants reads as no plants: prove skipped, the gate green"},
+    {"file": ".github/workflows/gate.yml", "find": "    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()", "with": "    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false'", "why": "T1's four runners finish a superseded gate while the push's own waits"},
+    {"file": ".github/workflows/validate.yml", "find": "    timeout-minutes: 40\n", "with": "", "why": "a validate shard that hangs holds its runner and the gate for six hours"},
+    {"file": ".github/workflows/validate.yml", "find": "  GIT_HTTP_LOW_SPEED_TIME: '60'\n", "with": "", "why": "a checkout whose transfer stalls waits for ever again (an hour, in one validate shard)"},
+    {"file": ".github/workflows/validate.yml", "find": "with: { version: '1.49.1' }", "with": "with: { version: '1.63.0' }", "why": "the checks measured in another Chromium than the one their scripts name"},
+    {"file": ".github/workflows/gate.yml", "find": "          b=$(h \"$RUNNER_TEMP/served/base\"); n=$(h \"$RUNNER_TEMP/served/head\")\n          echo \"base=$b\"", "with": "          n=x; echo \"base=$(h \"$RUNNER_TEMP/served/base\")\"", "why": "a build that is not there hashes as empty, both sides the same: no shader census, T1's records under one key"},
+    {"file": ".github/workflows/post-deploy.yml", "find": "            if [ -f \"$RUNNER_TEMP/stills.txt\" ]; then tail -3 \"$RUNNER_TEMP/stills.txt\" | sed 's/^/- /'; fi\n", "with": "", "why": "live serving the wrong stills opens an issue that names no reason"},
+    {"file": ".github/ci/areas.mjs", "find": "const files = git('diff', '--no-renames', '--name-only', base, head).split('\\n').filter(Boolean);", "with": "const files = git('diff', '--name-only', base, head).split('\\n').filter(Boolean);", "why": "the gate's own code moved away reads as a docs change: T1 does not run"},
+    {"file": ".github/workflows/merge.yml", "find": "          persist-credentials: false\n", "with": "", "why": "the merge bot's token, which writes to PRs and issues, left in .git/config for whatever runs after the checkout"},
+    {"file": ".github/workflows/stills.yml", "find": "    permissions:\n      contents: read\n      actions: read\n", "with": "", "why": "sixteen bake runners, with pip and npm packages on them, hold a token that writes the repository"},
+    {"file": ".github/workflows/stills.yml", "find": "    timeout-minutes: 50\n", "with": "    timeout-minutes: 15\n", "why": "the look-up killed at 15 min of a 30 min wait: nothing bakes for that tip"}
   ]
 }

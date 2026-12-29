@@ -24,6 +24,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   static:
     uses: ./.github/workflows/validate.yml
@@ -58,7 +62,7 @@ jobs:
         run: |
           if [ "$GITHUB_REF" = "refs/heads/main" ] || [ "$GITHUB_EVENT_NAME" != "push" ]; then echo "has_pr=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           for i in 1 2 3 4; do
-            n=$(curl -fsSL --max-time 20 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" | jq length) || n=error
+            r=$(curl -fsSL --max-time 20 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}") && n=$(jq -e length <<<"$r") || n=error
             if [ "$n" = "error" ]; then echo "the PR query failed: compared as a PR's"; echo "has_pr=true" >> "$GITHUB_OUTPUT"; exit 0; fi
             if [ "$n" -gt 0 ]; then echo "an open PR: compared"; echo "has_pr=true" >> "$GITHUB_OUTPUT"; exit 0; fi
             [ $i -lt 4 ] && sleep 15
@@ -66,6 +70,7 @@ jobs:
           echo "::notice::$BRANCH has no open PR: T1 skips (a preview); push again once its PR is open to compare it"; echo "has_pr=false" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: The base (main's tip where this branch left it; on main, main's tip before this push)
         id: base
@@ -84,8 +89,10 @@ jobs:
       - name: Each build's content hash (T1's records are kept by it)
         id: builds
         run: |
+          set -o pipefail
           h() { (cd "$1" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-24); }
-          echo "base=$(h "$RUNNER_TEMP/served/base")" >> "$GITHUB_OUTPUT"; echo "head=$(h "$RUNNER_TEMP/served/head")" >> "$GITHUB_OUTPUT"
+          b=$(h "$RUNNER_TEMP/served/base"); n=$(h "$RUNNER_TEMP/served/head")
+          echo "base=$b" >> "$GITHUB_OUTPUT"; echo "head=$n" >> "$GITHUB_OUTPUT"
       - name: The shader census (base against head)
         id: glsl
         run: |
@@ -125,7 +132,7 @@ jobs:
 
   t1:
     needs: plan
-    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.outputs.run_t1 == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -143,6 +150,7 @@ jobs:
       S: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -211,7 +219,7 @@ jobs:
 
   looks:
     needs: plan
-    if: always() && needs.plan.outputs.looks_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.outputs.looks_changed == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -221,6 +229,7 @@ jobs:
     name: looks (${{ matrix.shard }}/8)
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -266,7 +275,7 @@ jobs:
 
   paint-loads:
     needs: plan
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -276,6 +285,7 @@ jobs:
     name: paint-loads (${{ matrix.shard }}/3)
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -298,12 +308,13 @@ jobs:
 
   paint:
     needs: [plan, paint-loads]
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.site_changed == 'true' && needs.plan.outputs.has_pr != 'false' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: |
             tools
             .github/ci
@@ -326,6 +337,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: .github/ci
       - if: needs.t1.outputs.sha_0 != '' || needs.t1.outputs.sha_1 != '' || needs.t1.outputs.sha_2 != '' || needs.t1.outputs.sha_3 != ''
         uses: actions/download-artifact@v4
