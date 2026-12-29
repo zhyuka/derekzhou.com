@@ -65,7 +65,8 @@ for (const [id, b] of Object.entries(bakes)) {
   const g = goldB[id];
   if (!g) { bad.push(`${id}: no bake counts in ${path.relative(ROOT, GOLDB)} (node test/sims/boot.mjs ${site} --write)`); continue; }
   for (const [k, what] of [['vox', '3D texels'], ['draws', 'draw calls']]) {
-    if (b[k] > g[k] * (1 + BAKE_TOL)) bad.push(`${id}: the boot makes ${b[k]} ${what} before the show, was ${g[k]} (+${((b[k] / g[k] - 1) * 100).toFixed(1)}%, over ${BAKE_TOL * 100}%: more GPU work before the first frame)`);
+    if (!(b[k] > 0 && g[k] > 0)) bad.push(`${id}: ${what} before the show not counted (${b[k]}, the golden ${g[k]})`);
+    else if (b[k] > g[k] * (1 + BAKE_TOL)) bad.push(`${id}: the boot makes ${b[k]} ${what} before the show, was ${g[k]} (+${((b[k] / g[k] - 1) * 100).toFixed(1)}%, over ${BAKE_TOL * 100}%: more GPU work before the first frame)`);
     else if (b[k] < g[k] * (1 - BAKE_TOL)) better.push(`${id} ${what} ${g[k]} -> ${b[k]}`);
   }
 }
