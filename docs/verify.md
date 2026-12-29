@@ -4,9 +4,11 @@
 
 Before a change to the world, its kits or the ink birds:
 
-- CI, every step, locally as the runner runs it (each `run:` step in
-  `bash -eo pipefail` from the repository's root; W7's step needs
-  playwright-core and a Chrome: PW_CORE and CHROME_PATH name them).
+- CI's static checks, locally as the runners run them: `npm run check`, or
+  `node tools/check.mjs --only NAME,...` for the ones a change touches (it
+  builds first and runs each in `bash -eo pipefail` from the repository's
+  root). The checks in a browser fetch playwright-core themselves and need
+  a Chrome (PW_CORE and CHROME_PATH name others).
 - The world is measured as built (node tools/build.mjs --plain
   build/site): stills
   of every sky at 393x852, 430x932, 768x1024, 1024x768, 1366x768,
