@@ -300,9 +300,7 @@ each folder's parts.json names the served file): edit the section you need;
 a new section is a new NNN between two others (they join in name order,
 nothing between). node tools/parts.mjs assemble src build/src writes the
 whole scripts under their served names into build/src/ (never committed),
-as written: the one assembly, which the build minifies and serves. (The
-dev-only parts in src/dev/, their stubs and assemble --ship have gone: git's
-history keeps them.)
+as written: the one assembly, which the build minifies and serves.
 A plain GLSL literal (no ${...}) is kept as a file in its folder's glsl/
 (src/world/glsl/, src/birds/inkbirds/glsl/, src/glsl/ for the realms):
 the script has `@glsl NAME` where it was, and assemble writes the text

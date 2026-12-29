@@ -177,6 +177,8 @@ function moveGlsl(src) {
 }
 
 const argv = process.argv.slice(2), [cmd, a, b] = argv.filter((x) => x !== '--min-glsl');
+const odd = argv.filter((x) => x.startsWith('--') && x !== '--min-glsl');
+if (odd.length) die('no such option: ' + odd.join(' ') + ' (src/ assembles one way: --min-glsl is the only option)');
 if (cmd === 'glsl' && a) moveGlsl(a);
 else if ((cmd === 'assemble' || cmd === 'check') && a && b) {
   const files = assemble(a), what = MIN ? 'the shaders minified' : 'the shaders as written';
