@@ -155,9 +155,10 @@ export function svgPaths(tracks, title) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="350" font-family="sans-serif"><text x="10" y="12" font-size="12">${title || ''}</text>${pane('top (x across, z along)', 0, 2, 10)}${pane('side (z along, y up)', 2, 1, 330)}</svg>`;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function replay() {
   const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
   const { SCENES } = await import(path.join(ROOT, 'test/birds-scenes.mjs'));
+  if (!SCENES[A.case || 'perch']) throw new Error(`sim: no scene ${A.case} (${Object.keys(SCENES).join(', ')})`);
   const sc = SCENES[A.case || 'perch'](+(A.seed || 1), A.size || '960x600');
   const sim = makeSim(sc.opt); const tag = sc.setup(sim); const secs = +(A.secs || sc.secs), track = [];
   let last = -1, landings = 0; const was = new Map();
@@ -171,3 +172,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log('birds', sim.B.BIRDS.length, 'flocks', sim.B.FLOCKS.length, 'landings', landings, 'clicks', sim.clicks);
   if (A.svg) fs.writeFileSync(A.svg, svgPaths([track], `${A.case || 'perch'} seed ${A.seed || 1}`));
 }
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) replay().catch((e) => { console.error(e); process.exitCode = 1; });
