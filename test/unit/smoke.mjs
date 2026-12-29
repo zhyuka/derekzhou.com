@@ -118,6 +118,30 @@ test('smoke: the set scripts, against a stand-in site: with sets, with none, a c
   } finally { srv.close(); }
 });
 
+test('smoke: an earlier build\'s home page, handed out for the seconds of a rollout, is asked for again; one that stays fails by name', async () => {
+  const http = await import('node:http'), { spawn } = await import('node:child_process');
+  const SHA = 'a'.repeat(40), dir = fs.mkdtempSync(path.join(TMP, 'smoke-old-')), report = path.join(dir, 'r.json'), page = (h) => `<!doctype html><title>t</title><script src="/w.${h}.js"></script>`;
+  fs.writeFileSync(path.join(dir, '_headers'), '/w.bbbbbbbb.js\n  Cache-Control: public, max-age=31536000, immutable\n'); fs.writeFileSync(path.join(dir, 'index.html'), page('bbbbbbbb')); fs.writeFileSync(path.join(dir, 'w.bbbbbbbb.js'), 'x');
+  const smoke = async (olds) => {
+    let homes = 0; const asked = [];
+    const srv = http.createServer((q, r) => {
+      asked.push(q.url);
+      if (q.url === '/build.txt') return r.end(SHA + '\n');
+      if (q.url === '/') return r.end(page(homes++ < olds ? 'aaaaaaaa' : 'bbbbbbbb'));
+      if (q.url === '/w.bbbbbbbb.js') r.setHeader('cache-control', 'public, max-age=31536000, immutable');
+      if (!q.url.startsWith('/w.')) r.writeHead(404); r.end('404');
+    });
+    await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+    const c = spawn(process.execPath, [path.join(ROOT, '.github/ci/smoke.mjs'), '--url', 'http://127.0.0.1:' + srv.address().port, '--site', dir, '--sha', SHA, '--timeout', '1', '--retry', '10', '--settle', '20', '--out', report], { stdio: 'ignore', env: { ...process.env, GITHUB_ACTIONS: '', GITHUB_STEP_SUMMARY: '' } });
+    await new Promise((ok) => c.on('close', ok)); srv.closeAllConnections(); srv.close();
+    return { ...JSON.parse(fs.readFileSync(report, 'utf8')), asked };
+  };
+  const soon = await smoke(3);
+  assert.ok(!soon.fail.some((m) => /NOT immutable|earlier one/.test(m)) && !soon.asked.includes('/w.aaaaaaaa.js'), 'three old pages, then the new: ' + JSON.stringify(soon.fail));
+  const never = await smoke(1e9);
+  assert.ok(never.fail.some((m) => /it still names an earlier one's files/.test(m)), 'an old page that stays: ' + JSON.stringify(never.fail));
+});
+
 test('smoke: a dropped connection is asked again; no answer at all is a failure with its reason, never a crash with no report', async () => {
   const http = await import('node:http'), os = await import('node:os'), { spawn } = await import('node:child_process');
   const SHA = 'a'.repeat(40), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-net-')), report = path.join(dir, 'r.json');
