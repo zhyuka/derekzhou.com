@@ -2,7 +2,7 @@
 node - <<'JS'
 const fs = require('fs'), path = require('path'); let bad = 0; const err = (m) => { console.log('::error::' + m); bad = 1; };
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-if (pkg.dependencies && Object.keys(pkg.dependencies).length) err('package.json has runtime dependencies: ' + Object.keys(pkg.dependencies).join(', '));
+for (const k of ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundleDependencies']) if (pkg[k] && Object.keys(pkg[k]).length) err('package.json has runtime dependencies (' + k + '): ' + Object.keys(pkg[k]).join(', '));
 for (const d of Object.keys(pkg.devDependencies || {})) if (d !== 'terser') err('package.json: a build dependency other than terser: ' + d);
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 for (const f of walk('site')) {
@@ -14,8 +14,9 @@ const sd = 'build/site/assets/still';
 if (fs.existsSync(sd)) for (const f of fs.readdirSync(sd)) if (!/^(dawn|day|rain|sunset|dusk|night)-\d+-(hi|lo)-\d+x\d+\.avif$/.test(f)) err(sd + '/' + f + ': not a baked still by its name');
 process.exit(bad);
 JS
-node tools/checks/nocomments.mjs build/site "$RUNNER_TEMP/nc" 2>/dev/null || node tools/checks/nocomments.mjs site "$RUNNER_TEMP/nc"
-if grep -nE '^[[:space:]]*(import|export)[[:space:]]|\brequire\(' "$RUNNER_TEMP"/nc/*.js | grep -v "^$RUNNER_TEMP/nc/plan" | head -5 | grep .; then
+from=site; [ ! -d build/site ] || from=build/site
+node tools/checks/nocomments.mjs $from "$RUNNER_TEMP/nc"
+if grep -nE '^[[:space:]]*(import|export)[[:space:]]|\brequire\(|\bimport\(' "$RUNNER_TEMP"/nc/*.js | grep -v "^$RUNNER_TEMP/nc/plan" | head -5 | grep .; then
   echo "::error::a served script imports, exports or requires (pure JS: classic scripts only)"; exit 1
 fi
 echo "no frameworks: no runtime dependency, terser alone to build, no module, model, engine or iframe; no picture but the icons and the baked stills"

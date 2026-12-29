@@ -1,5 +1,7 @@
 {
   "tools/checks/33-no-frameworks.sh": [
-    {"file": "package.json", "find": "\"devDependencies\": {", "with": "\"dependencies\": { \"react\": \"18.3.1\" },\n  \"devDependencies\": {", "why": "a runtime framework"}
+    {"file": "package.json", "find": "\"devDependencies\": {", "with": "\"dependencies\": { \"react\": \"18.3.1\" },\n  \"devDependencies\": {", "why": "a runtime framework"},
+    {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch(url); import('/x.js')", "why": "a module loaded by a dynamic import"},
+    {"file": "package.json", "find": "\"devDependencies\": {", "with": "\"optionalDependencies\": { \"react\": \"18.3.1\" },\n  \"devDependencies\": {", "why": "a framework as an optional dependency"}
   ]
 }

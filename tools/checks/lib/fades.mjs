@@ -40,7 +40,9 @@ export function fades(css) {
     if (k) { const n = k.split(/\s+/)[1]; if (!frames.has(n)) frames.set(n, []); frames.get(n).push(d); }
   }
   for (const d of decls) {
-    if (/^transition(-|$)/.test(d.prop)) err.push(`line ${d.line}: a transition (${d.prop}); nothing on the site fades in time`);
+    if (/^(-\w+-)?transition(-|$)/.test(d.prop)) err.push(`line ${d.line}: a transition (${d.prop}); nothing on the site fades in time`);
+    if (/^-\w+-animation(-|$)/.test(d.prop)) err.push(`line ${d.line}: ${d.prop}: a prefixed animation runs as an animation does (the sweep uses the plain names)`);
+    if (/^view-transition(-|$)/.test(d.prop) || d.at.some((p) => /^@view-transition\b/i.test(p))) err.push(`line ${d.line}: a view transition (${d.prop}: ${d.value}): the browser cross-fades the two pages`);
   }
   const rules = new Map();
   for (const d of decls) {

@@ -8,6 +8,10 @@
     {"file": "build/site/style.css", "find": "from { --work-p: 0; }", "with": "from { --work-p: 0; opacity: 0; }", "why": "a keyframe that fades the element itself"},
     {"file": "build/site/style.css", "find": "-webkit-background-clip: text;\n", "with": "", "why": "the letters' colour a background painted on the paper under the mask, not clipped to them"},
     {"file": "build/site/style.css", "find": "animation-name: work-front;\n", "with": "animation-name: work-front;\nopacity: .5;\n", "why": "the whole prose dimmed (opacity), not its letters"},
-    {"file": "build/site/style.css", "find": "animation-timing-function: linear;\n", "with": "animation-timing-function: linear;\nanimation-duration: 2s;\n", "why": "a duration on the sweep"}
+    {"file": "build/site/style.css", "find": "animation-timing-function: linear;\n", "with": "animation-timing-function: linear;\nanimation-duration: 2s;\n", "why": "a duration on the sweep"},
+    {"file": "build/site/style.css", "find": ":root {", "with": "@view-transition {\nnavigation: auto;\n}\n:root {", "why": "the browser's cross-fade between the two pages"},
+    {"file": "build/site/style.css", "find": ":root {", "with": "body {\n-webkit-animation: work-front 2s;\n}\n:root {", "why": "the sweep's keyframes run on the clock under the prefixed name"},
+    {"file": "build/site/site.js", "find": "fetch(url)", "with": "document.startViewTransition(url); fetch(url)", "why": "a script that cross-fades the page"},
+    {"file": "build/site/index.html", "find": "<path", "with": "<animate attributeName=\"opacity\" from=\"0\" to=\"1\" dur=\"2s\"/><path", "why": "the lettering faded in by the drawing's own animation"}
   ]
 }

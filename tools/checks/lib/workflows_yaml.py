@@ -22,8 +22,8 @@ def mapping(loader, node, deep=False):
 Strict.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, mapping)
 
 files = sorted(set(glob.glob('.github/workflows/*.yml') + glob.glob('.github/workflows/*.yaml')
-                   + glob.glob('.github/actions/*/action.yml') + glob.glob('.github/actions/*/action.yaml')))
-bad = []
+                   + glob.glob('.github/actions/**/action.yml', recursive=True) + glob.glob('.github/actions/**/action.yaml', recursive=True)))
+bad = [] if any(f.startswith('.github/workflows/') for f in files) else ['.github/workflows/:1:1: no workflow found (run it at the repository\'s root)']
 for f in files:
     try:
         with open(f, encoding='utf-8') as h:
@@ -43,6 +43,13 @@ for f in files:
             bad.append(f'{f}:1:1: a workflow with no jobs')
         else:
             bad += [f'{f}:1:1: the job {j!r} is not a mapping' for j, v in jobs.items() if not isinstance(v, dict)]
+            for j, v in jobs.items():
+                if not isinstance(v, dict):
+                    continue
+                needs = v.get('needs') or []
+                bad += [f'{f}:1:1: the job {j!r} needs {n!r}, which is no job here' for n in ([needs] if isinstance(needs, str) else needs) if n not in jobs]
+                if 'uses' not in v and not (v.get('runs-on') and v.get('steps')):
+                    bad.append(f'{f}:1:1: the job {j!r} has no runs-on or no steps')
     elif not isinstance(d, dict) or 'runs' not in d:
         bad.append(f'{f}:1:1: an action with no runs')
 for b in bad:

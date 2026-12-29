@@ -11,6 +11,8 @@ files=$(node -e '
 if [[ "${CHECK_PLANT_AT:-}" =~ ^test/unit/[A-Za-z0-9_-]+\.mjs$ ]] && [ -f "$CHECK_PLANT_AT" ]; then files="$CHECK_PLANT_AT"; fi
 node --test --test-reporter=tap $files > "$RUNNER_TEMP/u" 2>&1 || rc=$?
 cat "$RUNNER_TEMP/u"
-n=$(grep -cE '^(ok|not ok) [0-9]+ - ' "$RUNNER_TEMP/u" || true); f=$(ls $files | wc -l)
-echo "unit: $n tests in $f area files"
+if grep -E '^(ok|not ok) [0-9]+ - .*test/unit/[A-Za-z0-9_-]+\.mjs$' "$RUNNER_TEMP/u"; then echo "::error::an area file above holds no test: node passes it as one"; rc=1; fi
+if grep -E '^ok [0-9]+ - .* # SKIP' "$RUNNER_TEMP/u"; then echo "::error::a test above was skipped: node passes it unrun"; rc=1; fi
+n=$(grep -cE '^(ok|not ok) [0-9]+ - ' "$RUNNER_TEMP/u" || true); f=$(ls $files | wc -l); todo=$(grep -cE '^not ok [0-9]+ - .* # TODO' "$RUNNER_TEMP/u" || true)
+echo "unit: $n tests in $f area files$([ "$todo" -eq 0 ] || echo ", $todo marked todo and failing")"
 exit ${rc:-0}

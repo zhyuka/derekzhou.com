@@ -13,10 +13,23 @@ for y in glob.glob('.github/workflows/*.yml'):
     t = open(y, encoding='utf-8').read()
     steps |= {m.strip().strip('"\'') for m in re.findall(r'^\s*-\s+name:\s*(.+?)\s*$', t, re.M)}
 headers = {}
-for c in glob.glob('tools/checks/*.sh'):
+SHAPE = {'check': str, 'kind': str, 'alone': bool, 'parts': int, 'apart': list, 'inputs': list, 'enforces': list, 'absences': list, 'plants-also': str}
+slugs = {os.path.basename(c)[:-3] for c in glob.glob('tools/checks/*.sh')}
+for j in sorted(glob.glob('tools/checks/[0-9]*.json')):
+    if os.path.basename(j).removesuffix('.json').removesuffix('.plants') not in slugs: fail(f'{j}: no check beside it ({j.removesuffix(".json").removesuffix(".plants")}.sh)')
+for c in sorted(glob.glob('tools/checks/*.sh')):
     j = c[:-3] + '.json'
-    h = json.load(open(j, encoding='utf-8')) if os.path.isfile(j) else {}
-    if not h.get('check'): continue
+    if not re.fullmatch(r'\d\d-[\w-]+\.sh', os.path.basename(c)): fail(f'{c}: not named NN-slug.sh: tools/check.mjs never runs it')
+    try: h = json.load(open(j, encoding='utf-8'))
+    except (OSError, ValueError) as e: fail(f'{j}: the header of {c} cannot be read ({e})'); continue
+    if not h.get('check'): fail(f'{j}: no "check", its name'); continue
+    for k, v in h.items():
+        if k not in SHAPE: fail(f'{j}: {k!r} is no key of a header ({", ".join(SHAPE)})')
+        elif not isinstance(v, SHAPE[k]): fail(f'{j}: "{k}" is not a {SHAPE[k].__name__}')
+    if h.get('kind', 'fast') not in ('build', 'fast', 'schedule'): fail(f'{j}: kind {h["kind"]!r} is none of build, fast, schedule')
+    for a in h.get('apart', []):
+        if a not in slugs: fail(f'{j}: apart from {a!r}, which is no check')
+    if h['check'] in steps: fail(f'{j}: the name {h["check"]!r} is another check\'s or step\'s')
     steps.add(h['check'])
     for rid in h.get('enforces', []): headers.setdefault(rid, []).append(h['check'])
     if h['check'] == 'Absences are enforced':

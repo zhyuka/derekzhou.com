@@ -23,6 +23,16 @@ export function sections(root, area) {
   });
 }
 
+let READ = null;
+function readOnce(T, text) {
+  if (READ && READ.text === text) return READ;
+  const ast = T.parse(text, {});
+  ast.figure_out_scope({});
+  let top = null;
+  ast.walk(new T.TreeWalker((n) => { if (n instanceof T.AST_Lambda && (!top || n.variables.size > top.variables.size)) top = n; }));
+  return (READ = { text, ast, top });
+}
+
 export function whereIn(T, files, name) {
   let text = '';
   const offs = [];
@@ -31,10 +41,7 @@ export function whereIn(T, files, name) {
     let k = offs.length - 1; while (offs[k][0] > pos) k--;
     return { file: offs[k][1], line: text.slice(offs[k][0], pos).split('\n').length };
   };
-  const ast = T.parse(text, {});
-  ast.figure_out_scope({});
-  let top = null;
-  ast.walk(new T.TreeWalker((n) => { if (n instanceof T.AST_Lambda && (!top || n.variables.size > top.variables.size)) top = n; }));
+  const { ast, top } = readOnce(T, text);
   const def = top && top.variables.get(name);
   if (!def) return null;
   const assigns = new Set(), members = new Set();

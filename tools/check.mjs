@@ -2,8 +2,15 @@ import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = path.join(ROOT, 'tools/checks'), TMP = path.join(ROOT, 'build/.check');
 const argv = process.argv.slice(2), has = (f) => argv.includes(f), val = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : null; };
+const FLAGS = { '--only': 1, '--shard': 1, '--shards': 1, '--changed': 1, '--base': 1, '--strays': 2, '--list': 0, '--cache-key': 0, '--cache-keys': 0, '--prove': 0, '--dry': 0, '--fast': 0, '--scheduled': 0, '--no-build': 0 };
+for (let i = 0; i < argv.length; i++) {
+  const n = FLAGS[argv[i]], after = argv.slice(i + 1, i + 1 + (n || 0));
+  if (n === undefined || after.length < n || after.some((x) => !x || x.startsWith('--'))) { console.error(`check.mjs: ${n === undefined ? 'no option' : 'no value for'} ${argv[i]} (it takes ${Object.keys(FLAGS).join(' ')})`); process.exit(2); }
+  i += n;
+}
+const header = (j) => { try { return JSON.parse(fs.readFileSync(j, 'utf8')); } catch (e) { console.error(`check.mjs: ${path.relative(ROOT, j)} does not parse: ${e.message}`); process.exit(2); } };
 const all = fs.readdirSync(DIR).filter((f) => /^\d\d-[\w-]+\.sh$/.test(f)).sort().map((f) => {
-  const j = path.join(DIR, f.replace(/\.sh$/, '.json')), m = fs.existsSync(j) ? JSON.parse(fs.readFileSync(j, 'utf8')) : {};
+  const j = path.join(DIR, f.replace(/\.sh$/, '.json')), m = fs.existsSync(j) ? header(j) : {};
   return { file: f, slug: f.replace(/\.sh$/, ''), name: m.check || f, kind: m.kind || '', alone: !!m.alone, apart: m.apart || [], parts: +(m.parts || 1), inputs: m.inputs || [], also: m['plants-also'] };
 });
 const expand = (list) => list.flatMap((c) => (c.parts > 1 ? Array.from({ length: c.parts }, (_, i) => Object.assign({}, c, { slug: c.slug + '#' + i, base: c.slug, part: i })) : [c]));
@@ -30,8 +37,18 @@ function run(c, extraEnv) {
 }
 const READS = path.join(DIR, 'lib/reads.mjs'), CACHE = env.CHECK_CACHE ? path.resolve(ROOT, env.CHECK_CACHE) : null, CACHE_SAVE = env.CHECK_CACHE_SAVE ? path.resolve(ROOT, env.CHECK_CACHE_SAVE) : null;
 const globRe = (g) => new RegExp('^' + g.split('**').map((x) => x.split('*').map((y) => y.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$');
-let TRACKED = null; const tracked = () => TRACKED || (TRACKED = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\0').filter(Boolean));
-function inputsOf(c) { const res = c.inputs.map(globRe); return tracked().filter((f) => res.some((r) => r.test(f))).sort(); }
+let TRACKED = null; const stop = (m) => { console.error('check.mjs: ' + m); process.exit(2); };
+function tracked() {
+  if (TRACKED) return TRACKED;
+  const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.status !== 0 || !r.stdout) stop('git ls-files failed, so no check\'s inputs can be read: ' + (r.stderr || String(r.error || 'no file')).trim());
+  return (TRACKED = r.stdout.split('\0').filter(Boolean));
+}
+function inputsOf(c) {
+  const res = c.inputs.map(globRe), none = c.inputs.filter((g, i) => !tracked().some((f) => res[i].test(f)));
+  if (none.length) stop(`${c.slug}'s inputs name ${none.join(', ')}, which no tracked file matches`);
+  return tracked().filter((f) => res.some((r) => r.test(f))).sort();
+}
 function inputsKey(c) {
   const h = crypto.createHash('sha256');
   for (const f of [path.join(DIR, c.file), path.join(DIR, c.file.replace(/\.sh$/, '.json')), fileURLToPath(import.meta.url), READS]) h.update(fs.existsSync(f) ? fs.readFileSync(f) : '').update('\0');
@@ -144,6 +161,7 @@ function dealPlants(list, n) {
   for (const i of order) { let k = 0; for (let j = 1; j < n; j++) if (load[j] < load[k]) k = j; at[i] = k; load[k] += plantCost(list[i]); }
   return at;
 }
+const runs = (c) => (fs.readFileSync(path.join(DIR, c.file), 'utf8').match(/\b(?:tools\/(?!gpu\/|checks\/lib\/)|test\/(?:sims\/|shaders))[\w./-]*\.(?:mjs|cjs|js|py)\b/g) || []).filter((f) => !BUILD_TOOL.includes(f) && fs.existsSync(path.join(ROOT, f)));
 if (has('--prove')) {
   const P = []; let bad = 0;
   for (const c of all) {
@@ -159,6 +177,7 @@ if (has('--prove')) {
     }
   }
   let todo = P;
+  if (val('--only')) { const only = new Set(pick(val('--only')).map((c) => c.base || c.slug)); todo = P.filter((p) => only.has(p.check)); }
   if (val('--changed')) {
     const ch = new Set(fs.readFileSync(val('--changed'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
     const libs = [...ch].filter((f) => f.startsWith('tools/checks/lib/')).map((f) => path.basename(f));
@@ -171,24 +190,30 @@ if (has('--prove')) {
       let had; try { had = new Set(Object.values(JSON.parse(old.stdout)).flat().map((p) => JSON.stringify(p))); } catch (e) { continue; }
       fresh.set(rel, new Set(P.filter((p) => p.from === rel && !had.has(p.line)).map((p) => p.line)));
     }
-    const whole = new Set(all.filter((c) => ch.has('tools/checks/' + c.file) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b))).map((c) => c.slug));
+    const whole = new Set(all.filter((c) => ch.has('tools/checks/' + c.file) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b)) || runs(c).some((f) => ch.has(f))).map((c) => c.slug));
     const targets = new Set([...ch].flatMap(builtTargets));
-    todo = P.filter((p) => whole.has(p.check) || ch.has(p.at) || (ch.has(p.from) && (!fresh.has(p.from) || fresh.get(p.from).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
+    todo = todo.filter((p) => whole.has(p.check) || ch.has(p.at) || (ch.has(p.from) && (!fresh.has(p.from) || fresh.get(p.from).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
     if (fresh.size) console.log(`--base: ${fresh.size} plants file(s) changed: their ${[...fresh.values()].reduce((n, x) => n + x.size, 0)} new or changed plant(s) run, not the rest`);
     console.log(`--changed: ${ch.size} path(s); ${todo.length} of ${P.length} plants a change there can break` + (whole.size ? ` (every plant of ${[...whole].join(', ')})` : ''));
   }
   const at = dealPlants(todo, SH ? SH[1] : 1);
   if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);
   if (has('--dry')) { for (const p of todo) console.log('would  ' + p.check.padEnd(20) + ' ' + p.why + '  [' + plantCost(p).toFixed(1) + ' s]'); await done(bad); }
-  if (todo.length) for (const c of build) { const r = await run(c); report(r); if (!r.ok) process.exit(1); }
+  if (todo.length && !has('--no-build')) for (const c of build) { const r = await run(c); report(r); if (!r.ok) process.exit(1); }
+  let undo = null;
+  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(sig, () => process.exit(code));
+  process.on('exit', () => { if (undo) undo(); });
   for (const p of todo) {
     const c = pick(p.check)[0];
     if (p.self) { console.log('self   ' + c.slug.padEnd(20) + ' ' + p.why); continue; }
     const f = path.join(ROOT, p.file || p.create), keep = p.create ? null : fs.readFileSync(f);
+    if (p.create && fs.existsSync(f)) { console.log('FAIL   ' + c.slug.padEnd(20) + ' ' + p.create + ' exists: a plant creates a new file, and removes it after'); bad = 1; continue; }
+    if (keep && p.find === p.with) { console.log('FAIL   ' + c.slug.padEnd(20) + ' the plant changes nothing: ' + p.why); bad = 1; continue; }
     if (keep && !keep.toString('utf8').includes(p.find)) { console.log('FAIL   ' + c.slug.padEnd(20) + ' the plant\'s text is not in ' + p.file); bad = 1; continue; }
-    fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, p.with) : 'planted\n');
+    undo = () => { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f, { force: true }); undo = null; };
+    fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, () => p.with) : 'planted\n');
     const t0 = Date.now();
-    let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f); }
+    let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (undo) undo(); }
     if (p.rebuild) for (const b of build) await run(b);
     const took = '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]';
     if (r.ok && /skipped here/.test(r.out)) { console.log('skip   ' + c.slug.padEnd(20) + ' ' + p.why + ' (the check does not run on this machine)'); continue; }
@@ -198,7 +223,7 @@ if (has('--prove')) {
     if (ok && !want && by) console.log('       by ' + by[1] + (p.test === by[1] ? '' : p.test ? ' (not its named test, "' + p.test + '")' : ' (name it: "test")'));
     if (!ok) { bad = 1; console.log(r.out.trim().split('\n').slice(-6).map((l) => '     | ' + l).join('\n')); }
   }
-  const unproved = SH && SH[0] !== 0 ? [] : rest.concat(sched).filter((c) => !P.some((p) => p.check === (c.base || c.slug))).map((c) => c.base || c.slug).filter((x, i, a) => a.indexOf(x) === i);
+  const unproved = SH && SH[0] !== 0 ? [] : rest.concat(sched).filter((c) => !P.some((p) => p.check === (c.base || c.slug) && p.expect !== 'pass')).map((c) => c.base || c.slug).filter((x, i, a) => a.indexOf(x) === i);
   if (unproved.length) { console.log('no plant: ' + unproved.join(', ')); bad = 1; }
   await done(bad);
 }

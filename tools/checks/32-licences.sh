@@ -10,6 +10,7 @@ for (const [k, v] of Object.entries(lock.packages || {})) {
 }
 const fonts = fs.readdirSync('site/assets/fonts').filter((f) => /\.(woff2?|ttf|otf)$/.test(f));
 if (fonts.length && !fs.existsSync('site/assets/fonts/OFL.txt')) { console.log('::error::site/assets/fonts: the fonts without their licence (OFL.txt)'); bad = 1; }
+if (!n) { console.log('::error::package-lock.json lists no package (its "packages" map): no licence was read'); bad = 1; }
 if (!bad) console.log(`licences: ${n} packages on the allowlist; ${fonts.length} fonts beside OFL.txt`);
 process.exit(bad);
 JS
