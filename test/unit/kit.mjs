@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { test, assert } from '../unit-lib.mjs';
+import { test, assert, ROOT } from '../unit-lib.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 const IN_USE = ['RNG', 'box', 'cellHash', 'cross', 'cumulus', 'hfl', 'hk', 'ihash', 'lathe', 'lch', 'lens', 'mul', 'norm',

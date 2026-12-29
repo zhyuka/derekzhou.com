@@ -29,7 +29,7 @@ function lin(expr, T) {
   const has = (p) => /\batan\s*\(/.test(p) || Object.keys(T).some((k) => new RegExp('(^|[^\\w.])' + k.replace('.', '\\.') + '(?![\\w])').test(p));
   const ang = terms.filter(has); if (ang.length !== 1) return null;
   let c = 1, seen = 0;
-  for (const [f, op] of split(ang[0], '*/').map(([p, o], k, A) => [p.trim(), k ? A[k - 1][1] : '*'])) {
+  for (const [f, op] of split(ang[0], '*/').map(([p], k, A) => [p.trim(), k ? A[k - 1][1] : '*'])) {
     let v;
     if (/^[\d.]+$/.test(f)) v = +f; else if (f in CONST) v = CONST[f];
     else if (f in T) { v = T[f]; seen++; }
@@ -145,7 +145,7 @@ test('seams: the audited angles keep their wrap (wrapped, read only by cos and s
         assert.ok(/(abs|tan)\($/.test(pre), `${a.file}: the wrapped ${name} read other than by abs or tan (${a.why})`);
       }
     } else if (a.how === 'trig') {
-      const t = a.has.slice(a.has.indexOf('=') + 1), after = F.src.slice(i + a.has.length, fn.end);
+      const after = F.src.slice(i + a.has.length, fn.end);
       for (const m of after.matchAll(new RegExp('(^|[^\\w.])' + name + '(?![\\w])', 'g'))) {
         const pre = after.slice(Math.max(0, m.index - 3), m.index + 1);
         assert.ok(/(cos|sin)\($/.test(pre), `${a.file}: ${name} read other than by cos or sin (${a.why})`);

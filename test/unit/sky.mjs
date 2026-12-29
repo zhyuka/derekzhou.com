@@ -1,4 +1,4 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, fs, path, vm, ROOT, WORLD, cut, golden, digest, STREAMS, VEC } from '../unit-lib.mjs';
 
 const SKYDEF = cut(WORLD, '  var WSKY = {', '  function skyRaw(S, K, sunDir) {');
 const SKYR = /var SKY_RATE = ([\d.]+);/.exec(WORLD)[1], MOON_AFTER = +/SKY_MOON_AFTER = ([\d.]+)/.exec(WORLD)[1];
@@ -121,6 +121,13 @@ test('night: an opening\'s moon stands in frame at the cut, clear of the words, 
   }  console.log('# opening moon [top margin past the disc, keep share, margin, beside, x]: ' + JSON.stringify(MARG));
 });
 
+function boxRays(M, C, I, boxes) {
+  const r = new Float64Array(boxes.length * 41 * 4 * 3); let k = 0;
+  for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) { const v = M.mrPix(C, I, px, py), l = Math.hypot(v[0], v[1], v[2]); r[k++] = v[0] / l; r[k++] = v[1] / l; r[k++] = v[2] / l; }
+  return r;
+}
+function footOff(rays, d) { let m = -1; const x = d[0], y = d[1], z = d[2]; for (let i = 0; i < rays.length; i += 3) { const c = x * rays[i] + y * rays[i + 1] + z * rays[i + 2]; if (c > m) m = c; } return Math.acos(Math.min(1, m)) * 180 / Math.PI; }
+
 test('night: every place the opening moon may take is whole and clear of the words on each band\'s smallest window', () => {
   const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =');
   const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {') +
@@ -130,15 +137,14 @@ test('night: every place the opening moon may take is whole and clear of the wor
     cut(WORLD, '  function frustumFor(', '  function setFrustum(') + cut(WORLD, '  var STILL_MIN = ', '  function stillInputs(') + ' return { stillFrame, stillView }; })')();
   const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'golden', 'still-words.json'), 'utf8'));
   let bars = 0;
-  const foot = (C, I, d, boxes) => { let f = 180; for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) f = Math.min(f, M.mrAng(d, M.mrPix(C, I, px, py))); return f; };
   const whole = (C, I, d) => { const q = M.mrProj(C, I, d); if (!(q[2] > 0 && Math.abs(q[0]) < 1 && Math.abs(q[1]) < 1)) return -1; return Math.min(M.mrAng(d, M.mrRay(C, I, q[0], 1)), M.mrAng(d, M.mrRay(C, I, q[0], -1)), M.mrAng(d, M.mrRay(C, I, 1, q[1])), M.mrAng(d, M.mrRay(C, I, -1, q[1]))) - M.MRK.R; };
   let n = 0, least = 180, edge = 180;
   for (const key of Object.keys(G)) {
     const [tier, sh] = key.split('-'), [w0, h0] = sh.split('x').map(Number), F = SF.stillFrame(tier, w0, h0, FRAME0), [sw, shh] = G[key].min;
     assert.ok(F, key + ': in the tables');
     const vS = SF.stillView(F.bw, F.bh, FRAME0, {});
-    const views = (W, H, sets) => { const c = Math.max(W / F.bw, H / F.bh), aw = W / H, ty = aw >= F.bw / F.bh ? vS.tanX / aw : vS.tanY, vL = SF.stillView(W, H, FRAME0, {});
-      return [['at the cut', { W, H, tanX: ty * aw, tanY: ty }, vS.pN, sets, c], ['in its own view', { W, H, tanX: vL.tanX, tanY: vL.tanY }, vL.pN, sets, c]]; };
+    const views = (W, H, sets) => { const aw = W / H, ty = aw >= F.bw / F.bh ? vS.tanX / aw : vS.tanY, vL = SF.stillView(W, H, FRAME0, {});
+      return [['at the cut', { W, H, tanX: ty * aw, tanY: ty }, vS.pN, sets, {}], ['in its own view', { W, H, tanX: vL.tanX, tanY: vL.tanY }, vL.pN, sets, {}]]; };
     const wins = [[`${sw}x${shh}`, views(sw, shh, [G[key].small])]];
     for (const [W, Hs, Hl, shown, hidden] of G[key].bars || []) { wins.push([`${W}x${Hs}/${Hl} (the bar in and out)`, views(W, Hl, [shown, hidden])]); bars++; }
     for (const sigma of [1, -1]) for (const psi of [37, 151]) for (const up of M.MOON_UPS) {
@@ -149,10 +155,11 @@ test('night: every place the opening moon may take is whole and clear of the wor
         const sk = M.moonPlaceS(P, I, x);
         if (sk > P.thetaE - 2 * M.MRK.R - 1) continue;
         const d = M.moonBandDir(P, sk, [0, 0, 0]);
-        for (const [wn, vs] of wins) for (const [view, V, pN, sets] of vs) {
-          const C = M.mrCam(psi, pN), e = whole(C, V, d); n++; edge = Math.min(edge, e);
+        for (const [wn, vs] of wins) for (const [view, V, pN, sets, RC] of vs) {
+          if (!RC[psi]) { const C = M.mrCam(psi, pN); RC[psi] = { C, rays: sets.map((bx) => boxRays(M, C, V, bx)) }; }
+          const e = whole(RC[psi].C, V, d); n++; edge = Math.min(edge, e);
           assert.ok(e >= -1e-6, `${key} at ${wn} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the disc not whole in the window (${e.toFixed(2)} deg)`);
-          for (const bx of sets) { const f = foot(C, V, d, bx); least = Math.min(least, f);
+          for (const rays of RC[psi].rays) { const f = footOff(rays, d); least = Math.min(least, f);
             assert.ok(f >= M.MRK.FOOT - 1e-9, `${key} at ${wn} ${view} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x.toFixed(3)}): the footprint ${f.toFixed(2)} deg from a word box (4.5)`); }
         }
       }
@@ -171,8 +178,6 @@ test('night: the opening moon keeps clear of the words along its whole stay, on 
     '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +
     cut(WORLD, '  function frustumFor(', '  function setFrustum(') + cut(WORLD, '  var STILL_MIN = ', '  function stillInputs(') + ' return { stillFrame, stillView }; })')();
   const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'golden', 'still-words.json'), 'utf8'));
-  const edge = (C, I, boxes) => { const r = []; for (const B of boxes) for (let i = 0; i <= 40; i++) for (const [px, py] of [[B[0] + (B[2] - B[0]) * i / 40, B[1]], [B[0] + (B[2] - B[0]) * i / 40, B[3]], [B[0], B[1] + (B[3] - B[1]) * i / 40], [B[2], B[1] + (B[3] - B[1]) * i / 40]]) { const v = M.mrPix(C, I, px, py), l = Math.hypot(v[0], v[1], v[2]); r.push([v[0] / l, v[1] / l, v[2] / l]); } return r; };
-  const foot = (rays, d) => { let m = -1; for (const r of rays) { const c = d[0] * r[0] + d[1] * r[1] + d[2] * r[2]; if (c > m) m = c; } return Math.acos(Math.min(1, m)) * 180 / Math.PI; };
   const W8 = new Set(), KEEP = +/MOON_FOOT = ([\d.]+)/.exec(WORLD)[1];
   let n = 0, wins = 0, least = 180, out = { d: [0, 0, 0] };
   for (const key of Object.keys(G)) {
@@ -199,9 +204,9 @@ test('night: the opening moon keeps clear of the words along its whole stay, on 
           M.moonAt(P2, t + 1e-6, out); if (!(out.w > 0)) continue;
           for (const [wn, V, pN, sets, RC] of views) {
             const C = RC[psi] ? RC[psi].C : M.mrCam(psi, pN), q = M.mrProj(C, V, out.d), mx = 1 + 2 * Math.tan(M.MRK.R * Math.PI / 180) / Math.min(V.tanX, V.tanY);
-            if (!RC[psi]) RC[psi] = { C, rays: sets.map((bx) => edge(C, V, bx)) };
+            if (!RC[psi]) RC[psi] = { C, rays: sets.map((bx) => boxRays(M, C, V, bx)) };
             if (!(q[2] > 0 && Math.abs(q[0]) < mx && Math.abs(q[1]) < mx)) continue;
-            for (const rays of RC[psi].rays) { const f = foot(rays, out.d); n++; least = Math.min(least, f);
+            for (const rays of RC[psi].rays) { const f = footOff(rays, out.d); n++; least = Math.min(least, f);
               assert.ok(f >= KEEP - 1e-9, `${key} at ${wn} (sigma ${sigma}, heading ${psi}, height ${up}, x ${x}) at ${t} s: the footprint ${f.toFixed(2)} deg from a word box (${KEEP})`); }
           }
         }
@@ -230,7 +235,7 @@ test('night: laying out the opening\'s cloud lobes leaves the late programs\' fl
 test('night: the opening moon\'s place is kept off a cloud body, from the lobes alone, in at most 4 plans', () => {
   const R = cut(WORLD, '  var MRK = { R:', '  var MOON_LAND =') + cut(WORLD, '  var CBS = new Float64Array(7)', '  var BIRDF = null;') + cut(WORLD, '  var MOON_VEIL = 5,', '  function moonShown(t, out) {');
   const M = vm.runInThisContext('(function () { var PI = Math.PI, DEG = PI / 180, MOON = {}; function clockNow() { return 0; }\n' + R + ' return { moonPlan, moonAt, moonClear, moonVeil, moonBandDir, mrCam, mrProj, mrPix, mrAng, MRK, MOON }; })')();
-  const d = 1, boxes = [[758, 340, 1160, 435], [758, 468, 1090, 545], [758, 578, 1062, 597], [48, 1018, 82, 1040], [106, 1018, 141, 1040], [165, 1018, 219, 1040]];
+  const boxes = [[758, 340, 1160, 435], [758, 468, 1090, 545], [758, 578, 1062, 597], [48, 1018, 82, 1040], [106, 1018, 141, 1040], [165, 1018, 219, 1040]];
   const mk = () => ({ psi: 0, pN: 6, pL: 6, tanX: 0.7265, tanY: 0.4087, W: 1920, H: 1080, boxes, keepPx: 12, coarse: false, noRoom: false, keyAz: 160, side: 1, sigma: 1, lift: 0, ...OPEN_T });
   const eye = [0, 20, 0], E0 = {}, P0 = M.moonClear(E0, mk(), { lob: [], bnd: [] }, eye);
   assert.equal(E0.landX, 1 / 3); assert.equal(E0.landUp, null); assert.ok(M.MOON.landPlans <= 2, `no cloud: ${M.MOON.landPlans} plans`);
@@ -746,7 +751,7 @@ test('physics: night/sky-turn: the stars stand where the sky\'s frame puts them 
   const M = rot(n([0.3, 0.8, -0.5]), 1.9);
   const mul = (A, v) => [A[0] * v[0] + A[1] * v[1] + A[2] * v[2], A[3] * v[0] + A[4] * v[1] + A[5] * v[2], A[6] * v[0] + A[7] * v[1] + A[8] * v[2]];
   const rowMul = (v, A) => [v[0] * A[0] + v[1] * A[3] + v[2] * A[6], v[0] * A[1] + v[1] * A[4] + v[2] * A[7], v[0] * A[2] + v[1] * A[5] + v[2] * A[8]];
-  const F = [0, 0, 1], R = [1, 0, 0], U = [0, 1, 0], P = [Math.tan(0.6), Math.tan(0.4)], W = [1440, 900];
+  const F = [0, 0, 1], P = [Math.tan(0.6), Math.tan(0.4)], W = [1440, 900];
   const px = (w) => { const z = w[0] * F[0] + w[1] * F[1] + w[2] * F[2]; return [((w[0] / (z * P[0])) * 0.5 + 0.5) * W[0], ((w[1] / (z * P[1])) * 0.5 + 0.5) * W[1]]; };
   for (const w of [n([0.1, 0.3, 1]), n([-0.4, 0.2, 1]), n([0.2, -0.1, 1])]) {
     const sd = mul(M, w), sw = rowMul(sd, M), a = px(w), b = px(sw), bad = px(sd);
@@ -1295,3 +1300,33 @@ test('night: the great comet, in 1-2 of the 16 openings, on twilight only, its t
     assert.ok(g.includes(L), `sky-body.glsl's comet no longer drawn as tested: ${L}`);
   console.log(`# comet: openings ${on.join(', ')} of 16; planned on ${planned} of ${on.length * 12 * 3} twilight cases; the ion tail at most ${worst.toFixed(4)} deg off the anti-sun great circle`);
 });
+
+test('sky: the browser bars take the sky\'s own colour: the CPU\'s copy of it is the shader\'s, in a hold and with the sun changing over', () => {
+  const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'lib-air.glsl'), 'utf8'), body = (sig) => { const i = g.indexOf(sig); assert.ok(i >= 0, sig + ' not found'); return g.slice(i + sig.length, g.indexOf('\n}\n', i)); };
+  assert.ok(g.includes('float sunSide(vec3 rd) { vec2 h = normalize(rd.xz + vec2(1e-6, 0.0)), s = normalize(uSkyS.xz + vec2(1e-6, 0.0)); return 0.5 + 0.5 * dot(h, s); }'), 'sunSide is not the one this test runs');
+  const js = (s) => s.replace(/\bvec3\(0\.0\)/g, '0').replace(/\b(?:vec3|float)\s+(?=\w+ =)/g, 'let ').replace(/rd\.y/g, 'rd[1]').replace(/uSkyN\.xyz/g, 'uSkyN').replace(/uSkyN\.w/g, 'uSkyN[3]').replace(/(u[A-Z]\w*)\.([xyzw])\b/g, (m, u, c) => `${u}['xyzw'.indexOf('${c}')]`);
+  const NAMES = ['uSky', 'uSkyE', 'uSkyW', 'uSkyK', 'uGlow', 'uGlowC', 'uSkyS', 'uSkyN', 'uGlowN', 'uSkyWT', 'uSkyWN', 'uSkyKT', 'uSkyKN', 'uSunK'];
+  const shader = new Function('U', 'rd', `const { ${NAMES.join(', ')} } = U, { exp, max, min, pow, asin } = Math, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], degrees = (x) => x * 180 / Math.PI, clamp = (x, a, b) => min(max(x, a), b), mix = (a, b, t) => a + (b - a) * t, smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const sunSide = (rd) => { const a = Math.hypot(rd[0] + 1e-6, rd[2]), b = Math.hypot(uSkyS[0] + 1e-6, uSkyS[2]); return 0.5 + 0.5 * ((rd[0] + 1e-6) * (uSkyS[0] + 1e-6) + rd[2] * uSkyS[2]) / (a * b); };
+    function skyGrad(e) { ${js(body('vec3 skyGrad(float e) {'))} } function skyWarmN(c, e, side) { ${js(body('vec3 skyWarmN(vec3 c, float e, float side) {'))} } ${js(body('vec3 skyCol(vec3 rd) {'))}`);
+  const CPU = vm.runInThisContext('(function (SUNU) {\n  \'use strict\';\n  var DEG = Math.PI / 180;\n  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; } function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }\n' +
+    cut(WORLD, '  function skyThemeWarm(', '\n  }\n', true) + cut(WORLD, '  var THEME = {', '  function skyTheme(force) {') + '  return skyColCPU;\n})');
+  let s = 5; const r = (a, b) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }, col = (n, a, b) => Array.from({ length: n }, () => r(a, b)), dir = (e, a) => [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+  let worst = 0, n = 0;
+  for (let k = 0; k < 300; k++) {
+    const on = k % 2 === 1, L = { skyFlat: col(18, 0, 0.6), skyE: SKYE0.slice(), skyW: col(3, 0, 0.8), skyK: [r(0, 0.9), r(3, 25), r(0, 0.4), 0], glow: [r(0, 0.4), r(2, 60), r(0, 0.4), r(100, 900)], glowC: col(3, 0, 1), sunDir: dir(r(0.05, 0.2), r(-3, 3)), skyS: k % 3 ? dir(r(-0.3, 0.1), r(-3, 3)) : null };
+    const N = { on, L, k0: [0, r(3, 25), 0, 0], n: [...dir(r(0.05, 0.6), r(-3, 3)), 1], glowS: col(3, 0, 1), glowN: col(3, 0, 1), wT: col(3, 0, 0.8), wN: col(3, 0, 0.8), kT: [r(0, 0.9), r(3, 25), r(0, 0.4), 0], kN: [r(0, 0.9), r(3, 25), r(0, 0.4), 0], D: r(0, 15), band: r(0, 1), QN: r(0, 1) };
+    const at = CPU(N);
+    for (let q = 0; q < 20; q++) {
+      const d = dir(r(-0.6, 1.4), r(-3, 3)), c = at(L, ...d, [0, 0, 0]);
+      for (let ch = 0; ch < 3; ch++) {
+        const U = { uSky: [0, 1, 2, 3, 4, 5].map((j) => L.skyFlat[j * 3 + ch]), uSkyE: L.skyE, uSkyW: L.skyW[ch], uSkyK: on ? N.k0 : L.skyK, uGlow: L.glow, uGlowC: (on ? N.glowS : L.glowC)[ch], uSkyS: L.skyS || L.sunDir, uSkyN: on ? N.n : [0, 1, 0, 0], uGlowN: N.glowN[ch], uSkyWT: N.wT[ch], uSkyWN: N.wN[ch], uSkyKT: N.kT, uSkyKN: N.kN, uSunK: [N.D, N.band, N.QN, 0] };
+        const v = shader(U, d); assert.ok(Number.isFinite(v) && Number.isFinite(c[ch])); worst = Math.max(worst, Math.abs(v - c[ch])); n++;
+      }
+    }
+  }
+  assert.ok(n === 18000 && worst < 1e-4, `the bars' sky is off the shader's by ${worst.toExponential(2)} (linear light, at most 1e-4)`);
+  assert.match(WORLD, /if \(u\.uSkyK\) gl\.uniform4fv\(u\.uSkyK, snU \? SUNU\.k0 : L\.skyK\);/); assert.match(WORLD, /if \(u\.uSunK\) gl\.uniform4fv\(u\.uSunK, SUNU\.sk\);/);
+  assert.match(WORLD, /SUNU\.sk\[0\] = D; SUNU\.sk\[1\] = band; SUNU\.sk\[2\] = QN;/, 'the shader is given the numbers the CPU reads');
+});
+const SKYE0 = JSON.parse(/SKYE_W = (\[[^\]]*\])/.exec(WORLD)[1]);

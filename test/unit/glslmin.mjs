@@ -1,4 +1,4 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, fs, path, vm, execFileSync, ROOT, TMP, WORLD, cut } from '../unit-lib.mjs';
 
 test('glslmin: the same program, token for token', async () => {
   const { minGlsl, checkGlsl, tokens } = await import(new URL('../../tools/glslmin.mjs', import.meta.url));

@@ -21,16 +21,17 @@ function play(name, size, seed, arg) {
   const sc = SCENES[name](seed, size, arg), sim = makeSim(sc.opt);
   if (LAND_ON) landOn(sim, seed, LAND_ON);
   const tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
-  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
+  const bad = { turn: 0, turnWorst: 0, offTurn: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
   let clicks = 0, sown = !!(sim.B && sim.B.seeding());
   let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
     const B = sim.B, now = new Map(), sowing = sown; sown = B.seeding();
     for (const b of B.BIRDS) {
       const was = last.get(b);
-      if (b.st in FLY && was && was.st in FLY && !was.off && !(b.F && (b.F.far || b.F.off || b.F.spk))) {
+      if (b.st in FLY && was && was.st in FLY && !(b.F && (b.F.far || b.F.off || b.F.spk))) {
         const rate = Math.abs(wrap(b.psi - was.psi)) / DT, may = G * Math.tan(Math.max(Math.abs(b.phi), Math.abs(was.phi))) / Math.max(Math.min(b.V, was.V), 3);
-        if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
+        if (rate > may * 1.05 + 0.02 && was.off) bad.offTurn++;
+        else if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
       }
       if (!was && sim.t - t0 > DT && sim.clicks === clicks && !sowing) seen(b, 'popIn');
       const g = groundAt(b.p[0], b.p[2]), P = b.P, pa = P && P.at && P.ok ? P.at[1] : null;
@@ -83,20 +84,18 @@ function landing(tr, sim, kind) {
   return r;
 }
 
-const SEEN_NAMED = { 'click 414x896 12': 24.7 }, ONCE_NAMED = { 'click 360x640 8': 1 };
-const NEAR_OUT = 3, NEAR_NAMED = { 'click 390x844 12': 6.4, 'click 1920x1080 4': 14.1, 'click 2560x1440 12': 11.8, 'click 820x1180 12': 11.4, 'click 360x640 8': 6.2, 'click 414x896 12': 6.2, 'click 960x600 59': 5.8 };
-function seenRule(L, who, key) {
+const NEAR_OUT = 3;
+function seenRule(L, who) {
   if (!(L.down < Infinity)) return null;
-  const cap = NEAR_NAMED[key] !== undefined ? NEAR_NAMED[key] + 0.3 : NEAR_OUT;
-  if (L.near) return L.outAfter > cap || !L.seenAtTouch ? `${who}, picked in view ${L.pickRng.toFixed(1)} m from its perch, out of view ${L.outAfter.toFixed(1)} s after the pick (at most ${NEAR_NAMED[key] !== undefined ? 'its measure, ' + NEAR_NAMED[key] : NEAR_OUT})${L.seenAtTouch ? '' : ', unseen at the touch'}` : null;
-  return L.seenFrom < (SEEN_NAMED[key] !== undefined ? SEEN_NAMED[key] - 0.3 : 25) ? `${who} came into view only ${L.seenFrom.toFixed(1)} m from its perch` : null;
+  if (L.near) return L.outAfter > NEAR_OUT || !L.seenAtTouch ? `${who}, picked in view ${L.pickRng.toFixed(1)} m from its perch, out of view ${L.outAfter.toFixed(1)} s after the pick (at most ${NEAR_OUT})${L.seenAtTouch ? '' : ', unseen at the touch'}` : null;
+  return L.seenFrom < 25 ? `${who} came into view only ${L.seenFrom.toFixed(1)} m from its perch` : null;
 }
 function cases(name, check, n = N, sizes = SIZES) {
   const out = [];
   for (const size of sizes) for (let seed = 1; seed <= n; seed++) { const p = play(name, size, seed); out.push({ p, ...check(p) }); }
   return out;
 }
-function report(title, rows, bar) {
+function report(title, rows) {
   const pass = rows.filter((r) => r.ok).length, rate = pass / rows.length;
   const worst = rows.filter((r) => !r.ok).slice(0, 5).map((r) => `${r.p.size} seed ${r.p.seed}: ${r.why}`);
   console.log(`# ${title}: ${pass}/${rows.length} (${(100 * rate).toFixed(0)} %)` + (worst.length ? '\n#   ' + worst.join('\n#   ') : ''));
@@ -128,16 +127,16 @@ function landCaseOn(name, by, kind, n, o) {
         slack.push(`${p.size} seed ${p.seed} (the perch ${perchAir(tr, p.sim).toFixed(2)} m/s through the air): ${down < Infinity ? 'down ' + fmt(down) : gave < Infinity ? 'gave up ' + fmt(gave) : 'still on its way at ' + (q.sim.t - q.t0 | 0) + ' s'}`);
         const iq = invariants(q); w.push(...iq); more += iq.length;
         if (!(down < Infinity) && !(gave < Infinity)) hard.push(`bird ${i}, its perch slack, still on its way at ${q.sim.t - q.t0 | 0} s`);
-        { const m = seenRule(L, `bird ${i}`, `${name} ${p.size} ${p.seed}`); if (m) hard.push(m); }
+        { const m = seenRule(L, `bird ${i}`); if (m) hard.push(m); }
         if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
         return;
       }
       const L = landing(tr, p.sim, kind), down = L.down - p.t0; downs.push(down);
       if (!(down <= by)) w.push(`bird ${i} down ${fmt(down)} (by ${by} s)`);
-      { const m = seenRule(L, `bird ${i}`, `${name} ${p.size} ${p.seed}`); if (m) hard.push(m); }
+      { const m = seenRule(L, `bird ${i}`); if (m) hard.push(m); }
       if (L.slide) hard.push(`bird ${i} feet slid ${L.slide} steps (worst ${L.slideWorst.toFixed(2)} px)`);
       const go = o.once ? Math.max(0, ...tr.map((r) => r.go || 0)) : 0;
-      if (go > (ONCE_NAMED[`${name} ${p.size} ${p.seed}`] || 0)) hard.push(`bird ${i} carried off its last leg and planned again ${go} times`);
+      if (go > 0) hard.push(`bird ${i} carried off its last leg and planned again ${go} times`);
     });
     return { ok: !w.length && !hard.length, hard: invariants(p).length + more + hard.length, why: w.concat(hard).join('; ') };
   };
@@ -149,7 +148,7 @@ function landCaseOn(name, by, kind, n, o) {
 }
 function landTest(title, name, by, kind, lateBar = 1 / 6, n, o) {
   const R = landCase(name, by, kind, n, o);
-  report(title, R.rows, 1);
+  report(title, R.rows);
   console.log(`#   median ${fmt(R.med)}, not down by ${2 * by} s: ${(100 * R.late).toFixed(0)} %, scenes breaking a rule: ${R.hard}` + (o && o.slack ? `; a slack perch, down or given up: ${R.slack.length} (${R.slack.join('; ') || '-'})` : ''));
   const mk = (o && o.med) || 1.25;
   assert.ok(R.med <= mk * by, `median ${fmt(R.med)} over ${mk * by} s`);
@@ -231,9 +230,14 @@ test('a gull already beyond the edge of the window is offered every link (perch 
   assert.ok(n >= 30, `too few links (${n})`);
   assert.equal(off.length, 0, 'declined: ' + off.join('; '));
 });
-test('a gull taking off into a flock stepped off view this step: no turn counted past its bank (gale 390x844 seed 16)', () => {
-  const p = play('gale', '390x844', 16);
-  assert.equal(p.bad.turn, 0, `${p.bad.turn} steps turned faster than the bank (worst by ${p.bad.turnWorst.toFixed(2)} rad/s)`);
+test('a gull taking off into a flock stepped off view this step: no turn counted past its bank (gale, click and perch, seeds 33 and 20)', () => {
+  let met = 0;
+  for (const [cs, size, seed] of [['gale', '360x640', 33], ['click', '390x844', 20], ['click', '360x640', 20], ['perch', '390x844', 20], ['perch', '360x640', 20]]) {
+    const p = play(cs, size, seed); met += p.bad.offTurn;
+    assert.equal(p.bad.turn, 0, `${cs} ${size} seed ${seed}: ${p.bad.turn} steps turned faster than the bank (worst by ${p.bad.turnWorst.toFixed(2)} rad/s)`);
+  }
+  console.log(`# steps flown off view and drawn in view again with a turn past the bank: ${met} in five scenes`);
+  assert.ok(met > 0, 'no scene here has a gull join a flock stepped off view any more: pin others (play()\'s offTurn)');
 });
 test('a flock\'s droppers are down by 20 s', () => landTest('drop: droppers down by 20 s', 'drop', 20));
 test('a gull rides the moving pointer by 10 s', () => landTest('cursor: on the moving tip by 10 s', 'cursor', 10, 'pointer', undefined, Math.max(N, 12), { sizes: ['960x600', '390x844'] }));
@@ -271,15 +275,17 @@ function galeCursorCases() {
 }
 test('a gull comes to the moving pointer in the page\'s wind along the camera\'s way: head wind by 16 s, tail by 10, a narrow view in a tail wind down or given up', () => {
   const rows = galeCursorCases(), med = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
-  report('gale cursor: on the tip, 6.5 m/s head (by 16 s) or tail (by 10 s; a view under 36 m at the perch: down, or the tip given up, no time)', rows, 1);
+  report('gale cursor: on the tip, 6.5 m/s head (by 16 s) or tail (by 10 s; a view under 36 m at the perch: down, or the tip given up, no time)', rows);
   for (const [k, by] of [['head', 16], ['tail', 10]]) {
     const R = rows.filter((r) => r.wind === k), late = R.filter((r) => !(r.down <= 2 * by)).length / Math.max(1, R.length);
-    if (!R.length) continue;
+    if (!R.length && N < 4) continue;
+    assert.ok(R.length >= 3, `only ${R.length} scenes with a ${k} wind: the ${by} s bar holds nothing`);
     console.log(`#   ${k}: ${R.length} scenes, median ${fmt(med(R.map((r) => r.down)))}, not down by ${2 * by} s: ${(100 * late).toFixed(0)} %, heading against the perch's way in view: median ${med(R.map((r) => r.back)).toFixed(1)} s`);
     assert.ok(med(R.map((r) => r.down)) <= by, `${k} wind: median ${fmt(med(R.map((r) => r.down)))} over ${by} s`);
     assert.ok(late <= 1 / 3 + 1e-9, `${k} wind: ${(100 * late).toFixed(0)} % not down by ${2 * by} s`);
   }
   const nr = rows.filter((r) => r.wind === 'narrow');
+  assert.ok(N < 4 || nr.length >= 3, `only ${nr.length} scenes with a narrow view in a tail wind`);
   console.log(`#   narrow view, tail wind: ${nr.length} scenes (view ${nr.length ? Math.min(...nr.map((r) => r.width)).toFixed(0) + '-' + Math.max(...nr.map((r) => r.width)).toFixed(0) : '-'} m at the perch), down ${nr.filter((r) => r.down < Infinity).length} (${nr.filter((r) => r.down < Infinity).map((r) => `seed ${r.p.seed} ${fmt(r.down)}`).join(', ')}), gave up the tip ${nr.filter((r) => r.gave < Infinity).length} (${nr.filter((r) => r.gave < Infinity).map((r) => `seed ${r.p.seed} ${fmt(r.gave)}`).join(', ')}); heading against the perch's way in view ${nr.map((r) => r.back.toFixed(1)).join(', ')} s`);
   assert.equal(rows.filter((r) => r.hard).length, 0, 'a scene broke a rule (in view, feet, turns, unseen births; a narrow view: still on its way to the tip at its end)');
 });
@@ -292,7 +298,7 @@ test('a flock sent down into the sea of cloud is hidden in it, then taken out', 
     return { ok: !w.length, why: w.join('; ') };
   });
   gone.sort((a, b) => a - b);
-  report('sink: into the cloud and out of the world', rows, 1);
+  report('sink: into the cloud and out of the world', rows);
   console.log(`#   taken out after a median ${fmt(gone[gone.length >> 1] ?? Infinity)}`);
   assert.ok(rows.every((r) => r.ok), 'a scene broke a rule or kept its flock');
 });
@@ -321,16 +327,18 @@ function clickOffered() {
 test('a clicked bird lands on a letter (a slack perch: down or given up)', () => { landTest('click: down by 23 s from its send (as the page would send it, from 3 s)', 'click', 23, undefined, undefined, undefined, { slack: 'clickLong', once: true, extra: CLICK_EXTRA }); clickOffered(); });
 const CHASE = { '960x600': [15], '390x844': [4, 15] };
 test('a bird nearing its perch is not sent round for want of progress (the chase)', () => {
-  const bad = [];
+  const bad = []; let appr = 0, round = 0;
   for (const size of SIZES) for (const seed of [...new Set([...Array.from({ length: N }, (_, i) => i + 1), ...(CHASE[size] || [])])]) {
     const p = play('click', size, seed);
+    for (const tr of p.tracks) appr += tr.some((q) => q.st === 'appr');
     for (const tr of p.tracks) for (let i = 1; i < tr.length; i++) {
-      if (tr[i].st !== 'round' || tr[i - 1].st !== 'appr') continue;
+      if (tr[i].st !== 'round' || tr[i - 1].st !== 'appr') continue; round++;
       const ago = tr.find((q) => q.t >= tr[i].t - 4 && q.rng !== undefined), gain = ago && tr[i - 1].rng !== undefined ? ago.rng - tr[i - 1].rng : NaN;
       if (gain > 2) bad.push(`${size} seed ${seed}: round at ${(tr[i].t - p.t0).toFixed(1)} s, ${gain.toFixed(1)} m nearer its perch than 4 s before`);
     }
   }
-  console.log(`# chase: sent round while nearing its perch: ${bad.length}` + (bad.length ? '\n#   ' + bad.join('\n#   ') : ''));
+  assert.ok(N < 4 || appr >= 12, `only ${appr} birds on their way to a perch`);
+  console.log(`# chase: ${appr} birds on their way, ${round} sent round; sent round while nearing its perch: ${bad.length}` + (bad.length ? '\n#   ' + bad.join('\n#   ') : ''));
   assert.equal(bad.length, 0, bad.join('; '));
 });
 test('a gull carried off its last leg again and again goes round on its fourth way in, never chasing its perch on and on', () => {
@@ -363,7 +371,7 @@ test('B17: a bird banks away from a dragged camera\'s way', () => {
     if (big > 0.35) w.push(`filled ${(100 * big).toFixed(0)} % of the window`);
     return { ok: !w.length, why: w.join('; ') };
   }, Math.max(N, 5));
-  assert.ok(report('drag: clear of the eye', rows, 1) >= 1);
+  assert.ok(report('drag: clear of the eye', rows) >= 1);
 });
 const NATURAL_TO = [['390x844', 6, 116], ['390x844', 14, 107]];
 const LOW_EYE = [['drop', 2], ['drop', 3], ['perch', 6]];
@@ -373,7 +381,7 @@ test('the world left to itself: turns by bank, adds and takes out unseen, stays 
     .concat(LOW_EYE.map(([cs, seed]) => { const p = play('low', '390x844', seed, cs); return { p, ...check(p) }; }));
   const lp = Math.min(...rows.map((r) => r.p.bad.lowPerch));
   console.log(`#   under the land and 12 m only near its perch: ${rows.filter((r) => r.p.bad.lowPerch < Infinity).length} scenes, the lowest ${lp < Infinity ? lp.toFixed(1) : "-"} m over its perch (the floor allows ${-PERCH_M})`);
-  assert.ok(report('natural: invariants', rows, 1) >= 1);
+  assert.ok(report('natural: invariants', rows) >= 1);
 });
 test('a perched bird turns, hops round and preens at the research\'s rates', () => {
   let T = 0, steps = 0, hops = 0, comfort = 0, small = 0, sweep = 0, edgeOn = 0, seen = 0;
@@ -505,7 +513,7 @@ test('a flock beyond sight sleeps, and wakes the same birds when the eye comes t
 });
 
 test('a roost on the name: dusk in, night held, first light out as one', () => {
-  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0, paired = 0, elig = 0, pairsQuick = 0; const fills = [];
+  let held = 0, onAtDawn = 0, mornings = 0, quick = 0, groupsOver = 0, back = 0, paired = 0, elig = 0; const fills = [];
   for (const size of SIZES) for (let seed = 1; seed <= 6; seed++) {
     const sc = SCENES.natural(seed, size); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'afterglow';
     const sim = makeSim(sc.opt); if (sc.setup) sc.setup(sim);
@@ -904,7 +912,7 @@ test('one wind: a bird is carried by the air at its own height and place, gusts 
       for (const b of B) {
         if (b.st !== 'fly' || b.stT !== tNow || b.cs || caught.has(b)) continue;
         if (b.P) { landing++; if (Math.hypot(b.wx - W[0], b.wz - W[1]) > 1e-9) landOff++; continue; }
-        const q = b.pp, hg = Math.max(2, q[1] - groundAt(q[0], q[2])); H.wind(ref, hg); const U = Math.hypot(ref[0], ref[2]), Uw = Math.hypot(W[0], W[1]), g = H.gust(q[0] + W[0] * (1 / 20), q[2] + W[1] * (1 / 20), hg), k2 = U > 0 ? 1 + g / U : 1;
+        const q = b.pp, hg = Math.max(2, q[1] - groundAt(q[0], q[2])); H.wind(ref, hg); const U = Math.hypot(ref[0], ref[2]), g = H.gust(q[0] + W[0] * (1 / 20), q[2] + W[1] * (1 / 20), hg), k2 = U > 0 ? 1 + g / U : 1;
         worst = Math.max(worst, Math.hypot(b.wx - ref[0] * k2, b.wz - ref[2] * k2)); n++;
       }
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {

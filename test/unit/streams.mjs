@@ -1,4 +1,4 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, vm, golden, STREAMS } from '../unit-lib.mjs';
 
 const S = vm.runInThisContext('(function () {\n  \'use strict\';\n' + STREAMS +
   '\n  return { mix32: mix32, splitmix32: splitmix32, subseed: subseed, RNG: RNG, ihash: ihash, ihash2: ihash2, cellHash: cellHash, hfl: hfl, hk: hk };\n})')();

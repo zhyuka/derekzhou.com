@@ -1,10 +1,10 @@
-import { test, assert } from '../unit-lib.mjs';
+import { test, assert, ROOT } from '../unit-lib.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const ROOT = new URL('../../', import.meta.url).pathname, TREND = path.join(ROOT, 'tools/paint-trend.mjs');
+const TREND = path.join(ROOT, 'tools/paint-trend.mjs');
 const runner = (off, dh = 0, bad = [], pb = 8600, ph = 8650) => ({ runs: {
   base: [0, 1, 2].map((i) => ({ words: 80 + i * 5 + off, world: 9000 + i * 100 + off * 20, main: 5000 + i * 50, phone: pb + i * 200 + off * 20 })),
   head: [0, 1, 2].map((i) => ({ words: 82 + i * 5 + off + dh, world: 9050 + i * 100 + off * 20, main: 5050 + i * 50, phone: ph + i * 200 + off * 20 })) }, bad });
