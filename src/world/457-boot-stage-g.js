@@ -1,5 +1,4 @@
-  var GS = { sc: [0.35, 0.5, 0.7, 1], rt: [], tr: [[], [], [], []], med: [null, null, null, null], m: 2, done: false, pick: -1, pinned: false, ms: null, rung: 0, px: new Uint8Array(4) };
-  var GPIN = { desktop: 0, full: 0, low: 0, lowA: 0 };
+  var GS = { sc: [0.35, 0.5, 0.7, 1], rt: [], tr: [[], [], [], []], med: [null, null, null, null], m: 2, done: false, pick: -1, pinned: false, ms: null, px: new Uint8Array(4) };
   function gFloor() {
     if (GS.pick < 0 && GS.med[0] > 0.65 * 33.34) { bootMark('G floor not met: ' + GS.med[0] + ' ms at 0.35'); hold('stage G: the frame at scale 0.35 takes ' + GS.med[0] + ' ms (over 21.7)'); }
     return true;
@@ -29,5 +28,5 @@
   function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[b.length >> 1] : 0; }
   function stageG() {
     if (GS.done) return true;
-    RUNG = Math.min(GPIN[memTier()] | 0, RUNGS.length - 1); GS.done = true; GS.pinned = true; GS.rung = RUNG; bootMark('G pinned (rung ' + RUNG + ')'); return true;
+    RUNG = 0; GS.done = true; GS.pinned = true; bootMark('G pinned (rung 0)'); return true;
   }
