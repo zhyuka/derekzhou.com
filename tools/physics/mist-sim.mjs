@@ -20,6 +20,7 @@ function floored(w) {
 const { serve } = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/serve.mjs')).href);
 const H = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/harness.mjs')).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mist-sim-'));
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const S = await serve(hookedSite(root, tmp, MHOOK + CAMHOOK, floored, true)), br = await H.launch(), all = { pts: 0, under: 0, crests: 0, clear: 0, band: 0, rims: [] }, rows = [];
 try {
   for (const seed of SEEDS) {
@@ -62,4 +63,4 @@ try {
   all.rims.sort((a, b) => a - b);
   const q = (f) => +all.rims[Math.min(all.rims.length - 1, Math.floor(f * all.rims.length))].toFixed(2);
   console.log(JSON.stringify({ depth: D, rate: RATE, openings: rows.length, under_pct: +(100 * all.under / all.pts).toFixed(1), under_range: [Math.min(...rows.map((r) => r.under_pct)), Math.max(...rows.map((r) => r.under_pct))], crests_clear_pct: +(100 * all.clear / all.crests).toFixed(1), band_pct: +(100 * all.band / all.pts).toFixed(2), rim_speed_p50: q(0.5), rim_speed_p90: q(0.9), rim_speed_p99: q(0.99) }));
-} finally { await br.close(); await S.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+} finally { await br.close(); await S.close(); }

@@ -10,6 +10,7 @@ const { serve } = await import(url.pathToFileURL(path.join(HERE, '../../.github/
 const H = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/harness.mjs')).href);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dune-census-'));
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const site = hookedSite(root, tmp, LAND_HOOK);
 const S = await serve(site), br = await H.launch();
 try {
@@ -36,4 +37,4 @@ try {
   if (A.check && (out.over34_pct > 0.1 || out.mode_20_40 < 31 || out.mode_20_40 > 33)) { console.log('::error::the shipped dunes break the sand spec (physics: sand/S1): ' + out.over34_pct + '% over 34 deg (at most 0.1), the slip faces\' mode ' + out.mode_20_40 + ' deg (31-33), the steepest ' + out.steepest + ' deg'); process.exitCode = 1; }
   if (A.where) console.log('over 34 deg by 50 m cell (x,z: count, height, steepest):', JSON.stringify(Object.entries(where).sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([k, v]) => k + ': ' + v.n + ', ' + v.h.toFixed(1) + ' m, ' + v.max.toFixed(1))));
   await arm.ctx.close();
-} finally { await br.close(); await S.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+} finally { await br.close(); await S.close(); }

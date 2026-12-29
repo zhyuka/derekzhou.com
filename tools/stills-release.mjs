@@ -112,6 +112,7 @@ if (A.reuse) {
   const set = await setOf(k0);
   if (!set) { console.log(`stills-release: reuse: ${TAG(k0)} is not up`); return 3; }
   const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'reuse-')), man = {};
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   for (const [name, b] of set) { fs.writeFileSync(path.join(dir, name), b); man[name] = { key: 'reuse ' + k0, sha: crypto.createHash('sha256').update(b).digest('hex') }; }
   fs.writeFileSync(path.join(dir, 'bake.json'), JSON.stringify(man));
   A.bake = dir; from = k0;

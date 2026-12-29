@@ -36,9 +36,9 @@ async function boxes(b, url, w, h, dpr, mobile) {
 }
 
 const ASM = fs.mkdtempSync(path.join(os.tmpdir(), 'still-words-'));
-execFileSync(process.execPath, [path.join(ROOT, 'tools', 'parts.mjs'), 'assemble', path.join(ROOT, 'src'), ASM], { stdio: 'ignore' });
+process.on('exit', () => fs.rmSync(ASM, { recursive: true, force: true }));
+execFileSync(process.execPath, [path.join(ROOT, 'tools', 'parts.mjs'), 'assemble', path.join(ROOT, 'src'), ASM], { stdio: ['ignore', 'ignore', 'pipe'] });
 const WORLD = fs.readFileSync(path.join(ASM, 'world.js'), 'utf8');
-fs.rmSync(ASM, { recursive: true, force: true });
 const piece = (a, b) => { const i = WORLD.indexOf(a), j = WORLD.indexOf(b, i + a.length); if (i < 0 || j < 0) { console.error('still-words: no ' + JSON.stringify(a) + ' in the world'); process.exit(1); } return WORLD.slice(i, j); };
 const CAM = vm.runInThisContext('(function () { var DEG = Math.PI / 180, CAMUP = ' + /var CAMUP = ([\d.]+);/.exec(WORLD)[1] + ', FOV_LONG = ' + /var FOV_LONG = ([\d.]+);/.exec(WORLD)[1] +
   '; function smooth(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); } function lerp(a, b, t) { return a + (b - a) * t; }\n' +

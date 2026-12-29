@@ -30,6 +30,7 @@ const { hookedSite } = await import(url.pathToFileURL(path.join(HERE, '../ground
 const { serve } = await import(url.pathToFileURL(path.join(root, '.github/ci/serve.mjs')).href);
 const H = await import(url.pathToFileURL(path.join(root, '.github/ci/harness.mjs')).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fog-sim-'));
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const S = await serve(hookedSite(root, tmp, HOOK)), br = await H.launch(), rows = [];
 try {
   for (const seed of SEEDS) {
@@ -41,7 +42,7 @@ try {
     if (!r.length) console.log(JSON.stringify({ seed, sites: 0 }));
     await arm.ctx.close();
   }
-} finally { await br.close(); await S.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+} finally { await br.close(); await S.close(); }
 const q = (k) => rows.map((r) => r[k]).sort((a, b) => a - b), med = (k) => { const v = q(k); return v.length ? v[v.length >> 1] : null; };
 console.log(JSON.stringify({ mist: MIST, reach: REACH, sites: rows.length, with_pool: rows.filter((r) => r.depth > 0.5).length, held_by_rim: rows.filter((r) => r.heldByRim).length, hollow_p50: med('hollow'), depth_p50: med('depth'), under_p50: med('under_pct') }));
 process.exit(0);
