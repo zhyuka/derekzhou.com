@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: clips-${{ inputs.check && 'check' || 'main' }}
+  group: clips-${{ inputs.check && 'check' || inputs.ks && format('ks-{0}', inputs.ks) || 'main' }}
   cancel-in-progress: false
 
 jobs:
@@ -66,7 +66,7 @@ jobs:
 
   carry:
     needs: prep
-    if: (fromJSON(needs.prep.outputs.up || '0') < 576 || inputs.check) && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
+    if: ((fromJSON(needs.prep.outputs.up || '0') < 576 && !inputs.ks) || inputs.check) && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -125,10 +125,10 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 12
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-    name: bake (${{ matrix.shard }}/16)
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    name: bake (${{ matrix.shard }}/12)
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, persist-credentials: false }
@@ -175,7 +175,7 @@ jobs:
         run: |
           node tools/gpu/cfserve.js served/head-twin 9690 > "$RUNNER_TEMP/cfserve.log" 2>&1 &
           for t in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:9690/ && break; sleep 0.2; done
-          xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa --procs 2 --shard "$I/16" --upload \
+          xvfb-run -a -s '-screen 0 2400x2700x24 +extension GLX' node tools/gpu/bake-clips.js --soft --mesa --procs 2 --shard "$I/12" --upload \
             --url http://127.0.0.1:9690/ --twin served/head-twin --key-dir served/head --out "$RUNNER_TEMP/clips" \
             --h264enc "$RUNNER_TEMP/openh264/h264enc" ${KS:+--ks "$KS"} ${MASTERS:+--masters "$MASTERS"}
 
