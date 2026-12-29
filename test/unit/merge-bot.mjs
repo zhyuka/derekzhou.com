@@ -13,6 +13,8 @@ test('auto-revert: only the bot\'s own landing, and the deploy gate steps over t
   const S = (c) => c.repeat(40);
   assert.equal(B.botLanded('Merge #12: a thing', [], S('a')), 12, "the bot's merge commit");
   assert.equal(B.botLanded('x', [{ number: 7, head: { sha: S('a') }, state: 'closed', merged_at: null }], S('a')), 7, 'a fast-forward to a PR the bot closed');
+  assert.equal(B.botLanded('x', [{ number: 8, head: { sha: S('a') }, state: 'closed', merged_at: 'now', merge_commit_sha: S('a') }], S('a')), 8, 'a fast-forward GitHub marks merged itself');
+  assert.equal(B.botLanded('x', [{ number: 9, head: { sha: S('a') }, state: 'open', merged_at: null }], S('a')), null, 'an open PR at the tip landed nothing');
   assert.equal(B.botLanded('Merge pull request #9 from o/b', [{ number: 9, head: { sha: S('b') }, state: 'closed', merged_at: 'now' }], S('a')), null, "the owner's merge: never auto-reverted");
   const msg = B.revertMessage(12, S('b'), S('a'), 'u');
   assert.equal(B.revertedTip(msg), S('b')); assert.equal(B.revertedTip('Revert something'), null);

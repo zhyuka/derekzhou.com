@@ -40,6 +40,11 @@ and passes a response that already carries Content-Encoding through to a
 client that accepts it, decoding it for one that does not (checked on a
 preview). tools/gpu/cfserve.js serves such a file the same way.
 
+For a few seconds of a rollout a server can have a new file before its _headers (2026-12-29, run 52461413602:
+wingmodel.js 1,719 B against 1,715 stored, hour.js alike). With no Content-Encoding on it, Cloudflare compresses the
+stored Brotli again, and a browser that unpacks it once gets no script. The live smoke asks again for a minute and
+names it (smoke-sets.mjs, `twice`).
+
 Not renamed by the build: the fonts and the images. For a font, `npm run
 fonts` (tools/fonts.mjs) re-cuts it, renames it .subN to .subN+1 and
 repoints every tracked file that names it (style.css's @font-face, the

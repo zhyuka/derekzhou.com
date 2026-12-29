@@ -1,5 +1,6 @@
 {
   "test/unit/merge-bot.mjs": [
+    {"file": ".github/ci/bot-rules.mjs", "find": "x.head.sha === sha && x.state === 'closed'", "with": "x.head.sha === sha && !x.merged_at && x.state === 'closed'", "why": "a fast-forward GitHub marks merged read as the owner's merge: main left red, never re-run nor reverted"},
     {"file": ".github/workflows/merge.yml", "find": "      github.event_name == 'schedule' ||", "with": "      github.event_name == 'schedule' && false ||", "why": "the schedule runs but the job's if skips it: a mark waits for a Gate again"},
     {"file": ".github/workflows/merge.yml", "find": "    - cron: '*/10 * * * *'", "with": "    - cron: '0 0 1 1 *'", "why": "the floor once a year: a mark waits for a Gate again"},
     {"file": ".github/ci/bot-rules.mjs", "find": "if (r.status === 0) return { land: true };", "with": "if (r.status === 0 || r.status === 1) return { land: true };", "why": "a banned name in the PR's text lands anyway"},

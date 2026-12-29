@@ -5,7 +5,7 @@ import https from 'node:https';
 import http from 'node:http';
 import { parseHeaders, headersFor } from './serve.mjs';
 import { challenged, said } from './cf-challenge.mjs';
-import { SET_SCRIPT, again, setScripts, tried } from './smoke-sets.mjs';
+import { SET_SCRIPT, TWICE, again, setScripts, tried, twice } from './smoke-sets.mjs';
 
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const URL0 = (A.url || 'https://derekzhou.com').replace(/\/$/, ''), SITE = A.site || 'site', SHA = A.sha || '', TIMEOUT = +(A.timeout || 600), RETRY = { every: +(A.retry || 2000) }, SHAS = SHA.split(',').filter(Boolean);
@@ -93,7 +93,7 @@ for (const f of files) {
   const x = await again(p, () => raw(p)).catch((e) => ({ status: 0, headers: {}, body: Buffer.from(String(e)) })), mine = fs.readFileSync(path.join(SITE, f));
   if (challenged(x)) { warn.push(`${p} challenged by Cloudflare: can't tell whether its stored Brotli is served (${x.status}; ${said(x)})`); continue; }
   const enc = String(x.headers['content-encoding'] || 'none');
-  check(x.status === 200 && enc === 'br' && x.body.equals(mine), `${p}: the stored Brotli served as stored (${x.status}, ${enc}, ${x.body.length} B${x.body.equals(mine) ? '' : ' against ' + mine.length + ' B stored'})`);
+  check(x.status === 200 && enc === 'br' && x.body.equals(mine), `${p}: the stored Brotli served as stored (${x.status}, ${enc}, ${x.body.length} B${x.body.equals(mine) ? '' : ' against ' + mine.length + ' B stored' + (twice(x) ? TWICE : '')})`);
 }
 if (homeChallenged) { if (sets.length) warn.push(`/ challenged by Cloudflare: can't tell which ${sets.join(' and ')} live loads`); }
 else for (const [good, m] of await setScripts({ names: sets, mine: (n) => fs.readFileSync(path.join(SITE, n)), refs: refsOf(home.body.toString()), raw })) check(good, m);
