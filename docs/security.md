@@ -133,7 +133,8 @@ Nothing but the site is served: the site is the build of site/ and src/
 (tools/build.mjs; dist/ is the Pages project's build output directory), and
 CLAUDE.md, .github/ and the font scripts stay outside it (404 from the
 site, a percent-encoded spelling such as /%43LAUDE.md too). The
-repository is private (2026-11-03). Before the move Pages served the
+repository was private from 2026-11-03 and has been public since
+2026-11-23 at the latest (below). Before the move Pages served the
 repository's root, and /%43LAUDE.md reached this file past the
 exact-path redirects of /CLAUDE.md and /.github/* (Cloudflare matches a
 redirect on the raw path); those two lines left \_redirects with the
