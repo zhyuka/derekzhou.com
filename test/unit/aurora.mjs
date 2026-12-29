@@ -170,18 +170,16 @@ const SHB = (() => {
   const a = GLSL.indexOf('vec3 auroraSheet('), b = GLSL.indexOf('\n}\n', a);
   let body = GLSL.slice(GLSL.indexOf('{', a) + 1, b).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   assert.ok(!/\bn3v\(|texture\(/.test(body), 'auroraSheet reads its noise with a mip (texture or n3v): 1x and 2x2 read different texels before the hard smoothstep');
-  body = body.replace(/\bfloat\s+/g, 'let ').replace(/for \(int /g, 'for (let ').replace(/textureLod\(uN3, vec3\(([^;]*?)\), 0\.0\)\.a/g, (m, x) => 'NA(' + x + ')').replace(/\bvec3\(/g, 'V3(');
+  body = body.replace(/\bfloat\s+/g, 'let ').replace(/for \(int /g, 'for (let ').replace(/textureLod\(uN3, vec3\(([^;]*?)\), 0\.0\)\.a/g, (m, x) => 'NA(' + x + ')').replace(/\bvec3\(/g, 'V3(ch, ').replace(/\breturn ([^;]+);/g, 'return [0, 1, 2].map((ch) => $1);');
   return new Function('el', 'cp', 'sp', 'D', 'f0', 'bk', 'rk', 'pa', 'U', 'const { uT, uAurB, NA, V3 } = U, SKYTAU = 2 * Math.PI, { abs, sqrt, exp, sin, cos, min, max } = Math, inversesqrt = (x) => 1 / Math.sqrt(x), mix = (x, y, t) => x + (y - x) * t, smoothstep = (e0, e1, x) => { const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t); };' + body);
 })();
 const auroraJS = (rd, Un) => {
   const e = Math.asin(rd[1]) / DEG, eb = (eb0 + (eb1 + (eb2 - eb1) * Un.uAurB.x - eb0) * Un.uAur.x) * DEG, D = R * (Math.acos(Math.cos(eb) / (1 + h0D / R)) - eb);
   const phi = Math.atan2(rd[0], rd[2]) - Un.uAur.y, cp = Math.cos(phi), sp = Math.sin(phi);
   if (cp < 0.05) return [0, 0, 0];
-  const el = Math.asin(rd[1]), c = [0, 0, 0];
-  for (let ch = 0; ch < 3; ch++) {
-    const U = { uT: Un.uT, uAurB: Un.uAurB, NA: n3a, V3: (p, q = p, r = p) => [p, q, r][ch] };
-    c[ch] = SHB(el, cp, sp, D, Un.uAur.z, Un.uAurB.w, 1, Un.pa, U) + (Un.uAurB.z > 0 ? 0.6 * SHB(el, cp, sp, D + Un.uAurB.z, Un.uAur.z + 0.37, 0, 0, Un.pa, U) : 0);
-  }
+  const el = Math.asin(rd[1]), U = { uT: Un.uT, uAurB: Un.uAurB, NA: n3a, V3: (ch, p, q = p, r = p) => (ch === 0 ? p : ch === 1 ? q : r) };
+  let c = SHB(el, cp, sp, D, Un.uAur.z, Un.uAurB.w, 1, Un.pa, U);
+  if (Un.uAurB.z > 0) { const b = SHB(el, cp, sp, D + Un.uAurB.z, Un.uAur.z + 0.37, 0, 0, Un.pa, U); c = c.map((x, i) => x + 0.6 * b[i]); }
   const yl = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], k = (yl > 1e-6 ? Ym * (1 - Math.exp(-yl / Ym)) / yl : 1) * ss(0.5, 2.5, e);
   return c.map((x) => x * k);
 };
