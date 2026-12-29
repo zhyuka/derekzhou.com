@@ -92,8 +92,8 @@ def main():
         expect(B, bash('git push -u origin claude/x', repo), 'name in what a push sends')
         expect(B, {'tool_name': 'mcp__github__create_pull_request', 'tool_input': {'title': 'x', 'body': 'like Zorblax'}, 'cwd': repo}, 'name in a PR body')
         expect(A, {'tool_name': 'mcp__github__create_pull_request', 'tool_input': {'title': 'x', 'body': 'plain'}, 'cwd': repo}, 'clean PR body')
-        def scan(cwd):
-            return subprocess.run([sys.executable, guard, '--scan'], cwd=cwd, capture_output=True, text=True, timeout=30).returncode
+        def scan(cwd, flag='--scan'):
+            return subprocess.run([sys.executable, guard, flag], cwd=cwd, input='plain', capture_output=True, text=True, timeout=30).returncode
         g('reset', '-q', '--hard'); g('clean', '-qfd')
         open(os.path.join(repo, 'a.txt'), 'w').write('hello\n'); g('commit', '-qam', 'clean again')
         if scan(repo) != 0: fails.append('scan: a clean tree fails')
@@ -102,6 +102,10 @@ def main():
         if scan(repo) != 1: fails.append('scan: a tracked file with a name passes')
         else: print('ok  fail   scan: tracked file with a name')
         g('rm', '-q', '--cached', 'c.txt'); os.remove(os.path.join(repo, 'c.txt'))
+        open(os.path.join(repo, 'zorblax.bin'), 'wb').write(b'\0\1'); g('add', 'zorblax.bin')
+        if scan(repo) != 1: fails.append('scan: a binary file named by a name passes')
+        else: print('ok  fail   scan: a binary file whose own name is one')
+        g('rm', '-q', '--cached', 'zorblax.bin'); os.remove(os.path.join(repo, 'zorblax.bin'))
         expect(A, 'not json', 'garbage input')
         expect(A, bash('git push origin "unclosed', repo), 'unparseable command without a danger')
         expect(B, bash('git push origin main "unclosed', repo), 'unparseable command to main (plain patterns)')
@@ -109,6 +113,11 @@ def main():
         expect(A, bash('git commit -m "zorblax"', repo), 'broken names file: no name check')
         if scan(repo) != 1: fails.append('scan: a broken names file passes (CI must fail closed)')
         else: print('ok  fail   scan: broken names file')
+        for d in ({'salt': SALT, 'hashes': []}, {'salt': SALT}):
+            json.dump(d, open(os.path.join(os.path.dirname(guard), 'names.json'), 'w'))
+            for flag in ('--scan', '--messages', '--text'):
+                if scan(repo, flag) != 1: fails.append(f'{flag}: a names file with {sorted(d)} and no hash passes (CI must fail closed)')
+                else: print(f'ok  fail   {flag}: a names file with {sorted(d)} and no hash')
         expect(B, bash('git push origin main', repo), 'broken names file: the push rules still hold')
         t0 = time.time()
         for _ in range(5):

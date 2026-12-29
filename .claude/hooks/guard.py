@@ -307,26 +307,25 @@ def main():
     sys.exit(0)
 
 
+def unread():
+    salt, hashes, _ = names()
+    if salt and hashes:
+        return False
+    print('::error::.claude/hooks/names.json cannot be read, or holds no salt or no hash: nothing would be looked for')
+    return True
+
+
 def scan(root='.'):
-    try:
-        d = json.load(open(os.path.join(HERE, 'names.json'), encoding='utf-8'))
-        assert isinstance(d['salt'], str) and isinstance(d['hashes'], list)
-    except Exception as e:
-        print(f'::error::.claude/hooks/names.json cannot be read ({type(e).__name__}: {e})')
+    if unread():
         return 1
-    if not d['hashes']:
-        print('names: the list is empty (nothing to scan for)')
-        return 0
     files = subprocess.run(['git', '-C', root, 'ls-files', '-z'], capture_output=True, text=True, check=True).stdout.split('\0')
     bad = 0
     for f in filter(None, files):
         p = os.path.join(root, f)
-        if f.endswith('.claude/hooks/names.json') or not os.path.isfile(p) or os.path.getsize(p) > 4_000_000:
+        if f.endswith('.claude/hooks/names.json') or not os.path.isfile(p):
             continue
-        b = open(p, 'rb').read()
-        if b'\0' in b[:8192]:
-            continue
-        h = banned_in(f + '\n' + b.decode('utf-8', 'replace'))
+        b = open(p, 'rb').read() if os.path.getsize(p) <= 4_000_000 else b''
+        h = banned_in(f if b'\0' in b[:8192] else f + '\n' + b.decode('utf-8', 'replace'))
         if h:
             print(f'::error::{f}: a banned name (names.json {h}...). RULES.json "naming"')
             bad = 1
@@ -335,15 +334,8 @@ def scan(root='.'):
 
 
 def messages(root='.', base=None, event=None):
-    try:
-        salt, hashes, _ = names()
-        assert isinstance(salt, str) and salt
-    except Exception as e:
-        print(f'::error::.claude/hooks/names.json cannot be read ({type(e).__name__}: {e})')
+    if unread():
         return 1
-    if not hashes:
-        print('messages: the list is empty (nothing to scan for)')
-        return 0
     g = lambda *a: subprocess.run(['git', '-C', root, *a], capture_output=True, text=True)
     if base is None:
         r = g('merge-base', 'HEAD', 'origin/main')
@@ -377,11 +369,7 @@ def messages(root='.', base=None, event=None):
 
 
 def text_check(stream=None):
-    try:
-        salt, hashes, _ = names()
-        assert isinstance(salt, str) and salt
-    except Exception as e:
-        print(f'::error::.claude/hooks/names.json cannot be read ({type(e).__name__}: {e})')
+    if unread():
         return 1
     h = banned_in((stream or sys.stdin).read())
     if h:
