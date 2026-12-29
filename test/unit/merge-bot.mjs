@@ -419,3 +419,8 @@ test('merge bot: the main-red issue says what is live as the deploy gate has it:
   const body = r.calls.find(([k]) => k === 'POST /issues')?.[1]?.body || '';
   assert.match(body, /The gate failed on main at `1111111111`/, r.out); assert.match(body, /That commit is not live/); assert.doesNotMatch(body, /already live|deploys main/);
 });
+
+test('deploy gate: a live branch GitHub could not read is left alone, never taken for one to make', () => {
+  const r = tick(world0({ 'GET /pulls?*': [], 'GET /branches/live': { status: 502, json: null }, 'GET https://derekzhou.com/build.txt': M0, 'POST /git/refs': {} }));
+  assert.match(r.out, /`live` could not be read \(502\): nothing done/); assert.ok(!r.calls.some(([k]) => /git\/refs|build\.txt/.test(k)), JSON.stringify(r.calls.map(([k]) => k)));
+});

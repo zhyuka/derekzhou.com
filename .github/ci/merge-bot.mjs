@@ -288,7 +288,9 @@ async function rerunTip(r, runs) {
 }
 async function deployGate() {
   main = (await gh('GET', '/branches/main')).json?.commit?.sha || main;
-  let live = (await gh('GET', '/branches/live')).json?.commit?.sha;
+  const at = await gh('GET', '/branches/live');
+  let live = at.json?.commit?.sha;
+  if (!live && at.status !== 404) { summary(`deploy gate: \`live\` could not be read (${at.status}): nothing done`); return; }
   if (!live) {
     const bt = await fetch('https://derekzhou.com/build.txt', { headers: { 'cache-control': 'no-cache', 'user-agent': 'derekzhou.com-merge-bot' } }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
     const served = bt.trim();
