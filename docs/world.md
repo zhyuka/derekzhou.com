@@ -542,7 +542,7 @@ have registered, once the page has painted (without the hold: the browser's pain
 record, observed, at most PAINT_WAIT = 1 s; a page that painted already boots at once.
 The owner, 2026-11-12: "make the world boot after the first paint"; on a return visit
 the scripts come from cache and the boot used to run before any paint; then, on a page with the opening's still, the programs' batch (its issue and its one flush) waits until the still is on screen too, while the context and the objects (stages A and B) do not (load-perf, the lab's runs 21 and 22: waiting with the whole boot cost the A15 about 2 s): its file in, STILL_SHOW = 150 ms for its decode and two frames, or its largest-contentful-paint entry, at most STILL_WAIT = 1 s more (load-perf, 2026-11-14: the boot's one flush holds a phone's GPU process 2.6-2.7 s, and a still not yet uploaded waited behind it, to 5.75 s on the lab's Nord; test/sims/boot.mjs holds the first program after the still)) (the world, the kit and the realms are fetched first,
-at high priority and Early-Hinted, the ink birds' wing model and the ink
+at high priority (not Early-Hinted since 2026-11-06: docs/fonts-performance.md), the ink birds' wing model and the ink
 birds after them, at low: the boot waits for neither those scripts nor
 the page's load), and is staged a step a frame, the context first. The
 ink birds join whenever their scripts come (their programs, from stage
