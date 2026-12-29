@@ -382,3 +382,13 @@ test('merge bot: a read GitHub answers with a 5xx is asked again; a write is sen
   const w = tick({ ...up, 'PATCH /git/refs/heads/main': { status: 502, json: null } });
   assert.equal(w.calls.filter(([k]) => k === 'PATCH /git/refs/heads/main').length, 1); assert.match(w.out, /main could not be fast-forwarded \(502/);
 });
+
+test('merge bot: a review holds only over every commit of the branch, past GitHub\'s first hundred', () => {
+  const R = '4'.repeat(40), c = (n) => ({ sha: String(n).padStart(40, '0'), parents: [{}] }), old = Array.from({ length: 120 }, (_, i) => c(i));
+  const pages = (sha, all) => Object.fromEntries([1, 2, 3].map((p) => [`GET /compare/${M0}...${sha}?per_page=100&page=${p}`, { total_commits: all.length, commits: all.slice(100 * (p - 1), 100 * p) }]));
+  const w = (all, more = {}) => world0({ 'GET https://zip/9': { gate_ok: true, sha: H0, base: M0, site_changed: true, frames_identical: false, reason: 'r' }, [`GET /compare/${R}...${H0}`]: { status: 'ahead' },
+    ...pages(R, old), ...pages(H0, all), [`GET /compare/${M0}...${H0}?per_page=250`]: { total_commits: all.length, commits: all.slice(0, 100) }, [`GET /compare/${M0}...${R}?per_page=250`]: { total_commits: 120, commits: old.slice(0, 100) }, ...more }, { body: `<!-- hub-review ${R} -->` });
+  assert.ok(tick(w([...old, { sha: 'f'.repeat(40), parents: [{}, {}] }])).landed, 'main merged in since the review: it holds');
+  const r = tick(w([...old, c(999)])); assert.ok(!r.landed, 'a commit after the review, the branch\'s 121st: ' + r.out);
+  assert.ok(!tick(w(old, { [`GET /compare/${M0}...${H0}?per_page=100&page=2`]: { status: 502, json: null } })).landed, 'the second page unread: no review');
+});

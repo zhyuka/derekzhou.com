@@ -132,8 +132,15 @@ async function needsOwner(pr, sha, why, run) {
   await act(`comment #${n}`, () => gh('POST', `/issues/${n}/comments`, { body: `${marker}\n**Left for the owner** (\`${sha.slice(0, 10)}\`): ${why}.\n\nPreview: ${preview}${run ? `\n\nThe gate's run: ${run.html_url}` : ''}${FOOT}` }));
 }
 async function ownCommits(x) {
-  const c = (await gh('GET', `/compare/${main}...${x}?per_page=250`)).json;
-  return c && Array.isArray(c.commits) ? c.commits.filter((k) => (k.parents || []).length < 2).map((k) => k.sha) : null;
+  const all = [];
+  for (let page = 1; page <= 30; page++) {
+    const c = (await gh('GET', `/compare/${main}...${x}?per_page=100&page=${page}`)).json;
+    if (!c || !Array.isArray(c.commits) || typeof c.total_commits !== 'number') return null;
+    all.push(...c.commits);
+    if (all.length >= c.total_commits) return all.filter((k) => (k.parents || []).length < 2).map((k) => k.sha);
+    if (!c.commits.length) return null;
+  }
+  return null;
 }
 async function hubReviewed(pr, sha) {
   const shas = reviewedShas(pr.body);
