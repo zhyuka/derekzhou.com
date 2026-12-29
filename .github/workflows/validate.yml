@@ -79,7 +79,7 @@ jobs:
         run: |
           git fetch -q --no-tags origin main
           base=$(git merge-base FETCH_HEAD HEAD)
-          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+          git diff --no-renames --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
           set -o pipefail
           c=$(node tools/check.mjs --prove --changed "$RUNNER_TEMP/changed.txt" --base "$base" --dry | tee "$RUNNER_TEMP/plants.txt" | { grep -c '^would ' || true; }) || { cat "$RUNNER_TEMP/plants.txt"; echo "::error::check.mjs could not list the plants this change can break"; exit 1; }
           n=$(( (c + PLANTS_PER - 1) / PLANTS_PER )); [ "$n" -le "$PROVE_MAX" ] || n=$PROVE_MAX
@@ -112,5 +112,5 @@ jobs:
         run: |
           git fetch -q --no-tags origin main
           base=$(git merge-base FETCH_HEAD HEAD)
-          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+          git diff --no-renames --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
           node tools/check.mjs --prove --changed "$RUNNER_TEMP/changed.txt" --base "$base" --shard ${{ matrix.shard }}/${{ needs.plants.outputs.n }}

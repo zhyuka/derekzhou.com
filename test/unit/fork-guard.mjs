@@ -132,3 +132,15 @@ test('post-deploy: the issue says what failed, the smoke\'s own checks or the st
   assert.match(body({ 'smoke.json': '{"fail":[]}', 'stills.txt': 'stills-live: FAIL: x answered 404: live does not serve its stills\n' }), /\n- stills-live: FAIL: x answered 404/, 'the smoke passed, the stills failed');
   assert.match(body({}), /the smoke did not finish/);
 });
+
+test('gate: a file moved away is a change to its old path too (git names a rename by its new path alone)', () => {
+  const d = fs.mkdtempSync(path.join(TMP, 'moved-')), git = (...a) => { const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-C', d, ...a], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  git('init', '-q'); fs.mkdirSync(path.join(d, '.github/ci'), { recursive: true }); fs.mkdirSync(path.join(d, 'docs'));
+  fs.writeFileSync(path.join(d, '.github/ci/t1.mjs'), 'a\nb\nc\n'.repeat(20)); for (const s of ['base', 'head']) { fs.mkdirSync(path.join(d, 'served', s), { recursive: true }); fs.writeFileSync(path.join(d, 'served', s, 'index.html'), 'x'); }
+  git('add', '.github'); git('commit', '-qm', 'a'); const base = git('rev-parse', 'HEAD');
+  git('mv', '.github/ci/t1.mjs', 'docs/t1.mjs'); git('commit', '-qm', 'b');
+  const r = spawnSync(process.execPath, [path.join(ROOT, '.github/ci/areas.mjs'), base, 'HEAD', '--served', 'served'], { cwd: d, encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: '' } });
+  assert.match(r.stdout, /^run_t1=true$/m, 'the harness moved: T1 runs: ' + r.stdout + r.stderr); assert.match(r.stdout, /^areas=harness,static$/m);
+  const y = fs.readFileSync(path.join(DIR, 'validate.yml'), 'utf8');
+  assert.equal((y.match(/git diff [^\n]*--name-only/g) || []).length, 2); assert.ok(!/git diff --name-only/.test(y), 'the plants of a moved file too');
+});
