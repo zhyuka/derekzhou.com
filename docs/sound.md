@@ -39,7 +39,7 @@ along the way set what it must and must not be:
 - "a little more" movement, not less ("where's the slight variation/playfulness?");
 - "deeper" bass, felt rather than heard (the timpani's flutter "sounds something like youd hear underwater").
 
-So every visit is silent; one icon in the footer, after the two links, in the words' light ink; pressed, the
+So every visit is silent; one icon in the footer, at its right end, after the three links, in the words' light ink; pressed, the
 score plays, following the sky, until it is pressed again.
 
 ## The icon
