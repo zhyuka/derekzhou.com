@@ -434,6 +434,7 @@ if (MAIN) {
       console.log('nocomments: ' + r.comments + ' comment(s) taken out of ' + r.files + ' of ' + r.total + ' code files');
     } else if (mode === '--check') {
       const { jobs, loose } = scan(rest);
+      if (!jobs.length) refuse((rest.length ? rest : DEFAULT_PATHS).join(' '), 'no code file found there (run it at the repository\'s root)');
       let files = 0, comments = 0;
       for (const j of jobs) {
         if (!j.ranges.length) continue;
