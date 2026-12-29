@@ -1,4 +1,4 @@
-import { test, assert, golden, WORLD } from '../unit-lib.mjs';
+import { test, assert, golden, ROOT, WORLD } from '../unit-lib.mjs';
 const { flyLand, measure, report, HOURS, MIST_BY_SKY, DUNE_MIN, NEAR } = await import('../../tools/visit/ruler.mjs');
 
 test('ruler: a 10-minute visit on two lands, measured, the same twice', () => {
@@ -76,11 +76,11 @@ test('ruler: viewsFor keeps the night view for the table\'s heading and for an o
 
 test('ruler: looksKey moves with a cloud, the opening\'s view, the words and the table, not with a comment or the sky', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
-  const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..'), d = fs.mkdtempSync(path.join(os.tmpdir(), 'looks-key-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'looks-key-'));
   const files = [...LR.KEY_INPUTS.map((x) => (Array.isArray(x) ? x[0] : x)), ...LR.MEASURE_INPUTS, 'src/world/glsl/sky-body.glsl'];
-  for (const f of files) { fs.mkdirSync(path.join(d, path.dirname(f)), { recursive: true }); fs.copyFileSync(path.join(root, f), path.join(d, f)); }
+  for (const f of files) { fs.mkdirSync(path.join(d, path.dirname(f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(d, f)); }
   const k0 = await LR.looksKey(d);
-  assert.equal(k0, await LR.looksKey(root), 'the copy keys as the tree');
+  assert.equal(k0, await LR.looksKey(ROOT), 'the copy keys as the tree');
   assert.match(k0, /^[0-9a-f]{16}$/);
   const edit = async (f, a, b, moves, why) => {
     const p = path.join(d, f), src = fs.readFileSync(p, 'utf8'); assert.ok(src.includes(a), `${f}: ${a} not found`);
