@@ -10,7 +10,7 @@ BYTES NEED A NEW NAME. For every script and the stylesheet the build does
 that: it serves each under its content's hash (world.js as world.<sha8>.js),
 names a file that loads another by name after the one it loads (the world
 after the plan's worker), and rewrites every
-reference (index.html, 404.html, \_headers' Link preloads and cache blocks,
+reference (index.html, 404.html, work.html, \_headers' Link preloads and cache blocks,
 the plan worker's URL). So their names in site/ and src/ are plain
 (style.css, hour.js, sound.js, score.js, world.js, realm-kit.js, realm-dunes.js, realm-above.js,
 inkbirds.js, plan.js, and the wing model's six in
@@ -38,10 +38,12 @@ and passes a response that already carries Content-Encoding through to a
 client that accepts it, decoding it for one that does not (checked on a
 preview). tools/gpu/cfserve.js serves such a file the same way.
 
-By hand, still: what the build does not rename. The fonts (.subN →
-.subN+1) and the images: bump the name and update every reference in the
-same commit (site/index.html, site/404.html, site/\_headers' Link preloads
-and blocks, this file).
+Not renamed by the build: the fonts and the images. For a font, `npm run
+fonts` (tools/fonts.mjs) re-cuts it, renames it .subN to .subN+1 and
+repoints every tracked file that names it (style.css's @font-face, the
+pages' preloads, \_headers, the checks: docs/fonts-performance.md). For an
+image, by hand: bump the name and update every reference in the same commit
+(site/index.html, site/404.html, site/work.html).
 
 The browser's shader cache answers only for a GLSL source it has seen byte
 for byte, so a returning visitor's world is quick only while every

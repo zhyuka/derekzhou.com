@@ -112,8 +112,8 @@ one is committed to site/ (built-files-uncommitted).
 
 Names: source names are plain (world.js, style.css). The deploy build
 serves every script and the stylesheet under its content's hash, so no one
-bumps a version for a change; fonts and images are renamed by hand
-(changed-bytes-new-name, docs/caching.md).
+bumps a version for a change; `npm run fonts` renames a font, an image is
+renamed by hand (changed-bytes-new-name, docs/caching.md).
 
 ## Shipping
 

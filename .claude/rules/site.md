@@ -16,4 +16,4 @@ Read docs/security.md and docs/caching.md first; docs/content.md and docs/css.md
 - CSP per HTML path in _headers, never on /*; 404.html carries the same policy in a meta tag (csp-scoping). Scripts in
   their order, each data-cfasync="false" (script-order).
 - Fonts and images: changed bytes need a new name and every reference updated in the same commit
-  (changed-bytes-new-name). Scripts and the stylesheet are renamed by the build, never by hand.
+  (changed-bytes-new-name; `npm run fonts` does it for a font). Scripts and the stylesheet are renamed by the build, never by hand.
