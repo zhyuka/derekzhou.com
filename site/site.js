@@ -23,7 +23,7 @@
   function plain() { if (failed) return; failed = true; if (!shown && (!ou || v.getAttribute('src') == ou)) { v.setAttribute('src', url); play(); } }
   if (MS && window.fetch && MS.isTypeSupported && MS.isTypeSupported('video/mp4; codecs="avc1.42c032"') && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1))) {
     try {
-      var ms = new MS(), sb = null, c = new Uint8Array(0), n = 0, end = 0, cut = 0, head = 0, frags = 0, put = 0, len = 0, done = false, open = false; ou = URL.createObjectURL(ms);
+      var ms = new MS(), sb = null, c = new Uint8Array(0), n = 0, end = 0, cut = 0, head = 0, frags = 0, put = 0, fa = 0, len = 0, done = false, open = false; ou = URL.createObjectURL(ms);
       var take = function (b) {
         if (n + b.length > c.length) { var g = new Uint8Array(Math.max(2 * c.length, n + b.length)); g.set(c.subarray(0, n)); c = g; }
         c.set(b, n); n += b.length;
@@ -45,8 +45,8 @@
             sb.addEventListener('updateend', go);
             sb.addEventListener('error', plain);
           }
-          var to = !put ? head || n : done ? n : cut - put >= head / 2 && sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - v.currentTime < .7 ? cut : put;
-          if (to > put) { sb.appendBuffer(c.subarray(put, to)); put = to; } else if (done && ms.readyState == 'open') ms.endOfStream();
+          var to = !put ? head || n : done ? n : frags - fa >= 8 && sb.buffered.length && sb.buffered.end(sb.buffered.length - 1) - v.currentTime < .7 ? cut : put;
+          if (to > put) { sb.appendBuffer(c.subarray(put, to)); fa = to == head ? 8 : frags; put = to; } else if (done && ms.readyState == 'open') ms.endOfStream();
         } catch (e) { plain(); }
       };
       ms.addEventListener('sourceopen', function () { open = true; URL.revokeObjectURL(ou); go(); });

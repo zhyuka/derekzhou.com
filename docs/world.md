@@ -868,12 +868,15 @@ time as a clip, play over the still while the world starts, and the world cuts i
   640 KB".) site.js reads the clip as it comes (its one fetch's body, read chunk by chunk) and appends its head, the
   init segment, the index and the first eight fragments (1.07 s, 15-55 KB), the moment the eighth fragment is in. The
   rest goes in once all of it has come, in one append, as before; on a link too slow for that, what has come goes in,
-  whole fragments only and half a head at least, whenever less than 0.7 s is left ahead of the playing frame. The head
+  eight whole fragments at least (a head's 1.07 s), whenever less than 0.7 s is left ahead of the playing frame, so a
+  clip that ran dry stands once and then plays a second or more, never on in steps of 0.133 s (the hub). The head
   stays small and first even when the whole clip is in hand: WebKit took 4 s to take in a whole clip in one append
   while the world booted. Before the head, the source is given the clip's whole length from its segment index (sidx):
   WebKit otherwise takes the length to be what has been appended, and a clip whose buffer ran dry ended there and
   stayed paused (the iOS Simulator, the slow fault, 2026-12-29). On a link slower than the clip itself (about 25-40
-  KB/s) it stands where it runs dry and goes on as bytes come; site.js reads no clock, so it cannot tell beforehand.
+  KB/s) it stands where it runs dry and goes on as bytes come, which the hub took (2026-12-29: "a standing frame is
+  the still they would see anyway"); site.js reads no clock, so it cannot tell beforehand. test/unit/clips.plants.json
+  plants the three: the head waiting for the whole clip, top-ups of one fragment, and no length.
   Where the body cannot be read as it comes, the clip is read whole and goes in head first, as before; a refused
   fetch, a body cut off or a codec WebKit cannot play leaves the plain address, as before. test/unit/clips.mjs pins
   the appends. Measured headless (Chromium as an iPhone at 375x667, its MediaSource standing in, a day clip of

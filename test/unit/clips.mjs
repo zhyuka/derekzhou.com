@@ -289,7 +289,7 @@ test('clips: on iOS the head goes in as soon as its eight fragments have come, t
   assert.ok(!S.log.some((x) => x[0] === 'src' && !/^blob:/.test(x[1])), 'never the plain address');
 });
 
-test('clips: on a slow link the fragments in hand go in as the time ahead runs short (under 0.7 s), half a head at least, each append ending on a fragment', async () => {
+test('clips: on a slow link the fragments in hand go in as the time ahead runs short (under 0.7 s), eight whole fragments at least (the hub: no stutter in steps of 0.133 s once it has run dry)', async () => {
   const S = feedSite(); await S.open();
   while (S.sent < S.ends[7]) await S.send(4096);
   await S.settle();
@@ -300,11 +300,15 @@ test('clips: on a slow link the fragments in hand go in as the time ahead runs s
   const a = S.appends(), head = S.ends[7];
   assert.equal(a[1][3], false, 'a second append before the clip is all in');
   assert.ok(S.ends.includes(head + a[1][1]), 'it ends where a fragment ends');
-  assert.ok(a[1][1] >= head / 2, `half a head at least (${a[1][1]} of ${head} B), so a crawling link does not append fragment by fragment`);
+  const span = (from, to) => S.ends.filter((e) => e > from && e <= to).length;
+  assert.ok(span(head, head + a[1][1]) >= 8, `eight whole fragments at least (${span(head, head + a[1][1])}), so a clip that ran dry stands once and then plays a second or more`);
   assert.ok(head + a[1][1] <= a[1][2], 'only bytes in hand');
   await S.settle();
-  while (!S.done) { await S.send(8192); await S.settle(); }
+  while (!S.done) { S.video.currentTime = S.sb.buffered.end(0) - 0.1; await S.send(2048); await S.settle(); }
   await S.settle();
+  let at = 0; const mid = [];
+  for (const x of S.appends()) { if (!x[3]) mid.push(span(at, at + x[1])); at += x[1]; }
+  assert.ok(mid.length >= 2 && mid.every((k) => k >= 8), `every top-up before the clip is all in is eight fragments at least, however dry the buffer (${mid.join(', ')})`);
   assert.ok(Buffer.concat(S.appended).equals(S.clip), 'the appends are the clip\'s bytes, in order, each once');
   assert.deepEqual(S.log[S.log.length - 1], ['end']);
 });
