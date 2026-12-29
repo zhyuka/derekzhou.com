@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { makePlan } from './plan.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TS = 'typescript@5.6.3';
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'tsc-world-'));
+process.on('exit', () => fs.rmSync(out, { recursive: true, force: true }));
 execFileSync(process.execPath, [path.join(ROOT, 'tools/parts.mjs'), 'assemble', path.join(ROOT, 'src'), out], { stdio: 'ignore' });
 const CASTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/types/casts.json'), 'utf8'));
 function cast(name, t) {
@@ -20,44 +21,19 @@ function cast(name, t) {
 const wf = path.join(out, 'world.js'), worldPlain = fs.readFileSync(wf, 'utf8'), worldRaw = cast('world.js', worldPlain);
 fs.writeFileSync(wf, worldRaw.replace(/\bmodule\b/g, 'CJS_MODULE').replace(/\brequire\(/g, 'CJS_REQUIRE(')
   .replace('var CJS_MODULE = undefined', 'var CJS_MODULE = /** @type {any} */ (undefined)'));
-const r = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,dom',
-  path.join(out, 'world.js'), path.join(ROOT, 'tools/types/world.d.ts')], { encoding: 'utf8' });
-const asm = worldPlain;
-const parts = fs.readdirSync(path.join(ROOT, 'src/world')).filter((f) => /^\d{3}-.*\.js$/.test(f)).map((f) => ['src/world/' + f, f]).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
-const starts = []; let pos = 0;
-for (const [p] of parts) {
-  const t = fs.readFileSync(path.join(ROOT, p), 'utf8'), probe = t.split('\n').find((l) => l.trim().length > 20 && !l.includes('@glsl'));
-  const i = probe ? asm.indexOf(probe, pos) : -1; if (i < 0) continue;
-  starts.push([asm.slice(0, i).split('\n').length - (t.slice(0, t.indexOf(probe)).split('\n').length - 1), p]); pos = i;
+function startsOf(dir, asm, keep) {
+  const starts = []; let pos = 0;
+  for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((x) => /^\d{3}-.*\.js$/.test(x) && keep(x)).sort()) {
+    const t = fs.readFileSync(path.join(ROOT, dir, f), 'utf8'), probe = t.split('\n').find((l) => l.trim().length > 20 && !l.includes('@glsl'));
+    const i = probe ? asm.indexOf(probe, pos) : -1; if (i < 0) continue;
+    starts.push([asm.slice(0, i).split('\n').length - (t.slice(0, t.indexOf(probe)).split('\n').length - 1), dir + '/' + f]); pos = i;
+  }
+  return starts;
 }
-let n = 0;
-for (const l of (r.stdout || '').split('\n')) {
-  const m = /world\.js\((\d+),(\d+)\): (error TS\d+: .*)/.exec(l); if (!m) continue;
-  let s = starts[0]; for (const x of starts) if (x[0] <= +m[1]) s = x;
-  console.log(`${s[1]}:${+m[1] - s[0] + 1}  ${m[3]}`); n++;
-}
-if (r.status !== 0 && !n) { process.stderr.write(r.stderr || r.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${n} error(s) in the assembled world`);
+const inPart = (starts, line) => { let s = starts[0]; for (const x of starts) if (x[0] <= line) s = x; return s ? `${s[1]}:${line - s[0] + 1}` : null; };
+const starts = startsOf('src/world', worldPlain, () => true);
 const realms = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => /^realm-.*\.js$/.test(f)).map((f) => path.join(ROOT, 'src', f));
-const r2 = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,dom',
-  ...realms, path.join(ROOT, 'tools/types/world.d.ts')], { encoding: 'utf8' });
-let n2 = 0;
-for (const l of (r2.stdout || '').split('\n')) {
-  const m = /(realm-[^/\\]*\.js)\((\d+),\d+\): (error TS\d+: .*)/.exec(l); if (!m) continue;
-  console.log(`src/${m[1]}:${m[2]}  ${m[3]}`); n2++;
-}
-if (r2.status !== 0 && !n2) { process.stderr.write(r2.stderr || r2.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${n2} error(s) in the realm scripts`);
 const soundCopies = ['sound.js', 'score.js'].map((f) => { const c = path.join(out, f); fs.writeFileSync(c, cast(f, fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'))); return c; });
-const r3 = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,dom',
-  ...soundCopies, path.join(ROOT, 'tools/types/world.d.ts')], { encoding: 'utf8' });
-let n3 = 0;
-for (const l of (r3.stdout || '').split('\n')) {
-  const m = /((?:sound|score)\.js)\((\d+),\d+\): (error TS\d+: .*)/.exec(l); if (!m) continue;
-  console.log(`src/${m[1]}:${m[2]}  ${m[3]}`); n3++;
-}
-if (r3.status !== 0 && !n3) { process.stderr.write(r3.stderr || r3.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${n3} error(s) in the sound scripts`);
 const SITE_CASTS = {
   'site/hour.js': [
     ['var DAY = [', 'var DAY = /** @type {[string, number, number, string][]} */ (['],
@@ -76,60 +52,46 @@ for (const [f, casts] of Object.entries(SITE_CASTS)) {
   }
   const c = path.join(out, path.basename(f)); fs.writeFileSync(c, cast(path.basename(f), t)); siteCopies.push(c);
 }
-const r4 = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,dom',
-  ...siteCopies, path.join(ROOT, 'tools/types/world.d.ts')], { encoding: 'utf8' });
-let n4 = 0;
-for (const l of (r4.stdout || '').split('\n')) {
-  const m = /((?:hour|site)\.js)\((\d+),\d+\): (error TS\d+: .*)/.exec(l); if (!m) continue;
-  console.log(`site/${m[1]}:${m[2]}  ${m[3]}`); n4++;
-}
-if (r4.status !== 0 && !n4) { process.stderr.write(r4.stderr || r4.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${n4} error(s) in the page's scripts`);
 const modelDir = path.join(ROOT, 'src/birds/model'), modelCopies = [];
 for (const f of fs.readdirSync(modelDir).filter((x) => x.endsWith('.js')).sort()) {
   const c = path.join(out, 'model-' + f); fs.writeFileSync(c, fs.readFileSync(path.join(modelDir, f), 'utf8').replace(/\bmodule\b/g, 'CJS_MODULE')); modelCopies.push(c);
 }
-const r5 = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,dom',
-  ...modelCopies, path.join(ROOT, 'tools/types/world.d.ts')], { encoding: 'utf8' });
-let n5 = 0;
-for (const l of (r5.stdout || '').split('\n')) {
-  const m = /model-([\w-]+\.js)\((\d+),\d+\): (error TS\d+: .*)/.exec(l); if (!m) continue;
-  console.log(`src/birds/model/${m[1]}:${m[2]}  ${m[3]}`); n5++;
-}
-if (r5.status !== 0 && !n5) { process.stderr.write(r5.stderr || r5.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${n5} error(s) in the wing model`);
-const ib = path.join(out, 'inkbirds.js'), ibAsm = fs.readFileSync(ib, 'utf8'), ibStarts = []; let ibPos = 0;
+const ib = path.join(out, 'inkbirds.js'), ibAsm = fs.readFileSync(ib, 'utf8'), ibStarts = startsOf('src/birds/inkbirds', ibAsm, (x) => !x.endsWith('.ship.js'));
 fs.writeFileSync(ib, cast('inkbirds.js', ibAsm));
-for (const f of fs.readdirSync(path.join(ROOT, 'src/birds/inkbirds')).filter((x) => /^\d{3}-.*\.js$/.test(x) && !x.endsWith('.ship.js')).sort()) {
-  const t = fs.readFileSync(path.join(ROOT, 'src/birds/inkbirds', f), 'utf8'), probe = t.split('\n').find((l) => l.trim().length > 20 && !l.includes('@glsl'));
-  const i = probe ? ibAsm.indexOf(probe, ibPos) : -1; if (i < 0) continue;
-  ibStarts.push([ibAsm.slice(0, i).split('\n').length - (t.slice(0, t.indexOf(probe)).split('\n').length - 1), 'src/birds/inkbirds/' + f]); ibPos = i;
-}
-const r6 = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,dom',
-  ib, path.join(ROOT, 'tools/types/world.d.ts')], { encoding: 'utf8' });
-let n6 = 0;
-for (const l of (r6.stdout || '').split('\n')) {
-  const m = /inkbirds\.js\((\d+),\d+\): (error TS\d+: .*)/.exec(l); if (!m) continue;
-  let s6 = ibStarts[0]; for (const x of ibStarts) if (x[0] <= +m[1]) s6 = x;
-  console.log(s6 ? `${s6[1]}:${+m[1] - s6[0] + 1}  ${m[2]}` : `inkbirds.js:${m[1]}  ${m[2]}`); n6++;
-}
-if (r6.status !== 0 && !n6) { process.stderr.write(r6.stderr || r6.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${n6} error(s) in the ink birds`);
-const pw = path.join(out, 'plan.js'), pwText = makePlan(worldRaw).text;
+const pw = path.join(out, 'plan.js'), pwText = makePlan(worldRaw).text, pwLines = pwText.split('\n'), wLines = worldRaw.split('\n');
 fs.writeFileSync(pw, pwText.replace(/\bmodule\b/g, 'CJS_MODULE').replace(/\brequire\(/g, 'CJS_REQUIRE(')
   .replace('var CJS_MODULE = undefined', 'var CJS_MODULE = /** @type {any} */ (undefined)'));
-const r7 = spawnSync('npx', ['-y', '-p', TS, 'tsc', '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', 'es2020,webworker',
-  pw, path.join(ROOT, 'tools/types/plan.d.ts')], { encoding: 'utf8' });
-const pwLines = pwText.split('\n'), wLines = worldRaw.split('\n');
-let n7 = 0;
-for (const l of (r7.stdout || '').split('\n')) {
-  const m = /plan\.js\((\d+),\d+\): (error TS\d+: .*)/.exec(l); if (!m) continue;
-  const line = pwLines[+m[1] - 1] || '', at = line.trim().length > 20 ? wLines.indexOf(line) : -1;
-  let where = 'tools/plan.mjs (the worker\'s line ' + m[1] + ')';
-  if (at >= 0) { let s7 = starts[0]; for (const x of starts) if (x[0] <= at + 1) s7 = x; where = s7[1] + ':' + (at + 1 - s7[0] + 1); }
-  console.log(`${where}  ${m[2]}`); n7++;
+function planAt(n) {
+  const line = pwLines[n - 1] || '', at = line.trim().length > 20 ? wLines.indexOf(line) : -1;
+  return at >= 0 ? inPart(starts, at + 1) : `tools/plan.mjs (the worker's line ${n})`;
 }
-if (r7.status !== 0 && !n7) { process.stderr.write(r7.stderr || r7.stdout || 'tsc did not run\n'); process.exit(2); }
-console.log(`tsc --checkJs: ${n7} error(s) in the plan's worker`);
-fs.rmSync(out, { recursive: true, force: true });
-process.exit(n || n2 || n3 || n4 || n5 || n6 || n7 ? 1 : 0);
+
+const PASSES = [
+  ['the assembled world', [wf], (f, n) => f === 'world.js' && inPart(starts, n)],
+  ['the realm scripts', realms, (f, n) => /^realm-/.test(f) && `src/${f}:${n}`],
+  ['the sound scripts', soundCopies, (f, n) => /^(sound|score)\.js$/.test(f) && `src/${f}:${n}`],
+  ["the page's scripts", siteCopies, (f, n) => /^(hour|site)\.js$/.test(f) && `site/${f}:${n}`],
+  ['the wing model', modelCopies, (f, n) => /^model-/.test(f) && `src/birds/model/${f.slice(6)}:${n}`],
+  ['the ink birds', [ib], (f, n) => f === 'inkbirds.js' && inPart(ibStarts, n)],
+  ["the plan's worker", [pw], (f, n) => f === 'plan.js' && planAt(n), 'es2020,webworker', 'plan.d.ts'],
+];
+const which = process.platform === 'win32' ? 'where tsc.cmd' : 'command -v tsc';
+let bin; try { bin = execFileSync('npx', ['-y', '-p', TS, '-c', which], { encoding: 'utf8', shell: process.platform === 'win32' }).trim().split(/\r?\n/)[0]; }
+catch (e) { process.stderr.write(`tools/tsc.mjs: npx could not fetch ${TS}: ${e.message}\n`); process.exit(2); }
+const TSC = path.join(fs.realpathSync(path.dirname(bin)), '..', 'typescript', 'bin', 'tsc');
+const run = ([, files, , lib = 'es2020,dom', types = 'world.d.ts']) => new Promise((res) => execFile(process.execPath, [TSC, '--allowJs', '--checkJs', '--noEmit', '--target', 'es2020', '--lib', lib,
+  ...files, path.join(ROOT, 'tools/types', types)], { encoding: 'utf8', maxBuffer: 1 << 26 }, (err, stdout, stderr) => res({ failed: !!err, stdout, stderr })));
+const results = []; let next = 0;
+await Promise.all(Array.from({ length: Math.min(PASSES.length, Math.max(2, Math.min(os.cpus().length, 4))) }, async () => { while (next < PASSES.length) { const i = next++; results[i] = await run(PASSES[i]); } }));
+let bad = 0;
+PASSES.forEach(([name, , where], i) => {
+  const r = results[i]; let n = 0;
+  for (const l of r.stdout.split('\n')) {
+    const m = /([^/\\]*)\((\d+),\d+\): (error TS\d+: .*)/.exec(l) || /()()(error TS\d+: .*)/.exec(l); if (!m) continue;
+    console.log(`${(m[1] && where(m[1], +m[2])) || (m[1] ? `${m[1]}:${m[2]}` : 'tsc')}  ${m[3]}`); n++;
+  }
+  if (r.failed && !n) { process.stderr.write(r.stderr || r.stdout || 'tsc did not run\n'); bad = 2; }
+  console.log(`tsc --checkJs: ${n} error(s) in ${name}`);
+  if (n) bad = bad || 1;
+});
+process.exit(bad);
