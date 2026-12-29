@@ -2,15 +2,16 @@
 
 <!-- Moved word for word from CLAUDE.md's section "Fonts + performance" (restructure step 7, 2026-11-06). -->
 
-Served fonts are cut to the letters the pages show (.sub3, load-perf,
-2026-11-07; Geist .sub4, 2026-11-30: the Work link's W and the letters /work
-shows, one cut shared by index.html, 404.html and work.html, 5,652 B; .sub2 were Latin basic and · – — ‘ ’ “ ” …: 10,932 + 9,320 B):
+Served fonts are cut to the letters the pages show (Geist-400-500.sub8, 6,024 B,
+one cut shared by index.html, 404.html and work.html, and GeistMono-Regular.sub6,
+4,556 B; a cut is renamed .subN+1 when its letters change; until 2026-11-07, .sub2, they were
+Latin basic and · – — ‘ ’ “ ” …: 10,932 + 9,320 B):
 Geist to every page's text, Geist Mono to the credit row's (/work, prose since 2026-12-12, sets none)
 (tools/fontglyphs.mjs says which). ./download-fonts.sh fetches the sources
 from Vercel's own geist package (pinned) into site/assets/fonts;
 ./subset-fonts.sh cuts the subsets there. Geist is one variable file cut to
-the two weights the site sets, wght 400-500 (5.5 KB); Geist Mono Regular
-is 4.6 KB: 10 KB of fonts in all, before the first paint. The subsets keep
+the two weights the site sets, wght 400-500 (6.0 KB); Geist Mono Regular
+is 4.6 KB: 10.6 KB of fonts in all, before the first paint. The subsets keep
 the copyright and the OFL notice in their name tables (IDs 0, 13, 14), and
 assets/fonts/OFL.txt ships beside them. A page that shows a letter its
 font lacks would draw it in the fallback face: CI's check "Every letter the
