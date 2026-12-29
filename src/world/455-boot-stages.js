@@ -46,7 +46,7 @@
     if (PFW && (BOOT.cDone || wkFast()) && !wkWait && !noised && probeOwed()) label += ' probe';
     var gpuFree = afterC && !wkWait && NOISE.done && (WARM.done || reduced()) && !PFW;
     if ((EXT.parAll || (EXT.parWK && (BOOT.cDone || wkFast()) && !noised && !wkWait && !PFW)) && WARM.tg && !WARM.done && !reduced()) {
-      var wj = WARM.ms.length; if (EXT.parWK) wkPrior(); warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
+      var wj = WARM.ms.length; warmStep(false, dl); label += ' F' + (WARM.ms.length - wj);
       if (WARM.done) bootMark('F warmed (' + WARM.list.length + ' keys)');
     } else if (!EXT.parAll && !EXT.parWK && afterC && NOISE.done && !WARM.done && !reduced() && !noised) {
       var wi = WARM.ms.length; warmStep(false, dl); label += ' F';

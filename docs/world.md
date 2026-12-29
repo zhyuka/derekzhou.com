@@ -675,13 +675,13 @@ mid-C there, 530 ms after the issue, and held the page 409 ms, Actions run
 least half the programs' KB through at 5 ms a KB or less, a return visit,
 its caches warm, about 1.3-3.4 ms a KB on the A15) the filter probe and the
 warm table go beside C as they did before, the noise after it. The warm
-table's hold after each first draw (wkHold) starts from the device's own
-rate in C: WARM.k = 0.9 x that rate (at least 2 ms a KB), and on a slow
-compile it never decays below that (WARM.k0). Replayed over the A15's cold
-builds (52280569156) the longest wait falls from about 294 ms to about 80,
-for about 230 ms more idle GPU before the cut. test/sims/boot.mjs models
-the GPU process (test/fakepage.cjs: O.compileLag, O.buildMs, O.cached) and
-holds each of these.
+table's hold after each first draw (wkHold) starts at 2 ms a KB and learns
+from each build. Starting it from the device's own rate in C (0.9 x) was
+tried and measured on the A15 (Actions run 52415110783): the builds after C
+take less than C's rate, so it held too long, and the cold cut came at
+5,660 ms against 4,637, about 0.8 s of it from those holds.
+test/sims/boot.mjs models the GPU process (test/fakepage.cjs: O.compileLag,
+O.buildMs, O.cached) and holds each of these.
 
 ## THE GOVERNOR AND COST
 

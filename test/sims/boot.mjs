@@ -42,7 +42,7 @@ for (const d of FP.DEVICES) {
   const big = BMS * Math.max(...R.programs.map((p) => Math.round((p.vs.length + p.fs.length) / 1024))), ws = R.waits.filter((x) => x[0] <= R.shownF), max = Math.max(0, ...ws.map((x) => x[1]));
   if (!R.shown) bad.push(`webkit, its GPU process modelled: the world never showed (${R.frames} frames${R.errors.length ? '; ' + R.errors[0].slice(0, 120) : ''})`);
   if (R.drawsInC.length) bad.push(`webkit, its GPU process modelled: ${R.drawsInC[0][2] || "a program's first draw"} at frame ${R.drawsInC[0][0]} while ${R.drawsInC[0][1]} programs still compiled (on a slow compile the warm table, the filter probe and the noise's upload wait for C on WebKit: 455)`);
-  if (max > 50) bad.push(`webkit, its GPU process modelled: a query waited ${max} ms for the pipelines' builds (over 50 ms; the largest one build is ${big} ms: a hold too short for this device's builds, 425's wkPrior from C's own rate, or builds queued behind the compiles)`);
+  if (max > big) bad.push(`webkit, its GPU process modelled: a query waited ${max} ms for the pipelines' builds (the largest one build is ${big} ms: builds queued behind one another, drawn while wkHold held?)`);
   if (R.linkWaits) bad.push(`webkit, its GPU process modelled: ${R.linkWaits} synchronous call(s) waited for a program's link (LINK_STATUS or the like asked while it compiled: the filter probe's link is read after C on WebKit, 360's probeOwed)`);
   const RF = await FP.run(V, page, { compileLag: 1, buildMs: 1.5, cached: true }), fd = RF.drawsInC.filter((x) => !x[2]);
   if (!RF.shown) bad.push(`webkit, a fast compile modelled: the world never showed (${RF.frames} frames${RF.errors.length ? '; ' + RF.errors[0].slice(0, 120) : ''})`);
