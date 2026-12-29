@@ -30,7 +30,7 @@ test('ruler: the 16 openings\' land at the cut, pinned; a land opens over dunes 
   golden('ruler.cut', rows);
 });
 test('ruler: the mist at the cut is by the visit\'s moisture (AIR\'s weather, when in the world)', () => {
-  if (!MIST_BY_SKY) return;
+  assert.ok(MIST_BY_SKY, 'the ruler reads no AIR_MIST in the world (its mist by the sky is unmeasured)');
   const at = (k) => measure(flyLand(k, 5), 'dawn', k + 16, 0.5, 600);
   const k3 = at(3), k4 = at(4);
   assert.equal(k3.sky0, 'firstlight');
