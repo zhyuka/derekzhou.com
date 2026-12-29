@@ -815,8 +815,12 @@ time as a clip, play over the still while the world starts, and the world cuts i
   booted), the clip stood still for 1.3-2.4 s of the boot by its own clock, the longest stand 0.9-1.6 s, whether it
   played from its address or was fed through a MediaSource (two visits each), so the iPhones' cure does not carry over.
   It also put the world's show at 9.7-11.6 s against 9.3 s without it, and the page's longest frame at 2.0-2.5 s
-  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each, too few
-  to open it on. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
+  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each; a second
+  run settled it (2026-12-29, run 52414973751, six cold WebView visits on that day's boot). Through a MediaSource the
+  clip never stood (three visits), but its first frame came only at 2.6-6.5 s, once the whole file was in, and the
+  world showed at 5.1, 5.5 and 8.3 s against 5.1 s without a clip; from its address its first frame came at 1.7 s, it
+  stood 84 and 0 ms, and the world showed at 5.5 and 5.8 s. A clip that comes late, plays two or three seconds and
+  holds the world back buys nothing over the still, so the WebView keeps the still too. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
   drawn once.) site.js takes back hour.js's ask (--clip) on Android, and test/unit/clips.mjs pins it. The rule lives
   there, outside the clips' key (hour.js and world.js are in it), so opening Android later keeps the set.
   Desktops play it from its address, Safari on a Mac too (iOS and iPadOS through ManagedMediaSource, site.js). The
