@@ -37,8 +37,18 @@ function run(c, extraEnv) {
 }
 const READS = path.join(DIR, 'lib/reads.mjs'), CACHE = env.CHECK_CACHE ? path.resolve(ROOT, env.CHECK_CACHE) : null, CACHE_SAVE = env.CHECK_CACHE_SAVE ? path.resolve(ROOT, env.CHECK_CACHE_SAVE) : null;
 const globRe = (g) => new RegExp('^' + g.split('**').map((x) => x.split('*').map((y) => y.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$');
-let TRACKED = null; const tracked = () => TRACKED || (TRACKED = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\0').filter(Boolean));
-function inputsOf(c) { const res = c.inputs.map(globRe); return tracked().filter((f) => res.some((r) => r.test(f))).sort(); }
+let TRACKED = null; const stop = (m) => { console.error('check.mjs: ' + m); process.exit(2); };
+function tracked() {
+  if (TRACKED) return TRACKED;
+  const r = spawnSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (r.status !== 0 || !r.stdout) stop('git ls-files failed, so no check\'s inputs can be read: ' + (r.stderr || String(r.error || 'no file')).trim());
+  return (TRACKED = r.stdout.split('\0').filter(Boolean));
+}
+function inputsOf(c) {
+  const res = c.inputs.map(globRe), none = c.inputs.filter((g, i) => !tracked().some((f) => res[i].test(f)));
+  if (none.length) stop(`${c.slug}'s inputs name ${none.join(', ')}, which no tracked file matches`);
+  return tracked().filter((f) => res.some((r) => r.test(f))).sort();
+}
 function inputsKey(c) {
   const h = crypto.createHash('sha256');
   for (const f of [path.join(DIR, c.file), path.join(DIR, c.file.replace(/\.sh$/, '.json')), fileURLToPath(import.meta.url), READS]) h.update(fs.existsSync(f) ? fs.readFileSync(f) : '').update('\0');
