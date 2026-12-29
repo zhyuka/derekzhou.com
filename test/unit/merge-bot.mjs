@@ -424,3 +424,16 @@ test('deploy gate: a live branch GitHub could not read is left alone, never take
   const r = tick(world0({ 'GET /pulls?*': [], 'GET /branches/live': { status: 502, json: null }, 'GET https://derekzhou.com/build.txt': M0, 'POST /git/refs': {} }));
   assert.match(r.out, /`live` could not be read \(502\): nothing done/); assert.ok(!r.calls.some(([k]) => /git\/refs|build\.txt/.test(k)), JSON.stringify(r.calls.map(([k]) => k)));
 });
+
+test('areas: a path takes its first pattern\'s areas, an unmapped one every gate; an input handler\'s line is seen, a drawing\'s is not', async () => {
+  const { areasOf, INPUT_LINE, inputChanges } = await import(new URL('../../.github/ci/areas.mjs', import.meta.url)), of = (...f) => areasOf(f).areas.join(' ');
+  assert.equal(of('docs/world.md'), 'static'); assert.equal(of('src/world/215-air.js'), 'frames static'); assert.equal(of('site/style.css'), 'frames static');
+  assert.equal(of('tools/gpu/twin.js'), 'harness static'); assert.equal(of('tools/checks/41-docs-drift.sh'), 'static', 'before tools/**'); assert.equal(of('tools/build.mjs'), 'frames static');
+  assert.equal(of('.github/workflows/gate.yml'), 'harness static'); assert.equal(of('.github/workflows/clips.yml'), 'static'); assert.equal(of('.github/workflows/sub/x.yml'), 'frames harness static', '* is one segment');
+  assert.deepEqual(areasOf(['new-thing.txt', 'docs/a.md']), { areas: ['frames', 'harness', 'static'], unknown: ['new-thing.txt'] });
+  assert.equal(of('siteXstyle.css'), 'frames harness static'); assert.equal(of('RULESXjson'), 'frames harness static', 'a dot in a pattern is a dot');
+  for (const l of ["  addEventListener('pointerdown', f)", 'el.onclick = f', 'var x = e.clientX;', 'if (ev.key === "a")', 'c.setPointerCapture(1)']) assert.match(l, INPUT_LINE);
+  for (const l of ["  addEventListener('resize', f)", 'var keys = 1;', 'x.on = 2', 'tone = land.key;']) assert.doesNotMatch(l, INPUT_LINE);
+  const git = (...a) => (a.includes('--name-only') ? 'src/a.js\nsrc/world/340-input-drag.js\nsrc/b.js\ndocs/x.md\n' : '--- a/src/a.js\n+++ b/src/a.js\n-  e.clientX\n+  0\n--- a/src/b.js\n+++ b/src/b.js\n+var b;\n');
+  assert.deepEqual(inputChanges('x', 'y', git), ['src/a.js', 'src/world/340-input-drag.js'], 'a handler\'s line taken out, and an input file by its name');
+});

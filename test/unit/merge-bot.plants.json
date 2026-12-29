@@ -35,6 +35,8 @@
     {"file": ".github/ci/merge-bot.mjs", "find": "if (i === 3 || !read || !(r.status >= 500 || r.status === 429)) return", "with": "if (true) return", "why": "one 502 ends the tick (cannot read main) or skips a green PR for ten minutes"},
     {"file": ".github/ci/merge-bot.mjs", "find": "if (all.length >= c.total_commits) return", "with": "if (true) return", "why": "a commit pushed after the review, past the branch's hundredth, lands unreviewed"},
     {"file": ".github/ci/merge-bot.mjs", "find": "    if (cs.length < 100) return false;", "with": "    return false;", "why": "on a PR over 100 comments the bot says the same thing every ten minutes"},
-    {"file": ".github/ci/merge-bot.mjs", "find": "  console.error(e); say(`::warning::#${pr.number}: this tick broke", "with": "  throw e; say(`::warning::#${pr.number}: this tick broke", "why": "one PR the bot trips over stops every other landing and live itself, tick after tick"}
+    {"file": ".github/ci/merge-bot.mjs", "find": "  console.error(e); say(`::warning::#${pr.number}: this tick broke", "with": "  throw e; say(`::warning::#${pr.number}: this tick broke", "why": "one PR the bot trips over stops every other landing and live itself, tick after tick"},
+    {"file": ".github/ci/areas.mjs", "find": "if (unknown.length) ['frames', 'harness'].forEach((a) => out.add(a));", "with": "", "why": "a path no pattern knows counts as no area: main's change to it re-gates nobody"},
+    {"file": ".github/ci/areas.mjs", "find": ".join('[^/]*')).join('.*')", "with": ".join('.*')).join('.*')", "why": "one * runs over folders: a file takes another area's gates"}
   ]
 }
