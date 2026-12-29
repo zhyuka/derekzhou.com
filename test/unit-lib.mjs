@@ -14,6 +14,7 @@ const WRITE = process.argv.includes('--write');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'unit-'));
 process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
 execFileSync(process.execPath, [path.join(ROOT, 'tools', 'parts.mjs'), 'assemble', path.join(ROOT, 'src'), path.join(TMP, 'src')], { stdio: 'ignore' });
+for (const k of ['TMPDIR', 'TEMP', 'TMP']) process.env[k] = TMP;
 const WORLD = fs.readFileSync(path.join(TMP, 'src', 'world.js'), 'utf8');
 function cut(s, a, b, withEnd = false) {
   const i = s.indexOf(a);
