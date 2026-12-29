@@ -121,9 +121,10 @@ tools/pre-veil.mjs           The ink birds over the still before the show (PRE),
 tools/pre-gap.mjs            PRE on the real clock (SwiftShader, real fences): no freeze of its own over the boot's, and none on a CPU renderer
 tools/paint-trend.mjs        The first paint, base against head (the gate's paint-loads runners, --samples, and its paint job, --judge): words and the world's first frame, cold, timed
 tools/check.mjs              Every static check from one command (npm run check; CI's validate job): the build once, then
-                             tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures: all of them,
-                             --only or not, each edited into the tree and out again; --changed FILE, a list of paths, for
-                             those a change there can break, --dry to name them)
+                             tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures, or
+                             --only's, each edited into the tree and out again, a stopped run's too; --changed FILE, a
+                             list of paths, for those a change there can break, the tool a check runs included; --dry
+                             to name them); an unknown option stops it with exit 2
                              --shard i/n: the build and one shard's checks (CI runs 10 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
