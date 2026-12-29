@@ -189,14 +189,17 @@ if (has('--prove')) {
   if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);
   if (has('--dry')) { for (const p of todo) console.log('would  ' + p.check.padEnd(20) + ' ' + p.why + '  [' + plantCost(p).toFixed(1) + ' s]'); await done(bad); }
   if (todo.length && !has('--no-build')) for (const c of build) { const r = await run(c); report(r); if (!r.ok) process.exit(1); }
+  let undo = null;
+  for (const [sig, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(sig, () => { if (undo) undo(); process.exit(code); });
   for (const p of todo) {
     const c = pick(p.check)[0];
     if (p.self) { console.log('self   ' + c.slug.padEnd(20) + ' ' + p.why); continue; }
     const f = path.join(ROOT, p.file || p.create), keep = p.create ? null : fs.readFileSync(f);
     if (keep && !keep.toString('utf8').includes(p.find)) { console.log('FAIL   ' + c.slug.padEnd(20) + ' the plant\'s text is not in ' + p.file); bad = 1; continue; }
+    undo = () => { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f, { force: true }); undo = null; };
     fs.writeFileSync(f, keep ? keep.toString('utf8').replace(p.find, p.with) : 'planted\n');
     const t0 = Date.now();
-    let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (keep) fs.writeFileSync(f, keep); else fs.rmSync(f); }
+    let r; try { if (p.rebuild) for (const b of build) await run(b); r = await run(c, { CHECK_PLANT_AT: p.at, CHECK_PLANT: p.line }); } finally { if (undo) undo(); }
     if (p.rebuild) for (const b of build) await run(b);
     const took = '  [' + ((Date.now() - t0) / 1000).toFixed(1) + ' s]';
     if (r.ok && /skipped here/.test(r.out)) { console.log('skip   ' + c.slug.padEnd(20) + ' ' + p.why + ' (the check does not run on this machine)'); continue; }
