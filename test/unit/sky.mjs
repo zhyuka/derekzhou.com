@@ -1300,3 +1300,33 @@ test('night: the great comet, in 1-2 of the 16 openings, on twilight only, its t
     assert.ok(g.includes(L), `sky-body.glsl's comet no longer drawn as tested: ${L}`);
   console.log(`# comet: openings ${on.join(', ')} of 16; planned on ${planned} of ${on.length * 12 * 3} twilight cases; the ion tail at most ${worst.toFixed(4)} deg off the anti-sun great circle`);
 });
+
+test('sky: the browser bars take the sky\'s own colour: the CPU\'s copy of it is the shader\'s, in a hold and with the sun changing over', () => {
+  const g = fs.readFileSync(path.join(ROOT, 'src', 'world', 'glsl', 'lib-air.glsl'), 'utf8'), body = (sig) => { const i = g.indexOf(sig); assert.ok(i >= 0, sig + ' not found'); return g.slice(i + sig.length, g.indexOf('\n}\n', i)); };
+  assert.ok(g.includes('float sunSide(vec3 rd) { vec2 h = normalize(rd.xz + vec2(1e-6, 0.0)), s = normalize(uSkyS.xz + vec2(1e-6, 0.0)); return 0.5 + 0.5 * dot(h, s); }'), 'sunSide is not the one this test runs');
+  const js = (s) => s.replace(/\bvec3\(0\.0\)/g, '0').replace(/\b(?:vec3|float)\s+(?=\w+ =)/g, 'let ').replace(/rd\.y/g, 'rd[1]').replace(/uSkyN\.xyz/g, 'uSkyN').replace(/uSkyN\.w/g, 'uSkyN[3]').replace(/(u[A-Z]\w*)\.([xyzw])\b/g, (m, u, c) => `${u}['xyzw'.indexOf('${c}')]`);
+  const NAMES = ['uSky', 'uSkyE', 'uSkyW', 'uSkyK', 'uGlow', 'uGlowC', 'uSkyS', 'uSkyN', 'uGlowN', 'uSkyWT', 'uSkyWN', 'uSkyKT', 'uSkyKN', 'uSunK'];
+  const shader = new Function('U', 'rd', `const { ${NAMES.join(', ')} } = U, { exp, max, min, pow, asin } = Math, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], degrees = (x) => x * 180 / Math.PI, clamp = (x, a, b) => min(max(x, a), b), mix = (a, b, t) => a + (b - a) * t, smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    const sunSide = (rd) => { const a = Math.hypot(rd[0] + 1e-6, rd[2]), b = Math.hypot(uSkyS[0] + 1e-6, uSkyS[2]); return 0.5 + 0.5 * ((rd[0] + 1e-6) * (uSkyS[0] + 1e-6) + rd[2] * uSkyS[2]) / (a * b); };
+    function skyGrad(e) { ${js(body('vec3 skyGrad(float e) {'))} } function skyWarmN(c, e, side) { ${js(body('vec3 skyWarmN(vec3 c, float e, float side) {'))} } ${js(body('vec3 skyCol(vec3 rd) {'))}`);
+  const CPU = vm.runInThisContext('(function (SUNU) {\n  \'use strict\';\n  var DEG = Math.PI / 180;\n  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; } function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }\n' +
+    cut(WORLD, '  function skyThemeWarm(', '\n  }\n', true) + cut(WORLD, '  var THEME = {', '  function skyTheme(force) {') + '  return skyColCPU;\n})');
+  let s = 5; const r = (a, b) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; }, col = (n, a, b) => Array.from({ length: n }, () => r(a, b)), dir = (e, a) => [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+  let worst = 0, n = 0;
+  for (let k = 0; k < 300; k++) {
+    const on = k % 2 === 1, L = { skyFlat: col(18, 0, 0.6), skyE: SKYE0.slice(), skyW: col(3, 0, 0.8), skyK: [r(0, 0.9), r(3, 25), r(0, 0.4), 0], glow: [r(0, 0.4), r(2, 60), r(0, 0.4), r(100, 900)], glowC: col(3, 0, 1), sunDir: dir(r(0.05, 0.2), r(-3, 3)), skyS: k % 3 ? dir(r(-0.3, 0.1), r(-3, 3)) : null };
+    const N = { on, L, k0: [0, r(3, 25), 0, 0], n: [...dir(r(0.05, 0.6), r(-3, 3)), 1], glowS: col(3, 0, 1), glowN: col(3, 0, 1), wT: col(3, 0, 0.8), wN: col(3, 0, 0.8), kT: [r(0, 0.9), r(3, 25), r(0, 0.4), 0], kN: [r(0, 0.9), r(3, 25), r(0, 0.4), 0], D: r(0, 15), band: r(0, 1), QN: r(0, 1) };
+    const at = CPU(N);
+    for (let q = 0; q < 20; q++) {
+      const d = dir(r(-0.6, 1.4), r(-3, 3)), c = at(L, ...d, [0, 0, 0]);
+      for (let ch = 0; ch < 3; ch++) {
+        const U = { uSky: [0, 1, 2, 3, 4, 5].map((j) => L.skyFlat[j * 3 + ch]), uSkyE: L.skyE, uSkyW: L.skyW[ch], uSkyK: on ? N.k0 : L.skyK, uGlow: L.glow, uGlowC: (on ? N.glowS : L.glowC)[ch], uSkyS: L.skyS || L.sunDir, uSkyN: on ? N.n : [0, 1, 0, 0], uGlowN: N.glowN[ch], uSkyWT: N.wT[ch], uSkyWN: N.wN[ch], uSkyKT: N.kT, uSkyKN: N.kN, uSunK: [N.D, N.band, N.QN, 0] };
+        const v = shader(U, d); assert.ok(Number.isFinite(v) && Number.isFinite(c[ch])); worst = Math.max(worst, Math.abs(v - c[ch])); n++;
+      }
+    }
+  }
+  assert.ok(n === 18000 && worst < 1e-4, `the bars' sky is off the shader's by ${worst.toExponential(2)} (linear light, at most 1e-4)`);
+  assert.match(WORLD, /if \(u\.uSkyK\) gl\.uniform4fv\(u\.uSkyK, snU \? SUNU\.k0 : L\.skyK\);/); assert.match(WORLD, /if \(u\.uSunK\) gl\.uniform4fv\(u\.uSunK, SUNU\.sk\);/);
+  assert.match(WORLD, /SUNU\.sk\[0\] = D; SUNU\.sk\[1\] = band; SUNU\.sk\[2\] = QN;/, 'the shader is given the numbers the CPU reads');
+});
+const SKYE0 = JSON.parse(/SKYE_W = (\[[^\]]*\])/.exec(WORLD)[1]);
