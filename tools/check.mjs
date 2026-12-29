@@ -159,6 +159,7 @@ if (has('--prove')) {
     }
   }
   let todo = P;
+  if (val('--only')) { const only = new Set(pick(val('--only')).map((c) => c.base || c.slug)); todo = P.filter((p) => only.has(p.check)); }
   if (val('--changed')) {
     const ch = new Set(fs.readFileSync(val('--changed'), 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean));
     const libs = [...ch].filter((f) => f.startsWith('tools/checks/lib/')).map((f) => path.basename(f));
@@ -173,14 +174,14 @@ if (has('--prove')) {
     }
     const whole = new Set(all.filter((c) => ch.has('tools/checks/' + c.file) || libs.some((b) => fs.readFileSync(path.join(DIR, c.file), 'utf8').includes(b))).map((c) => c.slug));
     const targets = new Set([...ch].flatMap(builtTargets));
-    todo = P.filter((p) => whole.has(p.check) || ch.has(p.at) || (ch.has(p.from) && (!fresh.has(p.from) || fresh.get(p.from).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
+    todo = todo.filter((p) => whole.has(p.check) || ch.has(p.at) || (ch.has(p.from) && (!fresh.has(p.from) || fresh.get(p.from).has(p.line))) || targets.has(p.file) || (targets.has('build/*') && String(p.file).startsWith('build/')));
     if (fresh.size) console.log(`--base: ${fresh.size} plants file(s) changed: their ${[...fresh.values()].reduce((n, x) => n + x.size, 0)} new or changed plant(s) run, not the rest`);
     console.log(`--changed: ${ch.size} path(s); ${todo.length} of ${P.length} plants a change there can break` + (whole.size ? ` (every plant of ${[...whole].join(', ')})` : ''));
   }
   const at = dealPlants(todo, SH ? SH[1] : 1);
   if (SH) todo = todo.filter((p, i) => at[i] === SH[0]);
   if (has('--dry')) { for (const p of todo) console.log('would  ' + p.check.padEnd(20) + ' ' + p.why + '  [' + plantCost(p).toFixed(1) + ' s]'); await done(bad); }
-  if (todo.length) for (const c of build) { const r = await run(c); report(r); if (!r.ok) process.exit(1); }
+  if (todo.length && !has('--no-build')) for (const c of build) { const r = await run(c); report(r); if (!r.ok) process.exit(1); }
   for (const p of todo) {
     const c = pick(p.check)[0];
     if (p.self) { console.log('self   ' + c.slug.padEnd(20) + ' ' + p.why); continue; }
