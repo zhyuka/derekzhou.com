@@ -412,3 +412,10 @@ test('merge bot: a PR the tick breaks on is left for the next; the other PRs and
   assert.match(r.out, /::warning::#5: this tick broke on it \(fetch failed\)/); assert.match(r.out, /landed #6/); assert.match(r.out, /deploy gate: /);
   assert.equal(r.code, 1, 'and the run is red, so it is seen');
 });
+
+test('merge bot: the main-red issue says what is live as the deploy gate has it: never the red tip', () => {
+  const red = check0(1); red.check_runs[0].conclusion = 'failure';
+  const r = tick(world0({ 'GET /pulls?*': [], [`GET /commits/${M0}/check-runs*`]: red, 'GET /actions/runs/1': { ...run0(1, M0), conclusion: 'failure' }, [`GET /commits/${M0}/pulls`]: [], [`GET /commits/${M0}`]: { commit: { message: 'x' }, parents: [] }, 'POST /issues': {}, 'POST /labels': {} }));
+  const body = r.calls.find(([k]) => k === 'POST /issues')?.[1]?.body || '';
+  assert.match(body, /The gate failed on main at `1111111111`/, r.out); assert.match(body, /That commit is not live/); assert.doesNotMatch(body, /already live|deploys main/);
+});
