@@ -128,6 +128,7 @@ tools/check.mjs              Every static check from one command (npm run check;
                              --shard i/n: the build and one shard's checks (CI runs 10 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
+tools/checks/lib/installed.mjs  Are node_modules what package-lock.json names? 00-assemble runs npm ci only when they are not
 tools/plants.mjs             The plants as data: move (a plant comment line left in a test into its JSON), carry (a branch
                              cut before the move: its plant lines out, main merged, its own plants into main's JSON), list
 tools/strip-comments.py      Every comment out of test/, tools/, .github/, .claude/ and the root files, each language by
