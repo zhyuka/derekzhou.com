@@ -888,7 +888,7 @@ heading (airHeading0, SEED0's), 7-8 km out (217: destOf, { x, z, d,
 bearing }, the seed's alone). So it stands in the first frame, and the
 flight, held on its heading, meets it in 9.7-11.1 minutes at 12 m/s. It
 is never aimed at: a drag takes the flight anywhere, and the slip passes
-it as any form. It is an inselberg, a bornhardt (realm-dunes: bornG): a
+it as any form. On the sand it is an inselberg, a bornhardt (realm-dunes: bornG; over the cloud sea, an isle: below): a
 dome of bare rock 620-720 m tall and about 1.2 km across. Its flanks
 steepen to a sharp foot on the sand (a superellipse, exponent 1.5-1.9: a sugarloaf, its crown off centre so one flank is the steeper, its skyline uneven),
 its sides are fluted by the runoff, and its crown is smooth and a little
@@ -898,13 +898,13 @@ over their plains. Far off, the cell's coarse build gives it 16 columns
 and 10 rows a dome, about 580 faces with a lower dome on its shoulder (a silhouette at 7 km); in full, 44 and 23 a dome. It is pale granite (D_PALE): its sunlit side lighter than the haze before it, its shaded side darker, two tones where the strata's rock read as one.
 An earlier volcanic neck on its shoulder read as a steeple and was
 dropped (hub, 2026-11-25). Its draws are its own, so each land's
-differs. Where the heading leads out
-over the cloud sea, it rises out of it, seated on the sunken land as the
-coast's formations are. Its kind (217: destKind, agreed with the cloud
-lane) is read once from the maps: 'isle' where the cloud sea's weight at
+differs. Its kind (217: destKind) is read once from the maps: 'isle' where the cloud sea's weight at
 the point is over 0.5 (5 of 16 lands on today's maps), else 'rock'. Scale
-5 hands an isle's cell to the above kit's dest once that kit has one, and
-otherwise to the dunes kit's rock.
+5 (180) hands an isle's cell to the above kit's dest, and a rock's to the dunes
+kit's. The isle (realm-above.js, aDest) is one great floating isle at the point,
+640-690 m in radius, its keel 150 m over the flight's cruise there, so the
+flight passes under it; no other isle stands within 10 deg of its
+bearing nearer than it (destClear; test/unit/dest-isle.mjs).
 
 It is laid out by its own layout scale (the sixth: 16 km cells reaching
 12 km), which makes only the cell that holds it (one: true, 236's
@@ -920,8 +920,7 @@ form keeps 14-16% of the contrast at its foot and 30-40% at 400-700 m.
 Its rock against the horizon sky shows at about 17-25% at 7.5 km
 (tools/physics/destination.mjs). test/unit/destination.mjs checks the
 bearing, the distance and the minutes for all 16 openings, path
-independence, and the scale's dispatch. Every land's still shows it
-once the stills are baked again (tools/gpu/bake-stills.js).
+independence, and the scale's dispatch. Every land's still shows it.
 
 ## THE AIR
 
