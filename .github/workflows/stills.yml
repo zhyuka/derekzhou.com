@@ -96,7 +96,7 @@ jobs:
             fi
           fi
           echo "bake=true" >> "$GITHUB_OUTPUT"
-          curl -fsS --retry 3 --max-time 30 -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"pending\",\"context\":\"stills\",\"description\":\"baking this world's stills on hosted runners (SwiftShader)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null
+          curl -fsS --retry 3 --max-time 30 -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/statuses/$SHA" -d "{\"state\":\"pending\",\"context\":\"stills\",\"description\":\"baking this world's stills on hosted runners (Mesa's llvmpipe)\",\"target_url\":\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" >/dev/null
           echo "no set for $k: status stills pending, baking"
 
       - name: The bake waits while a main Gate's validate is queued
