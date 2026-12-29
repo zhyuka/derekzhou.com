@@ -176,26 +176,29 @@ test('bird-first: the visit\'s seed spread over its first steps after the cut: e
   assert.ok(maxAt <= 10, `every flock in by the tenth step after the seed's (the last at ${maxAt})`);
 });
 
-test('bird-first: the ahead work (the beat means and the name\'s ledges, made in the boot\'s slices) changes no step of any bird, and the first steps make no name ledges after it', () => {
+test('bird-first: the ahead work (the beat means, the name\'s ledges and the draw warmed on a scratch bird of each kind, made in the boot\'s slices) changes no step of any bird and no byte drawn, and the first steps make no name ledges after it', () => {
   const SRC = born(once(once(fs.readFileSync(path.join(TMP, 'src', 'inkbirds.js'), 'utf8'), '    if (NAME_LEDGES) return true;\n', '    if (NAME_LEDGES) return true;\n    if (n === Infinity) HOST.__NL = (HOST.__NL || 0) + 1;\n'),
-    '  function ahead() {\n', '  HOST.__done = function () { return !!AHU && AHI >= AHU.length && !!NAME_LEDGES && AHU.every(function (k) { return !!LB.W.kinds[k].mean; }); };\n  function ahead() {\n'));
-  let n = 0, made = 0, calls = 0;
+    '  function ahead() {\n', '  HOST.__done = function () { return !!AHU && AHI >= AHU.length && !!NAME_LEDGES && AHU.every(function (k) { return !!LB.W.kinds[k].mean; }) && warmDone() && WRM.i === warmKinds().length && WRM.i > 4; };\n  function ahead() {\n'));
+  let n = 0, made = 0, calls = 0, ups = 0;
   for (const size of CI_SIZES) for (const held of [false, true]) for (const cut of [0, -1]) {
     const sky = ['fair', 'afterglow', 'firstlight', 'bluehour'][n % 4], seed = 2 + n % 9; n++;
     const run = (ah) => {
       const h = crypto.createHash('sha1'), steps = []; const sc = SCENES.natural(seed, size); sc.opt.sky = sky; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; }
+      let up = []; sc.opt.draw = { data: (a, m) => up.push(Buffer.from(a.buffer, a.byteOffset, m * a.BYTES_PER_ELEMENT)) };
       sc.opt.script = SRC; const sim = makeSim(sc.opt); sc.setup(sim); let q = 0;
       if (ah) { let left = 8; sim.host.budget = () => (left -= 0.75); for (; q < 200 && !sim.host.__done(); q++) { left = 8; sim.host.__ahead(); } assert.ok(sim.host.__done(), 'the ahead work done in 200 boot frames'); }
       sim.host.__NL = 0;
-      for (let k = 0; k < 30; k++) { if (k === cut) sim.host.__after(0x5eed1 + 7919 * cut); sim.step(); h.update(stateOf(sim.B)); steps.push(h.copy().digest('hex')); }
-      return { steps, NL: sim.host.__NL, q, led: JSON.stringify([sim.B.PW.ledges, sim.B.PW.glyphs, sim.B.PW.nameG]) };
+      let nu = 0;
+      for (let k = 0; k < 60; k++) { if (k === cut) sim.host.__after(0x5eed1 + 7919 * cut); up = []; sim.step(); h.update(stateOf(sim.B)); for (const u of up) { h.update(u); nu++; } steps.push(h.copy().digest('hex')); }
+      return { steps, NL: sim.host.__NL, q, nu, led: JSON.stringify([sim.B.PW.ledges, sim.B.PW.glyphs, sim.B.PW.nameG]) };
     };
     const a = run(true), b = run(false), at = `${size}${held ? ' held' : ''} ${sky} seed ${seed} cut ${cut}`;
     const k = a.steps.findIndex((s, q) => s !== b.steps[q]);
     assert.equal(k, -1, at + ': the birds differ from step ' + k + ' with the ahead work');
     assert.ok(a.led === b.led, at + ': the ledges made on the name\'s ledges from the ahead differ from those made at the step');
-    assert.equal(a.NL, 0, at + ': the name\'s ledges made whole in the first steps after the ahead'); made += b.NL; calls += a.q;
+    assert.equal(a.NL, 0, at + ': the name\'s ledges made whole in the first steps after the ahead'); made += b.NL; calls += a.q; ups += a.nu;
   }
-  console.log(`# ${n} scenes: the same steps with and without the ahead (${(calls / n).toFixed(0)} boot frames' slices a scene); the name's ledges made whole in the first steps ${made} times without it, never with it`);
+  console.log(`# ${n} scenes: the same steps and the same ${ups} uploads with and without the ahead (${(calls / n).toFixed(0)} boot frames' slices a scene); the name's ledges made whole in the first steps ${made} times without it, never with it`);
   assert.ok(made >= n / 4, 'the scenes reach the ledges in their first steps');
+  assert.ok(ups >= 40 * n, `the birds drawn in the scenes' first steps (${ups} uploads)`);
 });
