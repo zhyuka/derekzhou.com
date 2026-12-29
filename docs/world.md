@@ -34,8 +34,8 @@ once each into small 3D textures and marched at half resolution (brought
 up by a cubic interpolating spline clamped to the range of the 2x2 texels it lies
 between: sharp in the distance, never a ring), bloom, and the composite
 (a shoulder that keeps hue, the grade, one fixed 8-bit dither: no bands,
-nothing that fizzes). The light shafts' pass is still in the code, but no
-sky draws it: the amount is 0 in all six skies (see THE TIME OF DAY).
+nothing that fizzes). The light shafts' pass is gone: the amount was 0 in all six skies
+(see THE TIME OF DAY), and the composite is handed 0.
 
 
 Terrain-held clouds (delight-weather 3): on a windy visit (the wind over
@@ -191,7 +191,7 @@ change between skies of different words passed, the quick crossing of the
 inks' band and the structure's own clock, which ran apart from the light's
 only about them, went in the deep sweep (every sky's words are light;
 the shaders' low mist for it, uTwM, stays compiled out by NO_TWILIGHT,
-so that no vertex shader's text changes: T2 reads none back).
+so that no vertex shader's text changes).
 The skies keep all their own light under a ceiling (uCeil, OKLab L 0.53
 with a soft knee, the same everywhere on the window: the world's own
 light, never a function of where the words are); the moon is a pale disc
@@ -718,7 +718,7 @@ ten seconds under half the pace at the last rung, or under 15 fps
 that the scale cannot help, and the world is held (below).
 A resize keeps the density being drawn (the rung nearest it in device
 px a CSS px), so a rotation or a window dragged to a new size neither
-sharpens nor softens the world. The scatter and the particles thin to
+sharpens nor softens the world. The scatter thins to
 0.6 on the rungs under 0.65 of the old size (its 0.6 and 0.5, as on
 live: TIER). The first rung is the tier's top (what the boot's timed
 trials chose on every arm timed: none run at load now), and one frame
@@ -1308,7 +1308,7 @@ physics: clouds/drift). It holds:
   cloud sea).
 
 THE CLOCK. Physical motion (the wind, the clouds, the birds, the
-particles, the aurora's own motion) runs at 1x real time, the flight's
+sand's veils, the aurora's own motion) runs at 1x real time, the flight's
 SIM.t. The sky's light (the moon, the stars, the galaxy) runs at one
 declared rate together, SKY_RATE, 6x (100x until the owner's "Slower moon",
 2026-12-28). The stars and the galaxy turn with the sky's frame at exactly
