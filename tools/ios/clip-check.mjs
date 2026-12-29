@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { fragment } from '../clips.mjs';
 import { start } from '../gpu/serve.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = path.resolve(process.argv[2] || 'out/clip');
@@ -12,7 +13,7 @@ process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 const BANDS = ['393x861', '393x817', '393x770', '393x724', '393x676', '393x629', '393x524'];
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
-const clip = process.env.CLIP_SRC ? Buffer.from(await (await fetch(process.env.CLIP_SRC)).arrayBuffer()) : fs.readFileSync(path.join(FIX, 'clip.mp4')), still = fs.readFileSync(path.join(FIX, 'still.avif'));
+const real = process.env.CLIP_SRC ? Buffer.from(await (await fetch(process.env.CLIP_SRC)).arrayBuffer()) : null, clip = fs.readFileSync(path.join(FIX, 'clip.mp4')), still = fs.readFileSync(path.join(FIX, 'still.avif'));
 const sd = path.join(tmp, 'stills'), cd = path.join(tmp, 'clips'); fs.mkdirSync(sd); fs.mkdirSync(cd);
 const bake = {}, man = {};
 for (let k = 0; k < 16; k++) for (const b of BANDS) {
@@ -22,6 +23,12 @@ for (let k = 0; k < 16; k++) for (const b of BANDS) {
 fs.writeFileSync(path.join(sd, 'bake.json'), JSON.stringify(bake)); fs.writeFileSync(path.join(cd, 'clips.json'), JSON.stringify(man));
 const site = path.join(tmp, 'site');
 execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs'), '--plain', site], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, STILLS_DIR: sd, CLIPS_DIR: cd } });
+if (real) {
+  let served = real; try { served = fragment(real); } catch (e) { if (!/already fragmented/.test(e.message)) throw e; }
+  const cdir = path.join(site, 'assets', 'clip'), put = (d) => { for (const n of fs.readdirSync(d)) { const f = path.join(d, n); if (fs.statSync(f).isDirectory()) put(f); else if (/\.mp4$/.test(n)) fs.writeFileSync(f, served); } };
+  if (fs.existsSync(cdir)) put(cdir);
+  console.log(`clip-check: the live clip placed as served (${served.length} B${served === real ? ', already fragmented' : ', fragmented here'})`);
+}
 { const hf = path.join(site, '_headers'), h = fs.readFileSync(hf, 'utf8'); fs.writeFileSync(hf, h.replace(/;\s*upgrade-insecure-requests/g, '')); }
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
 if (!/<video class="clip"/.test(html) || !/class="still" data-clips/.test(html)) { console.error('clip-check: the build did not place the set (no video, or no data-clips cue)'); process.exit(1); }
