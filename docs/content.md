@@ -138,8 +138,9 @@ For an agent with no context: this is the whole job, in one small PR. RULES.json
    fonttools for python3; if it is missing the command prints the line to install it
    (`python3 -m pip install fonttools==4.69.1 brotli==1.2.1`). Never edit
    site/work.html's paragraphs by hand: CI compares them with the source.
-4. Check: `npm run check` (every static check, a few minutes). The ones that read the
-   paragraphs: "/work's paragraphs are whole, and the page is their render"
+4. Check: `node tools/check.mjs --only 53-work,19-page-words,40-font-glyphs,36-load-budget,21-absences`
+   (under a minute; `npm run check`, every static check, takes an hour or so on one 4-core machine, most of it the
+   birds': the pull request's gate runs it on ten). These read the paragraphs: "/work's paragraphs are whole, and the page is their render"
    (tools/checks/53-work.sh), "The page says what it says" (/work's words, from the
    source), "Every letter the pages show is in its font", "The page loads within its
    budget" (/work's document may grow 100 B a paragraph and the fonts about 120 B a

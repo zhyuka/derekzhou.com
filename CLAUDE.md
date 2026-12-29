@@ -94,15 +94,18 @@ one is committed to site/ (built-files-uncommitted).
      built file in site/). The Stop hook runs it when
      sources changed.
    - `node tools/build.mjs --plain build/site`: the build CI checks.
-   - `node --test 'test/unit/*.mjs'` (a few seconds, a process an area); after
-     a deliberate change to what one pins, `node test/unit/<area>.mjs --write`.
+   - `node --test test/unit/<area>.mjs` for what you touched (seconds; the whole
+     folder, 'test/unit/*.mjs', about 3 minutes on 4 cores); after a deliberate
+     change to what one pins, `node test/unit/<area>.mjs --write`.
    - A shader changed: nothing derived to commit; the gate's census and
      T1 compare the base's build with the head's.
    - The plan's spans changed: nothing to do; every assembly writes their stamp into PW_V.
    - `node tools/build.mjs --check`: two builds the same bytes.
    - `npm run check`: every static check CI runs (tools/check.mjs: the
-     build once, then tools/checks/*.sh in parallel; about a minute).
-     `npm run check:fast`: a few seconds, no site build.
+     build once, then tools/checks/*.sh in parallel). It is long: CI spreads it
+     over ten runners, 10-12 minutes each (an hour or so on one). While you work, run what you touched:
+     `node tools/check.mjs --only 53-work,19-page-words` (`--list` names them all).
+     `npm run check:fast`: about 20 seconds, no site build.
 3. Anything a visitor sees: measure it as docs/verify.md says (stills,
    contrast, the W7 twin, reduced motion, no WebGL2, a real iPhone).
 
