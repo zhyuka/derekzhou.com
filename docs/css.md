@@ -25,7 +25,11 @@ exactly once each, and fails below 4.5 and 3). The canvas
 (.sky) is fixed behind everything (z-index -1) on the large viewport
 (100lvh: a phone's toolbar coming and going never resizes the world;
 :root's --lvh reads it back in px, so hour.js picks the still by the
-canvas's own shape), unseen until drawn; touch-action pinch-zoom (pan-y too where the page
+canvas's own shape), unseen until drawn (`.on`, or `.pre` while the ink birds alone fly over
+the still). Under it, on the same box: the opening's still, body::before with
+background var(--still) (z-index -2, gone once the canvas is on), and its clip,
+`video.clip` (z-index -3, under the still until its first frame, then `.on`, -1, over
+it): docs/world.md, THE OPENINGS and THE CLIP. touch-action pinch-zoom (pan-y too where the page
 scrolls, everything the browser's while zoomed: data-touch), no text
 selected while a drag steers (data-steer). No transitions, and no
 keyframes but /work's sweep's (below; the owner: "There shouldn't be any fade-ins/outs at
