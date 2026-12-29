@@ -14,6 +14,9 @@ for (const f of own) if (!named(f)) errs.push(`${f} is not named in docs/structu
 const dirs = [...new Set(files.filter((f) => /^tools\/[^/]+\//.test(f)).map((f) => f.split('/')[1]))].filter((d) => d !== 'checks');
 for (const d of dirs) if (!named('tools/' + d + '/') && !files.some((f) => f.startsWith('tools/' + d + '/') && named(f))) errs.push(`tools/${d}/ is not named in docs/structure.md`);
 
+const cited = [...new Set([...doc.matchAll(/(?<![\w./<-])(?:tools|test|src|docs|\.github|\.claude)\/[\w./-]*\w\.(?:mjs|js|cjs|py|sh|json|md|html|css|yml|glsl|txt|ts)\b/g)].map((m) => m[0]))].filter((p) => !/\bNN+-/.test(p));
+for (const p of cited) if (!fs.existsSync(p)) errs.push(`docs/structure.md names ${p}, which is not there`);
+
 const { map } = JSON.parse(fs.readFileSync('.github/ci/areas.json', 'utf8'));
 const glob = (g) => new RegExp('^' + g.split('**').map((p) => p.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*') + '$');
 if (!fs.existsSync(path.join(site, 'index.html'))) { console.error(`docs-drift: no build at ${site} (node tools/build.mjs --plain ${site})`); process.exit(2); }
@@ -23,4 +26,4 @@ for (const [g] of map) if (!all.some((f) => glob(g).test(f))) errs.push(`.github
 
 for (const e of errs) console.log('::error::' + e);
 if (errs.length) { console.log(`docs-drift: ${errs.length} problem(s)`); process.exit(1); }
-console.log(`docs-drift: ${own.length} tools and tests and ${dirs.length} tools/ folders named in docs/structure.md; ${map.length} areas.json patterns, each matching a file`);
+console.log(`docs-drift: ${own.length} tools and tests and ${dirs.length} tools/ folders named in docs/structure.md, and the ${cited.length} paths it names are there; ${map.length} areas.json patterns, each matching a file`);

@@ -14,7 +14,7 @@
     var w2 = DFR.w2, h2 = DFR.h2, CL = DFR.CL, P;
     useTarget(TG.cloud, w2, h2);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (CL && !NOOCC) {
+    if (CL) {
       P = EP.occ; var occOn = false;
       for (var oi = 0; oi < CL.length; oi++) {
         var Co = CL[oi]; if (!Co.occ || Co.st < 4 || fadeCell(Co, Co.born) < 0.999) continue;
@@ -33,12 +33,12 @@
     gl.disable(gl.BLEND);
     prof('clouds');
     CLT = TG.cloud;
-    if (SW.cacc > 0 && TG.ch) {
+    if (TG.ch) {
       var tA = SIM.t - (1 - SIM.alpha) * SIM_DT, dA = tA - CACC.t, src, dst, ca;
       if (CACC.ok && CACC.w === w2 && CACC.h === h2 && Math.abs(dA) <= 1e-4) {
         ca = CACC.ca; src = TG.ch[CACC.i ^ 1]; dst = TG.ch[CACC.i];
       } else {
-        ca = CACC.ok && CACC.w === w2 && CACC.h === h2 && dA > 1e-4 && dA < 0.25 && CACC.tx === FR.tanX && CACC.ty === FR.tanY ? 1 - Math.pow(1 - Math.min(1, SW.cacc), dA * 60) : 1;
+        ca = CACC.ok && CACC.w === w2 && CACC.h === h2 && dA > 1e-4 && dA < 0.25 && CACC.tx === FR.tanX && CACC.ty === FR.tanY ? 1 - Math.pow(0.5, dA * 60) : 1;
         src = TG.ch[CACC.i]; dst = TG.ch[CACC.i ^ 1];
         var pb = CACC.pb, M = (CACC.m), tx = FR.tanX, ty = FR.tanY, R0 = CAM.r, U0 = CAM.u, F0 = CAM.f;
         if (ca < 1) {

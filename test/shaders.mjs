@@ -3,11 +3,12 @@ import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
 
 const argv = process.argv.slice(2), SITE = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--device');
 const COMPILE = argv.includes('--compile');
 const DI = argv.indexOf('--device'), DEV = DI >= 0 ? argv[DI + 1] : 'desktop';
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUARD = path.join(ROOT, 'tools', 'checks', 'lib', 'glsl_guard.js');
 if (!SITE || !fs.existsSync(path.join(SITE, 'index.html'))) { console.error('usage: node test/shaders.mjs SITE [--compile] [--device ID]'); process.exit(2); }
 

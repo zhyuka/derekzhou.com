@@ -5,5 +5,8 @@ if [ -z "${PW_CORE:-}" ]; then
 fi
 rc=0; node test/shaders.mjs build/site --compile || rc=$?
 if [ $rc -eq 0 ]; then node test/shaders.mjs build/site --compile --device webkit || rc=$?; fi
-if [ $rc -eq 2 ]; then echo "::warning::the shaders' compile check could not run (no WebGL2 context on the runner?)"; exit 0; fi
+if [ $rc -eq 2 ]; then
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error::the shaders' compile check could not run (its reason is above): on a runner that is a failure, not a pass"; exit 1; fi
+  echo "::warning::the shaders' compile check: skipped here, it could not run (no WebGL2 on this machine?)"; exit 0
+fi
 exit $rc

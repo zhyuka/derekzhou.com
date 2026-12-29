@@ -1,5 +1,6 @@
 {
   "tools/checks/32-licences.sh": [
-    {"file": "package-lock.json", "find": "\"license\": \"BSD-2-Clause\"", "with": "\"license\": \"GPL-3.0\"", "why": "a GPL package"}
+    {"file": "package-lock.json", "find": "\"license\": \"BSD-2-Clause\"", "with": "\"license\": \"GPL-3.0\"", "why": "a GPL package"},
+    {"file": "package-lock.json", "find": "\"packages\": {", "with": "\"packagez\": {", "why": "a lockfile whose packages are not read: 0 licences, all of them allowed"}
   ]
 }

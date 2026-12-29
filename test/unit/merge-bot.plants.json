@@ -1,5 +1,6 @@
 {
   "test/unit/merge-bot.mjs": [
+    {"file": ".github/ci/bot-rules.mjs", "find": "x.head.sha === sha && x.state === 'closed'", "with": "x.head.sha === sha && !x.merged_at && x.state === 'closed'", "why": "a fast-forward GitHub marks merged read as the owner's merge: main left red, never re-run nor reverted"},
     {"file": ".github/workflows/merge.yml", "find": "      github.event_name == 'schedule' ||", "with": "      github.event_name == 'schedule' && false ||", "why": "the schedule runs but the job's if skips it: a mark waits for a Gate again"},
     {"file": ".github/workflows/merge.yml", "find": "    - cron: '*/10 * * * *'", "with": "    - cron: '0 0 1 1 *'", "why": "the floor once a year: a mark waits for a Gate again"},
     {"file": ".github/ci/bot-rules.mjs", "find": "if (r.status === 0) return { land: true };", "with": "if (r.status === 0 || r.status === 1) return { land: true };", "why": "a banned name in the PR's text lands anyway"},
@@ -29,6 +30,14 @@
     {"file": ".github/ci/bot-rules.mjs", "find": "if (run.conclusion === 'success' && listed === false) return", "with": "if (false) return", "why": "a green gate whose verdict is not listed yet skipped as not green, silently"},
     {"file": ".github/ci/bot-rules.mjs", "find": "if (c.status !== 'completed' && late > STUCK_MIN) return", "with": "if (false) return", "why": "a verdict check stuck at in_progress waited on for ever: #641's 1 h 43 min, the bot answering 'waits for it' every tick"},
     {"file": ".github/ci/bot-rules.mjs", "find": "conclusion: 'stuck', verdictJob: c.id,", "with": "conclusion: 'success', verdictJob: c.id,", "why": "a stuck verdict read as green: a PR lands on a check that never answered"},
-    {"file": ".github/ci/merge-bot.mjs", "find": "else if (mrun.conclusion === 'stuck') await rerunStuck(mrun, `main ${main.slice(0, 10)}`);", "with": "", "why": "main's stuck gate down the red path: a PR labelled broke-main and a main-red issue for a stuck record"}
+    {"file": ".github/ci/merge-bot.mjs", "find": "else if (mrun.conclusion === 'stuck') await rerunStuck(mrun, `main ${main.slice(0, 10)}`);", "with": "", "why": "main's stuck gate down the red path: a PR labelled broke-main and a main-red issue for a stuck record"},
+    {"file": ".github/ci/bot-rules.mjs", "find": "(f.previous_filename ? [f.filename, f.previous_filename] : [f.filename])", "with": "[f.filename]", "why": "a PR that moves merge-bot.mjs or the names guard away lands with no review"},
+    {"file": ".github/ci/merge-bot.mjs", "find": "    if (!Array.isArray(r)) return null;\n", "with": "    if (!Array.isArray(r)) return files;\n", "why": "a files list GitHub answered with an error reads as no files: a change to the bot lands with no review"},
+    {"file": ".github/ci/merge-bot.mjs", "find": "if (i === 3 || !read || !(r.status >= 500 || r.status === 429)) return", "with": "if (true) return", "why": "one 502 ends the tick (cannot read main) or skips a green PR for ten minutes"},
+    {"file": ".github/ci/merge-bot.mjs", "find": "if (all.length >= c.total_commits) return", "with": "if (true) return", "why": "a commit pushed after the review, past the branch's hundredth, lands unreviewed"},
+    {"file": ".github/ci/merge-bot.mjs", "find": "    if (cs.length < 100) return false;", "with": "    return false;", "why": "on a PR over 100 comments the bot says the same thing every ten minutes"},
+    {"file": ".github/ci/merge-bot.mjs", "find": "  console.error(e); say(`::warning::#${pr.number}: this tick broke", "with": "  throw e; say(`::warning::#${pr.number}: this tick broke", "why": "one PR the bot trips over stops every other landing and live itself, tick after tick"},
+    {"file": ".github/ci/areas.mjs", "find": "if (unknown.length) ['frames', 'harness'].forEach((a) => out.add(a));", "with": "", "why": "a path no pattern knows counts as no area: main's change to it re-gates nobody"},
+    {"file": ".github/ci/areas.mjs", "find": ".join('[^/]*')).join('.*')", "with": ".join('.*')).join('.*')", "why": "one * runs over folders: a file takes another area's gates"}
   ]
 }

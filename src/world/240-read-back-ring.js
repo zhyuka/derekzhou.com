@@ -1,5 +1,5 @@
   var RB_N = 3, RB_SLOT = 65536, RB_FENCES = 4;
-  var RB = { slots: [], fences: [], buf: new Uint8Array(RB_SLOT), lagged: false, lastPoll: -1, made: 0, polled: 0, reads: 0, readBytes: 0, skipped: 0, fenceSkipped: 0, lagN: 0, fix: false, pass: 0, catching: false };
+  var RB = { slots: [], fences: [], buf: new Uint8Array(RB_SLOT), lagged: false, lastPoll: -1, made: 0, polled: 0, reads: 0, readBytes: 0, skipped: 0, fenceSkipped: 0, lagN: 0, pass: 0, catching: false };
   function rbInit() {
     RB.slots = []; RB.fences = []; RB.lagged = false;
     for (var i = 0; i < RB_N; i++) {
@@ -22,7 +22,6 @@
     gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, S.used);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     S.used += ent.bytes; S.ents.push(ent);
-    if (REC) REC.fr.rbBytes += ent.bytes;
   }
   function rbFence() {
     if (RB.fences.length >= RB_FENCES) { RB.fenceSkipped++; return; }
@@ -35,7 +34,7 @@
     RB.lagged = false;
     if (!RB.fences.length) return;
     var F = RB.fences[0], r;
-    if (RB.fix || HOLD.on || RB.catching) {
+    if (HOLD.on || RB.catching) {
       if (RB.catching ? F.pass >= 0 && RB.pass - F.pass < 2 : FRAMEN - F.frame < 2) return;
       RB.polled++; r = gl.clientWaitSync(F.s, 0, 0);
       if (r === gl.TIMEOUT_EXPIRED) { RB.forced = (RB.forced || 0) + 1; r = gl.CONDITION_SATISFIED; }

@@ -12,7 +12,7 @@ function testDrag(t) {
 }
 function fly(drag = testDrag) {
   return vm.runInThisContext('(function (drag) {\n  \'use strict\';\n' +
-    '  var PI = Math.PI, DEG = PI / 180, TH_MAX = 35 * DEG, DEVMODE = false, shown = true, SEEDR = 1, J = { seed: 1 };\n' + CONSTS +
+    '  var PI = Math.PI, DEG = PI / 180, TH_MAX = 35 * DEG, shown = true, SEEDR = 1, J = { seed: 1 };\n' + CONSTS +
     '  var OUT = { cssW: 1000 };\n' +
     '  var INP = { dx: 0, dy: 0, down: false, rel: false, fx: 0, fy: 0, ft: 0, relAny: false, held: false, qx: 0, qy: 0 };\n' +
     '  var SIM = { V: {} }, SIM_DT = 1 / 60, DTMAX = 0.1, CSP = { yawV: 0, thU: 0 }, CLK = new Float64Array([0, -1]);\n' +

@@ -1,8 +1,8 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const GOV = cut(WORLD, '  var GOVD = new Float32Array(120)', '  function markStill');
 function governed(rungs = [1, 0.85, 0.72, 0.6, 0.5]) {
-  return vm.runInThisContext('(function (RUNGS) {\n  \'use strict\';\n  var STILLMODE = false, OPT = {}, RUNG = 0, gave = 0;\n' +
+  return vm.runInThisContext('(function (RUNGS) {\n  \'use strict\';\n  var RUNG = 0, gave = 0;\n' +
     '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function giveUp() { gave++; }\n' + GOV +
     '\n  return { step: governor, rung: function () { return RUNG; }, pace: function () { return GOVN[13]; }, gave: function () { return gave; } };\n})')(rungs);
 }
@@ -82,3 +82,72 @@ for (const [name, f] of [
     assert.equal(G.rung(), 0); assert.equal(G.gave(), 0);
   });
 }
+
+const SRC = cut(WORLD, '  function tex2d(w, h, ifmt,', '  function freeTarget(T) {') + cut(WORLD, '  function freeTarget(T) {', '\n', true) + cut(WORLD, '  var FULL_DPR = 2,', '  var TG = (null),') + cut(WORLD, '  var TG = (null),', '  var MSINV = null;');
+const BPP = { RGBA16F: 8, RGBA8: 4, R16F: 2, DEPTH_COMPONENT24: 4 };
+function glBytes() {
+  const live = new Set(), K = new Proxy({}, { get: (t, k) => k }); let tex = null, rb = null;
+  const made = (kind) => () => { const o = { kind, bytes: 0 }; live.add(o); return o; }, gone = (o) => { assert.ok(!o || live.delete(o), 'freed twice, or never made'); };
+  const gl = { createTexture: made('texture'), createFramebuffer: made('framebuffer'), createRenderbuffer: made('renderbuffer'), deleteTexture: gone, deleteFramebuffer: gone, deleteRenderbuffer: gone,
+    bindTexture: (t, o) => { tex = o; }, bindRenderbuffer: (t, o) => { rb = o; }, checkFramebufferStatus: () => 'FRAMEBUFFER_COMPLETE', isContextLost: () => false,
+    texImage2D: (t, l, f, w, h) => { assert.ok(f in BPP && w >= 1 && h >= 1, `a texture of ${w} x ${h}, ${f}`); tex.bytes = w * h * BPP[f]; }, renderbufferStorageMultisample: (t, n, f, w, h) => { assert.ok(f in BPP); rb.bytes = n * w * h * BPP[f]; } };
+  return { live, bytes: () => [...live].reduce((s, o) => s + o.bytes, 0), gl: new Proxy(gl, { get: (t, k) => (k in t ? t[k] : /^[A-Z0-9_]+$/.test(k) ? K[k] : () => {}) }) };
+}
+function page(d) {
+  const G = glBytes();
+  const P = vm.runInThisContext('(function (gl, d) {\n  \'use strict\';\n  var window = { devicePixelRatio: d.dpr, matchMedia: function () { return { matches: !!d.touch }; } }, screen = { width: d.w, height: d.h }, navigator = { userAgent: d.ua || \'\', maxTouchPoints: d.touch || 0, deviceMemory: d.mem };\n' +
+    '  var canvas = { getBoundingClientRect: function () { return { width: d.w, height: d.h }; } }, EXT = { renderer: d.gpu || \'\' }, FLOAT_RT = d.float !== false, HALF = 1, AAS = 0, AASUP = d.offered || [4, 2], SHIST = {}, CACC = {}, GS = {}; function fail(m) { throw new Error(m); }\n' + SRC +
+    '\n  return { plan: function () { AAS = memPlanAA(); return MEMP; }, alloc: function (w, h) { OUT.w = w; OUT.h = h; allocTargets(); return TG; }, est: memTargets, dpr: worldDpr, base: baseDpr, ladder: qLadder, scales: function (k) { gsScales(k); return GS.sc; }, tiers: MEMTIERS, give: MEMGIVE };\n})')(G.gl, d);
+  return Object.assign(P, { G });
+}
+
+const WINDOWS = [[786, 1704], [1440, 900], [1021, 777], [2, 3]];
+test('targets: the memory planned for the scene\'s targets is what they take, on both formats, within the quarter-size target it still counts', () => {
+  for (const float of [true, false]) for (const [w, h] of WINDOWS) {
+    const P = page({ w, h, dpr: 1, float }); P.alloc(w, h);
+    const over = P.est(w, h) - P.G.bytes(), quarter = Math.ceil(w / 4) * Math.ceil(h / 4) * ((float ? 8 : 4) * 2 + 4);
+    assert.ok(P.G.bytes() > w * h * (float ? 16 : 12), `${w}x${h}: ${P.G.bytes()} bytes of targets`);
+    assert.ok(over >= 0 && over <= quarter, `${w}x${h}, ${float ? 'half floats' : '8 bits'}: planned ${P.est(w, h)} bytes, made ${P.G.bytes()} (${over} over; at most the ${quarter} of a quarter-size target, never under)`);
+  }
+});
+
+test('targets: a resize frees every target of the size before, with 4 samples, with the twin alone and with neither', () => {
+  for (const d of [{ w: 1440, h: 900, dpr: 1 }, { w: 414, h: 896, dpr: 2, touch: 5, ua: 'iPhone' }, { w: 1024, h: 1366, dpr: 2, touch: 5, ua: 'Macintosh' }]) {
+    const P = page(d), M = P.plan(); P.alloc(800, 600);
+    const n = P.G.live.size, b = P.G.bytes();
+    for (const [w, h] of WINDOWS) P.alloc(w, h);
+    P.alloc(800, 600);
+    assert.deepEqual([P.G.live.size, P.G.bytes()], [n, b], `${d.w}x${d.h}, ${M.aa} samples, twin ${M.twin0}: ${P.G.live.size} objects after five resizes, ${n} before`);
+  }
+});
+
+test('targets: the samples a device gets: the most offered on a desktop and a large phone, else only what leaves the pools their room', () => {
+  const PHONES = [{ w: 414, h: 896, dpr: 2, ua: 'iPhone' }, { w: 375, h: 812, dpr: 3, ua: 'iPhone' }, { w: 1024, h: 1366, dpr: 2, ua: 'Macintosh', gpu: 'Apple GPU' }, { w: 360, h: 800, dpr: 2, mem: 4 }, { w: 320, h: 568, dpr: 2, ua: 'iPhone' }];
+  for (const offered of [[4, 2], [2], []]) {
+    const most = offered[0] || 0;
+    for (const d of [{ w: 1440, h: 900, dpr: 1 }, { w: 2560, h: 1440, dpr: 1.5 }, { w: 393, h: 852, dpr: 3, touch: 5, ua: 'iPhone' }, { w: 412, h: 915, dpr: 2.625, touch: 5, mem: 8 }]) assert.equal(page({ ...d, offered }).plan().aa, most, `${d.w}x${d.h}: the most offered (${most})`);
+    let given = 0, twins = 0;
+    for (const d of PHONES) {
+      const P = page({ ...d, touch: 5, offered }), M = P.plan(), room = M.capMB - M.aaMB + M.otherMB;
+      assert.ok(M.tier === 'low' || M.tier === 'lowA', `${d.w}x${d.h}: ${M.tier}`);
+      if (M.aa || M.twin0) assert.ok(room >= M.otherMB * (1 - P.give) - 0.1, `${d.w}x${d.h}: ${M.aa} samples, twin ${M.twin0}, leave the pools ${room.toFixed(1)} MB of their ${M.otherMB}`);
+      assert.ok(!(M.aa && M.twin0), 'the samples or the twin, never both');
+      P.alloc(M.planned[0], M.planned[1]);
+      assert.ok(P.G.bytes() / 1048576 <= M.aaMB - M.otherMB - M.canvasMB + 0.1, `${d.w}x${d.h}: ${(P.G.bytes() / 1048576).toFixed(1)} MB made, ${(M.aaMB - M.otherMB - M.canvasMB).toFixed(1)} planned`);
+      given += !!M.aa; twins += M.twin0;
+    }
+    assert.ok(twins + given >= 3 && twins + given < PHONES.length, `offered ${offered}: ${given} phones with samples and ${twins} with the twin, of ${PHONES.length} (each way tried)`);
+  }
+});
+
+test('targets: the scale a window starts at is under its pixel cap, and its ladder only steps down', () => {
+  for (const d of [{ w: 1440, h: 900, dpr: 1 }, { w: 3840, h: 2160, dpr: 2 }, { w: 393, h: 852, dpr: 3, touch: 5, ua: 'iPhone' }, { w: 360, h: 800, dpr: 4, touch: 5, mem: 4 }, { w: 1, h: 1, dpr: 1 }]) {
+    const P = page(d), k = P.dpr(d.w, d.h), b = P.base(d.w, d.h), cap = { desktop: 6e6, full: 1.4e6, low: 1.6e6, lowA: 1.3e6 }[P.plan().tier];
+    assert.ok(k > 0 && k <= d.dpr && d.w * d.h * k * k <= cap * 1.000001, `${d.w}x${d.h} at ${d.dpr}: ${k.toFixed(3)}, ${(d.w * d.h * k * k / 1e6).toFixed(2)} MP of ${cap / 1e6}`);
+    assert.ok(b > 0 && b <= k + 1e-12, `${d.w}x${d.h}: the first scale ${b} over the window's ${k}`);
+    const q = Math.min(1, b / k), L = P.ladder(q);
+    assert.ok(L.length >= 5 && L.every((v, i) => v > 0 && v <= 1 && (!i || v < L[i - 1])), `the ladder from ${q.toFixed(3)}: ${L}`);
+    assert.ok(L.some((v) => Math.abs(v - q) < 1e-4) && L[L.length - 1] >= q * 0.5 - 1e-4, 'it holds the scale it starts at, and goes no lower than half of it');
+    const S = P.scales(q); assert.ok(S.every((v, i) => v > 0 && v <= 1 && (!i || v > S[i - 1])) && S[S.length - 1] === 1, `the trial's scales rise to the whole: ${S}`);
+  }
+});

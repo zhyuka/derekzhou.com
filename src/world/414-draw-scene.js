@@ -58,7 +58,7 @@
       }
     }
     prof('scatter');
-    if (!SW.noanim) drawCreatures(V);
+    drawCreatures(V);
     prof('creatures');
     P = DP.sky || EP.sky; gl.useProgram(P.p); setFrameUniforms(P, V);
     gl.uniform4fv(P.u.uSunD, L.discK); gl.uniform4fv(P.u.uHi, SUNU.on && L === SUNU.L ? skyHi0(L) : L.hi); gl.uniform3fv(P.u.uHiC, L.hiC); if (P.u.uHiP) gl.uniform4fv(P.u.uHiP, HIP);
@@ -69,7 +69,7 @@
     prof('sky');
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);
     var skR = (V.def.sandFx ? sandAt() : 1) * airWx(SIM.t, V).dust;
-    if (V.ribbons && V.ribbons.count && DP.rb && !SW.noanim && skR > 0.002 && (lateReady(DP.rb) || lateMissIf(DP.rb, true))) {
+    if (V.ribbons && V.ribbons.count && DP.rb && skR > 0.002 && (lateReady(DP.rb) || lateMissIf(DP.rb, true))) {
       var rb = V.ribbons; P = DP.rb; gl.useProgram(P.p); setFrameUniforms(P, V);
       skyPart(rb, PCOL); PCOL[3] *= skR;
       gl.uniform4f(P.u.uRa, rb.box, rb.length, rb.width, rb.lift); if (P.u.uPm) gl.uniform4f(P.u.uPm, wmod(CAM.pos[0], rb.box), wmod(CAM.pos[2], rb.box), Math.floor(CAM.pos[0] / rb.box), Math.floor(CAM.pos[2] / rb.box)); gl.uniform3fv(P.u.uWind, rb.wind); gl.uniform4fv(P.u.uPc, PCOL);

@@ -58,7 +58,8 @@ const srv = http.createServer((q, r) => {
   h.write('RIFF', 0); h.writeUInt32LE(36 + data.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22);
   h.writeUInt32LE(24000, 24); h.writeUInt32LE(96000, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(data.length, 40);
   fs.writeFileSync(OUTF, Buffer.concat([h, data]));
-  const r = spawnSync('ffmpeg', ['-nostats', '-i', OUTF, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stderr;
+  const m = spawnSync('ffmpeg', ['-nostats', '-i', OUTF, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1 << 28 }), r = m.stderr || '';
+  if (m.error || m.status !== 0) { console.error(`render: ${OUTF} is written, but ffmpeg could not measure it: ${m.error ? m.error.message : r.trim().split('\n').slice(-2).join(' | ')}`); process.exit(1); }
   const I = (r.match(/I:\s+(-?[\d.]+) LUFS/g) || []).pop(), LRA = (r.match(/LRA:\s+(-?[\d.]+) LU/g) || []).pop(), TP = (r.match(/Peak:\s+(-?[\d.]+) dBFS/g) || []).pop();
   console.log(OUTF, T + ' s |', I, '|', LRA, '| true peak', TP);
 });

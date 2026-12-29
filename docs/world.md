@@ -34,8 +34,8 @@ once each into small 3D textures and marched at half resolution (brought
 up by a cubic interpolating spline clamped to the range of the 2x2 texels it lies
 between: sharp in the distance, never a ring), bloom, and the composite
 (a shoulder that keeps hue, the grade, one fixed 8-bit dither: no bands,
-nothing that fizzes). The light shafts' pass is still in the code, but no
-sky draws it: the amount is 0 in all six skies (see THE TIME OF DAY).
+nothing that fizzes). The light shafts' pass is gone: the amount was 0 in all six skies
+(see THE TIME OF DAY), and the composite is handed 0.
 
 
 Terrain-held clouds (delight-weather 3): on a windy visit (the wind over
@@ -191,7 +191,7 @@ change between skies of different words passed, the quick crossing of the
 inks' band and the structure's own clock, which ran apart from the light's
 only about them, went in the deep sweep (every sky's words are light;
 the shaders' low mist for it, uTwM, stays compiled out by NO_TWILIGHT,
-so that no vertex shader's text changes: T2 reads none back).
+so that no vertex shader's text changes).
 The skies keep all their own light under a ceiling (uCeil, OKLab L 0.53
 with a soft knee, the same everywhere on the window: the world's own
 light, never a function of where the words are); the moon is a pale disc
@@ -505,7 +505,7 @@ no KHR_parallel_shader_compile, a phone GPU by name, or a hold foretold
 to show the world later than HOLD_WORLD (1000 ms from the navigation's
 start): from stage A (38 x A - 150 ms; only a clearly slow A, over
 1.3 x HOLD_WORLD, skips there: stage A swings 15-45 ms at 1x on the 4090)
-and from the first hold frame (26 x f1 + 220 ms), measured on an RTX 4090 with Chrome's CPU throttled
+and from the first hold frame (24 x f1 + 425 ms, the probe's wait aside: HOLD_K, HOLD_C), measured on an RTX 4090 with Chrome's CPU throttled
 1x-6x. Where a hold may run, world.js makes the canvas's context as its script
 ends, so the GPU process starts while the kits come, not inside stage A.
 The deadline (2 s from the hold's start, 1.5 s on 5-7 cores; 1 s in Safari on a Mac, HOLD_WK:
@@ -542,7 +542,7 @@ have registered, once the page has painted (without the hold: the browser's pain
 record, observed, at most PAINT_WAIT = 1 s; a page that painted already boots at once.
 The owner, 2026-11-12: "make the world boot after the first paint"; on a return visit
 the scripts come from cache and the boot used to run before any paint; then, on a page with the opening's still, the programs' batch (its issue and its one flush) waits until the still is on screen too, while the context and the objects (stages A and B) do not (load-perf, the lab's runs 21 and 22: waiting with the whole boot cost the A15 about 2 s): its file in, STILL_SHOW = 150 ms for its decode and two frames, or its largest-contentful-paint entry, at most STILL_WAIT = 1 s more (load-perf, 2026-11-14: the boot's one flush holds a phone's GPU process 2.6-2.7 s, and a still not yet uploaded waited behind it, to 5.75 s on the lab's Nord; test/sims/boot.mjs holds the first program after the still)) (the world, the kit and the realms are fetched first,
-at high priority and Early-Hinted, the ink birds' wing model and the ink
+at high priority (not Early-Hinted since 2026-11-06: docs/fonts-performance.md), the ink birds' wing model and the ink
 birds after them, at low: the boot waits for neither those scripts nor
 the page's load), and is staged a step a frame, the context first. The
 ink birds join whenever their scripts come (their programs, from stage
@@ -566,10 +566,11 @@ compiling; the programs for what no first frame can show (the ink birds',
 and the sand's ribbons where the flight cannot reach sand
 in the 30 s after the show) issued with the rest but finished after the
 show. On WebKit (Safari on the Mac, every browser on iOS and iPadOS,
-told by the user agent: it has the extension, but its links and first
-draws are synchronous, and a batch of programs linked at once froze the
-owner's iPhone for 20 s before): the old path, one program at a time, the
-warm-up after the links and never in the frame the noise is finished in.
+told by the user agent: it has the extension, but its queries and first
+draws are synchronous): every program issued at once and polled too, with
+rules of its own for what may run beside the links (WebKit's boot today,
+below). Only a WebKit without the extension takes the old path, one program at
+a time, the warm-up after the links and never in the frame the noise is finished in.
 Where the extension is missing and the browser is not WebKit (Firefox,
 Android's ANGLE-Vulkan, older drivers: EXT.issueAll): every program issued
 in one frame and flushed, then one status read a frame, the warm-up after
@@ -659,6 +660,30 @@ the full scale (13.5 ms a frame). The flush was made in world.v5.js
 itself, not cut from the dev build; fast500's dev build carries the same
 line, so its cut keeps it.
 
+WebKit's boot today (the BOOT lane, 2026-12-28; the code carries no comment
+for it, the owner's rule): every program is issued at once and polled
+(progStepWK), and WebKit answers every query (a status, a uniform's
+location, a fence, a read-back) by a synchronous message to its GPU
+process, which waits for whatever is queued before it. A first draw, or
+any call that needs a Metal pipeline (generateMipmap among them), queues
+behind the compiles still running, so the next query waits for them. On a
+slow compile (the A15 cold: about 8.5 ms a KB over the programs) nothing
+that builds a pipeline goes into C: the filter probe is linked in B and
+drawn and read once C is through (360's probeOwed); the noise's last
+layer, its upload and its mipmaps wait for C's last frame (it once landed
+mid-C there, 530 ms after the issue, and held the page 409 ms, Actions run
+52280569156); the warm table waits for C. On a fast compile (wkFast: at
+least half the programs' KB through at 5 ms a KB or less, a return visit,
+its caches warm, about 1.3-3.4 ms a KB on the A15) the filter probe and the
+warm table go beside C as they did before, the noise after it. The warm
+table's hold after each first draw (wkHold) starts at 2 ms a KB and learns
+from each build. Starting it from the device's own rate in C (0.9 x) was
+tried and measured on the A15 (Actions run 52415110783): the builds after C
+take less than C's rate, so it held too long, and the cold cut came at
+5,660 ms against 4,637, about 0.8 s of it from those holds.
+test/sims/boot.mjs models the GPU process (test/fakepage.cjs: O.compileLag,
+O.buildMs, O.cached) and holds each of these.
+
 ## THE GOVERNOR AND COST
 
 (The owner: "everything should be 10x quality"):
@@ -693,7 +718,7 @@ ten seconds under half the pace at the last rung, or under 15 fps
 that the scale cannot help, and the world is held (below).
 A resize keeps the density being drawn (the rung nearest it in device
 px a CSS px), so a rotation or a window dragged to a new size neither
-sharpens nor softens the world. The scatter and the particles thin to
+sharpens nor softens the world. The scatter thins to
 0.6 on the rungs under 0.65 of the old size (its 0.6 and 0.5, as on
 live: TIER). The first rung is the tier's top (what the boot's timed
 trials chose on every arm timed: none run at load now), and one frame
@@ -766,9 +791,9 @@ both, go with 96"). hour.js's one entropy read, written whole as
 data-seed, picks the seed, k = read mod N (opening k's seed: (11 + k *
 0x9e3779b9) mod 2^32, the world's OPENN and SEED0), before the first
 paint, and asks for that opening's still: the world's
-first frame for it, baked on the 4090 for the window's shape (twelve
-shapes: the frustum's bands; portrait below h/w 1.893 the shorter still,
-above it the taller, landscape the narrower) and the memory tier (lo: the
+first frame for it, baked in CI (docs/deploy.md, "The stills") for the window's shape (twelve
+shapes, hour.js's SHAPES: seven phone bands, 393 wide by 524 to 861 tall, taken by the
+canvas's width over its height; 1080x1080; and four wide ones, 1350 to 2268 by 1080) and the memory tier (lo: the
 phones the world gives its least memory, Android under 8 GB; hi: the
 rest) by tools/gpu/bake-stills.js, named <sky>-<k>-<tier>-<W>x<H>.avif.
 The build copies the stills from an input folder (STILLS_DIR, or stills/,
@@ -806,9 +831,10 @@ time as a clip, play over the still while the world starts, and the world cuts i
   others at 1.5x.
 - **The page.** index.html has one static `<video class="clip">` (muted, playsinline, preload none), which the build
   keeps only over a placed set. hour.js, where the still's preload is marked data-clips, motion is wanted, data is
-  not saved and the tier is high, picks the clip's shape and hands world.js its address as --clip. world.js
-  (456-clip-cut.js) sets the source and starts it once world.js is in, so the clip never delays the still, the
-  words or world.js. It shows the video from its first presented frame (requestVideoFrameCallback). A clip not in
+  not saved and the tier is high, picks the clip's shape and writes its address as --clip. site.js, right after the
+  footer, sets the source and starts it a frame later, and shows the video from its first presented frame
+  (requestVideoFrameCallback). world.js (456-clip-cut.js) takes that video over when it boots, and starts it itself only
+  if site.js did not. A clip not in
   the set, an autoplay refused, reduced motion, Save-Data or print all leave the still as before.
 - **Where it plays.** iOS, iPadOS and desktops (Macs, Windows, Linux, ChromeOS). Android phones and tablets are left
   out: on the Galaxy A15's WebView the clip waited for the whole compile, with its first frame at 12.6 s cold; and
@@ -817,8 +843,12 @@ time as a clip, play over the still while the world starts, and the world cuts i
   booted), the clip stood still for 1.3-2.4 s of the boot by its own clock, the longest stand 0.9-1.6 s, whether it
   played from its address or was fed through a MediaSource (two visits each), so the iPhones' cure does not carry over.
   It also put the world's show at 9.7-11.6 s against 9.3 s without it, and the page's longest frame at 2.0-2.5 s
-  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each, too few
-  to open it on. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
+  against 0.84 s. The WebView stood 1.9 s from its address and 0.14 s through a MediaSource, one visit each; a second
+  run settled it (2026-12-29, run 52414973751, six cold WebView visits on that day's boot). Through a MediaSource the
+  clip never stood (three visits), but its first frame came only at 2.6-6.5 s, once the whole file was in, and the
+  world showed at 5.1, 5.5 and 8.3 s against 5.1 s without a clip; from its address its first frame came at 1.7 s, it
+  stood 84 and 0 ms, and the world showed at 5.5 and 5.8 s. A clip that comes late, plays two or three seconds and
+  holds the world back buys nothing over the still, so the WebView keeps the still too. (That phone's Adreno 619 is also held from the start, 520, so its clip would have cut to a world
   drawn once.) site.js takes back hour.js's ask (--clip) on Android, and test/unit/clips.mjs pins it. The rule lives
   there, outside the clips' key (hour.js and world.js are in it), so opening Android later keeps the set.
   Desktops play it from its address, Safari on a Mac too (iOS and iPadOS through ManagedMediaSource, site.js). The
@@ -828,7 +858,12 @@ time as a clip, play over the still while the world starts, and the world cuts i
   page stopped answering for 609 s, in its one visit. Chrome, Edge and Firefox there stood about as long either way
   (0.5-2.5 s, early in stage D). On an Intel runner, whose WebGL is drawn on the CPU (the world never showed), Safari
   stood 0.28-0.83 s from its address and 0-0.17 s through ManagedMediaSource, with no hang in six visits (runs
-  52291219639, 52295238162). The Apple-silicon runner could not be had again that day, so Macs keep the address.
+  52291219639, 52295238162). The Apple-silicon run was had the next day (2026-12-29, run 52418658841, macos-26,
+  Safari 27.2, three cold visits each, alternating, on that day's boot): ManagedMediaSource did not hang, but the clip
+  stood 0.69, 1.84 and 0.98 s by its own clock through it (longest 0.62-1.64 s) against 0.34, 0.10 and 0.09 s from
+  its address; first frames 1.2-2.4 s against 1.4-1.7 s, the world shown at 6.1-7.7 s against 6.0-8.1 s. (Safari
+  gave the media source's frames a presentation time with an offset; their gaps, 0.31-0.85 s, agree that it stood.)
+  So Macs keep the address.
 - **The clip first.** (The hub, 2026-12-28; the owner, on cutting the wait before the opening moves: "Yes".) Where a
   clip is on its way, the world's boot waits for the clip's first frame on screen, two frames on (456 clipFirst, asked
   by 520 bootSoon after the page's paint). On a real iPhone (SE 3, cold) stage B's filter probe held the page from 382
@@ -853,7 +888,7 @@ heading (airHeading0, SEED0's), 7-8 km out (217: destOf, { x, z, d,
 bearing }, the seed's alone). So it stands in the first frame, and the
 flight, held on its heading, meets it in 9.7-11.1 minutes at 12 m/s. It
 is never aimed at: a drag takes the flight anywhere, and the slip passes
-it as any form. It is an inselberg, a bornhardt (realm-dunes: bornG): a
+it as any form. On the sand it is an inselberg, a bornhardt (realm-dunes: bornG; over the cloud sea, an isle: below): a
 dome of bare rock 620-720 m tall and about 1.2 km across. Its flanks
 steepen to a sharp foot on the sand (a superellipse, exponent 1.5-1.9: a sugarloaf, its crown off centre so one flank is the steeper, its skyline uneven),
 its sides are fluted by the runoff, and its crown is smooth and a little
@@ -863,13 +898,13 @@ over their plains. Far off, the cell's coarse build gives it 16 columns
 and 10 rows a dome, about 580 faces with a lower dome on its shoulder (a silhouette at 7 km); in full, 44 and 23 a dome. It is pale granite (D_PALE): its sunlit side lighter than the haze before it, its shaded side darker, two tones where the strata's rock read as one.
 An earlier volcanic neck on its shoulder read as a steeple and was
 dropped (hub, 2026-11-25). Its draws are its own, so each land's
-differs. Where the heading leads out
-over the cloud sea, it rises out of it, seated on the sunken land as the
-coast's formations are. Its kind (217: destKind, agreed with the cloud
-lane) is read once from the maps: 'isle' where the cloud sea's weight at
+differs. Its kind (217: destKind) is read once from the maps: 'isle' where the cloud sea's weight at
 the point is over 0.5 (5 of 16 lands on today's maps), else 'rock'. Scale
-5 hands an isle's cell to the above kit's dest once that kit has one, and
-otherwise to the dunes kit's rock.
+5 (180) hands an isle's cell to the above kit's dest, and a rock's to the dunes
+kit's. The isle (realm-above.js, aDest) is one great floating isle at the point,
+640-690 m in radius, its keel 150 m over the flight's cruise there, so the
+flight passes under it; no other isle stands within 10 deg of its
+bearing nearer than it (destClear; test/unit/dest-isle.mjs).
 
 It is laid out by its own layout scale (the sixth: 16 km cells reaching
 12 km), which makes only the cell that holds it (one: true, 236's
@@ -885,8 +920,7 @@ form keeps 14-16% of the contrast at its foot and 30-40% at 400-700 m.
 Its rock against the horizon sky shows at about 17-25% at 7.5 km
 (tools/physics/destination.mjs). test/unit/destination.mjs checks the
 bearing, the distance and the minutes for all 16 openings, path
-independence, and the scale's dispatch. Every land's still shows it
-once the stills are baked again (tools/gpu/bake-stills.js).
+independence, and the scale's dispatch. Every land's still shows it.
 
 ## THE AIR
 
@@ -1001,10 +1035,12 @@ physics: clouds/drift). It holds:
   while the visit's wind, AIR_DIR, is any of 360 deg; the drawn dunes lie
   across the visit's wind (realm-dunes.js's A.draw) and the veils run along
   it, so the sand always blows square to the crests: the maps' field steers
-  only the plan's coarse dunes and the director's cover, never drawn), the wing gusts' private 25 s timers
-  (birdwing.js) and the score's own gusts (score.js: its breeze by sky
-  is the air's table, its gusts its own until it reads the field). The
-  test fails when a listed reader is joined and still listed.
+  only the plan's coarse dunes and the director's cover, never drawn) and the wing gusts' private 25 s timers
+  (birdwing.js). The list still names the score's gusts, though the score
+  has read the field at the camera since 2026-11-25 (score.js: the feed's
+  wind; its own walks play only with no world: docs/sound.md). The
+  test fails when a listed reader it knows (the dunes, the veils, the birds,
+  the clouds, the deck) is joined and still listed.
 - The gusts (physics: air/gust-field): one field of turbulence, frozen
   and carried downwind at the mean wind (the frozen-turbulence
   hypothesis, https://glossary.ametsoc.org/wiki/Frozen_turbulence;
@@ -1274,7 +1310,7 @@ physics: clouds/drift). It holds:
   cloud sea).
 
 THE CLOCK. Physical motion (the wind, the clouds, the birds, the
-particles, the aurora's own motion) runs at 1x real time, the flight's
+sand's veils, the aurora's own motion) runs at 1x real time, the flight's
 SIM.t. The sky's light (the moon, the stars, the galaxy) runs at one
 declared rate together, SKY_RATE, 6x (100x until the owner's "Slower moon",
 2026-12-28). The stars and the galaxy turn with the sky's frame at exactly
@@ -1292,7 +1328,7 @@ delight-weather 1 (src/world/229-mist-pools.js). Mist lies in the dunes'
 troughs and about the mesas' feet. The pool's top is the ground the
 dunes stand on (the swell, sunk with the basins and toward the cloud
 sea) plus a depth, times the sand weight. The depth is the weather's
-one model, AIR's airWx(t).mist (## THE WEATHER BY WIND): 10 m at first
+one model, AIR's airWx(t).mist (## THE AIR, "The weather the wind makes"): 10 m at first
 light, so the crests stand out as islands; 3.5 m at night; 1 m in the
 blue hour; none in the afterglow (AIR_MIST), times the visit's
 moisture, and through a change moved toward the next sky's at
@@ -1342,7 +1378,7 @@ level's rate.
 ## THE FOG POOLS
 
 src/world/234-fog-pools.js, the reader of AIR's fog-pool sites
-(216-events.js, ## THE EVENTS). A site is placed by AIR about 8 km from the
+(216-events.js, ## THE AIR, "The events"). A site is placed by AIR about 8 km from the
 next, with its basin's radius (500-900 m), the ring it drains (twice the
 radius) and its depth for the mist now (evPoolDepth: four times the flats'
 mist, at most 145 m; none with no mist). AIR places it without the land's

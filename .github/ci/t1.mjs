@@ -21,6 +21,7 @@ const CASES = [
   { name: 'still-404-phone', kind: 'still', vp: PHONE, mobile: true, at: '2026-11-05T06:30:00Z', seeds: [1], path: 'no-such-page', shard: 3 },
 ];
 const mine = CASES.filter((c, i) => (c.shard !== undefined ? c.shard % SHARDS : i % SHARDS) === SHARD).filter((c) => !A.only || c.kind === A.only || c.name === A.only);
+if (!mine.length) { console.error(`::error::T1: no case for --shard ${SHARD} --shards ${SHARDS}${A.only ? ' --only ' + A.only : ''}: nothing would be compared`); process.exit(2); }
 
 const REC_V = 1;
 const MODE = A.cache || (A['base-rec'] ? 'use' : 'off');

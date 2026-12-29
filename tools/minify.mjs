@@ -5,7 +5,7 @@ import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
 import * as acorn from 'acorn';
 
-const TERSER_VERSION = '5.51.2';
+const TERSER_VERSION = '5.51.4';
 const STEMS = ['world', 'inkbirds', 'realm-kit', 'realm-dunes', 'realm-above', 'sound', 'score'];
 const NAME = new RegExp('^(' + STEMS.join('|') + ')(\\.v\\d+)?\\.js$');
 
@@ -20,48 +20,6 @@ async function loadTerser() {
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
   if (pkg.version !== TERSER_VERSION) die('terser ' + pkg.version + ' at ' + dir + ' (pinned: ' + TERSER_VERSION + ')');
   return import(pathToFileURL(path.join(dir, 'main.js')).href);
-}
-
-let SWLINE = null; const SWDEFS = {};
-function cutRecord(s) {
-  let L = s.split('\n');
-  const log = [];
-  { const k = L.map((l, n) => (l.startsWith('  var SW = {') ? n : -1)).filter((n) => n >= 0);
-    if (k.length !== 1) die('cut SW: the line "  var SW = {" found ' + k.length + ' times (want 1)');
-    SWLINE = L[k[0]]; L.splice(k[0], 1); }
-  for (const d of DECLS) {
-    if (!d.line) continue;
-    const k = L.map((l, n) => (l.startsWith(d.line) ? n : -1)).filter((n) => n >= 0);
-    if (k.length !== 1) die('cut ' + d.name + ': the line ' + JSON.stringify(d.line) + ' found ' + k.length + ' times (want 1)');
-    L.splice(k[0], 1);
-    log.push(d.name + ': its declaration out, the constant false');
-  }
-  const code = L.join('\n');
-  { const m = SWLINE.match(/^  var SW = (\{[^}]*\});/); if (!m) die('SW: its line is not one object literal');
-    const o = Function('return ' + m[1])(); for (const k of Object.keys(o)) SWDEFS['SW.' + k] = o[k];
-    const w = code.match(/(^|[^\w$.])SW\s*(\[|\.\w+\s*(=(?!=)|\+\+|--|[-+*\/|&]=))|(\+\+|--)\s*SW\.|(^|[^\w$.])SW(?![\w$.])/gm);
-    if (w) die('SW: written, computed or used whole after the cut (' + w.join(' | ') + ')');
-    log.push('SW: its line out, ' + Object.keys(o).length + ' switches the constant defaults'); }
-  for (const d of DECLS) {
-    const n = d.name;
-    const w = code.match(new RegExp('(^|[^\\w$.])' + n + '\\s*(=(?!=)|\\+\\+|--|[-+*/|&]=)|(\\+\\+|--)\\s*' + n + '\\b|\\b(var|let|const|function)\\s+' + n + '\\b', 'g'));
-    if (w) die('cut ' + n + ': assigned or declared in the world after the cut (' + w.map((x) => x.trim()).join(' | ') + '): no constant');
-  }
-  return { code, log };
-}
-const DECLS = [
-  { name: 'REC', line: '  var REC = null;' },
-  { name: 'STILLMODE', line: '  var STILLMODE = false;' },
-  { name: 'DEVMODE', line: '  var DEVMODE = false;' },
-  { name: 'DEVKEEP', line: '  var DEVKEEP = false;' }];
-const GLOBAL_DEFS = Object.fromEntries(DECLS.map((d) => [d.name, false]));
-
-function cutInk(s) {
-  const log = [];
-  const n = s.split('HOST.dev').length - 1;
-  if (n !== 0) die('ink: HOST.dev ' + n + ' times (want none)');
-  log.push('HOST.dev: none');
-  return { code: s, log };
 }
 
 const NOTE1 = ' The comments in this file keep the tags and file names';
@@ -154,16 +112,14 @@ async function globalsOf(T, code) {
   return g;
 }
 const count = (s, re) => (s.match(re) || []).length;
-async function build(T, name, input, cut = true, ctx = null) {
+async function build(T, name, input, ctx = null) {
   if (input.includes('\r')) die(name + ': a CR in the input (LF only: a CRLF checkout changes every template literal)');
   const stem = name.match(NAME)[1];
-  let code = input, log = [];
-  if (stem === 'world' && cut) ({ code, log } = cutRecord(input));
-  if (stem === 'inkbirds' && cut) ({ code, log } = cutInk(input));
+  const code = input, dev = stem === 'inkbirds' ? count(input, /HOST\.dev/g) : 0;
+  if (dev) die('ink: HOST.dev ' + dev + ' times (want none)');
   const opts = Object.assign({}, OPTIONS, { format: Object.assign({}, OPTIONS.format, { ast: true, code: false }) });
-  if (stem === 'world' && cut) opts.compress = Object.assign({}, OPTIONS.compress, { global_defs: Object.assign({}, GLOBAL_DEFS, SWDEFS) });
   let props = null;
-  if (stem === PROPS_STEM && cut) {
+  if (stem === PROPS_STEM) {
     if (!ctx) die(name + ': its properties are renamed against the other scripts: build it with them (propsCtx)');
     const keep = new Set([...ctx.keep, ...literalWords(code)]);
     props = {};
@@ -200,7 +156,7 @@ async function build(T, name, input, cut = true, ctx = null) {
   if (count(out, /@license|@preserve|\/\*!/g) < lic) die(name + ': a licence comment lost');
   const strictTop = (c) => /^[!(]*function\s*\([^)]*\)\s*\{\s*(['"])use strict\1/.test(c);
   if (strictTop(g1.code) !== strictTop(g0.code)) die(name + ': the script\'s function is ' + (strictTop(g0.code) ? '' : 'not ') + 'strict in the input, ' + (strictTop(g1.code) ? '' : 'not ') + 'in the output');
-  return { out, cut: code, log, gone, props };
+  return { out, gone, props };
 }
 
 function scripts(dir) {
@@ -216,27 +172,13 @@ const sizes = (s) => ({ raw: Buffer.byteLength(s, 'utf8'), br4: br(s, 4), br11: 
 
 const a = process.argv.slice(2);
 const T = await loadTerser();
-if (a[0] === '--check') {
-  const [src, site] = a.slice(1);
-  if (!src || !site) die('usage: minify.mjs --check SRC SITE');
-  let bad = 0;
-  const F = scripts(src), ctx = await propsCtx(T, src, F);
-  for (const n of F) {
-    const { out } = await build(T, n, read(path.join(src, n)), true, ctx);
-    const p = path.join(site, n);
-    if (!fs.existsSync(p)) { console.error('minify: ' + p + ' is missing (the script makes it from ' + path.join(src, n) + ')'); bad = 1; continue; }
-    if (fs.readFileSync(p).equals(Buffer.from(out, 'utf8'))) console.log('ok   ' + p + ' is what the script makes from ' + path.join(src, n));
-    else { console.error('::error::' + p + ' is not what tools/minify.mjs makes from ' + path.join(src, n) + ' (rebuild: node tools/minify.mjs --build ' + src + ' ' + site + ')'); bad = 1; }
-  }
-  process.exit(bad);
-} else if (a[0] === '--report') {
+if (a[0] === '--report') {
   const src = a[1]; if (!src) die('usage: minify.mjs --report SRC');
   const rows = [];
   const F = scripts(src), ctx = await propsCtx(T, src, F);
   for (const n of F) {
-    const input = read(path.join(src, n)), { out, cut, log, gone, props } = await build(T, n, input, true, ctx);
-    const nocut = n.startsWith('world') ? sizes((await build(T, n, input, false)).out) : undefined;
-    rows.push({ file: n, before: sizes(input), cut: nocut && sizes(cut), minifiedWithoutTheCut: nocut, after: sizes(out), log, globalsOnlyTheCutUsed: gone.length ? gone : undefined, propsRenamed: props || undefined });
+    const input = read(path.join(src, n)), { out, gone, props } = await build(T, n, input, ctx);
+    rows.push({ file: n, before: sizes(input), after: sizes(out), globalsOnlyTheCutUsed: gone.length ? gone : undefined, propsRenamed: props || undefined });
   }
   console.log(JSON.stringify(rows, null, 1));
 } else if (a[0] === '--build') {
@@ -244,16 +186,8 @@ if (a[0] === '--check') {
   if (!src || !site) die('usage: minify.mjs --build SRC SITE');
   const F = scripts(src), ctx = await propsCtx(T, src, F);
   for (const n of F) {
-    const input = read(path.join(src, n)), { out } = await build(T, n, input, true, ctx);
+    const input = read(path.join(src, n)), { out } = await build(T, n, input, ctx);
     fs.writeFileSync(path.join(site, n), out);
     console.error('minify: ' + path.join(site, n) + ' made from ' + path.join(src, n) + ' (' + Buffer.byteLength(input) + ' -> ' + Buffer.byteLength(out) + ' bytes)');
   }
-} else if (a.length === 1 && !a[0].startsWith('--')) {
-  const dir = a[0];
-  const F = scripts(dir), ctx = await propsCtx(T, dir, F);
-  for (const n of F) {
-    const p = path.join(dir, n), input = read(p), { out, log } = await build(T, n, input, true, ctx);
-    fs.writeFileSync(p, out);
-    console.error('minify: ' + n + ' ' + Buffer.byteLength(input) + ' -> ' + Buffer.byteLength(out) + ' bytes' + (log.length ? ' (' + log.join('; ') + ')' : ''));
-  }
-} else die('usage: minify.mjs DIR | --build SRC SITE | --check SRC SITE | --report SRC');
+} else die('usage: minify.mjs --build SRC SITE | --report SRC');

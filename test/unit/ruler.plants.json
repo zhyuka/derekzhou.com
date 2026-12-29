@@ -12,6 +12,8 @@
     {"file": ".github/workflows/gate.yml", "find": "needs: [static, plan, t1, looks, paint]", "with": "needs: [static, plan, t1, paint]", "why": "the looks job's answer not the verdict's"},
     {"file": "tools/visit/ruler.mjs", "find": "  const pass = (o) => {", "with": "  { const L0 = landOf(k); pois.push({ realm: 'dunes', site: 'dest', kind: 'destination', x: Math.sin(L0.heading) * 3000, z: Math.cos(L0.heading) * 3000, pass: 600, r: 500, top: 700 }); }\n  const pass = (o) => {", "why": "a destination 3 km out: met in 4 min, not 8-14"},
     {"file": "tools/visit/ruler.mjs", "find": "  const pass = (o) => {", "with": "  { pois.push({ realm: 'dunes', site: 'dest', kind: 'destination', x: Math.sin(psi) * 9000, z: Math.cos(psi) * 9000, pass: 600, r: 500, top: 700 }); }\n  const pass = (o) => {", "why": "a destination laid out by the way flown, not by the land: another path finds another"},
-    {"file": "tools/visit/ruler.mjs", "find": "keep = (o) => L.pickOf(o, salt) < dens(o.x, o.z);", "with": "keep = (o) => L.pickOf(o, salt) < dens(o.x, o.z) * 0.6;", "why": "the kits keep 40% fewer places: the visits emptier"}
+    {"file": "tools/visit/ruler.mjs", "find": "keep = (o) => L.pickOf(o, salt) < dens(o.x, o.z);", "with": "keep = (o) => L.pickOf(o, salt) < dens(o.x, o.z) * 0.6;", "why": "the kits keep 40% fewer places: the visits emptier"},
+    {"file": "tools/visit/ruler.mjs", "find": "poi: (p) => { pois.push({ realm: 'dunes', site: 'dest',", "with": "poi: (p) => { if (0) pois.push({ realm: 'dunes', site: 'dest',", "why": "no destination on any land (the test called itself a todo then, and passed)"},
+    {"file": "tools/visit/ruler.mjs", "find": "const MIST = /var AIR_MIST = ", "with": "const MIST = /var NO_MIST = ", "why": "the ruler reads no mist by the sky (the test returned at once, and passed)"}
   ]
 }

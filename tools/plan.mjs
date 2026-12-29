@@ -97,7 +97,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   } else die('usage: plan.mjs WORLD_JS OUT_JS');
 }
 
-const TERSER_VERSION = '5.51.2';
+const TERSER_VERSION = '5.51.4';
 export async function buildPlan(world, name) {
   const r = makePlan(world, name), { createRequire } = await import('node:module');
   let dir; try { dir = path.dirname(createRequire(fileURLToPath(import.meta.url)).resolve('terser/package.json')); } catch (e) { throw new Error('plan: terser not found (npm ci)'); }

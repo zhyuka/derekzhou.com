@@ -12,7 +12,7 @@ const SET = { 'day-0-hi-1440x900.avif': Buffer.from('A'.repeat(50)), 'dawn-0-hi-
 const KEY = 'a'.repeat(64);
 function gh(packBuf, { release = 200, asset = 200, repo = 200 } = {}) {
   const calls = [];
-  const f = async (url, o) => {
+  const f = async (url) => {
     calls.push(url);
     if (/\/repos\/[^/]+\/[^/]+$/.test(url)) return new Response('{}', { status: repo });
     if (/\/releases\/tags\//.test(url)) return release === 200 ? new Response(JSON.stringify({ assets: [{ id: 7, name: 'stills.pack' }] }), { status: 200 }) : new Response('', { status: release });
@@ -148,7 +148,7 @@ test('stills: the PC\'s release step and the live check, against a stand-in GitH
     x = await node([LIVE, '--plain', site, '--url', base, '--timeout', '0']);
     assert.equal(x.code, 1, 'the release is up but the site serves no still (no STILLS_TOKEN): fails'); assert.match(x.out, /STILLS_TOKEN/);
     assert.match(x.out, /The live build says "stills: no STILLS_TOKEN: built without stills"/, 'the failure quotes what the live build said (build.txt line 2)');
-    st.served = Object.fromEntries(Object.entries(SET).map(([n, b]) => [n, Buffer.from('other')]));
+    st.served = Object.fromEntries(Object.entries(SET).map(([n]) => [n, Buffer.from('other')]));
     x = await node([LIVE, '--plain', site, '--url', base, '--timeout', '0']);
     assert.equal(x.code, 1, 'another world\'s bytes: fails'); assert.match(x.out, /not the set's/);
     st.served = SET;

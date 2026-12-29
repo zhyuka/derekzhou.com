@@ -36,12 +36,10 @@
     if (LOST) return false;
     var r = canvas.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
-    var fmax = SW.dpr1 ? 1 : FULL_DPR;
     var area = Math.max(r.width * r.height, 1), dpr = worldDpr(r.width, r.height);
     var w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
-    var fdpr = Math.max(dpr, Math.min(window.devicePixelRatio || 1, fmax, Math.sqrt(FULL_PX / area)));
+    var fdpr = Math.max(dpr, Math.min(window.devicePixelRatio || 1, FULL_DPR, Math.sqrt(FULL_PX / area)));
     var fw = Math.max(w, Math.round(r.width * fdpr)), fh = Math.max(h, Math.round(r.height * fdpr));
-    if (DEVMODE && OPT.cvs) { var cvm = /^(\d+)x(\d+)$/.exec(OPT.cvs); if (cvm) { w = fw = +cvm[1]; h = fh = +cvm[2]; dpr = w / r.width; } }
     if (w === OUT.w && h === OUT.h && fw === FULL.w && fh === FULL.h && (TG || forced())) return false;
     var heightOnly = TG && w === OUT.w && Math.abs(h - OUT.h) < 0.15 * OUT.h;
     var qk = Math.min(1, baseDpr(r.width, r.height) / Math.max(dpr, 1e-6)), qab = TG && OUT.w ? RUNGS[RUNG] * OUT.dpr : 0;

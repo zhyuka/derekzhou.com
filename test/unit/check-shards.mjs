@@ -106,6 +106,10 @@ test('check-shards: a change to the file a plant edits, or to the source of the 
   const worldPlants = dry(['src/world/286-hard-rule.js']).length, tool = dry(['tools/minify.mjs']).length;
   assert.ok(worldPlants >= 1 && tool >= hour.length, `a section's plants (${worldPlants}), the minifier's every built file's (${tool})`);
   assert.equal(dry(['docs/world.md']).length, 0, 'a doc no plant edits runs none');
+  for (const [f, check] of [['tools/dup-names.mjs', '10-dup-names'], ['tools/tsc.mjs', '48-tsc'], ['tools/checks/nocomments.mjs', '31-no-fades'], ['tools/checks/lib/fades.mjs', '31-no-fades'], ['test/sims/boot.mjs', '39-boot-frames']]) {
+    const own = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/checks', check + '.plants.json'), 'utf8'))).flat().length;
+    assert.equal(dry([f]).filter((l) => l.startsWith('would  ' + check + ' ')).length, own, `${f}, the script ${check} runs: every plant of it`);
+  }
   fs.rmSync(d, { recursive: true, force: true });
 });
 test('check-shards: every plant on a source names a file that holds its find string (the hub\'s ruling (c), 2026-12-11)', () => {
@@ -265,8 +269,8 @@ test('check-shards: the checks run alone are placed last, longest first, each on
       let k = -1; for (const j of want) if (k < 0 || load[j] < load[k]) k = j;
       const at = shards.findIndex((on) => on.includes(a));
       assert.ok(want.includes(at), main ? `main: ${a}, run alone, on shard ${at}, a birds shard: it waits behind a birds part there, and main's pole is that pair` : `branch: ${a}, run alone, on shard ${at}, free of 35-birds: a PR touching no bird waits behind it`);
-      assert.equal(at, k, `${ref}: ${a} on shard ${at}, not the shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
-      load[k] += of(a);
+      assert.ok(load[at] - load[k] < 1e-6, `${ref}: ${a} on shard ${at}, not the shard with the least summed seconds (${k}: ${load[k].toFixed(0)} s)`);
+      load[at] += of(a);
     }
   }
   const where = (shards) => new Map(shards.flatMap((on, i) => on.map((s) => [s, i])));

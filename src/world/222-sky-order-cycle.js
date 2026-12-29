@@ -1,7 +1,7 @@
   function skyInit(V) {
     SKY.V = V; SKY.seed = J.seed; SKY.hour = HOUR; SKY.sets = {}; SKY.seq = []; SKY.visits = {}; SKY.i = -1; SKY.pair = ''; SKY.e = null; SKY.X = null; SKY.Y = null;
     SKY.rO = RNG(subseed(J.seed, 41)); SKY.rV = RNG(subseed(J.seed, 42));
-    SKY.dt = DEVMODE && OPT.skyDt !== null && isFinite(+OPT.skyDt) ? +OPT.skyDt : 0;
+    SKY.dt = 0;
     SKY.ids = Object.keys(WSKY).filter(function (id) { return WSKY[id].ph <= SKY_PHASE; });
     SKY.land = {};
     SKY.ids.forEach(function (id) { (WSKY[id].land || []).forEach(function (h) { (SKY.land[h] = SKY.land[h] || []).push(id); }); });
@@ -9,8 +9,7 @@
     SKY.sheenLab = labA(scl([V.paramsBase[32], V.paramsBase[33], V.paramsBase[34]], 1 / 0.3));
     var g = (SKY.land[HOUR] ? HOUR : 'day'), at = parseFloat(attr('data-sky-at'));
     if (!(at >= 0 && at <= 1)) at = 0.5;
-    var open = DEVMODE && OPT.skyScene && WSKY[OPT.skyScene] && SKY.ids.indexOf(OPT.skyScene) >= 0 ? OPT.skyScene : null;
-    if (!open) open = SKY.land[g][Math.floor(SKY.rO.f() * SKY.land[g].length)];
+    var open = SKY.land[g][Math.floor(SKY.rO.f() * SKY.land[g].length)];
     if (open === 'moonlit') at = Math.min(at, 0.6);
     skyPush(open);
     SKY.seq[0].at = -SKY.seq[0].hold * at * 0.9;
@@ -52,7 +51,6 @@
     x = r.f() * sum;
     for (i = 0; i < c.length - 1 && x >= w[i]; i++) x -= w[i];
     id = c[i];
-    if (DEVMODE && seq.length === 1 && OPT.skyNext && SKY.ids.indexOf(OPT.skyNext) >= 0 && OPT.skyNext !== last.id) id = OPT.skyNext;
     last.far = WSKY[last.id].near.indexOf(id) < 0;
     skyPush(id);
   }

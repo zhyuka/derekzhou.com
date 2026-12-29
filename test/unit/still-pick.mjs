@@ -98,7 +98,7 @@ const MEMTIER = (() => { const m = /\n  function memTier\(\) \{[\s\S]*?\n  \}\n/
 const WIN = (() => { const m = /function win\(shape, tier\) \{[\s\S]*?\n\}/.exec(BAKE); assert.ok(m, 'win() found in bake-stills.js'); return vm.runInNewContext('(' + m[0] + ')'); })();
 function memTierOf(d) {
   const nav = { userAgent: d.ua, maxTouchPoints: d.touch ? 5 : 0, deviceMemory: d.mem };
-  const ctx = { SW: {}, EXT: { renderer: d.renderer }, navigator: nav, screen: { width: d.sw, height: d.sh },
+  const ctx = { EXT: { renderer: d.renderer }, navigator: nav, screen: { width: d.sw, height: d.sh },
     window: { devicePixelRatio: d.dpr, matchMedia: (q) => ({ matches: q === '(pointer: coarse)' ? !!d.touch : false }) } };
   return vm.runInNewContext(MEMTIER + 'memTier();', ctx);
 }

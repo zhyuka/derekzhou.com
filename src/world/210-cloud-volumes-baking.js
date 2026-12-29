@@ -20,7 +20,6 @@
     var c = [cy * cl[0] + sy * cl[2], cl[1], -sy * cl[0] + cy * cl[2]];
     var voxL = Math.max(h[0], h[1], h[2]) * 2 / (res || 52);
     if (LOOKD) res = Math.round((res || 52) * 64 / 44);
-    if (DEVMODE && SW.volres > 0) res = SW.volres;
     var vox = Math.max(h[0], h[1], h[2]) * 2 / (res || 52), dims = [0, 0, 0];
     for (k = 0; k < 3; k++) dims[k] = clamp(Math.ceil(h[k] * 2 / vox), 6, 64);
     var L = new Float32Array(96 * 4);

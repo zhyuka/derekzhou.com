@@ -157,7 +157,7 @@ test('at night only geese, gulls and herons fly, about 4 flocks (crows, swallows
   const mean = sum / m, odd = [...kinds].filter((k) => !['goose', 'gull', 'heron'].includes(k));
   console.log(`# night: ${mean.toFixed(2)} flocks live on average; kinds ${[...kinds].join(', ')}`);
   assert.deepEqual(odd, [], `${odd.join(', ')} flew at night`);
-  assert.ok(mean <= 4.25, `${mean.toFixed(2)} flocks at night on average (3-4 wanted)`);
+  assert.ok(mean >= 3 && mean <= 4.25, `${mean.toFixed(2)} flocks at night on average (3-4 wanted)`);
   let up = 0, n = 0;
   for (let seed = 1; seed <= 4; seed++) {
     const sc = SCENES.natural(seed, '960x600'); sc.opt.dt = 1 / 20; sc.opt.draw = null; sc.opt.sky = 'afterglow';
@@ -166,6 +166,7 @@ test('at night only geese, gulls and herons fly, about 4 flocks (crows, swallows
     for (const F of sim.B.FLOCKS) if (F.lead && !F.far && !['goose', 'gull', 'heron'].includes(F.kind)) { n++; if (F.lead.st === 'fly' && F.goal && !['sink', 'out'].includes(F.goal.k)) up++; }
   }
   console.log(`# 4 min into the night: ${n} crow, swallow or finch flocks near, ${up} of them not roosting or leaving`);
+  assert.ok(n >= 5, `only ${n} day flocks near to watch into the night`);
   assert.equal(up, 0, `${up} day kinds still about their day 4 min into the night`);
 });
 

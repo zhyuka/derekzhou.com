@@ -81,7 +81,6 @@
       if (Cr.rbi < Cr.items.length || !gpuW || (!sync && WORK.uploads >= BUD.uploads)) { done = false; continue; }
       var old = Cr.mesh; Cr.mesh = uploadMesh(Cr.RB, null); WORK.uploads++;
       if (old && old.vao) { glFree('VertexArray', old.vao); glFree('Buffer', old.vb); }
-      if (DEVMODE && DEVKEEP) Cr.pts = Cr.RB.F.slice(0, Cr.RB.n * 6);
       Cr.RB = null; Cr.lod = 0;
     }
     return done;

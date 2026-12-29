@@ -2,25 +2,21 @@
     DOMQ.words = true; if (!running) domNext();
   }
   var SLOW_GPU = /Adreno \(TM\) 619\b/;
-  function cpuGL() { return !DEVMODE && /SwiftShader|llvmpipe|Software/i.test(EXT.renderer); }
+  function cpuGL() { return /SwiftShader|llvmpipe|Software/i.test(EXT.renderer); }
   function boot() {
     bootMark('start: run');
     clipInit();
     if (!ORDER.length) { fail('no realms'); return; }
     if (!gl) {
-      recMark('boot: context');
       if (!getGL()) { DEAD = true; markStill(); fail('no WebGL2 context'); return; }
-      recWrap(); devGL(); recMark('boot: context made'); bootMark('start: context');
-      deviceHints();
+      bootMark('start: context');
     }
     makeBirds();
-    if (OPT.realm && !REALMS[OPT.realm]) fail('unknown realm ' + OPT.realm);
-    if (OPT.ss) SS = Math.max(1, Math.min(4, +OPT.ss | 0));
     var V0 = worldAt(0).V;
     SKYMARK = SKYTOP[HOUR] ? HOUR : 'day';
     if (cpuGL()) { DEAD = true; return; }
     preFetch();
-    if (!DEVMODE && SLOW_GPU.test(EXT.renderer)) hold('a GPU measured too slow (' + EXT.renderer + ')');
+    if (SLOW_GPU.test(EXT.renderer)) hold('a GPU measured too slow (' + EXT.renderer + ')');
     var tz = clockNow(); resize(); BOOT.resize0 = clockNow() - tz;
     if (typeof ResizeObserver !== 'undefined') { var ro = new ResizeObserver(layoutChanged); ro.observe(document.querySelector('main')); var ft = document.querySelector('footer'); if (ft) ro.observe(ft); ro.observe(canvas); }
     window.addEventListener('resize', function () { NEEDSIZE = true; if (!(running || FRUN || !READY || LOST)) stillNext(); if (!FRUN && forced()) { DOMQ.fc = true; domNext(); } });
@@ -31,7 +27,6 @@
     if (window.matchMedia) ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].forEach(function (q) { var m = window.matchMedia(q); if (m.addEventListener) m.addEventListener('change', onPalette); else if (m.addListener) m.addListener(onPalette); });
     inputInit();
     if (forced()) { bootReset(false); fstart(); return; }
-    if (DEVMODE && SW.rbfix) RB.fix = true;
     bootReset(false);
     start();
   }
@@ -40,12 +35,11 @@
     bootRaf = 0;
     if (booted) return;
     booted = true; BOOT.startAt = clockNow();
-    recMark('boot start');
     boot();
   }
   function bootSoon() {
     if (booted || bootRaf) return;
-    if (!DEVMODE && document.readyState === 'loading' && holdLink()) { holdRun(); return; }
+    if (document.readyState === 'loading' && holdLink()) { holdRun(); return; }
     bootRaf = requestAnimationFrame(function () { afterPaint(function () { STILLHOLD = true; afterStill(function () { STILLHOLD = false; }); clipFirst(bootOnce); }); });
   }
   var PAINT_WAIT = 1000;
@@ -117,18 +111,9 @@
     bootMark('hold: ' + (shown ? 'shown' : 'deadline') + ' after ' + n + ' frames, ' + HOLD.took + ' ms');
     if (!shown) holdOff('deadline');
   }
-  var DEVHINT = null;
-  function deviceHints() {
-    try {
-      var nav = navigator, sc = (window.screen || {});
-      DEVHINT = { renderer: EXT.renderer, screen: [sc.width || 0, sc.height || 0], dpr: window.devicePixelRatio || 1, touch: nav.maxTouchPoints || 0, ipadMac: /Macintosh/.test(nav.userAgent) && (nav.maxTouchPoints || 0) > 1,
-        gpu: !!nav.gpu, cores: nav.hardwareConcurrency || null, mem: nav.deviceMemory || null, drawBuffers: gl.getParameter(gl.MAX_DRAW_BUFFERS), par: !!EXT.par, f32: FLOAT32_RT };
-    } catch (e) { DEVHINT = { error: String(e) }; }
-  }
   preWant();
-  if (!DEVMODE && document.readyState === 'loading' && holdLink()) { try { canvas.getContext('webgl2', { antialias: false, alpha: PRE.want, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' }); } catch (e) { } }
+  if (document.readyState === 'loading' && holdLink()) { try { canvas.getContext('webgl2', { antialias: false, alpha: PRE.want, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' }); } catch (e) { } }
   planWorker();
-  if (REC) recMark('world.js eval end');
   function loaded() { if (!BIRDF) INKWAIT = false; bootSoon(); }
   if (document.readyState === 'complete') loaded();
   else window.addEventListener('load', loaded);

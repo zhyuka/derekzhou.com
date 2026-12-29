@@ -60,7 +60,7 @@
   }
   function mrBandSet(B, ec, beta) {
     var e = ec * MRD, rho = beta > 0 && e > 0.01 ? Math.atan(1 / (beta * Math.tan(e))) : Math.PI / 2, cb = Math.cos(rho), sb = Math.sin(rho);
-    B.ec = ec; B.beta = beta; B.rhoB = rho / MRD; B.cB = cb; B.sB = sb;
+    B.ec = ec; B.rhoB = rho / MRD; B.cB = cb; B.sB = sb;
     B.Pc = [0, cb * Math.sin(e) + sb * Math.cos(e), cb * Math.cos(e) - sb * Math.sin(e)];
     B.e1 = [0, (Math.sin(e) - cb * B.Pc[1]) / sb, (Math.cos(e) - cb * B.Pc[2]) / sb];
     return B;
@@ -183,7 +183,7 @@
       else for (it = 0; it < 8; it++) { var m = (a + b) / 2; if (mrTopOK(mrBandSet(B, P.ec, m), I, I.pN) && mrTopOK(B, I, I.pL)) a = m; else b = m; }
       beta = a;
     }
-    P.band = mrBandSet(B, P.ec, beta); P.beta = beta; P.rhoB = B.rhoB;
+    P.band = mrBandSet(B, P.ec, beta); P.rhoB = B.rhoB;
     P.open = P.land !== null && (P.room || P.landRoom);
     P.caseA = P.open; P.Hc = P.open ? I.psi : I.psi + 180;
     if (K) { P.psi = K.psi; P.Hc = K.Hc; P.caseA = K.caseA; P.sigma = K.sigma; }

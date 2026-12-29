@@ -5,12 +5,10 @@
       if (!gen) {
         B.place(it.x, it.seat, it.z, it.yaw || 0, !!it.air);
         var g = V.def.build(it, B, RNG(it.seed || ((C.key + k * 104729) >>> 0)), KITAPI);
-        if (DEVMODE) it.nv = 0;
         if (g && typeof g.next === 'function') gen = g;
       }
-      var parts = 0;
-      if (gen) { done = false; while (made + B.n - n0 < budget) { parts++; if (gen.next().done) { done = true; gen = null; break; } } }
-      made += B.n - n0; if (DEVMODE) { it.nv += B.n - n0; if (B.n - n0 > 2000) WORK.big = (WORK.big || '') + it.kind + (full ? '*' : '') + ':' + (B.n - n0) + '/' + parts + '/' + budget + ' '; }
+      if (gen) { done = false; while (made + B.n - n0 < budget) { if (gen.next().done) { done = true; gen = null; break; } } }
+      made += B.n - n0;
       if (done) k++;
     }
     if (full) { C.rbi = k; C.rgen = gen; } else { C.bi = k; C.gen = gen; }
@@ -18,10 +16,7 @@
   }
   function cellMesh(C, budget) { return buildItems(C, false, budget); }
   function cellUpload(C) {
-    if (C.B && C.B.n) {
-      C.mesh = uploadMesh(C.B, null);
-      if (DEVMODE && DEVKEEP) C.pts = C.B.F.slice(0, C.B.n * 6);
-    }
+    if (C.B && C.B.n) C.mesh = uploadMesh(C.B, null);
     C.B = null;
     var occ = [];
     for (var i = 0; i < C.vols.length; i++) { var o = C.vols[i].out; if (!o.kind) for (var j = 0; j < o.cores.length; j++) occ.push(o.cores[j]); }
@@ -58,5 +53,4 @@
     C.mesh = null; C.occ = null; C.lift = null; C.liftN = null; C.liftT = undefined; C.liftUL = null; C.vols = []; C.items = []; C.clouds = []; C.flocks = []; C.pois = []; C.obst = []; C.B = null; C.RB = null; C.gen = null; C.rgen = null; C.pts = null; C.soft = null; C.softB = null;
     if (C.V) C.V.poiGen = (C.V.poiGen || 0) + 1;
   }
-  var DEVKEEP = false;
 

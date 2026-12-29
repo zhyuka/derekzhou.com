@@ -1,12 +1,15 @@
 # The one bird: design (2026-11-06)
 
-The design for rebuilding the ink birds from the root, written before the code.
+The design for rebuilding the ink birds from the root, written before the code. It
+shipped, and is kept as the record of why. docs/birds.md is the birds as they are
+now, and is right where the two differ (birds on every word, up to 14 at once, and the
+upright perched body, are all later than this file).
+
 It answers the owner's review of the live birds after #51 (perched birds that never
 turn, flocks that never land, perched birds that fade out instead of flying on,
 a cursor landing that feels "magnetized", and birds that fade when the view turns).
 The audit behind it (R1-R11, each with file:line at 89e06b3) is summarised in
-"What is wrong today". When this ships, docs/birds.md takes what stays true and
-this file goes.
+"What is wrong today" (that day's birds, not the present ones').
 
 ## The rules (the owner's, and what follows from them)
 

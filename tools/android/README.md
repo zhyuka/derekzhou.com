@@ -123,6 +123,14 @@ stood 1.3-2.4 s either way (longest 0.9-1.6 s, two visits each) and showed the w
 the WebView stood 1.9 s from its address and 0.14 s through a MediaSource (one visit each). So Android keeps the still
 (docs/world.md, THE CLIP).
 
+The WebView settled (2026-12-29, run 52414973751: the bench with that day's main merged in, six cold WebView visits on
+the Nord, interleaved). Through a MediaSource (three visits) the clip stood 0 ms, but its first frame came at 6.5, 2.6
+and 3.2 s, after the whole file was fetched, and the world showed at 8.3, 5.1 and 5.5 s; from its address (two) the
+first frame came at 1.7 s, it stood 84 and 0 ms, and the world showed at 5.5 and 5.8 s; without a clip (one) the world
+showed at 5.1 s. In the first MediaSource visit stage C took 3.45 s from issue to done, against 0.55-0.72 s in the other
+five, and ended 0.2 s after the clip's first frame: worth a look for the boot's own sake. The
+lane's rule (no stand on every MediaSource visit and the world no later) is not met, so the WebView keeps the still.
+
 ## A/B of the world's script (2026-12-23)
 
 `Arms#ab` times the live page (its stills and sidecars, which previews lack) with two world scripts: `a` (live's own

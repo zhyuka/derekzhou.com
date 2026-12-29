@@ -22,6 +22,7 @@
     {"file": "tools/checks/50-props.sh", "find": "if [ \"$part\" -eq 0 ]; then node tools/props.mjs; fi", "with": "if [ \"$part\" -eq 1 ]; then node tools/props.mjs; fi", "why": "the properties listed in part 1 alone: a plant's whole run (no part) never lists them"},
     {"file": "tools/check.mjs", "find": "const pick = onMain ? free : room,", "with": "const pick = room,", "why": "the old placement back on main: the checks run alone after a birds part again, 38-sound after 35-birds#0, main's static pole 678-730 s"},
     {"file": "tools/check.mjs", "find": "js = pick.length ? pick : all;", "with": "js = all;", "why": "the checks run alone placed last on the least-loaded shard of all: on a branch they land on the two shards free of 35-birds, and a PR touching no bird waits behind them (399 and 415 s against 195 and 181)"},
-    {"file": "tools/check.mjs", "find": "const last = (c) => c.alone;", "with": "const last = () => false;", "why": "the old placement back: the checks run alone placed with the rest by cost, 38-sound after 35-birds#4 again, or onto a shard free of 35-birds"}
+    {"file": "tools/check.mjs", "find": "const last = (c) => c.alone;", "with": "const last = () => false;", "why": "the old placement back: the checks run alone placed with the rest by cost, 38-sound after 35-birds#4 again, or onto a shard free of 35-birds"},
+    {"file": "tools/check.mjs", "find": " || runs(c).some((f) => ch.has(f))", "with": "", "why": "a change to the script a check runs proves none of its plants: a tool that catches nothing any more lands green"}
   ]
 }

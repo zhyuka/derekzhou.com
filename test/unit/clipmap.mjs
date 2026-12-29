@@ -57,34 +57,38 @@ const FN = {
   mod: (x, y) => bin(x, y, (p, q) => F(p - F(q * Math.floor(F(p / q))))),
   vec2: (x, y) => [F(x), F(y === undefined ? x : y)]
 };
-function evalExpr(toks, env) {
+function compile(toks) {
   let i = 0;
   const peek = () => toks[i], next = () => toks[i++];
   function prim() {
     let t = next(), v;
     if (t === '(') { v = add(); assert.equal(next(), ')'); }
-    else if (t === '-') v = bin(prim(), 0, (p) => -p);
-    else if (/^[\d.]/.test(t)) v = F(Number(t));
-    else if (FN[t]) { assert.equal(next(), '('); const as = [add()]; while (peek() === ',') { next(); as.push(add()); } assert.equal(next(), ')'); v = FN[t](...as); }
-    else { assert.ok(t in env, 'known name ' + t); v = env[t]; }
-    while (peek() === '.') { next(); const s = next(); v = s.length === 1 ? v[SW[s]] : s.split('').map((c) => v[SW[c]]); }
+    else if (t === '-') { const a = prim(); v = (env) => bin(a(env), 0, (p) => -p); }
+    else if (/^[\d.]/.test(t)) { const n = F(Number(t)); v = () => n; }
+    else if (FN[t]) { assert.equal(next(), '('); const as = [add()]; while (peek() === ',') { next(); as.push(add()); } assert.equal(next(), ')'); const f = FN[t]; v = (env) => f(...as.map((a) => a(env))); }
+    else v = (env) => { if (!(t in env)) assert.fail('known name ' + t); return env[t]; };
+    while (peek() === '.') { next(); const s = next(), a = v, at = s.split('').map((c) => SW[c]); v = at.length === 1 ? (env) => a(env)[at[0]] : (env) => { const x = a(env); return at.map((k) => x[k]); }; }
     return v;
   }
-  function mul() { let v = prim(); while (peek() === '*' || peek() === '/') { const o = next(), r = prim(); v = bin(v, r, o === '*' ? (p, q) => p * q : (p, q) => p / q); } return v; }
-  function add() { let v = mul(); while (peek() === '+' || peek() === '-') { const o = next(), r = mul(); v = bin(v, r, o === '+' ? (p, q) => p + q : (p, q) => p - q); } return v; }
+  function mul() { let v = prim(); while (peek() === '*' || peek() === '/') { const f = next() === '*' ? (p, q) => p * q : (p, q) => p / q, a = v, r = prim(); v = (env) => bin(a(env), r(env), f); } return v; }
+  function add() { let v = mul(); while (peek() === '+' || peek() === '-') { const f = next() === '+' ? (p, q) => p + q : (p, q) => p - q, a = v, r = mul(); v = (env) => bin(a(env), r(env), f); } return v; }
   const v = add(); assert.equal(i, toks.length, 'the whole expression read: ' + toks.join(' '));
   return v;
 }
 function splitTop(toks, sep) { const out = [[]]; let n = 0; for (const t of toks) { if (t === '(') n++; if (t === ')') n--; if (t === sep && n === 0) out.push([]); else out[out.length - 1].push(t); } return out; }
+const STMTS = new Map();
+function statement(s) {
+  let t = tok(s.replace(/;$/, ''));
+  if (t[0] === 'vec2' || t[0] === 'float') t = t.slice(1);
+  return splitTop(t, ',').map((part) => {
+    if (part[1] === '-' && part[2] === '=') { const f = compile(part.slice(3)); return [part[0], (env) => bin(env[part[0]], f(env), (p, q) => p - q)]; }
+    assert.equal(part[1], '='); return [part[0], compile(part.slice(2))];
+  });
+}
 function run(stmts, env) {
   for (const s of stmts) {
-    let t = tok(s.replace(/;$/, ''));
-    if (t[0] === 'vec2' || t[0] === 'float') t = t.slice(1);
-    for (const part of splitTop(t, ',')) {
-      const name = part[0];
-      if (part[1] === '-' && part[2] === '=') env[name] = bin(env[name], evalExpr(part.slice(3), env), (p, q) => p - q);
-      else { assert.equal(part[1], '='); env[name] = evalExpr(part.slice(2), env); }
-    }
+    if (!STMTS.has(s)) STMTS.set(s, statement(s));
+    for (const [name, f] of STMTS.get(s)) env[name] = f(env);
   }
   return env.w;
 }

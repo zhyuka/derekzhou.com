@@ -21,7 +21,7 @@ export const revertedTip = (message) => (/^Reverts-main-tip: ([0-9a-f]{40})$/m.e
 export function botLanded(message, prs, sha) {
   const m = /^Merge #(\d+): /.exec(message || '');
   if (m) return +m[1];
-  const p = (prs || []).find((x) => x.head && x.head.sha === sha && !x.merged_at && x.state === 'closed');
+  const p = (prs || []).find((x) => x.head && x.head.sha === sha && x.state === 'closed');
   return p ? p.number : null;
 }
 export function revertMessage(n, tip, base, url) {
@@ -99,6 +99,8 @@ export function unreviewedLands(v) {
   if (!v.frames_identical) return { ok: false, why: `frames may change (${v.reason}): waits for the hub's review` };
   return { ok: true };
 }
+
+export const namesOf = (files) => files.flatMap((f) => (f.previous_filename ? [f.filename, f.previous_filename] : [f.filename]));
 
 export const mergeSafe = (f) => /^docs\/[^/]+\.md$/.test(f) && f !== 'docs/structure.md';
 export function regateAnswer({ shared = [], same: all = [], approved = false }) {

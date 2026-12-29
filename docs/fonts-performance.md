@@ -2,15 +2,16 @@
 
 <!-- Moved word for word from CLAUDE.md's section "Fonts + performance" (restructure step 7, 2026-11-06). -->
 
-Served fonts are cut to the letters the pages show (.sub3, load-perf,
-2026-11-07; Geist .sub4, 2026-11-30: the Work link's W and the letters /work
-shows, one cut shared by index.html, 404.html and work.html, 5,652 B; .sub2 were Latin basic and · – — ‘ ’ “ ” …: 10,932 + 9,320 B):
+Served fonts are cut to the letters the pages show (Geist-400-500.sub8, 6,024 B,
+one cut shared by index.html, 404.html and work.html, and GeistMono-Regular.sub6,
+4,556 B; a cut is renamed .subN+1 when its letters change; until 2026-11-07, .sub2, they were
+Latin basic and · – — ‘ ’ “ ” …: 10,932 + 9,320 B):
 Geist to every page's text, Geist Mono to the credit row's (/work, prose since 2026-12-12, sets none)
 (tools/fontglyphs.mjs says which). ./download-fonts.sh fetches the sources
 from Vercel's own geist package (pinned) into site/assets/fonts;
 ./subset-fonts.sh cuts the subsets there. Geist is one variable file cut to
-the two weights the site sets, wght 400-500 (5.5 KB); Geist Mono Regular
-is 4.6 KB: 10 KB of fonts in all, before the first paint. The subsets keep
+the two weights the site sets, wght 400-500 (6.0 KB); Geist Mono Regular
+is 4.6 KB: 10.6 KB of fonts in all, before the first paint. The subsets keep
 the copyright and the OFL notice in their name tables (IDs 0, 13, 14), and
 assets/fonts/OFL.txt ships beside them. A page that shows a letter its
 font lacks would draw it in the fallback face: CI's check "Every letter the
@@ -45,11 +46,11 @@ from the page at high priority; the wing model and the ink birds after
 them, at low. (2026-11-06: the world's four scripts are no longer
 early-hinted. The build stores them Brotli 11, ready to send whole, and
 hinted they went out ahead of the fonts on a slow link.) As
-served: world.js 360 KB, the kits 47 KB,
-inkbirds.js 141 KB, its wing model 138 KB (model.js 26 KB of it: its
+built, before Brotli (2026-12-29): world.js 353 KB (119 KB as sent), the kits 46 KB,
+inkbirds.js 122 KB (47 as sent), its wing model 109 KB (model.js 25 KB of it: its
 notes stay in tools/birds/model/model_full.json, 2026-11-06), the
-plan's worker 73 KB (node tools/minify.mjs --report build/ship: the five
-minified, before and after, raw and brotli).
+plan's worker 28 KB (node tools/minify.mjs --report build/ship, after a
+build: the seven minified, before and after, raw and brotli).
 
 theme-color is #173a63 in the HTML (the day still's top: a visit with no
 script), takes the top of the hour's still sky (hour.js, before the
@@ -70,7 +71,7 @@ the head on the phone profile: both read what the page is, never a clock), and
 its median must be within 4,000 ms, a net for a gross regression (about 580 ms
 here, up to 2,400 ms on a busy runner, on 2026-11-23; the
 old bar, 1,200 ms of wall clock, failed six PRs on busy runners that could not
-move the paint). The sound icon's switch (sound.js, 614 B as sent) and its score (score.js, 5,983 B,
+move the paint). The sound icon's switch (sound.js, 956 B as sent) and its score (score.js, 9,870 B,
 deferred) have lines; its sheet of notes (site/assets/sound/) has none on purpose, as it loads only
 at the visitor's press
 (docs/sound.md). A new file needs a budget line; a deliberate growth raises its

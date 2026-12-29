@@ -1,4 +1,5 @@
-import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
+import { test, assert, fs, path, ROOT, TMP } from '../unit-lib.mjs';
+import { spawnSync } from 'node:child_process';
 
 test('merge bot: a conflict is its session\'s, never the owner\'s (no label that holds the PR)', async () => {
   const { updateRefused, HOLD } = await import(new URL('../../.github/ci/bot-rules.mjs', import.meta.url));
@@ -12,6 +13,8 @@ test('auto-revert: only the bot\'s own landing, and the deploy gate steps over t
   const S = (c) => c.repeat(40);
   assert.equal(B.botLanded('Merge #12: a thing', [], S('a')), 12, "the bot's merge commit");
   assert.equal(B.botLanded('x', [{ number: 7, head: { sha: S('a') }, state: 'closed', merged_at: null }], S('a')), 7, 'a fast-forward to a PR the bot closed');
+  assert.equal(B.botLanded('x', [{ number: 8, head: { sha: S('a') }, state: 'closed', merged_at: 'now', merge_commit_sha: S('a') }], S('a')), 8, 'a fast-forward GitHub marks merged itself');
+  assert.equal(B.botLanded('x', [{ number: 9, head: { sha: S('a') }, state: 'open', merged_at: null }], S('a')), null, 'an open PR at the tip landed nothing');
   assert.equal(B.botLanded('Merge pull request #9 from o/b', [{ number: 9, head: { sha: S('b') }, state: 'closed', merged_at: 'now' }], S('a')), null, "the owner's merge: never auto-reverted");
   const msg = B.revertMessage(12, S('b'), S('a'), 'u');
   assert.equal(B.revertedTip(msg), S('b')); assert.equal(B.revertedTip('Revert something'), null);
@@ -311,4 +314,128 @@ test('merge bot: a PR\'s gate is read from its verdict check, current at once, n
   assert.match(gateAnswer({ run: { status: 'completed', conclusion: 'failure' }, sha }).why, /not green .*failure, no verdict.*skipped/);
   assert.match(gateAnswer({ run: g, sha, listed: true, v: { gate_ok: false, sha } }).why, /gate_ok false/);
   assert.match(gateAnswer({ run: g, sha, listed: true, v: { gate_ok: true, sha: S('c') } }).why, /not green/, "a verdict of another commit's");
+});
+
+const FAKE = `import fs from 'node:fs';
+const W = JSON.parse(fs.readFileSync(process.env.FAKE_WORLD, 'utf8')), seen = {};
+globalThis.setTimeout = ((real) => (f, ms, ...a) => real(f, Math.min(ms, 1), ...a))(globalThis.setTimeout);
+globalThis.fetch = async (url, o = {}) => {
+  const k = (o.method || 'GET') + ' ' + String(url).replace('https://api.github.com/repos/o/r', '');
+  fs.appendFileSync(process.env.FAKE_WORLD + '.log', JSON.stringify([k, o.body ? JSON.parse(o.body) : null]) + '\\n');
+  const hit = Object.keys(W).filter((x) => k === x || (x.endsWith('*') && k.startsWith(x.slice(0, -1)))).sort((a, b) => b.length - a.length)[0];
+  let a = hit ? W[hit] : { status: 404, json: { message: 'Not Found' } };
+  if (a && a.seq) { const n = seen[hit] = (seen[hit] || 0) + 1; a = a.seq[Math.min(n, a.seq.length) - 1]; }
+  if (a && a.drop) throw new TypeError('fetch failed');
+  const st = a && a.status !== undefined && a.json !== undefined ? a.status : 200, j = a && a.status !== undefined && a.json !== undefined ? a.json : a;
+  return new Response(st === 204 ? null : JSON.stringify(j), { status: st });
+};`;
+const M0 = '1'.repeat(40), H0 = '2'.repeat(40), run0 = (id, sha) => ({ id, head_sha: sha, path: '.github/workflows/gate.yml', status: 'completed', conclusion: 'success', run_attempt: 1, run_started_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:09:00Z', html_url: 'u' + id, head_branch: 'x' });
+const check0 = (id) => ({ check_runs: [{ id, name: 'verdict', status: 'completed', conclusion: 'success', started_at: '2026-01-01T00:08:00Z', details_url: `https://github.com/o/r/actions/runs/${id}/job/1` }] });
+const world0 = (more = {}, pr = {}) => ({
+  'GET /branches/main': { commit: { sha: M0 } }, 'GET /branches/live': { commit: { sha: M0 } },
+  [`GET /commits/${M0}/check-runs*`]: check0(1), 'GET /actions/runs/1': run0(1, M0), 'GET /issues?*': [],
+  'GET /pulls?*': [{ number: 5, title: 'a change', body: '', labels: [], draft: false, head: { ref: 'claude/x', sha: H0, repo: { full_name: 'o/r' } }, ...pr }],
+  'GET /pulls/5/files*': [{ filename: 'docs/world.md' }],
+  [`GET /commits/${H0}/check-runs*`]: check0(2), 'GET /actions/runs/2': run0(2, H0),
+  'GET /actions/runs/2/artifacts*': { artifacts: [{ id: 9, created_at: '2026-01-01T00:09:00Z', archive_download_url: 'https://zip/9' }] },
+  'GET https://zip/9': { gate_ok: true, sha: H0, base: M0, site_changed: false, frames_identical: true, reason: 'the build the base\'s' },
+  [`GET /compare/${M0}...${H0}`]: { status: 'ahead', behind_by: 0, commits: [], files: [] },
+  'PATCH /git/refs/heads/main': { object: { sha: H0 } }, 'GET /pulls/5': { merged: true }, ...more });
+function tick(world, env = {}) {
+  const d = fs.mkdtempSync(path.join(TMP, 'tick-')), w = path.join(d, 'world.json');
+  fs.writeFileSync(path.join(d, 'fake.mjs'), FAKE); fs.writeFileSync(w, JSON.stringify(world)); fs.writeFileSync(w + '.log', '');
+  fs.writeFileSync(path.join(d, 'unzip'), '#!/bin/bash\ncat "$2"\n', { mode: 0o755 });
+  const r = spawnSync(process.execPath, ['--import', path.join(d, 'fake.mjs'), path.join(ROOT, '.github/ci/merge-bot.mjs')], { cwd: ROOT, encoding: 'utf8',
+    env: { ...process.env, REPO: 'o/r', GITHUB_TOKEN: 'a', MERGE_TOKEN: 'b', DRY: '', GITHUB_STEP_SUMMARY: '', FAKE_WORLD: w, PATH: d + path.delimiter + process.env.PATH, ...env } });
+  const calls = fs.readFileSync(w + '.log', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  return { code: r.status, out: r.stdout + r.stderr, calls, landed: calls.some(([k]) => k === 'PATCH /git/refs/heads/main' || /^PUT \/pulls\/\d+\/merge$/.test(k)) };
+}
+
+test('merge bot, a whole tick against a stand-in GitHub: a green docs PR lands, one changing the bot waits', () => {
+  const ok = tick(world0()); assert.equal(ok.code, 0, ok.out); assert.ok(ok.landed, ok.out);
+  const own = tick(world0({ 'GET /pulls/5/files*': [{ filename: '.github/ci/merge-bot.mjs' }] }));
+  assert.ok(!own.landed, own.out); assert.match(own.out, /changes the merge bot itself/);
+});
+
+test('merge bot: a renamed file counts by its old name too, so moving one of the bot\'s files waits, and an edit to a file main moved is re-gated', () => {
+  const moved = tick(world0({ 'GET /pulls/5/files*': [{ filename: 'docs/old-bot.mjs', previous_filename: '.github/ci/merge-bot.mjs', status: 'renamed' }] }));
+  assert.ok(!moved.landed, moved.out); assert.match(moved.out, /changes the merge bot itself/);
+  const B = '3'.repeat(40), behind = (mainFiles) => world0({
+    'GET https://zip/9': { gate_ok: true, sha: H0, base: B, site_changed: false, frames_identical: true, reason: 'r' },
+    [`GET /compare/${M0}...${H0}`]: { status: 'diverged', behind_by: 1 }, [`GET /compare/${B}...${M0}`]: { status: 'ahead', behind_by: 0 },
+    [`GET /compare/${B}...${M0}?per_page=100`]: { files: mainFiles }, [`GET /compare/${B}...${H0}?per_page=100`]: { files: [{ filename: 'RULES.json' }] },
+    'PUT /pulls/5/merge': { sha: H0 }, 'PUT /pulls/5/update-branch': { status: 202, json: {} }, 'POST /issues/5/comments': {} });
+  assert.ok(tick(behind([{ filename: 'test/unit/air.mjs' }])).landed, 'main touched another file: merged');
+  const r = tick(behind([{ filename: 'docs/rules-old.json', previous_filename: 'RULES.json', status: 'renamed' }]));
+  assert.ok(!r.landed, r.out); assert.ok(r.calls.some(([k]) => k === 'PUT /pulls/5/update-branch'), r.out);
+});
+
+test('merge bot: a PR whose files GitHub did not list whole is skipped, never taken for one that changes none of the bot\'s', () => {
+  const page = Array.from({ length: 100 }, (_, i) => ({ filename: `docs/${i}.md` }));
+  for (const [what, a] of [['a 502', { status: 502, json: null }], ['a 500 with a message', { status: 500, json: { message: 'Server Error' } }], ['the second page failing', { seq: [page, { status: 502, json: null }] }], ['more than GitHub lists', page]]) {
+    const r = tick(world0({ 'GET /pulls/5/files*': a }));
+    assert.equal(r.code, 0, what + ': ' + r.out); assert.ok(!r.landed, what); assert.match(r.out, /#5: its files could not be listed whole: skipped/, what);
+  }
+});
+
+test('merge bot: a read GitHub answers with a 5xx is asked again; a write is sent once', () => {
+  const up = world0(), files = up['GET /pulls/5/files*'];
+  const r = tick({ ...up, 'GET /pulls/5/files*': { seq: [{ status: 502, json: null }, { status: 503, json: { message: 'x' } }, files] }, 'GET /branches/main': { seq: [{ status: 502, json: null }, up['GET /branches/main']] } });
+  assert.equal(r.code, 0, r.out); assert.ok(r.landed, r.out); assert.match(r.out, /GitHub answered 502; again in 2 s/);
+  const w = tick({ ...up, 'PATCH /git/refs/heads/main': { status: 502, json: null } });
+  assert.equal(w.calls.filter(([k]) => k === 'PATCH /git/refs/heads/main').length, 1); assert.match(w.out, /main could not be fast-forwarded \(502/);
+});
+
+test('merge bot: a review holds only over every commit of the branch, past GitHub\'s first hundred', () => {
+  const R = '4'.repeat(40), c = (n) => ({ sha: String(n).padStart(40, '0'), parents: [{}] }), old = Array.from({ length: 120 }, (_, i) => c(i));
+  const pages = (sha, all) => Object.fromEntries([1, 2, 3].map((p) => [`GET /compare/${M0}...${sha}?per_page=100&page=${p}`, { total_commits: all.length, commits: all.slice(100 * (p - 1), 100 * p) }]));
+  const w = (all, more = {}) => world0({ 'GET https://zip/9': { gate_ok: true, sha: H0, base: M0, site_changed: true, frames_identical: false, reason: 'r' }, [`GET /compare/${R}...${H0}`]: { status: 'ahead' },
+    ...pages(R, old), ...pages(H0, all), [`GET /compare/${M0}...${H0}?per_page=250`]: { total_commits: all.length, commits: all.slice(0, 100) }, [`GET /compare/${M0}...${R}?per_page=250`]: { total_commits: 120, commits: old.slice(0, 100) }, ...more }, { body: `<!-- hub-review ${R} -->` });
+  assert.ok(tick(w([...old, { sha: 'f'.repeat(40), parents: [{}, {}] }])).landed, 'main merged in since the review: it holds');
+  const r = tick(w([...old, c(999)])); assert.ok(!r.landed, 'a commit after the review, the branch\'s 121st: ' + r.out);
+  assert.ok(!tick(w(old, { [`GET /compare/${M0}...${H0}?per_page=100&page=2`]: { status: 502, json: null } })).landed, 'the second page unread: no review');
+});
+
+test('merge bot: what it has said on a PR is found past the first hundred comments, so it is said once', () => {
+  const talk = Array.from({ length: 100 }, () => ({ body: 'talk' })), mark = { body: `<!-- merge-bot conflict ${H0} -->` };
+  const w = (second) => world0({ 'GET https://zip/9': { gate_ok: true, sha: H0, base: M0, site_changed: false, frames_identical: true, reason: 'r' }, [`GET /compare/${M0}...${H0}`]: { status: 'diverged', behind_by: 1 }, [`GET /compare/${M0}...${M0}`]: { status: 'identical' },
+    [`GET /compare/${M0}...${M0}?per_page=100`]: { files: [{ filename: 'RULES.json' }] }, [`GET /compare/${M0}...${H0}?per_page=100`]: { files: [{ filename: 'RULES.json' }] }, 'PUT /pulls/5/update-branch': { status: 422, json: { message: 'conflict' } },
+    'GET /issues/5/comments?per_page=100': talk, 'GET /issues/5/comments?per_page=100&page=1': talk, 'GET /issues/5/comments?per_page=100&page=2': second, 'POST /issues/5/comments': {} });
+  const said = (r) => r.calls.filter(([k]) => k === 'POST /issues/5/comments').length;
+  assert.equal(said(tick(w([]))), 1, 'not said yet: said'); assert.equal(said(tick(w([mark]))), 0, 'the 101st comment is the bot\'s own');
+  assert.equal(said(tick(w({ status: 502, json: null }))), 0, 'unread: the next tick');
+});
+
+test('merge bot: a PR the tick breaks on is left for the next; the other PRs and the deploy gate go on', () => {
+  const H6 = '6'.repeat(40), up = world0(), pr = up['GET /pulls?*'][0];
+  const r = tick({ ...up, 'GET /pulls?*': [pr, { ...pr, number: 6, head: { ...pr.head, ref: 'claude/y', sha: H6 } }], 'GET /pulls/5/files*': { drop: true }, 'GET /pulls/6/files*': [{ filename: 'docs/sky.md' }], 'GET /pulls/6': { merged: true },
+    [`GET /commits/${H6}/check-runs*`]: check0(3), 'GET /actions/runs/3': run0(3, H6), 'GET /actions/runs/3/artifacts*': { artifacts: [{ id: 8, created_at: '2026-01-01T00:09:00Z', archive_download_url: 'https://zip/8' }] },
+    'GET https://zip/8': { ...up['GET https://zip/9'], sha: H6 }, [`GET /compare/${M0}...${H6}`]: up[`GET /compare/${M0}...${H0}`] });
+  assert.match(r.out, /::warning::#5: this tick broke on it \(fetch failed\)/); assert.match(r.out, /landed #6/); assert.match(r.out, /deploy gate: /);
+  assert.equal(r.code, 1, 'and the run is red, so it is seen');
+});
+
+test('merge bot: the main-red issue says what is live as the deploy gate has it: never the red tip', () => {
+  const red = check0(1); red.check_runs[0].conclusion = 'failure';
+  const r = tick(world0({ 'GET /pulls?*': [], [`GET /commits/${M0}/check-runs*`]: red, 'GET /actions/runs/1': { ...run0(1, M0), conclusion: 'failure' }, [`GET /commits/${M0}/pulls`]: [], [`GET /commits/${M0}`]: { commit: { message: 'x' }, parents: [] }, 'POST /issues': {}, 'POST /labels': {} }));
+  const body = r.calls.find(([k]) => k === 'POST /issues')?.[1]?.body || '';
+  assert.match(body, /The gate failed on main at `1111111111`/, r.out); assert.match(body, /That commit is not live/); assert.doesNotMatch(body, /already live|deploys main/);
+});
+
+test('deploy gate: a live branch GitHub could not read is left alone, never taken for one to make', () => {
+  const r = tick(world0({ 'GET /pulls?*': [], 'GET /branches/live': { status: 502, json: null }, 'GET https://derekzhou.com/build.txt': M0, 'POST /git/refs': {} }));
+  assert.match(r.out, /`live` could not be read \(502\): nothing done/); assert.ok(!r.calls.some(([k]) => /git\/refs|build\.txt/.test(k)), JSON.stringify(r.calls.map(([k]) => k)));
+});
+
+test('areas: a path takes its first pattern\'s areas, an unmapped one every gate; an input handler\'s line is seen, a drawing\'s is not', async () => {
+  const { areasOf, INPUT_LINE, inputChanges } = await import(new URL('../../.github/ci/areas.mjs', import.meta.url)), of = (...f) => areasOf(f).areas.join(' ');
+  assert.equal(of('docs/world.md'), 'static'); assert.equal(of('src/world/215-air.js'), 'frames static'); assert.equal(of('site/style.css'), 'frames static');
+  assert.equal(of('tools/gpu/twin.js'), 'harness static'); assert.equal(of('tools/checks/41-docs-drift.sh'), 'static', 'before tools/**'); assert.equal(of('tools/build.mjs'), 'frames static');
+  assert.equal(of('.github/workflows/gate.yml'), 'harness static'); assert.equal(of('.github/workflows/clips.yml'), 'static'); assert.equal(of('.github/workflows/sub/x.yml'), 'frames harness static', '* is one segment');
+  assert.deepEqual(areasOf(['new-thing.txt', 'docs/a.md']), { areas: ['frames', 'harness', 'static'], unknown: ['new-thing.txt'] });
+  assert.equal(of('siteXstyle.css'), 'frames harness static'); assert.equal(of('RULESXjson'), 'frames harness static', 'a dot in a pattern is a dot');
+  for (const l of ["  addEventListener('pointerdown', f)", 'el.onclick = f', 'var x = e.clientX;', 'if (ev.key === "a")', 'c.setPointerCapture(1)']) assert.match(l, INPUT_LINE);
+  for (const l of ["  addEventListener('resize', f)", 'var keys = 1;', 'x.on = 2', 'tone = land.key;']) assert.doesNotMatch(l, INPUT_LINE);
+  const git = (...a) => (a.includes('--name-only') ? 'src/a.js\nsrc/world/340-input-drag.js\nsrc/b.js\ndocs/x.md\n' : '--- a/src/a.js\n+++ b/src/a.js\n-  e.clientX\n+  0\n--- a/src/b.js\n+++ b/src/b.js\n+var b;\n');
+  assert.deepEqual(inputChanges('x', 'y', git), ['src/a.js', 'src/world/340-input-drag.js'], 'a handler\'s line taken out, and an input file by its name');
 });

@@ -39,7 +39,7 @@ function loadScripts(site, scripts) {
 
 function run(V, page, O = {}) {
   return new Promise((resolve) => {
-    const R = { waits: [], drawsInC: [], linkWaits: 0, vox: 0, draws: 0, lateF: -1, lateStatusF: -1, lateFlushF: -1, statusF: -1, ctxF: -1, flushF: -1, firstShaderF: -1, stillF: -1, clipF: -1, shaders: [], programs: [], reg: [], errors: [], shown: false, frames: 0, shownF: -1, lastRafF: -1, lastDrawF: -1 };
+    const R = { waits: [], drawsInC: [], linkWaits: 0, vox: 0, draws: 0, lateF: -1, lateStatusF: -1, statusF: -1, ctxF: -1, flushF: -1, stillF: -1, clipF: -1, shaders: [], programs: [], reg: [], errors: [], shown: false, frames: 0, shownF: -1, lastRafF: -1, lastDrawF: -1 };
     let clock = V.t0;
     const now = () => (clock += 0.02);
     function guard(f, where) { try { f(); } catch (e) { R.errors.push(where + ': ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).map((x) => x.trim()).join(' | ') : String(e))); } }
@@ -101,7 +101,7 @@ function run(V, page, O = {}) {
       getShaderPrecisionFormat() { return { rangeMin: 127, rangeMax: 127, precision: 23 }; },
       getInternalformatParameter() { return V.dev.samples ? Int32Array.of(V.dev.samples, 2) : new Int32Array(0); },
       createShader(type) { return { __kind: 'shader', type: NAME(type), src: null }; },
-      shaderSource(s, src) { s.src = String(src); if (R.firstShaderF < 0) R.firstShaderF = R.frames; R.shaders.push(s.type + '\n' + s.src); },
+      shaderSource(s, src) { s.src = String(src); R.shaders.push(s.type + '\n' + s.src); },
       getShaderSource(s) { return s.src; }, getShaderParameter() { return true; }, getShaderInfoLog() { return ''; },
       createProgram() { return { __kind: 'program', sh: [] }; },
       attachShader(p, s) { p.sh.push(s); },
@@ -126,46 +126,25 @@ function run(V, page, O = {}) {
         if (curP && !curP.drawn) {
           curP.drawn = true;
           if (O.compileLag) { const n = linked.filter((q) => q !== curP && compiling(q)).length; if (n) R.drawsInC.push([R.frames, n]); }
-          if (O.buildMs) gpuAt = Math.max(gpuAt, clock, compAt) + O.buildMs * Math.max(1, curP.kb || 1);
+          if (O.buildMs) gpuAt = Math.max(gpuAt, clock, O.cached ? 0 : compAt) + O.buildMs * Math.max(1, curP.kb || 1);
         }
+      };
+      if (p === 'generateMipmap') return () => {
+        if (O.compileLag) { const n = linked.filter((q) => compiling(q)).length; if (n) R.drawsInC.push([R.frames, n, 'generateMipmap']); }
+        if (O.buildMs) gpuAt = Math.max(gpuAt, clock, O.cached ? 0 : compAt) + O.buildMs * 2;
       };
       if (/^(blitFramebuffer$|clear$)/.test(p)) return () => { R.lastDrawF = R.frames; };
       if (p === 'texImage3D') return (tg, lv, f, w, h, d) => { if (!R.shown) R.vox += w * h * d; };
-      if (p === 'flush') return () => { if (R.flushF < 0) R.flushF = R.frames; if (R.lateF >= 0 && R.lateFlushF < 0 && R.frames > R.lateF) R.lateFlushF = R.frames; };
+      if (p === 'flush') return () => { if (R.flushF < 0) R.flushF = R.frames; };
       return () => undefined;
     } });
-    const LG = { gen: 0, live: {}, made: {}, del: {}, bytes: {}, calls: 0, draws: 0, lostCalls: 0, stale: {}, deadUse: {}, lost: false };
+    const LG = { gen: 0, live: {}, calls: 0, draws: 0, lostCalls: 0, stale: {}, deadUse: {}, lost: false };
     const gl = O.soak ? (() => {
-      const RV = new Map(), name = (v) => { if (!RV.has(v)) { for (const [n, x] of K) RV.set(x, n); for (const n in FIX) if (!RV.has(FIX[n])) RV.set(FIX[n], n); } return RV.get(v) || String(v); };
-      const BPP = { R8: 1, R8UI: 1, R16F: 2, R16UI: 2, R32F: 4, R32UI: 4, RG8: 2, RG16F: 4, RG32F: 8, RGB8: 3, RGBA8: 4, SRGB8_ALPHA8: 4, RGBA8UI: 4, RGBA16F: 8, RGBA32F: 16, R11F_G11F_B10F: 4, RGB10_A2: 4, RGB16F: 6, RGB32F: 12,
-        DEPTH_COMPONENT16: 2, DEPTH_COMPONENT24: 4, DEPTH_COMPONENT32F: 4, DEPTH24_STENCIL8: 4, RGBA: 4, RGB: 3, LUMINANCE: 1, ALPHA: 1, RED: 1 };
-      const bpp = (f) => BPP[name(f)] || 4;
-      let unit = 0, vao = null; const bound = {}, eab0 = { __eab: null };
       const kindOf = (o) => o.__kind;
-      function born(o) { if (!o) return o; o.__gen = LG.gen; o.__bytes = 0; const k = kindOf(o); LG.live[k] = (LG.live[k] || 0) + 1; LG.made[k] = (LG.made[k] || 0) + 1; return o; }
-      function died(o) { if (!o || o.__dead || o.__gen !== LG.gen) return; o.__dead = true; const k = kindOf(o); LG.live[k]--; LG.del[k] = (LG.del[k] || 0) + 1; LG.bytes[k] = (LG.bytes[k] || 0) - o.__bytes; }
-      function sized(o, key, b) { if (!o || o.__dead || o.__gen !== LG.gen) return; o.__lv = o.__lv || {}; const was = o.__lv[key] || 0; o.__lv[key] = b; o.__bytes += b - was; LG.bytes[kindOf(o)] = (LG.bytes[kindOf(o)] || 0) + b - was; }
-      function storage(o, b) { if (!o || o.__dead || o.__gen !== LG.gen) return; o.__lv = { all: b }; LG.bytes[kindOf(o)] = (LG.bytes[kindOf(o)] || 0) + b - o.__bytes; o.__bytes = b; }
-      const texKey = (t) => { const n = name(t); return unit + ':' + (/^TEXTURE_CUBE_MAP_/.test(n) ? 'TEXTURE_CUBE_MAP' : n); };
-      const bufOf = (t) => name(t) === 'ELEMENT_ARRAY_BUFFER' ? (vao || eab0).__eab : bound['b' + t];
+      function born(o) { if (!o) return o; o.__gen = LG.gen; const k = kindOf(o); LG.live[k] = (LG.live[k] || 0) + 1; return o; }
+      function died(o) { if (!o || o.__dead || o.__gen !== LG.gen) return; o.__dead = true; LG.live[kindOf(o)]--; }
       const LOSTANS = { isContextLost: () => true, getError: () => C('CONTEXT_LOST_WEBGL'), checkFramebufferStatus: () => C('FRAMEBUFFER_UNSUPPORTED'), clientWaitSync: () => C('WAIT_FAILED'), getAttribLocation: () => -1 };
       const KEEP = new Set(['canvas', 'drawingBufferWidth', 'drawingBufferHeight', 'isContextLost']);
-      const HOOK = {
-        activeTexture(u) { unit = u - C('TEXTURE0'); },
-        bindTexture(t, o) { bound[texKey(t)] = o; },
-        bindBuffer(t, o) { if (name(t) === 'ELEMENT_ARRAY_BUFFER') (vao || eab0).__eab = o; else bound['b' + t] = o; },
-        bindBufferBase(t, i, o) { bound['b' + t] = o; }, bindBufferRange(t, i, o) { bound['b' + t] = o; },
-        bindVertexArray(o) { vao = o; },
-        bindRenderbuffer(t, o) { bound.rb = o; },
-        bufferData(t, d, u, off, len) { const b = typeof d === 'number' ? d : len ? len * (d.BYTES_PER_ELEMENT || 1) : d ? d.byteLength - (off || 0) * (d.BYTES_PER_ELEMENT || 1) : 0; storage(bufOf(t), b); },
-        texImage2D(t, lv, f, w, h) { if (typeof w !== 'number') { const s = arguments[5] || {}; w = s.width || s.videoWidth || 0; h = s.height || s.videoHeight || 0; } sized(bound[texKey(t)], name(t) + lv, w * h * bpp(f)); },
-        copyTexImage2D(t, lv, f, x, y, w, h) { sized(bound[texKey(t)], name(t) + lv, w * h * bpp(f)); },
-        texStorage2D(t, n, f, w, h) { let b = 0; for (let l = 0; l < n; l++) b += Math.max(1, w >> l) * Math.max(1, h >> l) * bpp(f); storage(bound[texKey(t)], b * (name(t) === 'TEXTURE_CUBE_MAP' ? 6 : 1)); },
-        texImage3D(t, lv, f, w, h, d) { sized(bound[texKey(t)], 'l' + lv, w * h * d * bpp(f)); },
-        texStorage3D(t, n, f, w, h, d) { let b = 0; for (let l = 0; l < n; l++) b += Math.max(1, w >> l) * Math.max(1, h >> l) * (name(t) === 'TEXTURE_3D' ? Math.max(1, d >> l) : d) * bpp(f); storage(bound[texKey(t)], b); },
-        renderbufferStorage(t, f, w, h) { storage(bound.rb, w * h * bpp(f)); },
-        renderbufferStorageMultisample(t, s, f, w, h) { storage(bound.rb, w * h * bpp(f) * Math.max(1, s)); }
-      };
       function check(p, args) {
         for (let i = 0; i < args.length; i++) { const a = args[i]; if (!a || typeof a !== 'object' || !a.__kind) continue; if (a.__gen !== LG.gen) LG.stale[p] = (LG.stale[p] || 0) + 1; else if (a.__dead) LG.deadUse[p] = (LG.deadUse[p] || 0) + 1; }
       }
@@ -177,8 +156,7 @@ function run(V, page, O = {}) {
         if (LG.lost) return (...a) => { LG.lostCalls++; return p in LOSTANS ? LOSTANS[p](...a) : /^is[A-Z]/.test(p) ? false : null; };
         if (/^create[A-Z]/.test(p) || p === 'fenceSync') return (...a) => born(f(...a));
         if (/^delete[A-Z]/.test(p)) return (o) => { if (o && o.__gen !== LG.gen) LG.stale[p] = (LG.stale[p] || 0) + 1; else if (o && o.__dead) LG.deadUse[p] = (LG.deadUse[p] || 0) + 1; died(o); return f(o); };
-        const h = HOOK[p];
-        return (...a) => { check(p, a); if (h) h(...a); return f(...a); };
+        return (...a) => { check(p, a); return f(...a); };
       } });
     })() : glBase;
     const seed0 = (() => { const a = new Uint32Array(1); let s = (V.seed + 0x9e3779b9) >>> 0, t = s ^ (s >>> 16); t = Math.imul(t, 0x21f0aaad); t ^= t >>> 15; t = Math.imul(t, 0x735a2d97); a[0] = (t ^ (t >>> 15)) >>> 0; return a[0]; })();
@@ -209,14 +187,7 @@ function run(V, page, O = {}) {
     let raf = [], rafN = 0, timers = [], timerN = 0;
     let painted = false; const paintObs = [], PAINT = { name: 'first-paint', entryType: 'paint', startTime: 0, duration: 0 };
     const mq = (q) => {
-      let m = false;
-      if (/min-aspect-ratio:\s*6\s*\/\s*5/.test(q)) m = V.w * 5 >= V.h * 6;
-      else if (/pointer:\s*coarse|hover:\s*none/.test(q)) m = V.dev.touch > 0;
-      else if (/pointer:\s*fine|hover:\s*hover/.test(q)) m = V.dev.touch === 0;
-      else if (/prefers-reduced-motion:\s*reduce/.test(q)) m = !!O.reduced;
-      else if (/orientation:\s*portrait/.test(q)) m = V.h > V.w;
-      else if (/orientation:\s*landscape/.test(q)) m = V.w >= V.h;
-      if (!O.soak) return { matches: m, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+      if (!O.soak) return { matches: mqRaw(q), media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
       const l = { media: q, onchange: null, fns: [], get matches() { return mqNow(q); }, addEventListener(t, f) { if (t === 'change') this.fns.push(f); }, removeEventListener(t, f) { const i = this.fns.indexOf(f); if (i >= 0) this.fns.splice(i, 1); },
         addListener(f) { this.fns.push(f); }, removeListener(f) { this.removeEventListener('change', f); } };
       MQL.push(l); return l;
@@ -281,7 +252,7 @@ function run(V, page, O = {}) {
       show() { if (!SOAK.hidden) return; SOAK.hidden = false; document.hidden = false; document.visibilityState = 'visible'; fire(document, 'visibilitychange'); },
       freeze() { fire(win, 'pagehide', { persisted: true }); api.hide(); SOAK.frozen = true; },
       thaw() { SOAK.frozen = false; api.show(); fire(win, 'pageshow', { persisted: true }); },
-      lose() { LG.lost = true; LG.gen++; LG.live = {}; LG.bytes = {}; fire(canvas, 'webglcontextlost', { statusMessage: '' }); },
+      lose() { LG.lost = true; LG.gen++; LG.live = {}; fire(canvas, 'webglcontextlost', { statusMessage: '' }); },
       restore() { LG.lost = false; fire(canvas, 'webglcontextrestored', {}); },
       resize(w, h, dpr) {
         V.w = w; V.h = h; if (dpr) V.dpr = dpr;
@@ -292,7 +263,7 @@ function run(V, page, O = {}) {
         for (const o of SOAK.ros.slice()) guard(() => o.f((o.ts || []).map((t) => ({ target: t, contentRect: t.getBoundingClientRect() })), o), 'resize observer');
       },
       reduced(b) { if (SOAK.reduced === !!b) return; SOAK.reduced = !!b; for (const l of MQL) if (/prefers-reduced-motion/.test(l.media)) for (const f of l.fns.slice()) guard(() => f.call(l, { type: 'change', matches: l.matches, media: l.media }), 'reduced motion change'); },
-      timers: () => timers.length, rafs: () => raf.length, listeners: () => { let n = 0; for (const a of listeners.values()) n += a.length; return n; }
+      timers: () => timers.length, listeners: () => { let n = 0; for (const a of listeners.values()) n += a.length; return n; }
     };
     let quiet = 0, lastN = -1;
     (function step() {
@@ -340,4 +311,4 @@ if (!WT.isMainThread && WT.workerData && WT.workerData.fakepageVisits) {
   (async () => { for (let i = k; i < VS.length; i += n) WT.parentPort.postMessage({ i, r: await run(VS[i], page, O) }); })();
 }
 
-module.exports = { UA, EXT, DEVICES, HOURS, scriptsOf, loadScripts, run, runMany };
+module.exports = { DEVICES, HOURS, scriptsOf, loadScripts, run, runMany };

@@ -31,6 +31,12 @@
     return false;
   }
   var WK_QFAST = 2;
+  function wkRate() {
+    var t0 = Infinity, t1 = 0, kb = 0, all = 0;
+    for (var i = 0; i < PROGS.length; i++) { var P = PROGS[i], k = Math.max(1, P.kb || 1); all += k; if (P.issAt < t0) t0 = P.issAt; if (P.doneAt > 0) { kb += k; t1 = Math.max(t1, P.doneAt); } }
+    return kb * 2 < all ? 0 : (t1 - t0) / kb;
+  }
+  function wkFast() { var r; return BOOT.wkFast || (BOOT.wkFast = (r = wkRate()) > 0 && r <= 5); }
   function wkHold(now) { return !!EXT.parWK && !WARM.measured && WARM.lastAt > 0 && now - WARM.lastAt < WARM.k * WARM.lastKb; }
   function wkMeasure() {
     if (!EXT.parWK || WARM.measured || !WARM.lastP || gl.isContextLost()) return;
@@ -72,7 +78,7 @@
       else if (e.inst) gl.drawArraysInstanced(e.mode, 0, e.cnt, 1); else gl.drawArrays(e.mode, 0, e.cnt);
       var ms = clockNow() - t0;
       WARM.ms.push([e.n, +ms.toFixed(2), FRAMEN]);
-      if (!e.p.warmed) { e.p.warmed = true; e.p.firstMs = +ms.toFixed(2); e.p.firstF = FRAMEN; e.p.firstAt = +clockNow().toFixed(1); }
+      e.p.warmed = true;
       if (ms > WARM_HEAVY) e.p.heavy = true;
       return true;
   }

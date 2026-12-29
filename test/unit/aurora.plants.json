@@ -6,6 +6,7 @@
     {"file": "src/world/222-sky-order-cycle.js", "find": "AUR_FRONT = 2.2;", "with": "AUR_FRONT = 22;", "why": "the breakup's front ten times too fast"},
     {"file": "src/world/glsl/sky-body.glsl", "find": "fa = min(mix(3.0, 9.0, b)", "with": "fa = min(mix(3.0, 30.0, b)", "why": "a breakup's folds 30 km deep (8-10)"},
     {"file": "src/world/glsl/sky-body.glsl", "find": "smoothstep(3.0, 6.0, 6.0 * cpr / max(rho * pa, 1e-4))", "with": "smoothstep(-2.0, -1.0, 6.0 * cpr / max(rho * pa, 1e-4))", "why": "the rays never eased where they alias: they glitter seen along the sheet"},
-    {"file": "src/world/glsl/sky-body.glsl", "find": "40.0 * cw / max(rho * pa, 1e-4)), 2.0 * cp", "with": "40.0 / max(rho * pa, 1e-4)), 2.0 * cp", "why": "the folds faded by their face-on span: a breakup's flanks under a pixel glitter"}
+    {"file": "src/world/glsl/sky-body.glsl", "find": "40.0 * cw / max(rho * pa, 1e-4)), 2.0 * cp", "with": "40.0 / max(rho * pa, 1e-4)), 2.0 * cp", "why": "the folds faded by their face-on span: a breakup's flanks under a pixel glitter"},
+    {"file": "src/world/glsl/sky-body.glsl", "find": "if (ee >= 1.5) return vec3(0.0);", "with": "if (ee >= 0.45) return vec3(0.0);", "why": "the sheet cut off with a hard edge high in the sky (its samples were NaN in this test, and never compared)"}
   ]
 }

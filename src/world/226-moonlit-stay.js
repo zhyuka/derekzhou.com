@@ -116,7 +116,7 @@
   }
   function moonClear(E, I, LB, eye) {
     eye = eye || [CS.x, CS.y, CS.z];
-    var t0 = clockNow(); LB = LB || moonLobes(SIM.V, I.psi, eye[0], eye[2]); MOON.lobeMs = clockNow() - t0; MOON.lobes = LB.lob.length / 4;
+    LB = LB || moonLobes(SIM.V, I.psi, eye[0], eye[2]); MOON.lobes = LB.lob.length / 4;
     var bx = MOON_XS[0], bu = null, bv = Infinity, u, k, P, d = [0, 0, 0], plans = 0, done = false;
     for (u = 0; u < MOON_UPS.length && !done; u++) {
       I.landX = MRK.LANDX; I.landUp = MOON_UPS[u]; P = moonPlan(I); plans++;
@@ -132,7 +132,7 @@
       }
     }
     I.landX = bx; I.landUp = bu; P = moonPlan(I); plans++;
-    E.landX = bx; E.landUp = bu; MOON.veil = bv; MOON.landPlans = plans; MOON.clearMs = clockNow() - t0;
+    E.landX = bx; E.landUp = bu; MOON.veil = bv; MOON.landPlans = plans;
     return P;
   }
   function moonShown(t, out) {
@@ -165,7 +165,7 @@
     var V = SIM.V, fx = SKY.fx, u = P.u;
     if (!u.uMoon) return;
     if (!SKYN.c0 && V) { var MF = WSKY.moonlit.fx.moon, mk = MOON_CEIL / WSKY.moonlit.ceil; SKYN.moonC.set(lchA([MF.L[0] * mk, MF.L[1] * mk, MF.L[2]])); SKYN.moonG.set(lchA(MF.glow)); SKYN.c0 = true; }
-    if (V) { moonShown(SIM.t - (1 - SIM.alpha) * SIM_DT + SKY.dt, MOON.s); SKYN.moon[0] = MOON.s.d[0]; SKYN.moon[1] = MOON.s.d[1]; SKYN.moon[2] = MOON.s.d[2]; SKYN.moon[3] = DEVMODE && MOONF.moonOff ? 0 : MOON.s.w; }
+    if (V) { moonShown(SIM.t - (1 - SIM.alpha) * SIM_DT + SKY.dt, MOON.s); SKYN.moon[0] = MOON.s.d[0]; SKYN.moon[1] = MOON.s.d[1]; SKYN.moon[2] = MOON.s.d[2]; SKYN.moon[3] = MOON.s.w; }
     else { SKYN.moon[0] = 0; SKYN.moon[1] = 1; SKYN.moon[2] = 0; SKYN.moon[3] = 0; }
     SKYN.night[0] = fx[0]; SKYN.night[1] = SUNU.on ? 0 : fx[1]; SKYN.night[2] = 0; SKYN.night[3] = STAR_TOP_Y;
     if (u.uSunB) { SUNU.sb[0] = SUNU.on ? fx[1] : 0; SUNU.sb[1] = SUNU.on && V && V.L ? V.L.hi[1] : 0; gl.uniform4fv(u.uSunB, SUNU.sb); }

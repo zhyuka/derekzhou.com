@@ -1,4 +1,4 @@
-import { test, assert, fs, path, vm, ROOT } from '../unit-lib.mjs';
+import { test, assert, fs, path, vm, ROOT, WORLD, cut } from '../unit-lib.mjs';
 import os from 'node:os';
 import crypto from 'node:crypto';
 
@@ -179,4 +179,48 @@ test('clips: a set is carried over to a new key only when every sample is the ba
   assert.equal(r.same, 2, '--check: one sample baked to other bytes'); assert.match(r.why, /2 of 3/);
   f = gh(); r = await carry({ key: K2, samples: new Map(), repo: 'o/r', token: 't', fetch: f });
   assert.equal(r.carried, 0, 'no samples: nothing carried');
+});
+
+function cutPage(o = {}) {
+  const W = { ms: 0, left: 0, jobs: 0, slices: 0, el: null, raf: [], later: [], gone: 0, steps: 0 };
+  const cls = new Set(), v = { muted: false, duration: 16, paused: true, ended: false, at0: 0, from: 0, src: null, cb: null,
+    get currentTime() { const t = v.paused ? v.at0 : v.at0 + (W.ms - v.from) / 1000; v.ended = t >= 16; return Math.min(t, 16); },
+    play() { v.from = W.ms; v.paused = false; return o.refuse ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(); }, pause() { v.at0 = v.currentTime; v.paused = true; }, load() {},
+    getAttribute: () => v.src, setAttribute: (n, x) => { v.src = x; }, removeAttribute: () => { v.src = null; }, requestVideoFrameCallback: (f) => { v.cb = f; }, classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) } };
+  const SRC = cut(WORLD, '  var CLIP = { v: null,', '\n  }\n\n', true);
+  const K = vm.runInThisContext('(function (W, v, o, document, getComputedStyle, requestAnimationFrame, setTimeout) {\n  \'use strict\';\n  var SIM_DT = 1 / 60, SIM = { t: 3, acc: 0.01, alpha: 0.3 }, WORK = {}, RB = { pass: 0 }, CLK = [0], root = {}, gl = { flush: function () {} };\n' +
+    '  function reduced() { return !!o.reduced; } function bootMark() {} function clockNow() { return W.ms; } function rbPoll() {} function rbFence() {} function gpuJobs() { W.jobs++; W.ms += 0.2; } function cpuSlice() { W.slices++; W.ms += 0.3; }\n' +
+    '  function simStepOnce() { W.steps++; W.ms += o.step || 0.4; SIM.t += SIM_DT; return true; }\n' + SRC + '\n  return { CLIP: CLIP, SIM: SIM, RB: RB, dt: SIM_DT, slice: CLIP_MS, first: clipFirst, drag: clipDrag, cut: clipCatch, time: clipTime };\n})')(W, v, o,
+    { querySelector: () => v }, () => ({ getPropertyValue: () => (o.none ? '' : '"/assets/clip/day-0-393x861"') }), (f) => W.raf.push(f), (f, ms) => W.later.push([f, ms]));
+  return Object.assign(K, { W, v, cls });
+}
+function catchUp(K, frames = 2000) {
+  let n = 0, longest = 0;
+  for (; n < frames; n++) { const a = K.W.ms, done = K.cut(); longest = Math.max(longest, K.W.ms - a); if (done) return { n: n + 1, longest }; K.W.ms = (Math.floor(K.W.ms / 16.667) + 1) * 16.667; }
+  return { n: Infinity, longest };
+}
+test('clips: the cut: the world reaches the very moment the clip shows, a slice of 8 ms a frame, whatever a step costs', () => {
+  for (const step of [0.2, 0.9, 3]) for (const wait of [900, 6000, 20000]) {
+    const K = cutPage({ step }), tag = `a step ${step} ms, the world ready after ${wait} ms`; let boot = 0;
+    K.first(() => { boot++; }); assert.ok(K.CLIP.on && K.v.muted && K.v.src === '/assets/clip/day-0-393x861.mp4' && !K.v.paused, `${tag}: the clip plays, muted`);
+    assert.equal(boot, 0, 'the boot waits for its first frame'); K.v.cb(); assert.ok(K.cls.has('on')); K.W.raf.shift()(); K.W.raf.shift()(); assert.equal(boot, 1, 'two frames on, it goes'); K.W.later[0][0](); assert.equal(boot, 1, 'once');
+    K.W.ms += wait; const t0 = K.SIM.t, r = catchUp(K), at = K.SIM.t - t0, shows = Math.min(K.v.currentTime, 16);
+    assert.ok(r.n < 2000, `${tag}: never caught up`);
+    assert.ok(Math.abs(at - shows) <= K.dt * 1.5 + 0.02, `${tag}: the world cut in at ${at.toFixed(3)} s, the clip at ${shows.toFixed(3)}`);
+    assert.ok(r.longest <= K.slice + step + 1, `${tag}: a frame held for ${r.longest.toFixed(1)} ms (a slice of ${K.slice} and one step)`);
+    assert.ok(K.SIM.acc === 0 && K.SIM.alpha === 1 && K.RB.catching === false, `${tag}: the first live frame drawn at the step itself`);
+    assert.ok(K.W.jobs >= Math.floor(K.W.steps / 4) && K.W.slices === Math.floor(K.W.steps / 4), `${tag}: the world's own work every fourth step (${K.W.jobs}, ${K.W.slices} of ${K.W.steps})`);
+  }
+});
+test('clips: the cut: a drag holds the clip still, before the catch-up or in it; a clip refused, never shown or under reduced motion gives way at once', async () => {
+  for (const early of [true, false]) {
+    const K = cutPage({ step: 1 }); K.first(() => {}); K.v.cb(); K.W.ms += 5000; if (early) K.drag(); else { K.cut(); K.drag(); }
+    if (!early) assert.ok(K.v.paused, 'dragged in the catch-up: held at once');
+    const t0 = K.CLIP.t0 < 0 ? K.SIM.t : K.CLIP.t0, r = catchUp(K); K.W.ms += 3000;
+    assert.ok(r.n < 2000 && K.v.paused && Math.abs(K.SIM.t - t0 - K.v.currentTime) <= K.dt, `dragged ${early ? 'before' : 'in'} the catch-up: the world at ${(K.SIM.t - t0).toFixed(3)} s, the clip held at ${K.v.currentTime.toFixed(3)}`);
+  }
+  const A = cutPage({ refuse: true }); let boot = 0; A.first(() => { boot++; }); await Promise.resolve(); await Promise.resolve();
+  assert.ok(!A.CLIP.on && A.v.src === null && boot === 1, 'refused: taken out, and the boot goes'); assert.equal(A.W.steps, 0);
+  const B = cutPage(); B.first(() => {}); B.v.paused = true; assert.equal(B.cut(), true, 'never shown: the world comes in as it is'); assert.ok(!B.CLIP.on && B.W.steps === 0 && !B.cls.has('on'));
+  for (const o of [{ none: true }, { reduced: true }]) { const C1 = cutPage(o); let go = 0; C1.first(() => { go++; }); assert.ok(!C1.CLIP.on && C1.v.src === null && go === 1, `${Object.keys(o)[0]}: no clip asked, the boot goes at once`); }
 });

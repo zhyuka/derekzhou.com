@@ -2,7 +2,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import url from 'url';
-import { execFileSync } from 'child_process';
 
 const A = {}; for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i]; if (k.startsWith('--')) A[k.slice(2)] = process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[++i] : true; else A.root = k; }
 const HERE = path.dirname(url.fileURLToPath(import.meta.url)), root = path.resolve(A.root || path.join(HERE, '../..'));
@@ -27,18 +26,12 @@ const HOOK = `
     return out;
   };
 `;
-function site(out) {
-  const s = path.join(out, 'site');
-  execFileSync(process.execPath, [path.join(root, 'tools/build.mjs'), '--plain', s], { cwd: root, stdio: 'ignore' });
-  execFileSync(process.execPath, [path.join(root, 'tools/parts.mjs'), 'assemble', '--min-glsl', path.join(root, 'src'), path.join(out, 'ship')], { cwd: root, stdio: 'ignore' });
-  const w = fs.readFileSync(path.join(out, 'ship', 'world.js'), 'utf8'), end = w.lastIndexOf('})();');
-  fs.writeFileSync(path.join(s, 'world.js'), w.slice(0, end) + HOOK + w.slice(end));
-  return s;
-}
+const { hookedSite } = await import(url.pathToFileURL(path.join(HERE, '../ground-site.mjs')).href);
 const { serve } = await import(url.pathToFileURL(path.join(root, '.github/ci/serve.mjs')).href);
 const H = await import(url.pathToFileURL(path.join(root, '.github/ci/harness.mjs')).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fog-sim-'));
-const S = await serve(site(tmp)), br = await H.launch(), rows = [];
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+const S = await serve(hookedSite(root, tmp, HOOK)), br = await H.launch(), rows = [];
 try {
   for (const seed of SEEDS) {
     const arm = await H.openPage(br, S.url, { vp: [480, 300, 1], persona: 'generic', epoch: Date.parse('2026-11-05T06:30:00Z'), seeds: [seed] });
@@ -49,7 +42,7 @@ try {
     if (!r.length) console.log(JSON.stringify({ seed, sites: 0 }));
     await arm.ctx.close();
   }
-} finally { await br.close(); S.close && S.close(); }
+} finally { await br.close(); await S.close(); }
 const q = (k) => rows.map((r) => r[k]).sort((a, b) => a - b), med = (k) => { const v = q(k); return v.length ? v[v.length >> 1] : null; };
 console.log(JSON.stringify({ mist: MIST, reach: REACH, sites: rows.length, with_pool: rows.filter((r) => r.depth > 0.5).length, held_by_rim: rows.filter((r) => r.heldByRim).length, hollow_p50: med('hollow'), depth_p50: med('depth'), under_p50: med('under_pct') }));
 process.exit(0);

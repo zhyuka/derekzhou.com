@@ -5,11 +5,11 @@
  },
  "phone": {
   "vox": 542753,
-  "draws": 1104
+  "draws": 1028
  },
  "webkit": {
   "vox": 412513,
-  "draws": 874
+  "draws": 872
  },
  "half": {
   "vox": 1050944,
@@ -17,6 +17,6 @@
  },
  "byte": {
   "vox": 412513,
-  "draws": 872
+  "draws": 790
  }
 }

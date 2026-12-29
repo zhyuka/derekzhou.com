@@ -151,7 +151,7 @@ test('lenticular: half a lee wavelength downwind of its crest (pi U / N); none w
       assert.ok((H.hk(h, 2) >>> 24) < 115 && Math.abs((jx + 0.25 + 0.5 * H.hfl(h)) * RS - cx) < 1e-6 && Math.abs((jz + 0.25 + 0.5 * H.hfl(H.hk(h, 1))) * RS - cz) < 1e-6, 'a lens for a crest the land never raised');
       assert.ok(cl.x >= ix * 1500 && cl.x < ix * 1500 + 1500 && cl.z >= iz * 1500 && cl.z < iz * 1500 + 1500, 'a lens laid out by a cell it does not stand in (it fades with its own distance only in its own cell)');
       const ang = H.hfl(H.hk(h, 5)) * Math.PI;
-      const w = { ...H.airBase(0, 0, H.HELD_H, V) }, hw = { ...H.airBase(0, 0, cl.dy, V) }, sp = Math.hypot(w.x, w.z);
+      const w = { ...H.airBase(0, 0, H.HELD_H, V) }, hw = { ...H.airBase(0, 0, cl.dy, V) };
       const U = Math.abs(-hw.x * Math.sin(ang) + hw.z * Math.cos(ang)), want = Math.PI * U / H.HELD_N;
       const nx = -Math.sin(ang), nz = Math.cos(ang), sg = w.x * nx + w.z * nz < 0 ? -1 : 1;
       const along = ((cl.x - cx) * nx + (cl.z - cz) * nz) * sg, across = Math.abs((cl.x - cx) * Math.cos(ang) + (cl.z - cz) * Math.sin(ang));

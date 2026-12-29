@@ -46,7 +46,6 @@ test('drift: the draw\'s moment is between the last two steps, as the camera\'s'
 });
 
 test('drift: an air cell holds what it laid out where the air had carried it; at t its body and its lobes stand together, D(t) - D(tL) on', () => {
-  const M = make();
   const ctx = vm.createContext({ SIM: { t: 0, alpha: 1 }, SIM_DT: 1 / 60 });
   vm.runInContext('var PI = Math.PI;' + AIRSRC + SRC + '; this.F = { airW, airD, cellOff, cloudPos };', ctx);
   const F = ctx.F, V = { wind: [Math.sin(1.1), Math.cos(1.1)], u10: 5.5 }, tL = 2345.6;
@@ -114,7 +113,7 @@ test('drift: a range lies along the low layer\'s wind, within 15 deg of it', asy
   const AIRSRC2 = AIRSRC + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(');
   const DAIR = cut(DUNES, '  function dAirDir(V) {', '\n', true) + cut(DUNES, '  function dAir(C, R) {', '\n  }\n', true);
   const run = vm.runInThisContext('(function (SIM, C, R) { var PI = Math.PI;' + AIRSRC2 + ' var A = { day: airDay, H: AIR_H };\n' + DAIR + ' dAir(C, R); })');
-  let n = 0, worst = 0;
+  let worst = 0;
   for (let az = 0; az < 360; az += 7.5) for (const u10 of [3, 5.5, 7.5]) for (const ex of [-1, -0.4, 0, 0.4, 1]) {
     const a = az * Math.PI / 180, V = { wind: [Math.sin(a), Math.cos(a)], u10 }, out = [];
     const W = vm.runInThisContext('(function (SIM, V) { var PI = Math.PI;' + AIRSRC2 + ' var w = airBase(0, 0, AIR_H.clouds, V); return Math.atan2(w.x, w.z); })')({ V: null, t: 0 }, V);
@@ -122,7 +121,7 @@ test('drift: a range lies along the low layer\'s wind, within 15 deg of it', asy
     run({ V: null, t: 0 }, { V, x0: 0, z0: 0, size: 3000, cloud: (o) => out.push(o) }, R);
     assert.equal(out.length, 1, 'no range laid out');
     const d = ((out[0].dir - W) * 180 / Math.PI % 360 + 540) % 360 - 180;
-    worst = Math.max(worst, Math.abs(d)); n++;
+    worst = Math.max(worst, Math.abs(d));
     assert.ok(Math.abs(d) <= 15 + 1e-9, `a range at ${d.toFixed(1)} deg from the low layer's wind (az ${az}, U10 ${u10})`);
   }
   assert.ok(worst > 14.9, `the ranges' spread reaches only ${worst.toFixed(1)} deg: the test does not see their span`);
@@ -186,7 +185,7 @@ test('drift: no cloud body shows when its cell is made or freed, air cells and w
   const fs = await import('node:fs'), path = await import('node:path'), { ROOT, STREAMS } = await import('../unit-lib.mjs');
   const DUNES = fs.readFileSync(path.join(ROOT, 'src/realm-dunes.js'), 'utf8'), ABOVE = fs.readFileSync(path.join(ROOT, 'src/realm-above.js'), 'utf8');
   const AIR2 = AIRSRC + cut(WORLD, '  function airSpeed(', '\n', true) + cut(WORLD, '  function airBase(', '  function airVec3(');
-  const W = vm.runInThisContext(`(function () { var PI = Math.PI, SIM = { V: null, t: 0, alpha: 1 }, SIM_DT = 1 / 60, shown = true, DEVMODE = false, SW = {}, VOL16 = false, LOOKD = false, J = { seed: 1 }, CAM = { pos: [0, 0, 0] };
+  const W = vm.runInThisContext(`(function () { var PI = Math.PI, SIM = { V: null, t: 0, alpha: 1 }, SIM_DT = 1 / 60, shown = true, VOL16 = false, LOOKD = false, J = { seed: 1 }, CAM = { pos: [0, 0, 0] };
     function clamp(x, a, b) { return Math.min(Math.max(x, a), b); } function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
     function memTier() { return 'desktop'; } function volDetail() { return new Float32Array([96, 4.6]); } function cellLift() { return 0; }
     ${STREAMS}${AIR2}${SRC}${cut(WORLD, '  function Puffs() {', '  var CW = (function () {')}${cut(WORLD, '  function volPrep(', '  function volTex(vb) {')}

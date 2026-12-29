@@ -9,7 +9,9 @@ const step = +(A.step || 3);
 const metas = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))) : [];
 if (!metas.length) { console.log('::error::no recorded ground (test/golden/ground/): ' + RERECORD); process.exitCode = 1; }
 else {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ground-fresh-')), S = await serve(hookedSite(ROOT, tmp)), br = await H.launch();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ground-fresh-'));
+  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+  const S = await serve(hookedSite(ROOT, tmp)), br = await H.launch();
   let bad = 0;
   try {
     for (const meta of metas) {
@@ -23,6 +25,6 @@ else {
       if (m.off) { bad = 1; console.log(`::error::test/golden/ground/${meta.seed}.bin is not today's world: ${m.off} of ${m.n} points off (more than ${TOL.h} m or ${TOL.w}), the worst at x ${m.worst.x}, z ${m.worst.z}: recorded ${m.worst.recorded.toFixed(2)} m, now ${m.worst.now.toFixed(2)} m (${say}): re-record: ${RERECORD} --seed ${meta.seed}`); }
       else console.log('ground: ' + say + ', as recorded');
     }
-  } finally { await br.close(); await S.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { await br.close(); await S.close(); }
   process.exitCode = bad;
 }

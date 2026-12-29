@@ -10,7 +10,7 @@ here is the repository's own, and never served.
 
 site/index.html              Home page: the words over a 3D world, drawn live behind them
 site/style.css           All styles (named by its content in the deploy build: docs/caching.md): the words' colours, the still skies of each time of day
-site/site.js                 Email obfuscation only
+site/site.js                 The email's address, the opening's clip started, /work's sweep given its weight (docs/js.md)
 site/hour.js              The hour: which time of day the world opens on (the page's one clock read)
 site/world.js             The world: the engine, the camera, the time of day, the words' colours, the governor (docs/world.md) (built)
 site/realm-kit.js         The builders the world's kits share (rocks, ruins, stupas, temples, isles) (built)
@@ -33,7 +33,7 @@ site/assets/fonts/           Self-hosted WOFF2: Geist and Geist Mono, full faces
 site/robots.txt              Allow search engines, block AI crawlers
 site/.well-known/security.txt  Vulnerability reporting
 site/\_headers               Cloudflare Pages security + caching + Early Hints headers
-site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com)
+site/\_redirects             HTTPS enforcement (http and www to https://derekzhou.com), and the repository's old root files sent home (docs/security.md)
 CLAUDE.md                    The short version; docs/ the full record, one file an area
 subset-fonts.sh              Regenerates the font subsets under their current names (the pages' letters: tools/fontglyphs.mjs) in site/assets/fonts (manual tooling; npm run fonts does it and the renaming in one step)
 download-fonts.sh            Fetches the full source fonts into site/assets/fonts (manual tooling)
@@ -88,7 +88,7 @@ test/unit/<area>.mjs         Pure code in Node, one file an area (tools/checks/2
                              their depth by the sky at a capped rate, opaque within 1.5 m, the camera over them), test/unit/perch-ink.mjs (the name's perch table read back exactly), test/unit/roost.mjs (the morning's pairs draw: a row of more than 3 in pairs on 30 % of mornings at most), test/unit/bird-skies.mjs (every sky of the world's a bird sky class with its own rows: no day sky), test/unit/prune.mjs (the shaders' dead functions left out at issue), test/unit/rates.mjs (what counts frames counts time: the clouds' history, a speck's pose), test/unit/ripples.mjs (the sand
                              ripples' warp read C1), test/unit/smoke.mjs (the post-deploy smoke tells Cloudflare's bot challenge
                              from the site's answer: .github/ci/cf-challenge.mjs), test/unit/sky.mjs (the order of the
-                             skies), test/unit/sound.mjs (the score), test/unit/still-pick.mjs (hour.js's still), test/unit/hold.mjs (the first-paint hold's gates, by browser), test/unit/paint.mjs (the paint trend's runners pooled and judged),
+                             skies), test/unit/sound.mjs (the score), test/unit/tools.mjs (the tools' own pure functions: /work's render, the stills' and clips' fetch and uploads, the stand-in host), test/unit/still-pick.mjs (hour.js's still), test/unit/hold.mjs (the first-paint hold's gates, by browser), test/unit/paint.mjs (the paint trend's runners pooled and judged),
                              test/unit/stills.mjs (the baked stills), test/unit/streams.mjs (the random streams and
                              hashes), test/unit/t1.mjs (T1's DOM hash), test/unit/verdict.mjs (the gate's verdict), test/unit/virga.mjs (virga's strands: the share by sky, the lowest point, the tilt by the air against its body),
                              test/unit/where.mjs (tools/where.mjs), test/unit/work.mjs (/work: the paper's contrasts, site.js where home's elements are absent, no sky or hour; its paragraphs checked and rendered, the fixture's twelve, test/fixtures/work-projects.json), test/unit/ruler.mjs (the visit ruler), test/unit/seams.mjs (no seam round the circle in any shader: every atan audited, every read by an angle whole periods)
@@ -121,10 +121,14 @@ tools/pre-veil.mjs           The ink birds over the still before the show (PRE),
 tools/pre-gap.mjs            PRE on the real clock (SwiftShader, real fences): no freeze of its own over the boot's, and none on a CPU renderer
 tools/paint-trend.mjs        The first paint, base against head (the gate's paint-loads runners, --samples, and its paint job, --judge): words and the world's first frame, cold, timed
 tools/check.mjs              Every static check from one command (npm run check; CI's validate job): the build once, then
-                             tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures)
-                             --shard i/n: the build and one shard's checks (CI runs 5 side by side; --shards n prints the split)
+                             tools/checks/*.sh in parallel; --fast, --only, --list, --prove (each check's planted failures, or
+                             --only's, each edited into the tree and out again, a stopped run's too; --changed FILE, a
+                             list of paths, for those a change there can break, the tool a check runs included; --dry
+                             to name them); an unknown option stops it with exit 2
+                             --shard i/n: the build and one shard's checks (CI runs 10 side by side; --shards n prints the split)
 tools/checks/costs.json      Each check's seconds on a hosted runner: check.mjs --shard splits the checks by them
 tools/checks/birds-seconds.json  Each 35-birds test's seconds in its part: tools/checks/lib/birds-parts.mjs deals the tests to the parts by them
+tools/checks/lib/installed.mjs  Are node_modules what package-lock.json names? 00-assemble runs npm ci only when they are not
 tools/plants.mjs             The plants as data: move (a plant comment line left in a test into its JSON), carry (a branch
                              cut before the move: its plant lines out, main merged, its own plants into main's JSON), list
 tools/strip-comments.py      Every comment out of test/, tools/, .github/, .claude/ and the root files, each language by
@@ -227,7 +231,7 @@ tools/sound/render.mjs       Renders the score offline against a scripted flight
 tools/plan.mjs               Makes the plan's worker from the world's plan spans, stamped (fillStamp writes PW_V at assembly), minified as the world is
 package.json, package-lock.json  terser, pinned, for tools/minify.mjs (npm ci; node_modules/ after it)
 .gitattributes               src/ and site/ never converted to CRLF (minify.mjs refuses a CR)
-.github/workflows/validate.yml  CI checks: tools/check.mjs on eight runners (--shard i/8), every check a file of tools/checks/
+.github/workflows/validate.yml  CI checks: tools/check.mjs on ten runners (--shard i/10), every check a file of tools/checks/
 .github/ci/areas.json        Which gates a changed path needs (areas.mjs); every pattern matches a tracked or served file
 .github/ci/handoff.mjs       The gate's jobs hand each other the two builds and T1's shards (run artifacts, sha256 manifest, pinned)
                              (HANDOFF_ROOT), every file checked against a sha256 manifest (docs/deploy.md)
@@ -296,11 +300,11 @@ each folder's parts.json names the served file): edit the section you need;
 a new section is a new NNN between two others (they join in name order,
 nothing between). node tools/parts.mjs assemble src build/src writes the
 whole scripts under their served names into build/src/ (never committed:
-the dev build, as written). The record, the switches and the dev harness
-are dev-only parts, in src/dev/world/: each has a stub beside the world's
-parts (src/world/NNN-slug.ship.js: the switches' defaults, and the four
-functions called without a guard as empty ones), and assemble --ship src
-build/ship writes the shipped build, the dev parts left out by file.
+the dev build, as written), and assemble --ship src build/ship writes the
+shipped build: a dev-only part in src/dev/ is left out by file, its stub
+(NNN-slug.ship.js) in its place. None is left (the record, the switches and
+the dev harness have gone, their flags and stubs with them: git's history
+keeps them), so the two builds are the same files.
 A plain GLSL literal (no ${...}) is kept as a file in its folder's glsl/
 (src/world/glsl/, src/birds/inkbirds/glsl/, src/glsl/ for the realms):
 the script has `@glsl NAME` where it was, and assemble writes the text
@@ -325,9 +329,8 @@ minInline, 2026-11-25: world.js -1,661 B). So the world issues and the browser
 compiles the short text; src/ keeps the readable one. Edit a shader in its
 .glsl file; nothing derived from it is committed (2026-11-06): the gate's
 census and T1 compare the base's build with the head's.
-tools/minify.mjs makes the served seven from build/ship/: the switches'
-line cut out of the world (an exact, counted cut; every switch then read
-as its default; the ink birds read no dev flag: checked), then terser
+tools/minify.mjs makes the served seven from build/ship/ (the ink birds
+read no dev flag: checked): terser
 (pinned in package.json) compresses (the ink birds in three passes) and
 mangles (and in the ink birds their own properties too: every name another
 served file or a string of theirs has kept; tools/props.mjs checks the list), every string's value and every shader's text (as assemble gave it) the same, every
@@ -378,16 +381,14 @@ Access application on
 derekzhou.com still lists paths for pages that no longer exist: Access asks
 for a sign-in there, and past it they serve 404.
 
-The shipped scripts have no development harness: the world is built and
-measured in a dev build with hooks on `<html>` (a seed, a moment, a still,
-switches, a record), and src/'s files are that build with every
-hook cut out by counted edits (docs/verify.md), the served copies built
-from them. Nothing on the page reads such a hook. The record's code and
-the dev helpers those hooks called are in src/dev/world/, in the dev
-build only, unreachable (the switches keep their defaults); the served
-copy is built without them (assemble --ship: the four functions called
-without a guard kept as empty ones; tools/minify.mjs: every switch read
-as its default; the ink birds read no dev flag). The
+The shipped scripts have no development harness, and there is no dev build
+any more: until 2026-12-28 the world was built and measured in one, with
+hooks on `<html>` (a seed, a moment, a still, switches, a record), and
+src/'s files were that build with every hook cut out. The hooks, the
+record, the switches, the dev helpers and the flags that guarded them are
+gone (git's history keeps them; the ink birds read no dev flag,
+tools/minify.mjs checks). The world is measured as built (docs/verify.md),
+where a tool needs a hook it edits a copy of the build (tools/gpu/twin.js). The
 sources carry no comments (no-comments, 2026-12-28); the comments git's
 history keeps cite the world's development record (design-v5 and its
 sections, rounds, fixes and judges; notes.md, w04b_sky.js, diag.js and the

@@ -1,5 +1,9 @@
 {
   "test/unit/governor.mjs": [
-    {"file": "src/world/450-loop-governor-device-tier.js", "find": "    if (p50 > PER * 1.08) {", "with": "    if (p50 > PER * 3) {", "why": "the governor slow to step down"}
+    {"file": "src/world/450-loop-governor-device-tier.js", "find": "    if (p50 > PER * 1.08) {", "with": "    if (p50 > PER * 3) {", "why": "the governor slow to step down"},
+    {"file": "src/world/380-targets-for-window.js", "find": "* (cb * 2 + 4) + W * H * 4;", "with": "* (cb * 2 + 4);", "why": "the plan forgets the window's own target (5 MB on a phone: it gives samples it has no room for)"},
+    {"file": "src/world/380-targets-for-window.js", "find": "TWIN0 = !aaUse && poolsT >= T[1] * (1 - MEMGIVE);", "with": "TWIN0 = !aaUse;", "why": "the scene's twin on a tablet with no room for it"},
+    {"file": "src/world/380-targets-for-window.js", "find": "if (QTOP[i] > k * 1.08) R.push(QTOP[i]);", "with": "R.push(QTOP[i]);", "why": "the governor's ladder steps up on its way down"},
+    {"file": "src/world/383-targets-alloc-msaa.js", "find": "TG.bu.forEach(freeTarget); if (TG.hz)", "with": "if (TG.hz)", "why": "a resize that leaves the bloom's four upward targets behind"}
   ]
 }

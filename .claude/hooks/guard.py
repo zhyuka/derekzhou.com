@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-import hashlib, json, os, re, shlex, signal, subprocess, sys
+import fnmatch, hashlib, json, os, re, shlex, signal, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEP = {'&&', '||', ';', '|', '&', '(', ')', '\n', ';;', '|&'}
-WRAP = {'sudo', 'env', 'command', 'time', 'nice', 'nohup', 'exec', 'xargs', 'timeout'}
+WRAP = {'sudo', 'env', 'command', 'time', 'nice', 'nohup', 'exec', 'xargs', 'timeout', 'stdbuf', 'setsid', 'ionice', 'doas'}
+WORDS = {'if', 'then', 'elif', 'else', 'while', 'until', 'do', '!', '{'}
+SHELLS = {'bash', 'sh', 'zsh', 'dash'}
+JUDGED = SHELLS | {'git', 'gh', 'curl', 'eval'}
 
 
 class Block(Exception):
@@ -72,8 +75,11 @@ def check_diff(diff, where):
         check_text('\n'.join(ls), f'{where}, {f}')
 
 
-def git(cwd, *args):
-    r = subprocess.run(['git', '-C', cwd, *args], capture_output=True, text=True, timeout=6)
+def git(cwd, *args, timeout=6):
+    try:
+        r = subprocess.run(['git', '-C', cwd, *args], capture_output=True, text=True, errors='replace', timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError):
+        return ''
     return r.stdout if r.returncode == 0 else ''
 
 def git_parts(toks):
@@ -102,12 +108,12 @@ def check_push(args, cwd):
             continue
         if a.startswith('--'):
             o = a.split('=', 1)[0]
-            if o in ('--force', '--force-with-lease', '--force-if-includes', '--mirror'):
+            if o.startswith(('--for', '--m')):
                 raise Block(f'`git push {o}`: no force pushes (RULES.json "git-safety"). Push a new commit instead.')
-            if o in ('--delete', '--prune'):
+            if o.startswith(('--de', '--pru')):
                 raise Block(f'`git push {o}`: never delete remote branches (RULES.json "git-safety").')
-            if o == '--all':
-                raise Block('`git push --all` would push main (RULES.json "merge-rights"). Push your branch by name.')
+            if o.startswith(('--al', '--b')):
+                raise Block(f'`git push {o}` would push main (RULES.json "merge-rights"). Push your branch by name.')
         elif a.startswith('-') and len(a) > 1:
             if 'f' in a[1:]:
                 raise Block('`git push -f`: no force pushes (RULES.json "git-safety"). Push a new commit instead.')
@@ -123,18 +129,34 @@ def check_push(args, cwd):
         if r.startswith(':'):
             raise Block(f'`git push {r}` deletes a remote branch (RULES.json "git-safety").')
         dst = r.split(':', 1)[1] if ':' in r else r
+        if '*' in dst and any(fnmatch.fnmatchcase(m, dst) for m in MAIN):
+            raise Block(f'`git push {r}` takes main with it (RULES.json "merge-rights"). Push your branch by name.')
         if dst in MAIN or (dst in ('HEAD', '@') and git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').strip() == 'main'):
             raise Block('a push to main: changes reach main only through a PR, merged by the owner or the merge bot '
                         '(RULES.json "merge-rights"). Push a claude/* branch and open a PR.')
     if not refs and git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').strip() == 'main':
         raise Block('`git push` from main pushes main (RULES.json "merge-rights"). Make a branch, push that.')
     if names()[1]:
+        check_text(' '.join(refs + [git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD')]), 'the name of the branch this push sends')
         base = git(cwd, 'merge-base', 'origin/main', 'HEAD').strip()
         if base:
             check_text(git(cwd, 'log', '--format=%B', f'{base}..HEAD'), 'a commit message this push sends')
             check_diff(git(cwd, 'diff', '-U0', '--no-color', '--no-ext-diff', base, 'HEAD'), 'what this push sends')
 
-def check_commit(args, cwd, adds_first):
+def added_files(args, cwd):
+    if any(re.fullmatch(r'-[a-zA-Z]*[pie][a-zA-Z]*|--(patch|interactive|edit)', a) for a in args):
+        return []
+    return [os.path.join(cwd, m) for m in re.findall(r"^add '(.+)'$", git(cwd, 'add', '-n', *args, timeout=2), re.M)]
+
+def check_files(paths, what):
+    for f in paths:
+        try:
+            if os.path.getsize(f) <= 1_000_000:
+                check_text(open(f, encoding='utf-8', errors='replace').read(), f'{what} {f}')
+        except (OSError, ValueError):
+            pass
+
+def check_commit(args, cwd, adds_first, added):
     if not names()[1]:
         return
     for i, a in enumerate(args):
@@ -143,6 +165,8 @@ def check_commit(args, cwd, adds_first):
             f = args[i + 1]
         elif a.startswith('--file='):
             f = a[7:]
+        elif re.match(r'-F.', a):
+            f = a[2:]
         if f and f != '-':
             try:
                 check_text(open(os.path.join(cwd, f), encoding='utf-8', errors='replace').read(), f'the message file {f}')
@@ -152,6 +176,7 @@ def check_commit(args, cwd, adds_first):
     check_diff(git(cwd, 'diff', '--cached', '-U0', '--no-color', '--no-ext-diff'), 'the staged diff')
     if every:
         check_diff(git(cwd, 'diff', 'HEAD', '-U0', '--no-color', '--no-ext-diff'), 'the changes this commit takes')
+    check_files(added, 'the file this command adds,')
 
 
 HEREDOC = re.compile(r'<<-?[ \t]*([\'"]?)([A-Za-z_][A-Za-z0-9_]*)\1')
@@ -172,7 +197,7 @@ def flatten(cmd):
             q = c; out.append(c); i += 1; continue
         m = HEREDOC.match(cmd, i) if c == '<' else None
         if m:
-            ends.append(m.group(2)); out.append(' '); i += m.end(); continue
+            ends.append(m.group(2)); out.append(' '); i = m.end(); continue
         if c == '\n':
             out.append(' ; '); i += 1
             while ends:
@@ -200,48 +225,176 @@ def segments(cmd):
     return out
 
 def strip_wrappers(toks):
-    i = 0
+    i, wrapped = 0, False
     while i < len(toks):
         t = toks[i]
-        if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', t) or t in WRAP:
+        if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*=.*', t, re.S) or t in WORDS:
             i += 1
-        elif t.startswith('-') and i > 0 and toks[i - 1] in WRAP:
-            i += 1
+        elif os.path.basename(t) in WRAP:
+            i += 1; wrapped = True
         else:
             break
+    if wrapped and i < len(toks) and os.path.basename(toks[i]) not in JUDGED:
+        i = next((k for k in range(i, len(toks)) if os.path.basename(toks[k]) in JUDGED), i)
     return toks[i:]
 
-def check_bash(cmd, cwd, depth=0):
+def substitutions(cmd):
+    out, i, q, n = [], 0, None, len(cmd)
+    while i < n:
+        c = cmd[i]
+        if c == '\\' and q != "'":
+            i += 2; continue
+        if q == "'":
+            if c == "'":
+                q = None
+            i += 1; continue
+        if c == "'" and q is None:
+            q = c; i += 1; continue
+        if c == '"':
+            q = None if q else c; i += 1; continue
+        if c == '`':
+            j = cmd.find('`', i + 1); j = n if j < 0 else j
+            out.append(cmd[i + 1:j]); i = j + 1; continue
+        if cmd.startswith('$(', i):
+            j = closing(cmd, i + 2)
+            out.append(cmd[i + 2:j]); i = j + 1; continue
+        i += 1
+    return out
+
+def closing(cmd, i):
+    deep, q, n, ends = 0, None, len(cmd), []
+    while i < n:
+        c = cmd[i]
+        if c == '\\' and q != "'":
+            i += 2; continue
+        if q:
+            if c == q:
+                q = None
+            i += 1; continue
+        if c in '\'"':
+            q = c; i += 1; continue
+        m = HEREDOC.match(cmd, i) if c == '<' else None
+        if m:
+            ends.append(m.group(2)); i = m.end(); continue
+        if c == '\n' and ends:
+            i += 1
+            while ends:
+                m = re.compile(r'^[ \t]*' + re.escape(ends.pop(0)) + r'[ \t]*$', re.M).search(cmd, i)
+                i = m.end() if m else n
+            continue
+        if c == '(':
+            deep += 1
+        elif c == ')':
+            if not deep:
+                return i
+            deep -= 1
+        i += 1
+    return n
+
+GH_VAL = {'-R', '--repo', '-X', '--method', '-f', '--raw-field', '-F', '--field', '-H', '--header', '-q', '--jq', '-t', '--template', '--input',
+          '-p', '--preview', '--cache', '--hostname'}
+API_NO = {'mergePullRequest': 'a merge', 'enablePullRequestAutoMerge': 'an auto-merge', 'enqueuePullRequest': 'a merge', 'deleteRef': 'the deletion of a branch'}
+
+def check_api(method, path, data, how):
+    branch = re.search(r'\bbranch["\']?\s*[=:]\s*["\']?([^\s"\',}]+)', data)
+    base = re.search(r'\bbase["\']?\s*[=:]\s*["\']?([^\s"\',}]+)', data)
+    ref = re.search(r'\bgit/refs/heads/([^\s?]+)', path)
+    if re.search(r'pulls/\d+/merge\b', path) or (method != 'GET' and re.search(r'/merges/?$', path) and (not base or base.group(1) in MAIN)):
+        raise Block(f'a merge through {how}: only the owner or the merge bot merges (RULES.json "merge-rights").')
+    if method not in ('GET', 'DELETE') and re.search(r'pulls/\d+/ccr/auto_merge\b', path):
+        raise Block(f'an auto-merge through {how}: it is the owner\'s own "land it when green", never an agent\'s (RULES.json "merge-rights").')
+    if ref and method == 'DELETE':
+        raise Block(f'the deletion of a remote branch through {how} (RULES.json "git-safety").')
+    if ref and method != 'GET' and (ref.group(1) == 'main' or re.search(r'\bforce["\']?\s*[=:]\s*["\']?true', data)):
+        raise Block(f'a push to main, or a forced one, through {how} (RULES.json "merge-rights", "git-safety").')
+    if method != 'GET' and re.search(r'/contents/', path) and '@file' not in data and (not branch or branch.group(1) in MAIN):
+        raise Block(f'a commit to main through {how}: name your own branch, branch=claude/... (RULES.json "merge-rights").')
+
+def check_gh(toks, cwd, whole):
+    pos, opt, i = [], [], 0
+    api = 'api' in toks[:4]
+    while i < len(toks):
+        t = toks[i]
+        if t in ('-R', '--repo', '--hostname') or (api and t in GH_VAL):
+            opt.append((t, toks[i + 1] if i + 1 < len(toks) else '')); i += 2; continue
+        m = re.fullmatch(r'(--[a-z-]+)=(.*)', t, re.S) or (re.fullmatch(r'(-[XfFHR])(.+)', t, re.S) if api else None)
+        if m:
+            opt.append((m.group(1), m.group(2)))
+        elif t.startswith('-'):
+            opt.append((t, ''))
+        else:
+            pos.append(t)
+        i += 1
+    if pos[:2] == ['pr', 'merge']:
+        raise Block('`gh pr merge`: only the owner, or the merge bot when nothing visible changes, merges '
+                    '(RULES.json "merge-rights").')
+    if pos[:2] == ['pr', 'close'] and any(o in ('-d', '--delete-branch') for o, v in opt) or pos[:2] == ['repo', 'delete']:
+        raise Block(f'`gh {" ".join(pos[:2])}` that deletes a remote branch (RULES.json "git-safety").')
+    writes = pos[:1] in (['pr'], ['issue'], ['release'], ['gist']) and pos[1:2] and pos[1] in ('create', 'new', 'edit', 'comment', 'review', 'close', 'reopen')
+    files = []
+    if pos[:1] == ['api']:
+        fields = [v for o, v in opt if o in ('-f', '--raw-field', '-F', '--field')]
+        bodies = [v for o, v in opt if o == '--input']
+        method = next((v.upper() for o, v in opt if o in ('-X', '--method')), 'POST' if fields or bodies else 'GET')
+        path = pos[1] if len(pos) > 1 else ''
+        for t in toks:
+            if re.search(r'pulls/\d+/merge\b', t):
+                raise Block('a merge through `gh api`: only the owner or the merge bot merges (RULES.json "merge-rights").')
+            for k, what in API_NO.items():
+                if re.search(r'\b' + k + r'\b', t):
+                    raise Block(f'{what} through `gh api graphql`: never an agent\'s (RULES.json "merge-rights", "git-safety").')
+        check_api(method, path, '\n'.join(fields + (['@file'] if bodies else [])), '`gh api`')
+        writes = method != 'GET'
+        files = bodies + [v.split('=@', 1)[1] for v in fields if '=@' in v]
+    elif writes:
+        files = [toks[k + 1] for k, t in enumerate(toks[:-1]) if t in ('-F', '--body-file', '--notes-file')] + [v for o, v in opt if o in ('--body-file', '--notes-file') and v]
+    if writes and names()[1]:
+        check_text(whole, 'the gh command (what it posts)')
+        check_files([os.path.join(cwd, f) for f in files if f != '-'], 'what this command posts, the file')
+
+def check_curl(toks):
+    url = next((t for t in toks if 'api.github.com/' in t), None)
+    if not url:
+        return
+    method = next((toks[k + 1].upper() for k, t in enumerate(toks[:-1]) if t in ('-X', '--request')), None) \
+        or next((t[2:].upper() for t in toks if re.fullmatch(r'-X\w+', t)), None) or next((t[10:].upper() for t in toks if t.startswith('--request=')), None)
+    data = '\n'.join(toks[k + 1] for k, t in enumerate(toks[:-1]) if t in ('-d', '--data', '--data-raw', '--data-binary', '--json'))
+    check_api(method or ('POST' if data else 'GET'), url, data, '`curl`')
+
+def check_bash(cmd, cwd, depth=0, whole=None):
+    whole = cmd if whole is None else whole
     if depth == 0 and names()[1] and re.search(r'\bgit\b[\s\S]*\bcommit\b', cmd):
         check_text(cmd, 'the commit command (its message)')
     try:
         segs = segments(cmd)
     except ValueError:
         return check_raw(cmd, cwd)
-    adds = False
+    if depth < 4:
+        for inner in substitutions(flatten(cmd)):
+            check_bash(inner, cwd, depth + 1, whole)
+    adds, added = False, []
     for seg in segs:
         toks = strip_wrappers(seg)
         if not toks:
             continue
         prog = os.path.basename(toks[0])
-        if prog in ('bash', 'sh', 'zsh', 'dash') and '-c' in toks and depth < 3:
-            j = toks.index('-c')
-            if j + 1 < len(toks):
-                check_bash(toks[j + 1], cwd, depth + 1)
+        if prog in SHELLS and depth < 4:
+            j = next((k for k in range(1, len(toks)) if re.fullmatch(r'-[a-zA-Z]*c[a-zA-Z]*', toks[k])), None)
+            j = None if j is None else next((k for k in range(j + 1, len(toks)) if not toks[k].startswith('-')), None)
+            if j is not None:
+                check_bash(toks[j], cwd, depth + 1, whole)
+            continue
+        if prog == 'eval' and depth < 4:
+            check_bash(' '.join(toks[1:]), cwd, depth + 1, whole)
             continue
         if prog == 'cd' and len(toks) > 1:
             cwd = os.path.join(cwd, os.path.expanduser(toks[1]))
             continue
         if prog == 'gh':
-            rest = [t for t in toks[1:] if not t.startswith('-')]
-            if rest[:2] == ['pr', 'merge']:
-                raise Block('`gh pr merge`: only the owner, or the merge bot when nothing visible changes, merges '
-                            '(RULES.json "merge-rights").')
-            if rest[:1] == ['api'] and any(re.search(r'pulls/\d+/merge\b', t) for t in toks):
-                raise Block('a merge through `gh api`: only the owner or the merge bot merges (RULES.json "merge-rights").')
-            if rest[:1] == ['api'] and any(re.search(r'\b(enablePullRequestAutoMerge|mergePullRequest)\b', t) for t in toks):
-                raise Block('a merge or auto-merge through `gh api graphql`: auto-merge is the owner\'s own "land it when '
-                            'green", never an agent\'s (RULES.json "merge-rights").')
+            check_gh(toks[1:], cwd, whole)
+            continue
+        if prog == 'curl':
+            check_curl(toks[1:])
             continue
         if prog != 'git':
             continue
@@ -251,8 +404,12 @@ def check_bash(cmd, cwd, depth=0):
             check_push(args, here)
         elif sub == 'add':
             adds = True
+            if names()[1]:
+                added += added_files(args, here)
         elif sub == 'commit':
-            check_commit(args, here, adds)
+            check_commit(args, here, adds, added)
+        elif sub in ('tag', 'notes', 'merge'):
+            check_text(' '.join(args), f'the git {sub} command')
 
 def check_raw(cmd, cwd):
     for part in re.split(r'&&|\|\||[;|\n]', cmd):
@@ -307,26 +464,25 @@ def main():
     sys.exit(0)
 
 
+def unread():
+    salt, hashes, _ = names()
+    if salt and hashes:
+        return False
+    print('::error::.claude/hooks/names.json cannot be read, or holds no salt or no hash: nothing would be looked for')
+    return True
+
+
 def scan(root='.'):
-    try:
-        d = json.load(open(os.path.join(HERE, 'names.json'), encoding='utf-8'))
-        assert isinstance(d['salt'], str) and isinstance(d['hashes'], list)
-    except Exception as e:
-        print(f'::error::.claude/hooks/names.json cannot be read ({type(e).__name__}: {e})')
+    if unread():
         return 1
-    if not d['hashes']:
-        print('names: the list is empty (nothing to scan for)')
-        return 0
     files = subprocess.run(['git', '-C', root, 'ls-files', '-z'], capture_output=True, text=True, check=True).stdout.split('\0')
     bad = 0
     for f in filter(None, files):
         p = os.path.join(root, f)
-        if f.endswith('.claude/hooks/names.json') or not os.path.isfile(p) or os.path.getsize(p) > 4_000_000:
+        if f.endswith('.claude/hooks/names.json') or not os.path.isfile(p):
             continue
-        b = open(p, 'rb').read()
-        if b'\0' in b[:8192]:
-            continue
-        h = banned_in(f + '\n' + b.decode('utf-8', 'replace'))
+        b = open(p, 'rb').read() if os.path.getsize(p) <= 4_000_000 else b''
+        h = banned_in(f if b'\0' in b[:8192] else f + '\n' + b.decode('utf-8', 'replace'))
         if h:
             print(f'::error::{f}: a banned name (names.json {h}...). RULES.json "naming"')
             bad = 1
@@ -335,15 +491,8 @@ def scan(root='.'):
 
 
 def messages(root='.', base=None, event=None):
-    try:
-        salt, hashes, _ = names()
-        assert isinstance(salt, str) and salt
-    except Exception as e:
-        print(f'::error::.claude/hooks/names.json cannot be read ({type(e).__name__}: {e})')
+    if unread():
         return 1
-    if not hashes:
-        print('messages: the list is empty (nothing to scan for)')
-        return 0
     g = lambda *a: subprocess.run(['git', '-C', root, *a], capture_output=True, text=True)
     if base is None:
         r = g('merge-base', 'HEAD', 'origin/main')
@@ -377,11 +526,7 @@ def messages(root='.', base=None, event=None):
 
 
 def text_check(stream=None):
-    try:
-        salt, hashes, _ = names()
-        assert isinstance(salt, str) and salt
-    except Exception as e:
-        print(f'::error::.claude/hooks/names.json cannot be read ({type(e).__name__}: {e})')
+    if unread():
         return 1
     h = banned_in((stream or sys.stdin).read())
     if h:

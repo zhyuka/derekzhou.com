@@ -23,7 +23,6 @@
     skySun(V, w, L);
     moonStep(SIM.t + SKY.dt);
     skyPaint(V);
-    if (REC && SIM.t - SKY.recT >= 1) { SKY.recT = SIM.t; if (!REC.cycle) REC.cycle = []; if (REC.cycle.length < 4000) REC.cycle.push([+SIM.t.toFixed(1), A.id, B.id, +k.toFixed(3), +q.toFixed(3), +q.toFixed(3), SKYI.group, SKYI.words, +SKY.ceil.toFixed(3)]); }
   }
   function skyFxPlace(a, b, q, fx, rise) {
     for (var j = 2; j < 4; j++) { var ia = a[j] > 0, ib = b[j] > 0; fx[j] = ia || ib ? 1 : 0; rise[j - 2] = ia && ib ? 1 : ia ? 1 - q : ib ? q : 0; }

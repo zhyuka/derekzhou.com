@@ -12,7 +12,5 @@
   if (!canvas || typeof WebGL2RenderingContext === 'undefined') return;
 
   function attr(n) { return root.getAttribute(n); }
-  var OPT = { realm: null, seed: null, t: null, ss: null, still: false, dev: false, dur: null, nogov: false, dtmax: null, order: null,
-    sw: null, cvs: null, skyScene: null, skyNext: null, skyDt: null };
   var HOUR = attr('data-sky') || 'day';
 

@@ -18,8 +18,7 @@
     ["v = (document", "v = /** @type {HTMLVideoElement | null} */ (document"],
     ["var BIRDS = (", "var BIRDS = /** @type {BirdsModule} */ ("],
     ["var BIRDL = (", "var BIRDL = /** @type {BirdsModule} */ ("],
-    ["    var l = (", "    var l = /** @type {HTMLLinkElement} */ ("],
-    ["= (window.", "= /** @type {Screen | {width?: number, height?: number}} */ (window."]
+    ["    var l = (", "    var l = /** @type {HTMLLinkElement} */ ("]
   ],
   "inkbirds.js": [
     [", BW = (BI", ", BW = /** @type {Array<[number, Array<Array<number>>]>} */ (BI"]

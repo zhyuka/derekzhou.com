@@ -1,6 +1,4 @@
   var gl = null, EXT = ({}), FLOAT_RT = false, FLOAT32_RT = false, HALF = 0, LOST = false, DEFS = '', AAS = 0, AASUP = [];
-  var STILLMODE = false;
-  var DEVMODE = false;
   function getGL() {
     gl = canvas.getContext('webgl2', { antialias: false, alpha: PRE.want,
       depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'default' });

@@ -44,12 +44,11 @@
     if (F) gl.deleteFramebuffer(F); if (R) gl.deleteTexture(R); if (T) gl.deleteTexture(T); if (P) gl.deleteProgram(P); if (Q.vs) gl.deleteShader(Q.vs); if (Q.fs) gl.deleteShader(Q.fs);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.useProgram(null);
     if (Q.late) { gl.bindTexture(gl.TEXTURE_2D, t2); gl.activeTexture(au); }
-    if (SW.vol16 === 0) VOL16 = false; else if (SW.vol16 === 1) VOL16 = true;
   }
   function probeOwed() {
     if (!PFW) return true;
     if (EXT.parWK && !gl.getProgramParameter(PFW.P, EXT.parWK.COMPLETION_STATUS_KHR)) return false;
-    var tq = clockNow(); PFW.late = true; probeRead(PFW); vtmpMake(); BOOT.probe1 = clockNow() - tq;
+    PFW.late = true; probeRead(PFW); vtmpMake();
     return true;
   }
   function vtmpMake() {

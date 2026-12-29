@@ -1,9 +1,9 @@
-import { test, assert, fs, os, path, vm, crypto, execFileSync, ROOT, TMP, WORLD, cut, golden, md5, upd, digest, STREAMS, VEC, fileURLToPath } from '../unit-lib.mjs';
+import { test, assert, vm, WORLD, cut } from '../unit-lib.mjs';
 
 const MOVE = cut(WORLD, '  function onMove(e) {', '  function onUp(e) {');
 const GAIN = /\n(\s*var G = \(PI \/ 2\) \/ Math\.max\(OUT\.cssW \|\| 800, 240\),)/.exec(WORLD);
 function dragging(type = 'mouse', mode = 'none') {
-  return vm.runInThisContext('(function (TYPE, MODE) {\n  \'use strict\';\n  var DRAG = { id: 1, x0: 100, y0: 100, x: 100, y: 100, on: false, type: TYPE }, TOUCHMODE = MODE, DOMQ = {}, running = true, REC = null,\n' +
+  return vm.runInThisContext('(function (TYPE, MODE) {\n  \'use strict\';\n  var DRAG = { id: 1, x0: 100, y0: 100, x: 100, y: 100, on: false, type: TYPE }, TOUCHMODE = MODE, DOMQ = {}, running = true,\n' +
     '    INP = { dx: 0, dy: 0, down: false }, REL = { n: 0, lat: 0 }, RS_TOUCH = 20, root = { setPointerCapture: function () {} };\n  function domNext() {}\n  function relAdd() {}\n' + MOVE +
     '\n  return { move: function (x, y) { onMove({ pointerId: 1, clientX: x, clientY: y, timeStamp: 0 }); }, on: function () { return DRAG.on; }, inp: INP };\n})')(type, mode);
 }
@@ -31,10 +31,10 @@ const ADV = cut(WORLD, '  var TSCALE = 1;', '  function visitBuilt');
 const MOVE2 = cut(WORLD, '  function onMove(e) {', '  function onClick(e) {');
 function flying(phase, boot = false) {
   return vm.runInThisContext('(function (PHASE, BOOT) {\n  \'use strict\';\n' +
-    '  var PI = Math.PI, DEG = PI / 180, SIM_DT = 1 / 60, DTMAX = 0.1, NMAX = Math.ceil(DTMAX / SIM_DT) + 2, TH_MAX = 35 * DEG, DEVMODE = false, shown = true, SEEDR = 1, J = { seed: 1 };\n' +
+    '  var PI = Math.PI, DEG = PI / 180, SIM_DT = 1 / 60, DTMAX = 0.1, NMAX = Math.ceil(DTMAX / SIM_DT) + 2, TH_MAX = 35 * DEG, shown = true, SEEDR = 1, J = { seed: 1 };\n' +
     '  var CLK = new Float64Array([0, -1]), SIM = { acc: PHASE * SIM_DT, alpha: 0, t: 0, V: BOOT ? null : {} }, OUT = { cssW: 1000 };\n' +
     '  var INP = { dx: 0, dy: 0, down: true, rel: false, evT0: 0, fx: 0, fy: 0, ft: 0, relAny: false, held: false, qx: 0, qy: 0 }, DRAG = { id: 1, x0: 0, y0: 0, x: 0, y: 0, on: true, type: \'mouse\' };\n' +
-    '  var TOUCHMODE = \'none\', DOMQ = {}, running = true, REC = null, root = {}, coast = null, drawnTh = 0, HOLD_S = 0.5, FCOL = { on: false }, CLICKQ = [], SUPPRESS = false, SUPPRESS_F = 0, FRAMEN = 0, window = { removeEventListener: function () {} };\n' +
+    '  var TOUCHMODE = \'none\', DOMQ = {}, running = true, root = {}, coast = null, drawnTh = 0, HOLD_S = 0.5, FCOL = { on: false }, CLICKQ = [], SUPPRESS = false, SUPPRESS_F = 0, FRAMEN = 0, window = { removeEventListener: function () {} };\n' +
     '  function onLink() { return false; }\n' +
     '  function S() { return { yawV: 0, thU: 0, ring: new Float32Array(12), ringP: new Float32Array(12), ringT: new Float32Array(12), ri: 0, om: 0, omP: 0, since: 0, lastIn: 0, auto: 0, idleAfter: 0 }; }\n' +
     '  var CS = S(), CSP = S();\n' +

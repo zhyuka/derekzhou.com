@@ -17,6 +17,10 @@ permissions:
   issues: write
   statuses: read
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   merge:
     if: >-
@@ -32,6 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || 'main' }}
           sparse-checkout: |
             .github/ci

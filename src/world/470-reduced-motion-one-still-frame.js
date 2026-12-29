@@ -2,7 +2,7 @@
   function reduced() { return !!(MQ && MQ.matches); }
   function onMotionPref() {
     hoverSync();
-    if (STILLMODE || LOST || DEAD) return;
+    if (LOST || DEAD) return;
     if (forced()) { if (reduced()) { if (DRAG.id !== -1) endDrag(false); } else if (!FRUN) { DOMQ.fc = true; domNext(); } return; }
     if (reduced()) { if (DRAG.id !== -1) endDrag(false); if (READY && shown) { stop(); STILLTS = -1; NEEDSIZE = true; stillNext(); } else start(); } else start();
   }
@@ -47,7 +47,7 @@
     r = own ? finish(P) : progDone(P);
     if (r === LOSTP) return;
     if (own) { P.doneAt = +clockNow().toFixed(1); LATEB.fin = FRAMEN; }
-    if (!r) { LATEB.dead = true; if (own) { BIRDL = null; INKWAIT = false; } recMark('ink birds: ' + P.name + ' will not link here (forced colours)'); }
+    if (!r) { LATEB.dead = true; if (own) { BIRDL = null; INKWAIT = false; } }
   }
   function fframe(ts) {
     FRAF = 0;
@@ -56,7 +56,7 @@
     if (!BIRDS && !BIRDL && !LATEB.dead) makeBirds();
     var M = LATEB.dead ? null : BIRDS || BIRDL;
     if (!M) { FRUN = false; return; }
-    var still = reduced() && !STILLMODE;
+    var still = reduced();
     FRAF = requestAnimationFrame(fframe);
     if (!forced()) return;
     var dt = FCLK < 0 ? 0 : Math.min(ts - FCLK, 100) / 1000; FCLK = ts;

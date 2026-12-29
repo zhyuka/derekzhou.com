@@ -14,7 +14,7 @@
   var SKY_CLOUDK = ['clLit', 'clShade', 'clDeep', 'clRim'];
   var SKY = { seed: null, hour: null, V: null, ids: [], land: {}, seq: [], visits: {}, rO: null, rV: null, sets: {}, dt: 0,
     i: -1, e: null, pair: '', A: null, B: null, X: null, Y: null, k: 0, q: 0, x: 0, half: 0, gen: 0, pgen: 0, far: false,
-    baseLab: null, recT: -1e9, skyS: new Float32Array(3), fx: new Float32Array(8), rise: new Float32Array(2), sunVis: 1, ceil: 2, moonD: null };
+    baseLab: null, skyS: new Float32Array(3), fx: new Float32Array(8), rise: new Float32Array(2), sunVis: 1, ceil: 2, moonD: null };
   var SKYI = { id: -1, k: 0, words: 'light', sky: '', next: '', group: '' };
   function ss01(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
   function angd(a, b) { var d = ((a - b + 180) % 360 + 360) % 360 - 180; return d; }

@@ -12,6 +12,9 @@ permissions:
 concurrency:
   group: iphone-lab-${{ github.ref }}
   cancel-in-progress: true
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
 jobs:
   iphone:
     runs-on: macos-15-intel
@@ -20,6 +23,7 @@ jobs:
       HAS_KEY: ${{ secrets.GCP_TESTLAB_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - name: The page
         id: plan
         env:

@@ -9,13 +9,13 @@ const CRUISE = cut(WORLD, '  var CW_S = [', '\n  function flightParams') + '\n' 
 const CELLOFF = cut(WORLD, '  function cellOff(', '\n  }\n', true);
 const MAKE_SRC = ('(function (G, OBST, AW) {\n  \'use strict\';\n' +
   '  function airW() { return AW; }\n  function cellLift() { return 0; }\n' + CELLOFF + '\n' +
-  '  var PI = Math.PI, DEG = PI / 180, DEVMODE = false, POSE = null, NOAUTO = false, shown = true, STILLMODE = false, SEEDR = 1, J = { seed: 1 }, VSTAGES = [], BIRDS = null, DTMAX = 0.1, SW = {};\n' +
-  '  var OUT = { cssW: 1000 }; var REC = null, REL = { n: 0 }, px = 0, py = 0, pd = false, CLK = new Float64Array([0, -1]);\n' +
+  '  var PI = Math.PI, DEG = PI / 180, NOAUTO = false, shown = true, SEEDR = 1, J = { seed: 1 }, VSTAGES = [], BIRDS = null, DTMAX = 0.1;\n' +
+  '  var OUT = { cssW: 1000 }; var REL = { n: 0 }, px = 0, py = 0, pd = false, CLK = new Float64Array([0, -1]);\n' +
   '  var INP = { dx: 0, dy: 0, down: false, rel: false, n: 0, lastDx: 0, evT0: 0, fx: 0, fy: 0, ft: 0, relAny: false, held: false, qx: 0, qy: 0 };\n' +
   '  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }\n  function lerp(a, b, t) { return a + (b - a) * t; }\n  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }\n' +
   '  function angDiff(a, b) { var d = (a - b) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; }\n  function hfl() { return 0.5; }\n  function ihash(x) { return x; }\n' +
   '  function groundAt(V, x, z) { return G.groundAt(x, z); }\n  function fogTopAt() { return -Infinity; }\n  function kwAt(x, z) { return [0, 0, 0, G.seaW(x, z)]; }\n  function airHeading0() { return 0.7; }\n' +
-  '  function planVisit() {}\n  function kwFollow() {}\n  function kwUpload() {}\n  function groundCache() {}\n  function climateLight() {}\n  function directorStep() {}\n  function envSolids() {}\n  function pitchLook() {}\n  function devTrace() {}\n' +
+  '  function planVisit() {}\n  function kwFollow() {}\n  function kwUpload() {}\n  function groundCache() {}\n  function climateLight() {}\n  function directorStep() {}\n  function envSolids() {}\n  function pitchLook() {}\n' +
   '  var V = { k: 0, st: 0, speed: 12, clear: [7, 14, 45], def: { clear: [7, 14, 45], cruise: [14, 32], margin: 12, marginB: 26 }, margin: 12, cellList: OBST };\n' +
   '  function worldAt() { return { V: V, u: 0 }; }\n' +
   CRUISE + '\n' + FLIGHT + '\n' + INPUT +
@@ -55,7 +55,7 @@ function face(L, x, y, z, t = 0, aw = [0, 0]) {
   return m;
 }
 function dragged(seed, secs, real) {
-  const L = solids(seed, real), AW = AWS[seed % AWS.length], F = MAKE(G, L, AW), { SIM, CS, INP } = F, r = lcg(seed * 2654435761);
+  const L = solids(seed, real), AW = AWS[seed % AWS.length], F = MAKE(G, L, AW), { SIM, CS } = F, r = lcg(seed * 2654435761);
   const CL = L.map((C) => ({ air: C.air, dL: C.dL, obst: C.obst.filter((o) => o.cloud) }));
   let drag = null, turnSteps = 0, turnPlans = 0, flips = 0, lastSv = 0, jerk = 0, lastAy = 0, near = 1e9, nearCl = 1e9;
   for (let k = 0; k < secs * 60; k++) {

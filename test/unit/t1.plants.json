@@ -1,0 +1,8 @@
+{
+  "test/unit/t1.mjs": [
+    {"file": ".github/ci/t1.mjs", "find": "if (!mine.length) {", "with": "if (false) {", "why": "a shard with no case says frames identical and passes"},
+    {"file": ".github/workflows/gate.yml", "find": "          T1_SHARDS: '4'", "with": "          T1_SHARDS: '3'", "why": "the verdict waits for one shard fewer than T1 has"},
+    {"file": ".github/ci/harness.mjs", "find": "rels.length && rels.every((x) => HINTS.has(x)) ? '' : tag", "with": "rels.some((x) => HINTS.has(x)) ? '' : tag", "why": "a stylesheet with a hint beside it dropped from the DOM T1 compares"},
+    {"file": ".github/ci/harness.mjs", "find": "/^(description$|og:|twitter:)/i", "with": "/^(description$|og:)/i", "why": "a changed twitter card is not seen by T1"}
+  ]
+}
