@@ -234,7 +234,8 @@ header, not the smoke's user agent, which anyone can copy.
 The openings' stills (the world's first frames, baked by tools/gpu/bake-stills.js, #197) are not
 in the repository: each served build's set is a release of it, `stills-<key>` with one asset `stills.pack`, where the
 key is tools/stills.mjs worldKey, a sha256 of the plain build but its stills and build.txt.
-The Cloudflare build fetches its own key's set with STILLS_TOKEN (a Pages secret) and ships without it on any failure.
+The Cloudflare build fetches its own key's set with STILLS_TOKEN (a Pages variable of type Text, not Secret: the
+owner's steps below) and ships without it on any failure.
 The key is the whole served build, so any served change (a sound, a stylesheet, a font) is a new key, and a set is
 only ever its own world's:
 - stills.yml, after every green Gate run on main: is the set for the tip's key up (one request)? Then the tip's commit
