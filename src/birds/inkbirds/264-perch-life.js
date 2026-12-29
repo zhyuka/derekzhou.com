@@ -1,4 +1,4 @@
-  var PT_UP = [68, 85], PT_LEAN = [45, 60], PT_MID = [60, 68], PT_D = [0.3, 0.6], PT_GAP = [6, 20];
+  var PT_UP = [18, 18], PT_LEAN = [18, 18], PT_MID = [18, 18], PT_D = [0.3, 0.6], PT_GAP = [6, 20];
   function ptInit(b) {
     var P = b.P; P.ptK = b.vK + 1501 + 31 * Math.floor(t * 61); var u = 0.5 + 0.5 * nz(P.ptK);
     P.ptB = P.up || u < 2 / 3 ? PT_UP : u < 11 / 12 ? PT_LEAN : PT_MID;
@@ -181,7 +181,7 @@
       PW.ptrStill = sp < PJ_SLOW ? PW.ptrStill + dt : 0;
       if (sp > PJ_JAB) jab(PTR.x, PTR.y, sp);
     }
-    if (HOST.clicks) { HOST.clicks(CLKQ); for (var i = 0; i + 1 < CLKQ.length; i += 2) clickBird(CLKQ[i], CLKQ[i + 1], C); }
+    if (HOST.clicks) { HOST.clicks(CLKQ); if (CLKQ.length > 1) while (SEEDI < SEEDQ.length) seedMore(); for (var i = 0; i + 1 < CLKQ.length; i += 2) clickBird(CLKQ[i], CLKQ[i + 1], C); }
   }
   function jab(x, y, sp) {
     if (t - PW.jabT < 30) return;

@@ -141,16 +141,17 @@ function births(script, sc, n, cut, turn) {
   return B;
 }
 
-test('bird-first: the visit\'s seed spread over its first steps after the cut: every bird made as the seed made it all at once, bit for bit, each flock whole, the near flocks and the first arrival in the seed\'s own step, every list in the seed\'s order, all in by the tenth step', () => {
+test('bird-first: the visit\'s seed spread over its first steps after the cut: every bird made as the seed made it all at once, bit for bit, each flock whole, the near flocks and the first arrival in the seed\'s own step, every list in the seed\'s order, all in by the tenth step, and every bird made after it, a click\'s too, made as the seed made it in the same step', () => {
   const SRC = born(fs.readFileSync(path.join(TMP, 'src', 'inkbirds.js'), 'utf8'));
   assert.equal(SRC.split(SEED_LAG).length, 2, 'the seed\'s lag found once');
   const PLAIN = SRC.replace(SEED_LAG, 'lag = false;');
   const SKY = ['fair', 'afterglow', 'firstlight', 'bluehour', 'moonlit'], WIND = [null, [6, 0], [0, -6]], CUT = [0, 1, 3, -1];
-  let n = 0, birds = 0, late = 0, maxAt = 0, fa = 0;
+  let n = 0, birds = 0, late = 0, maxAt = 0, fa = 0, after = 0;
   for (const size of FA_SIZES) for (const held of [false, true]) for (const wind of WIND) for (const s2 of [0, 1]) {
-    const sky = SKY[n % SKY.length], seed = 1 + (n * 5 + s2 * 3) % 12, cut = CUT[(n + s2) % CUT.length], turn = s2 ? { k: 2 + n % 3, sky: SKY[(n + 1) % SKY.length] } : null; n++;
-    const [P, H] = [PLAIN, SRC].map((script) => { const sc = SCENES.natural(seed, size); sc.opt.sky = sky; if (wind) sc.opt.wind = wind; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; } return births(script, sc, 16, cut, turn); });
-    const at = `${size}${held ? ' held' : ''} wind ${wind} ${sky}${turn ? ' turned to ' + turn.sky + ' at step ' + turn.k : ''} seed ${seed} cut ${cut}`;
+    const sky = SKY[n % SKY.length], seed = 1 + (n * 5 + s2 * 3) % 12, cut = CUT[(n + s2) % CUT.length], turn = s2 ? { k: 2 + n % 3, sky: SKY[(n + 1) % SKY.length] } : null, mv = (n + s2) % 3; n++;
+    const [w0, h0] = size.split('x').map(Number), c0 = Math.max(cut, 0) / 60, pointer = (t) => ({ x: w0 * (0.2 + 0.6 * ((3 * t) % 1)), y: h0 * (0.35 + 0.1 * Math.sin(9 * t)) });
+    const [P, H] = [PLAIN, SRC].map((script) => { const sc = SCENES.natural(seed, size); sc.opt.sky = sky; if (wind) sc.opt.wind = wind; if (held) { sc.opt.speed = 0; sc.opt.yaw = 0; } if (mv === 0) sc.opt.clicks = [{ t: c0 + 2.5 / 60, x: 0.5 * w0, y: 0.3 * h0 }, { t: c0 + 3.5 / 60, x: 0.3 * w0, y: 0.6 * h0 }]; if (mv === 1) sc.opt.pointer = pointer; if (mv === 2) sc.opt.drag = { t0: -1e9, t1: 1e9, rate: 0.02 }; return births(script, sc, 16, cut, turn); });
+    const at = `${size}${held ? ' held' : ''} wind ${wind} ${sky}${turn ? ' turned to ' + turn.sky + ' at step ' + turn.k : ''}${mv === 1 ? ' pointer moving' : mv === 2 ? ' eye turning' : ' two clicks'} seed ${seed} cut ${cut}`;
     const p0 = Math.min(...[...P.values()].map((o) => o.at)), seedF = new Set();
     for (const [id, o] of P) {
       if (o.at !== p0) continue;
@@ -159,13 +160,19 @@ test('bird-first: the visit\'s seed spread over its first steps after the cut: e
       birds++; maxAt = Math.max(maxAt, w.at - p0); if (w.at > p0) late++; else if (!w.fa) seedF.add(w.F);
       if (w.fa) { fa++; assert.equal(w.at, p0, `${at}: the first arrival made ${w.at - p0} steps after the seed's`); }
     }
+    for (const [id, o] of P) {
+      if (o.at === p0) continue;
+      const w = H.get(id); assert.ok(w, `${at}: bird ${id}, made at step ${o.at}, never made`);
+      assert.equal(w.at, o.at, `${at}: bird ${id} made at step ${w.at}, not ${o.at}`); assert.equal(w.s, o.s, `${at}: bird ${id}, made at step ${o.at}, made otherwise`); after++;
+    }
     for (const [id, w] of H) if (w.at - p0 <= 10 && !P.has(id)) assert.fail(`${at}: bird ${id} made that the seed did not make`);
     const fl = new Map(); for (const w of H.values()) { if (fl.has(w.F) && fl.get(w.F) !== w.at) assert.fail(`${at}: flock ${w.F} came in over two steps`); fl.set(w.F, w.at); }
     assert.ok(seedF.size <= 2, `${at}: ${seedF.size} flocks made at the seed's own step (the near two at most)`);
     assert.equal(H.ord, P.ord, `${at}: the birds in another order than the seed's`); assert.equal(H.ordF, P.ordF, `${at}: the flocks in another order than the seed's`);
   }
-  console.log(`# ${n} scenes: ${birds} birds made as the seed made them, ${late} of them after its step, the last ${maxAt} steps on; ${fa} first arrivals`);
+  console.log(`# ${n} scenes: ${birds} birds made as the seed made them, ${late} of them after its step, the last ${maxAt} steps on; ${fa} first arrivals; ${after} birds made after the seed's step, a click's among them`);
   assert.ok(late * 2 > birds && fa >= n / 2, 'the seed spread, and the first arrival reached');
+  assert.ok(after >= n / 3, `the clicks during the spread made their birds (${after})`);
   assert.ok(maxAt <= 10, `every flock in by the tenth step after the seed's (the last at ${maxAt})`);
 });
 
