@@ -144,8 +144,9 @@ A change also runs every plant whose target it touches (2026-12-11, the hub's ru
 every plant of the check. The ruleset requires `verdict`, never a job's name, so the shards' names (validate (0/10) ...) need no setting.
 
 Where CI runs (2026-11-23): nowhere on the owner's PC (the owner: "None on my PC", 2026-11-23). The repository is
-public, so GitHub's standard hosted runners are free, and every job runs on `ubuntu-latest`: the gate's static, plan,
-T1 and verdict; merge, post-deploy, scheduled, validate; the Stills look-up. test/unit/fork-guard.mjs fails on any
+public, so GitHub's standard hosted runners are free, and every job of the gate, the merge bot, the deploy and the
+bakes runs on `ubuntu-latest`; the two iPhone labs, which need Xcode, run on GitHub's macOS runners (ios-sim.yml,
+iphone-lab.yml: `macos-15`, `macos-15-intel`). test/unit/fork-guard.mjs fails on any
 job that names a self-hosted runner. (From 2026-11-06, while the repository was private and its included minutes had
 run out, every job ran on the PC: Linux ones in WSL2 labelled pc-wsl, the GPU ones on its RTX 4090, labelled
 gpu-4090 / gpu-exclusive.) With the PC went T2 and T3 (gpu.yml: base against head on Direct3D 11, the changed
