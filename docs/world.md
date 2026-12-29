@@ -1035,10 +1035,12 @@ physics: clouds/drift). It holds:
   while the visit's wind, AIR_DIR, is any of 360 deg; the drawn dunes lie
   across the visit's wind (realm-dunes.js's A.draw) and the veils run along
   it, so the sand always blows square to the crests: the maps' field steers
-  only the plan's coarse dunes and the director's cover, never drawn), the wing gusts' private 25 s timers
-  (birdwing.js) and the score's own gusts (score.js: its breeze by sky
-  is the air's table, its gusts its own until it reads the field). The
-  test fails when a listed reader is joined and still listed.
+  only the plan's coarse dunes and the director's cover, never drawn) and the wing gusts' private 25 s timers
+  (birdwing.js). The list still names the score's gusts, though the score
+  has read the field at the camera since 2026-11-25 (score.js: the feed's
+  wind; its own walks play only with no world: docs/sound.md). The
+  test fails when a listed reader it knows (the dunes, the veils, the birds,
+  the clouds, the deck) is joined and still listed.
 - The gusts (physics: air/gust-field): one field of turbulence, frozen
   and carried downwind at the mean wind (the frozen-turbulence
   hypothesis, https://glossary.ametsoc.org/wiki/Frozen_turbulence;
