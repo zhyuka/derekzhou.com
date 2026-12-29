@@ -19,10 +19,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Chromium's headless shell for the checks' playwright-core
-        run: |
-          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pwshell" playwright-core@1.49.1 >/dev/null
-          node "$RUNNER_TEMP/pwshell/node_modules/playwright-core/cli.js" install --only-shell chromium
+      - name: The checks' playwright-core and its headless Chromium
+        uses: ./.github/actions/playwright
+        with: { version: '1.49.1' }
 
       - name: The scheduled checks (tools/check.mjs --scheduled)
         run: node tools/check.mjs --scheduled

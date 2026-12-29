@@ -99,3 +99,12 @@ test('workflows: a git transfer that stalls is dropped after a minute, so action
   for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
     assert.match(fs.readFileSync(path.join(DIR, f), 'utf8'), /\nenv:\n  GIT_HTTP_LOW_SPEED_LIMIT: '1'\n  GIT_HTTP_LOW_SPEED_TIME: '60'\n/, f);
 });
+
+test('validate: the checks\' browser is the cached one, of the version the checks install without it', () => {
+  const want = new Set(fs.readdirSync(path.join(ROOT, 'tools/checks')).filter((f) => f.endsWith('.sh')).flatMap((f) => [...fs.readFileSync(path.join(ROOT, 'tools/checks', f), 'utf8').matchAll(/playwright-core@([\d.]+)/g)].map((m) => m[1])));
+  assert.equal(want.size, 1, 'one version in the checks: ' + [...want]);
+  for (const [f, n] of [['validate.yml', 2], ['scheduled.yml', 1]]) {
+    const y = fs.readFileSync(path.join(DIR, f), 'utf8'), got = [...y.matchAll(/uses: \.\/\.github\/actions\/playwright\n\s+with: \{ version: '([\d.]+)' \}/g)].map((m) => m[1]);
+    assert.deepEqual(got, Array(n).fill([...want][0]), f);
+  }
+});
