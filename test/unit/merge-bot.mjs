@@ -392,3 +392,13 @@ test('merge bot: a review holds only over every commit of the branch, past GitHu
   const r = tick(w([...old, c(999)])); assert.ok(!r.landed, 'a commit after the review, the branch\'s 121st: ' + r.out);
   assert.ok(!tick(w(old, { [`GET /compare/${M0}...${H0}?per_page=100&page=2`]: { status: 502, json: null } })).landed, 'the second page unread: no review');
 });
+
+test('merge bot: what it has said on a PR is found past the first hundred comments, so it is said once', () => {
+  const talk = Array.from({ length: 100 }, () => ({ body: 'talk' })), mark = { body: `<!-- merge-bot conflict ${H0} -->` };
+  const w = (second) => world0({ 'GET https://zip/9': { gate_ok: true, sha: H0, base: M0, site_changed: false, frames_identical: true, reason: 'r' }, [`GET /compare/${M0}...${H0}`]: { status: 'diverged', behind_by: 1 }, [`GET /compare/${M0}...${M0}`]: { status: 'identical' },
+    [`GET /compare/${M0}...${M0}?per_page=100`]: { files: [{ filename: 'RULES.json' }] }, [`GET /compare/${M0}...${H0}?per_page=100`]: { files: [{ filename: 'RULES.json' }] }, 'PUT /pulls/5/update-branch': { status: 422, json: { message: 'conflict' } },
+    'GET /issues/5/comments?per_page=100': talk, 'GET /issues/5/comments?per_page=100&page=1': talk, 'GET /issues/5/comments?per_page=100&page=2': second, 'POST /issues/5/comments': {} });
+  const said = (r) => r.calls.filter(([k]) => k === 'POST /issues/5/comments').length;
+  assert.equal(said(tick(w([]))), 1, 'not said yet: said'); assert.equal(said(tick(w([mark]))), 0, 'the 101st comment is the bot\'s own');
+  assert.equal(said(tick(w({ status: 502, json: null }))), 0, 'unread: the next tick');
+});

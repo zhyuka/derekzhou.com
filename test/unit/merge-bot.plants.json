@@ -33,6 +33,7 @@
     {"file": ".github/ci/bot-rules.mjs", "find": "(f.previous_filename ? [f.filename, f.previous_filename] : [f.filename])", "with": "[f.filename]", "why": "a PR that moves merge-bot.mjs or the names guard away lands with no review"},
     {"file": ".github/ci/merge-bot.mjs", "find": "    if (!Array.isArray(r)) return null;\n", "with": "    if (!Array.isArray(r)) return files;\n", "why": "a files list GitHub answered with an error reads as no files: a change to the bot lands with no review"},
     {"file": ".github/ci/merge-bot.mjs", "find": "if (i === 3 || !read || !(r.status >= 500 || r.status === 429)) return", "with": "if (true) return", "why": "one 502 ends the tick (cannot read main) or skips a green PR for ten minutes"},
-    {"file": ".github/ci/merge-bot.mjs", "find": "if (all.length >= c.total_commits) return", "with": "if (true) return", "why": "a commit pushed after the review, past the branch's hundredth, lands unreviewed"}
+    {"file": ".github/ci/merge-bot.mjs", "find": "if (all.length >= c.total_commits) return", "with": "if (true) return", "why": "a commit pushed after the review, past the branch's hundredth, lands unreviewed"},
+    {"file": ".github/ci/merge-bot.mjs", "find": "    if (cs.length < 100) return false;", "with": "    return false;", "why": "on a PR over 100 comments the bot says the same thing every ten minutes"}
   ]
 }

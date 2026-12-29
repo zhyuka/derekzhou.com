@@ -117,12 +117,20 @@ if (mrun && mrun.status === 'completed' && mrun.conclusion === 'failure') {
 const prs = ((await gh('GET', '/pulls?state=open&base=main&sort=created&direction=asc&per_page=100')).json || [])
   .filter((p) => p.head.ref.startsWith('claude/') && p.head.repo?.full_name === REPO && !p.draft)
   .sort((a, b) => a.number - b.number);
+async function commented(n, marker) {
+  for (let page = 1; page <= 30; page++) {
+    const cs = (await gh('GET', `/issues/${n}/comments?per_page=100&page=${page}`)).json;
+    if (!Array.isArray(cs)) { say(`#${n}: its comments could not be read: nothing said this tick`); return true; }
+    if (cs.some((c) => (c.body || '').includes(marker))) return true;
+    if (cs.length < 100) return false;
+  }
+  return true;
+}
 async function needsOwner(pr, sha, why, run) {
   const n = pr.number;
   say(`#${n}: needs the owner: ${why}`);
   const marker = `<!-- merge-bot ${sha} -->`;
-  const comments = (await gh('GET', `/issues/${n}/comments?per_page=100`)).json || [];
-  if (comments.some((c) => (c.body || '').includes(marker))) return;
+  if (await commented(n, marker)) return;
   const checks = (await gh('GET', `/commits/${sha}/check-runs?per_page=100`)).json?.check_runs || [];
   const cf = checks.find((c) => c.name === 'Cloudflare Pages')?.output?.summary || '';
   const urls = [...cf.matchAll(/href='(https:\/\/[^']+\.pages\.dev)'/g)].map((m) => m[1]);
@@ -176,8 +184,7 @@ async function updateBranch(pr, sha, why, run, files) {
   else if (!updateRefused(u.status).owner) {
     say(`#${n}: conflicts with main (${u.status}): left to its session, tried again every tick`);
     const marker = `<!-- merge-bot conflict ${sha} -->`;
-    const comments = (await gh('GET', `/issues/${n}/comments?per_page=100`)).json || [];
-    if (!comments.some((c) => (c.body || '').includes(marker))) await act(`comment #${n}`, () => gh('POST', `/issues/${n}/comments`, { body: `${marker}\n**Conflicts with main** (\`${sha.slice(0, 10)}\`): ${why}, and GitHub cannot merge main into it (${u.status}: ${u.json?.message || u.json}). Merge main into the branch; the bot lands it once its gate is green. No label: nothing waits for the owner.${FOOT}` }));
+    if (!(await commented(n, marker))) await act(`comment #${n}`, () => gh('POST', `/issues/${n}/comments`, { body: `${marker}\n**Conflicts with main** (\`${sha.slice(0, 10)}\`): ${why}, and GitHub cannot merge main into it (${u.status}: ${u.json?.message || u.json}). Merge main into the branch; the bot lands it once its gate is green. No label: nothing waits for the owner.${FOOT}` }));
   }
   else await needsOwner(pr, sha, `its branch could not be brought up to date with main (${u.status}: ${u.json?.message || u.json}); merge main into it, or MERGE_TOKEN needs Contents read/write${files.some((f) => f.startsWith('.github/workflows/')) ? ' and Workflows write' : ''}`, run);
 }
@@ -225,7 +232,7 @@ for (const pr of prs) {
   if (!t.land) {
     note(t.why);
     const marker = `<!-- merge-bot names ${sha} -->`;
-    if (t.comment && !DRY && !((await gh('GET', `/issues/${n}/comments?per_page=100`)).json || []).some((c) => (c.body || '').includes(marker)))
+    if (t.comment && !DRY && !(await commented(n, marker)))
       await act(`comment #${n}`, () => gh('POST', `/issues/${n}/comments`, { body: `${marker}\n**Not landed:** ${t.why}. Reword the title or body; the bot lands it on a later tick once they are clean (the gate need not run again).${FOOT}` }));
     continue;
   }
