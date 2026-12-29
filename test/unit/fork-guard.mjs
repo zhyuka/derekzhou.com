@@ -15,10 +15,10 @@ export function parse(src) {
     if (sec === 'on' && /^  [a-z_]+:/.test(l)) on.push(l.trim().replace(/:.*$/, ''));
     if (sec !== 'jobs') continue;
     const m = /^  ([\w-]+):\s*$/.exec(l);
-    if (m) { job = { name: m[1], runsOn: '', uses: '', if: '' }; jobs.push(job); inIf = false; continue; }
+    if (m) { job = { name: m[1], runsOn: '', uses: '', if: '', timeout: '' }; jobs.push(job); inIf = false; continue; }
     if (!job) continue;
     const k = /^    ([\w-]+):\s*(.*)$/.exec(l);
-    if (k) { inIf = k[1] === 'if' && /^>-?\s*$/.test(k[2]); if (k[1] === 'runs-on') job.runsOn = k[2]; if (k[1] === 'uses') job.uses = k[2]; if (k[1] === 'if') job.if = inIf ? '' : k[2]; continue; }
+    if (k) { inIf = k[1] === 'if' && /^>-?\s*$/.test(k[2]); if (k[1] === 'runs-on') job.runsOn = k[2]; if (k[1] === 'uses') job.uses = k[2]; if (k[1] === 'timeout-minutes') job.timeout = k[2]; if (k[1] === 'if') job.if = inIf ? '' : k[2]; continue; }
     if (inIf && /^      \S/.test(l)) job.if += ' ' + l.trim(); else inIf = false;
   }
   return { on, jobs };
@@ -88,4 +88,9 @@ test('gate: a job of a superseded run stops with it (always() alone keeps a canc
   const jobs = parse(fs.readFileSync(path.join(DIR, 'gate.yml'), 'utf8')).jobs.filter((j) => /always\(\)/.test(j.if));
   assert.ok(jobs.length >= 4, 't1, looks, paint-loads and paint');
   for (const j of jobs) assert.match(j.if, /!cancelled\(\)/, j.name);
+});
+
+test('workflows: every job says how long it may take (GitHub\'s own cap is six hours)', () => {
+  for (const f of fs.readdirSync(DIR).filter((x) => /\.ya?ml$/.test(x)))
+    for (const j of parse(fs.readFileSync(path.join(DIR, f), 'utf8')).jobs) if (!j.uses) assert.match(j.timeout, /^\d+$/, `${f}: job ${j.name} has no timeout-minutes`);
 });
