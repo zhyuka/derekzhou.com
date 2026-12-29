@@ -1,8 +1,11 @@
-import json, os, re, sys
+import os, re, sys
 root = sys.argv[1] if len(sys.argv) > 1 else 'site'
 R = lambda *p: os.path.join(root, *p)
 JS = sys.argv[2] if len(sys.argv) > 2 else root
 fails = []
+def strip_comments(s):
+    s = re.sub(r'/\*[\s\S]*?\*/', lambda m: '\n' * m.group(0).count('\n'), s or '')
+    return re.sub(r'(?m)(^|[^:\'"\\])//.*$', r'\1', s)
 def fail(rule, msg): fails.append(f'{rule}: {msg}')
 def read(p):
     try: return open(R(p), encoding='utf-8').read()
@@ -25,6 +28,10 @@ def readjs(p):
     try: return open(os.path.join(JS, p), encoding='utf-8').read()
     except FileNotFoundError: return None
 src = dict({f: readjs(f) for f in world + kit + realms + ink}, **{f: read(f) for f in wing + gen})
+for what, have, want in (('world.js', world, 1), ('realm-kit.js', kit, 1), ('the realms', realms, 2), ('inkbirds.js', ink, 1), ('the wing model', wing, len(WING))):
+    if len(have) != want: fail('0 sources', f'{what}: {len(have)} read, {want} wanted (a rule over no file holds nothing)')
+for p, s in list(html.items()) + [('_headers', headers or None)]:
+    if s is None: fail('0 sources', f'{p}: not in {root}/')
 
 for p, s in html.items():
     if s is None: continue
@@ -77,7 +84,7 @@ def csp_dirs(policy):
         w = part.split()
         if w: d.setdefault(w[0], []).append(' '.join(w[1:]))
     return d
-started = [m.group(1) for f in world for m in re.finditer(r"""new Worker\(\s*['"]/?(plan(?:\.v\d+)?\.js)['"]\s*\)""", strip_comments(src[f]) if 'strip_comments' in globals() else (src[f] or ''))]
+started = [m.group(1) for f in world for m in re.finditer(r"""new Worker\(\s*['"]/?(plan(?:\.v\d+)?\.js)['"]\s*\)""", strip_comments(src[f]))]
 if nw and len(started) != nw: fail('2b plan-worker', f'world*.v*.js: {nw} new Worker( but {len(started)} of the plan\'s worker by its literal name (plan.vN.js)')
 for t in started:
     want = ['Cache-Control: public, max-age=31536000, immutable', "Content-Security-Policy: default-src 'none'"]
@@ -100,9 +107,6 @@ for p in gen:
     if p not in started: fail('2b plan-worker', f'{p}: in the site but started by no world file')
 
 def lines(s, pat): return [(i + 1, l.strip()[:100]) for i, l in enumerate((s or '').split('\n')) if re.search(pat, l)]
-def strip_comments(s):
-    s = re.sub(r'/\*[\s\S]*?\*/', lambda m: '\n' * m.group(0).count('\n'), s or '')
-    return re.sub(r'(?m)(^|[^:\'"\\])//.*$', r'\1', s)
 ALLOWED = {'pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'pointerout', 'click', 'dragstart', 'resize', 'scroll', 'change', 'webglcontextlost', 'webglcontextrestored', 'load'}
 for f in world + kit + realms + wing + ink:
     s = src[f] or ''; c = strip_comments(s)
