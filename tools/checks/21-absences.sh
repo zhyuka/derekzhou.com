@@ -18,7 +18,7 @@ if grep -nE '&rarr;|→|role="navigation"' index.html 404.html work.html \
   echo "::error::internet body language found in the HTML"
   fail=1
 fi
-if grep -nE 'beforeunload|[^a-z]unload|visibilitychange|pagehide|mouseleave|mouseout|mouseover|mouseenter|pointerover|pointerenter|pointerleave|pointerout|onblur|\bblur\(|document\.title|rel="icon"|mousemove|keydown|keyup|keypress|IdleDetector|sessionStorage|localStorage|indexedDB|document\.cookie' $JS | grep -vE "addEventListener\('pointerout', onHoverOut, \{ capture: true, passive: true \}\)|removeEventListener\('pointerout', onHoverOut, \{ capture: true, passive: true \}\)"; then
+if grep -nE 'beforeunload|[^a-z]unload|visibilitychange|pagehide|mouseleave|mouseout|mouseover|mouseenter|pointerover|pointerenter|pointerleave|pointerout|onblur|\bblur\(|focusin|focusout|contextmenu|document\.title|rel="icon"|mousemove|keydown|keyup|keypress|IdleDetector|sessionStorage|localStorage|indexedDB|document\.cookie' $JS | grep -vE "addEventListener\('pointerout', onHoverOut, \{ capture: true, passive: true \}\)|removeEventListener\('pointerout', onHoverOut, \{ capture: true, passive: true \}\)"; then
   echo "::error::a needy behaviour (exit/idle/title/pointer handler or storage) was introduced"
   fail=1
 fi
@@ -29,6 +29,12 @@ bad = 0
 for f in files:
     s = open(f, encoding='utf-8').read()
     n = s.count('pointermove')
+    want = {'site.js': {'error', 'scroll', 'sourceopen', 'updateend'}, 'sound.js': {'click'}, 'plan.js': {'message'}}.get(f.split('/')[-1], set())
+    heard = [k for q, k in re.findall(r'addEventListener\(\s*(["\']?)([^"\',)]*)', s)]
+    if f != world and set(heard) - want:
+        print('::error::%s listens for %s (only %s; a new kind goes in this list deliberately)' % (f, sorted(set(heard) - want), sorted(want) or 'nothing')); bad = 1
+    if f != world and re.search(r'\.on[a-z]+\s*=(?!=)', s):
+        print('::error::%s sets an on* handler (listeners are added by name)' % f); bad = 1
     if f != world and n:
         print('::error::%s reads pointer moves' % f); bad = 1
     if f == world:
@@ -42,7 +48,7 @@ for f in files:
             print('::error::%s: the birds\' pointer play: onHover (pointermove) and onHoverOut (pointerout), passive, added and removed in hoverSync only' % f); bad = 1
 sys.exit(bad)
 PY
-if grep -nE 'createElement|innerHTML|outerHTML|insertAdjacentHTML|appendChild|insertBefore|replaceChildren|document\.write' $JS; then
+if grep -nE 'createElement|innerHTML|outerHTML|insertAdjacentHTML|appendChild|insertBefore|replaceChildren|replaceWith|cloneNode|importNode|insertNode|insertAdjacent|createContextualFragment|DOMParser|setHTMLUnsafe|attachShadow|textContent|innerText|\.(append|prepend|before)\(|document\.write' $JS; then
   echo "::error::DOM built in script — the canvas and every element live in index.html"
   fail=1
 fi
@@ -126,7 +132,7 @@ if grep -nE 'cursor *:' $CSS; then
   echo "::error::a cursor rule in $CSS — OS cursors only"
   fail=1
 fi
-if grep -nE 'window\.__|window\.claude|\bconsole\.' $JS; then
+if grep -nE 'window\.__|window\.claude|\b(window|self|globalThis)\[|\bconsole\.' $JS; then
   echo "::error::a dev hook, a record or a console call in the shipped scripts"
   fail=1
 fi

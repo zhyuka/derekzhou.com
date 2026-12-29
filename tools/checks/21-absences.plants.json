@@ -14,6 +14,8 @@
     {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch(url + '?again'); fetch(url)", "why": "a second fetch by site.js"},
     {"file": "build/site/site.js", "find": "fetch(url)", "with": "fetch(url); import('/x.js')", "why": "a script fetched and run by a dynamic import"},
     {"file": "build/site/work.html", "find": "<body>", "with": "<body><audio src=\"/x.mp3\"></audio>", "why": "sound in /work's page"},
-    {"file": "build/site/hour.js", "find": "pre.href = url;", "with": "pre.href = url; new Image().src = '/x.gif';", "why": "a request made by an image no page shows"}
+    {"file": "build/site/hour.js", "find": "pre.href = url;", "with": "pre.href = url; new Image().src = '/x.gif';", "why": "a request made by an image no page shows"},
+    {"file": "build/site/site.js", "find": "fetch(url)", "with": "document.body.append(url); fetch(url)", "why": "text put in the page by a script"},
+    {"file": "build/site/site.js", "find": "fetch(url)", "with": "window.addEventListener('focus', url); fetch(url)", "why": "a listener of a kind the page's script does not have"}
   ]
 }
