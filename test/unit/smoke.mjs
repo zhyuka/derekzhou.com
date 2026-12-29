@@ -111,3 +111,26 @@ test('smoke: the set scripts, against a stand-in site: with sets, with none, a c
     assert.ok(r.every(([ok, m]) => !ok && / 404/.test(m)), 'still 404 after the wait: fails');
   } finally { srv.close(); }
 });
+
+test('smoke: a dropped connection is asked again; no answer at all is a failure with its reason, never a crash with no report', async () => {
+  const http = await import('node:http'), os = await import('node:os'), { spawn } = await import('node:child_process');
+  const SHA = 'a'.repeat(40), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-net-')), report = path.join(dir, 'r.json');
+  fs.writeFileSync(path.join(dir, '_headers'), ''); fs.writeFileSync(path.join(dir, 'index.html'), '<title>t</title>');
+  const smoke = async (drops) => {
+    let homes = 0;
+    const srv = http.createServer((q, r) => {
+      if (q.url === '/' && homes++ < drops) return q.socket.destroy();
+      if (q.url === '/build.txt') return r.end(SHA + '\n');
+      r.writeHead(q.url === '/' ? 200 : 404); r.end('404');
+    });
+    await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+    const c = spawn(process.execPath, [path.join(ROOT, '.github/ci/smoke.mjs'), '--url', 'http://127.0.0.1:' + srv.address().port, '--site', dir, '--sha', SHA, '--timeout', '1', '--retry', '10', '--out', report], { stdio: 'ignore', env: { ...process.env, GITHUB_ACTIONS: '', GITHUB_STEP_SUMMARY: '' } });
+    await new Promise((ok) => c.on('close', ok)); srv.closeAllConnections(); srv.close();
+    const j = JSON.parse(fs.readFileSync(report, 'utf8')); fs.rmSync(report); return j;
+  };
+  try {
+    const once = await smoke(1), never = await smoke(99);
+    assert.ok(once.ok.includes('/ answers 200'), JSON.stringify(once.fail));
+    assert.ok(never.fail.some((m) => /^\/ answers no answer: \w+/.test(m)), JSON.stringify(never.fail));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -4,6 +4,17 @@ export const SET_SCRIPT = /^(hour|world)\.[0-9a-f]{8}\.js$/, NAMED = /\/[a-z0-9-
 export const unset = (t) => t.replace(/\/assets\/(still|clip)\/[0-9a-f]{8}\//g, '/assets/$1/').replace(/\\\/assets\\\/(still|clip)\\\/[0-9a-f]{8}\\\//g, '\\/assets\\/$1\\/');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+export async function tried(what, ask, { tries = 3, every = 2000 } = {}) {
+  for (let i = 1; ; i++) {
+    try { return await ask(); } catch (e) {
+      const why = String(e.cause?.code || e.cause?.message || e.message || e);
+      console.log(`${what}: no answer (${why})${i < tries ? ', asked again' : ''}`);
+      if (i >= tries) return { status: 0, headers: new Headers(), body: Buffer.from('no answer: ' + why) };
+      await sleep(every * i);
+    }
+  }
+}
+
 export async function again(p, ask, { wait = 60000, every = 5000 } = {}) {
   const t0 = Date.now(); let x = await ask();
   while (x && x.status === 404 && NAMED.test(p) && Date.now() - t0 < wait) { await sleep(every); x = await ask(); }
