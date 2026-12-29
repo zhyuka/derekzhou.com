@@ -27,6 +27,13 @@ export async function again(p, ask, { wait = 60000, every = 5000 } = {}) {
   return x;
 }
 
+export async function settled({ home, want, ask, wait = 60000, every = 5000 }) {
+  const mine = want.filter((r) => NAMED.test(r) && !SET_SCRIPT.test(r.slice(1))), old = (h) => h.status === 200 && mine.some((r) => !h.body.toString().includes('"' + r + '"'));
+  const t0 = Date.now();
+  while (old(home) && Date.now() - t0 < wait) { await sleep(every); home = await ask(); }
+  return { home, old: old(home) };
+}
+
 export async function setScripts({ names, mine, refs, raw, wait, every }) {
   const out = [];
   for (const n of names) {
