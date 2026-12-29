@@ -30,15 +30,17 @@ function d2(a, b, c) { let m = 0; for (let i = 0; i < NV; i++) { const p = sh(a,
 const EXTRA = { cursor: [12] };
 function seedsOf(cs) { const n = Math.max(SEEDS, 6), out = []; for (let s = 1; s <= n; s++) out.push(s); for (const s of EXTRA[cs] || []) if (s > n) out.push(s); return out; }
 function jumps(hz, scenes, states) {
-  const k60 = (60 / hz) ** 2; let worst = { f: 0 }, worstB = { b: 0 };
+  const k60 = (60 / hz) ** 2, held = Object.fromEntries(scenes.map((cs) => [cs, 0])); let worst = { f: 0 }, worstB = { b: 0 };
   for (const cs of scenes) for (const size of CI_SIZES) for (const seed of seedsOf(cs)) for (const F of run(cs, seed, hz, 24, null, size).values())
     for (let n = 1; n < F.length - 1; n++) {
       const a = F[n - 1], b = F[n], c = F[n + 1]; if (a.k < 10 || b.k !== a.k + 1 || c.k !== b.k + 1 || b.span < 6 || (states && !states.includes(b.st) && !(b.st === 'fly' && states.includes('takeoff') && b.lv <= 2 * hz))) continue;
       const lim = 0.25 * k60 * Math.max(1, ((RATE[b.kind] || 2) / 1.95) ** 2) * 1.2, f = d2(a, b, c) / b.span / lim;
       const bb = Math.hypot(a.hb[0] - 2 * b.hb[0] + c.hb[0], a.hb[1] - 2 * b.hb[1] + c.hb[1]) / b.span / (0.1 * Math.max(k60, 0.3));
-      if (f > worst.f) worst = { f, at: `${cs} ${size} ${seed} frame ${b.k} ${b.st}` };
+      held[cs]++; if (f > worst.f) worst = { f, at: `${cs} ${size} ${seed} frame ${b.k} ${b.st}` };
       if (bb > worstB.b) worstB = { b: bb, at: `${cs} ${size} ${seed} frame ${b.k} ${b.st}` };
     }
+  console.log(`# ${hz} Hz: frames held to the bounds, by scene: ${scenes.map((cs) => `${cs} ${held[cs]}`).join(', ')}`);
+  for (const cs of scenes) assert.ok(held[cs] >= 100 * hz, `${hz} Hz, ${cs}: only ${held[cs]} frames measured (${100 * hz} at least)`);
   return { worst, worstB };
 }
 
