@@ -2,9 +2,10 @@
 
 <!-- Moved word for word from CLAUDE.md's section "JS" (restructure step 7, 2026-11-06). -->
 
-The scripts, one job each, in this order (CI step "The world's page
-loads in order" and world_rules.py's rule 5; every script tag carries
-data-cfasync="false", so Rocket Loader leaves the order as served):
+The home page's scripts, in this order (CI step "The world's page
+loads in order", tools/checks/20-script-order.sh; every script tag carries
+data-cfasync="false", so Rocket Loader leaves the order as served:
+world_rules.py's rule 1). /work loads site.js alone, 404.html hour.js alone:
 
 1. hour.js — in the head, before the first paint (tiny,
    Early-Hinted): which time of day the world opens on (data-sky,
@@ -61,8 +62,10 @@ data-cfasync="false", so Rocket Loader leaves the order as served):
 5. facetform.js, facetpose.js, wingmodel.js, model.js, labbird.js,
    birdwing.js — the ink birds' wing model (src/birds/model/; deferred,
    fetchpriority="low", in that order; each puts its one global on self).
-6. inkbirds.js — the ink birds (deferred, fetchpriority="low", last,
+6. inkbirds.js — the ink birds (deferred, fetchpriority="low",
    minified: they take the sky whenever they come).
+7. score.js — the score the sound icon plays (deferred, fetchpriority="low",
+   last, minified; only defines window.SCORE until a press: docs/sound.md).
 
 Progressive enhancement throughout: with JS off, the page is the
 typography on the still day sky.

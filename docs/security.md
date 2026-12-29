@@ -82,7 +82,11 @@ in either quotes), a polyline or a birds.vN.js named in index.html,
 404.html or \_headers; on a .bird rule or a [class=bird] selector in the
 stylesheet; or on skyAir, SKYAIR, handover, handTo, HASSVG, DISSOLVE_S,
 bootWaitWhy or handoverToldMs in any script; CI step "The world's page
-loads in order" fails on a bird class or a polyline in the page too.
+loads in order" fails on a bird class or a polyline in the page too, and
+holds the script order (the world and the kits first, parser-blocking after
+the footer (the first-paint hold), fetchpriority high, then the wing model,
+the ink birds and the score, deferred, low; the head's one link rel=expect
+blocking=render; no script async).
 CI step "The world's rules" (world_rules.py) adds: every script tag
 tagged for Rocket Loader; every home-scope CSP (and 404.html's meta)
 with exactly script-src 'self' https://static.cloudflareinsights.com and
@@ -90,10 +94,7 @@ connect-src https://cloudflareinsights.com
 https://derekzhou.com/cdn-cgi/rum, and none on /*; no diagnostics,
 control or lab page; the world's
 listeners only in world.js and only by name (its two on the plan's
-worker, its answer and its failure, one each); the script order (the
-world and the kits first, parser-blocking after the footer (the
-first-paint hold), fetchpriority high, then the wing model and the ink
-birds, deferred, low; the head's one link rel=expect blocking=render; no script async); the plan's worker (rule 2b: at most one, plan.js,
+worker, its answer and its failure, one each); the plan's worker (rule 2b: at most one, plan.js,
 by its literal name; its block in \_headers exactly its immutable cache
 and default-src 'none', worker-src exactly 'self' where it is started;
 its code the world's own spans verbatim, stamped with their md5; rule 4:
