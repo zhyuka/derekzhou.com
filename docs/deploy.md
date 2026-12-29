@@ -165,6 +165,11 @@ T1's base records are cached by the
 runner's image (ImageOS) as well as its OS and architecture, so a record rendered in WSL is never compared with a
 hosted runner's frames.
 
+What keeps a job from hanging (2026-12-29; test/unit/fork-guard.mjs holds it): every job has a time cap (a validate shard
+60 minutes, a prove runner 120, the weekly job 360); a git transfer that brings nothing for 60 s is given up and
+actions/checkout tries again (GIT_HTTP_LOW_SPEED_TIME); T1, the looks and the paint stop with the gate a newer push
+cancels (`!cancelled()`); and no checkout leaves its token on the disk but where a later step fetches main.
+
 T1 on four runners (2026-11-24): T1's four shards ran as four processes on one 4-core hosted runner, 400-435 s each,
 the gate's longest job once validate was sharded. They are a matrix now, a shard a runner (gate.yml's t1, `t1 (N/4)`):
 each restores and saves its own record (the cache key ends -s<N>), hands off its own artifact gate-t1-s<N>, and writes
