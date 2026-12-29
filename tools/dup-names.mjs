@@ -5,26 +5,25 @@ import { createRequire } from 'node:module';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const acorn = createRequire(import.meta.url)(path.join(ROOT, 'node_modules', 'acorn'));
-const SRC = path.join(ROOT, 'src'), DEV = path.join(SRC, 'dev');
+const SRC = path.join(ROOT, 'src');
 
-const PART = /^\d{3}-[a-z0-9-]+\.js$/, STUB = /^\d{3}-[a-z0-9-]+\.ship\.js$/;
+const PART = /^\d{3}-[a-z0-9-]+\.js$/;
 const ls = (d, re) => (fs.existsSync(d) ? fs.readdirSync(d).filter((n) => re.test(n)) : []);
 const expand = (t, g) => t.replace(/`@glsl ([a-z0-9-]+)`/g, (_, n) => '`' + fs.readFileSync(path.join(g, n + '.glsl'), 'utf8') + '`');
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
-function pieces(dir, ship) {
-  const devDir = path.join(DEV, path.relative(SRC, dir));
-  const pick = ls(dir, PART).map((n) => path.join(dir, n)).concat(ship ? ls(dir, STUB).map((n) => path.join(dir, n)) : ls(devDir, PART).map((n) => path.join(devDir, n)));
+function pieces(dir) {
+  const pick = ls(dir, PART).map((n) => path.join(dir, n));
   pick.sort((x, y) => (path.basename(x) < path.basename(y) ? -1 : 1));
   return pick.map((f) => [rel(f), expand(fs.readFileSync(f, 'utf8'), path.join(dir, 'glsl'))]);
 }
-function scripts(ship) {
+function scripts() {
   const out = [];
   (function walk(d, top) {
     for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const p = path.join(d, e.name);
-      if (p === DEV || e.name === 'glsl') continue;
+      if (e.name === 'glsl') continue;
       if (e.isDirectory()) {
-        if (fs.existsSync(path.join(p, 'parts.json'))) out.push([JSON.parse(fs.readFileSync(path.join(p, 'parts.json'), 'utf8')).out, pieces(p, ship)]);
+        if (fs.existsSync(path.join(p, 'parts.json'))) out.push([JSON.parse(fs.readFileSync(path.join(p, 'parts.json'), 'utf8')).out, pieces(p)]);
         else walk(p, false);
       } else if (e.isFile() && e.name.endsWith('.js') && (top || rel(d) === 'src/birds/model')) {
         out.push([rel(p), [[rel(p), top ? expand(fs.readFileSync(p, 'utf8'), path.join(SRC, 'glsl')) : fs.readFileSync(p, 'utf8')]]]);
@@ -102,12 +101,12 @@ if (process.argv.includes('--self-test')) {
 }
 
 let bad = 0, seen = new Set(), n = 0, reused = 0;
-for (const [label, ship] of [['the shipped build', true], ['the dev build', false]]) {
-  for (const [name, ps] of scripts(ship)) {
+{
+  for (const [name, ps] of scripts()) {
     const text = ps.map((p) => p[1]).join('');
     let ast;
     try { ast = acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'script', locations: true, allowHashBang: true }); }
-    catch (e) { console.log(`::error::${name} (${label}) does not parse: ${e.message} (${locator(ps)(e.loc ? e.loc.line : 1)})`); bad = 1; continue; }
+    catch (e) { console.log(`::error::${name} does not parse: ${e.message} (${locator(ps)(e.loc ? e.loc.line : 1)})`); bad = 1; continue; }
     n++;
     check(ast, locator(ps), (a, ak, b, bk, id) => {
       const key = [name, id, a, b].join('|');

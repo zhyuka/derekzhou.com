@@ -116,7 +116,6 @@ export const NEAR = 0.02;
 export const BUILD_TOOLS = ['tools/build.mjs', 'tools/minify.mjs', 'tools/parts.mjs', 'tools/plan.mjs', 'package.json', 'package-lock.json'];
 export function builtOf(f) {
   if (BUILD_TOOLS.includes(f)) return ['*'];
-  if (f.startsWith('src/dev/')) return [];
   if (f.startsWith('src/world/')) return ['/world.js', '/plan.js'];
   if (f.startsWith('src/birds/inkbirds/')) return ['/inkbirds.js'];
   let m = /^src\/birds\/model\/([\w.-]+\.js)$/.exec(f) || /^src\/([\w.-]+\.js)$/.exec(f) || /^site\/([\w.-]+\.js)$/.exec(f);

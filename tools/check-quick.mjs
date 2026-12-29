@@ -20,15 +20,15 @@ if (HOOK) {
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'quick-'));
 try {
-  const dev = path.join(tmp, 'src'), ship = path.join(tmp, 'ship');
-  for (const [args, dir] of [[['assemble', 'src', dev], dev], [['assemble', '--ship', 'src', ship], ship]]) {
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'parts.mjs'), ...args], { cwd: ROOT, encoding: 'utf8' });
-    if (r.status !== 0) fail('tools/parts.mjs ' + args.slice(0, -2).join(' ') + ' src: ' + (r.stderr || r.stdout).trim().split('\n').slice(-3).join(' | '));
-    else ok('src/ assembles (' + (args[1] === '--ship' ? 'shipped' : 'dev') + ' build: ' + fs.readdirSync(dir).filter((n) => n.endsWith('.js')).length + ' scripts)');
+  const dev = path.join(tmp, 'src');
+  {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'parts.mjs'), 'assemble', 'src', dev], { cwd: ROOT, encoding: 'utf8' });
+    if (r.status !== 0) fail('tools/parts.mjs assemble src: ' + (r.stderr || r.stdout).trim().split('\n').slice(-3).join(' | '));
+    else ok('src/ assembles (' + fs.readdirSync(dev).filter((n) => n.endsWith('.js')).length + ' scripts)');
   }
   const parse = (file, text) => { try { new vm.Script(text, { filename: file }); return true; } catch (e) { fail(file + ': ' + e.message); return false; } };
   let n = 0;
-  for (const [d, label] of [[dev, 'the dev build'], [ship, 'the shipped build']]) if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (f.endsWith('.js')) { n++; parse(label + ' ' + f + ' (src/ assembled)', fs.readFileSync(path.join(d, f), 'utf8')); }
+  if (fs.existsSync(dev)) for (const f of fs.readdirSync(dev)) if (f.endsWith('.js')) { n++; parse(f + ' (src/ assembled)', fs.readFileSync(path.join(dev, f), 'utf8')); }
   for (const d of ['site', 'src/birds/model']) { const p = path.join(ROOT, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (f.endsWith('.js')) { n++; parse(d + '/' + f, fs.readFileSync(path.join(p, f), 'utf8')); } }
   ok(n + ' scripts parse');
   const wp = path.join(dev, 'world.js');
@@ -37,7 +37,7 @@ try {
     const world = fs.readFileSync(wp, 'utf8'), name = workerName(world);
     if (name) { try { const r = makePlan(world, name); if (parse(name, r.text)) ok('the plan\'s worker is made (stamp ' + r.stamp + ' = the world\'s PW_V)'); } catch (e) { fail(e.message); } }
   }
-  const built = fs.existsSync(ship) ? fs.readdirSync(ship).filter((f) => f.endsWith('.js')) : [];
+  const built = fs.existsSync(dev) ? fs.readdirSync(dev).filter((f) => f.endsWith('.js')) : [];
   if (fs.existsSync(wp)) { const m = fs.readFileSync(wp, 'utf8').match(/new Worker\((['"])\/(plan[^'"]*\.js)\1\)/); if (m) built.push(m[2]); }
   const committed = built.filter((f) => fs.existsSync(path.join(ROOT, 'site', f)));
   if (committed.length) fail('site/ holds built files (git rm them; their sources are in src/): ' + committed.join(', '));

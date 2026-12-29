@@ -181,7 +181,7 @@
       PW.ptrStill = sp < PJ_SLOW ? PW.ptrStill + dt : 0;
       if (sp > PJ_JAB) jab(PTR.x, PTR.y, sp);
     }
-    if (HOST.clicks) { HOST.clicks(CLKQ); for (var i = 0; i + 1 < CLKQ.length; i += 2) clickBird(CLKQ[i], CLKQ[i + 1], C); }
+    if (HOST.clicks) { HOST.clicks(CLKQ); if (CLKQ.length > 1) while (SEEDI < SEEDQ.length) seedMore(); for (var i = 0; i + 1 < CLKQ.length; i += 2) clickBird(CLKQ[i], CLKQ[i + 1], C); }
   }
   function jab(x, y, sp) {
     if (t - PW.jabT < 30) return;

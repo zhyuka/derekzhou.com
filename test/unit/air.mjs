@@ -453,7 +453,7 @@ test('air: the sky\'s frame (one celestial sphere: the pole at the latitude, the
   const held = Array.from(G.skyFrame(50)); G.SIM.V = null; assert.deepEqual(Array.from(G.skyFrame(0)), held, 'before a visit: the frame unchanged');
   const sunRead = (t) => { if (/skySphere\s*\((?:[^()]|\([^()]*\))*\)\s*\.\s*sun\b/.test(t)) return true; for (const m of t.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*(?:[\w$.]+\.)?skySphere\s*\(/g)) if (new RegExp('\\b' + m[1].replace(/\$/g, '\\$') + '\\s*\\.\\s*sun\\b').test(t)) return true; return false; };
   const SECS = fs.readdirSync(path.join(ROOT, 'src/world')).filter((n) => n.endsWith('.js') && n !== '215-air.js').map((n) => 'src/world/' + n);
-  const READERS = execFileSync('git', ['ls-files', 'src/*.js', 'src/birds/*.js', 'src/birds/**/*.js'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && !f.startsWith('src/world/') && !f.startsWith('src/dev/'));
+  const READERS = execFileSync('git', ['ls-files', 'src/*.js', 'src/birds/*.js', 'src/birds/**/*.js'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((f) => f && !f.startsWith('src/world/'));
   for (const f of SECS.concat(READERS)) assert.ok(!sunRead(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f} lights by skySphere().sun: the frame's sun is never a light (keyAt and uSkyS are)`);
   assert.ok(sunRead('var F = A.skySphere(0, V); x = F.sun;') && sunRead('a = skySphere(t).sun') && sunRead('d = skySphere(SIM.t + (SKY.dt || 0), V).sun') && !sunRead('var F = skySphere(t, V); d = F.sunDec;') && !sunRead('d = skySphere(SIM.t + (SKY.dt || 0), V).sunDec'), 'the guard: an inline (nested call too) or assigned .sun caught, .sunDec allowed');
 });
@@ -480,7 +480,7 @@ test('air: one moon direction (the disc as drawn: a moonlit edge stands on it, n
 test('air: the score\'s feed at the camera: the wind\'s bearing from the eye\'s way and the apparent wind (512 on a stub camera)', () => {
   const FEED = cut(WORLD, '  function skyFeed() {', '\n  }\n', true);
   const run = (o) => vm.runInThisContext('(function (o) {\n' +
-    '  var SKY = { seq: [{ id: "afterglow", at: 0, hold: 60, move: 20 }], i: 0, dt: 0 }, SIM = { t: 5, V: { speed: o.v } }, MAPS = { w: null }, AIR_HEARD_Y = 2, STILLMODE = false, shown = false, SEEDR = 0, J = { seed: 1 };\n' +
+    '  var SKY = { seq: [{ id: "afterglow", at: 0, hold: 60, move: 20 }], i: 0, dt: 0 }, SIM = { t: 5, V: { speed: o.v } }, MAPS = { w: null }, AIR_HEARD_Y = 2, shown = false, SEEDR = 0, J = { seed: 1 };\n' +
     '  var CS = { x: 0, z: 0, y: 30, psi: o.psi, sv: o.sv }, CAM = { f: o.f, r: [9, 9, 9] };\n' +
     '  function reduced() { return o.still; } function groundAt() { return 0; } function kitAt() { return { wC: 0 }; } function airTable() { return {}; } function subseed() { return 7; }\n' +
     '  function airHeard() { return { x: o.w[0], z: o.w[1] }; }\n' + FEED + '\n  return skyFeed().wind;\n})')(o);
