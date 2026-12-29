@@ -46,11 +46,11 @@ from the page at high priority; the wing model and the ink birds after
 them, at low. (2026-11-06: the world's four scripts are no longer
 early-hinted. The build stores them Brotli 11, ready to send whole, and
 hinted they went out ahead of the fonts on a slow link.) As
-served: world.js 360 KB, the kits 47 KB,
-inkbirds.js 141 KB, its wing model 138 KB (model.js 26 KB of it: its
+built, before Brotli (2026-12-29): world.js 353 KB (119 KB as sent), the kits 46 KB,
+inkbirds.js 122 KB (47 as sent), its wing model 109 KB (model.js 25 KB of it: its
 notes stay in tools/birds/model/model_full.json, 2026-11-06), the
-plan's worker 73 KB (node tools/minify.mjs --report build/ship: the five
-minified, before and after, raw and brotli).
+plan's worker 28 KB (node tools/minify.mjs --report build/ship, after a
+build: the seven minified, before and after, raw and brotli).
 
 theme-color is #173a63 in the HTML (the day still's top: a visit with no
 script), takes the top of the hour's still sky (hour.js, before the
@@ -71,7 +71,7 @@ the head on the phone profile: both read what the page is, never a clock), and
 its median must be within 4,000 ms, a net for a gross regression (about 580 ms
 here, up to 2,400 ms on a busy runner, on 2026-11-23; the
 old bar, 1,200 ms of wall clock, failed six PRs on busy runners that could not
-move the paint). The sound icon's switch (sound.js, 614 B as sent) and its score (score.js, 5,983 B,
+move the paint). The sound icon's switch (sound.js, 956 B as sent) and its score (score.js, 9,870 B,
 deferred) have lines; its sheet of notes (site/assets/sound/) has none on purpose, as it loads only
 at the visitor's press
 (docs/sound.md). A new file needs a budget line; a deliberate growth raises its

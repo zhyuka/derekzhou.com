@@ -370,8 +370,8 @@ Change OUT only with a measurement.
 
 | what | bytes | when |
 |---|---|---|
-| sound.js | 2,240 minified, 922 as sent (Brotli 11) | every visit, parser-blocking (36-load-budget: 1.5 KB) |
-| score.js | 26,624 minified, 9,810 as sent | every visit, deferred, low priority (36-load-budget: 10 KB) |
+| sound.js | 2,327 minified, 956 as sent (Brotli 11) | every visit, parser-blocking (36-load-budget: 1.5 KB) |
+| score.js | 26,693 minified, 9,870 as sent | every visit, deferred, low priority (36-load-budget: 10 KB) |
 | the sheet | about 4.5 MB (4,467,501 B) | only at the first press; its first part (about 351 KB) is enough to begin |
 
 **With the world running** (2026-11-25, `node tools/sound/cpu.mjs SITE --cpu N`: the live page in headless Chromium,
