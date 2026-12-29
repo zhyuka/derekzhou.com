@@ -183,7 +183,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (val('--path')) url = url.replace(/\/$/, '') + val('--path');
   try {
     const m = await measure(url, profiles, RUNS, { coldOnly: has('--cold-only'), socket: val('--net') === 'socket' });
-    for (const [k, v] of Object.entries(m)) console.log(`${k.padEnd(14)} first paint ${String(Math.round(v.fcp)).padStart(5)} ms  world's scripts ${String(Math.round(v.worldIn)).padStart(5)} ms  shown ${v.shown == null ? '  n/a' : String(Math.round(v.shown)).padStart(5)}  load ${String(Math.round(v.load)).padStart(5)} ms  fonts ${v.fontsBeforePaint}  ${(v.transfer / 1024).toFixed(1)} KB over the wire  (runs: ${v.fcpAll.join(' ')})`);
+    for (const [k, v] of Object.entries(m)) console.log(`${k.padEnd(14)} first paint ${(v.fcp == null ? 'n/a' : String(Math.round(v.fcp))).padStart(5)} ms  world's scripts ${String(Math.round(v.worldIn)).padStart(5)} ms  shown ${v.shown == null ? '  n/a' : String(Math.round(v.shown)).padStart(5)}  load ${String(Math.round(v.load)).padStart(5)} ms  fonts ${v.fontsBeforePaint}  ${(v.transfer / 1024).toFixed(1)} KB over the wire  (runs: ${v.fcpAll.join(' ')})`);
+    const blank = Object.entries(m).filter(([, v]) => v.fcp == null).map(([k]) => k);
+    if (blank.length) { console.error(`::error::loadperf: no first contentful paint in any load (${blank.join(', ')}): the page painted nothing, so there is no time to report`); process.exitCode = 1; }
     if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(m, null, 1));
     if (val('--md')) fs.writeFileSync(val('--md'), markdown(/^https?:/.test(target) ? target : 'local build (' + target + ')', m));
   } finally { if (srv) srv.close(); }
