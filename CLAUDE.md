@@ -148,7 +148,7 @@ renamed by hand (changed-bytes-new-name, docs/caching.md).
 | docs/content.md | the page's words, the credit row, the links |
 | docs/design.md | the look: the owner's briefs, verbatim |
 | docs/world.md | src/world/, the realms, the sky, the plan |
-| docs/birds.md | src/birds/ (the ink birds and the wing model) |
+| docs/birds.md | src/birds/ (the ink birds and the wing model; docs/birds-design.md is why they are so) |
 | docs/sound.md | src/sound.js, src/score.js, site/assets/sound/ (the icon, the score, its notes) |
 | docs/css.md, docs/js.md, docs/type.md | site/style.css, site.js, the lettering |
 | docs/fonts-performance.md | fonts, subsets, load budget |
