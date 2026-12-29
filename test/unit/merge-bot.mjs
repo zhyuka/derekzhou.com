@@ -374,3 +374,11 @@ test('merge bot: a PR whose files GitHub did not list whole is skipped, never ta
     assert.equal(r.code, 0, what + ': ' + r.out); assert.ok(!r.landed, what); assert.match(r.out, /#5: its files could not be listed whole: skipped/, what);
   }
 });
+
+test('merge bot: a read GitHub answers with a 5xx is asked again; a write is sent once', () => {
+  const up = world0(), files = up['GET /pulls/5/files*'];
+  const r = tick({ ...up, 'GET /pulls/5/files*': { seq: [{ status: 502, json: null }, { status: 503, json: { message: 'x' } }, files] }, 'GET /branches/main': { seq: [{ status: 502, json: null }, up['GET /branches/main']] } });
+  assert.equal(r.code, 0, r.out); assert.ok(r.landed, r.out); assert.match(r.out, /GitHub answered 502; again in 2 s/);
+  const w = tick({ ...up, 'PATCH /git/refs/heads/main': { status: 502, json: null } });
+  assert.equal(w.calls.filter(([k]) => k === 'PATCH /git/refs/heads/main').length, 1); assert.match(w.out, /main could not be fast-forwarded \(502/);
+});

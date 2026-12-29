@@ -12,14 +12,21 @@ const SELF = BOT_FILES;
 const say = (m) => console.log(m);
 const summary = (m) => { say(m); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, m + '\n'); };
 async function net(url, opts) {
+  const read = !opts.method || opts.method === 'GET';
   for (let i = 0; ; i++) {
-    try { return await fetch(url, opts); }
-    catch (e) { if (i === 3) throw e; say(`(network: ${e.cause?.code || e.message}; again in ${2 ** (i + 1)} s)`); await new Promise((r) => setTimeout(r, 2000 * 2 ** i)); }
+    let r = null, why;
+    try {
+      r = await fetch(url, read ? { ...opts, signal: AbortSignal.timeout(20000) } : opts);
+      const body = Buffer.from(await r.arrayBuffer());
+      if (i === 3 || !read || !(r.status >= 500 || r.status === 429)) return { status: r.status, ok: r.ok, body };
+      why = `GitHub answered ${r.status}`;
+    } catch (e) { if (i === 3 || (!read && r)) throw e; why = `network: ${e.cause?.code || e.message}`; }
+    say(`(${why}; again in ${2 ** (i + 1)} s)`); await new Promise((f) => setTimeout(f, 2000 * 2 ** i));
   }
 }
 async function gh(method, p, body, token = process.env.GITHUB_TOKEN) {
   const r = await net(p.startsWith('http') ? p : API + p, { method, headers: { authorization: 'Bearer ' + token, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'derekzhou.com-merge-bot' }, body: body ? JSON.stringify(body) : undefined });
-  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch { j = t; }
+  const t = r.body.toString(); let j = null; try { j = t ? JSON.parse(t) : null; } catch { j = t; }
   return { status: r.status, json: j };
 }
 const act = async (what, f) => { if (DRY) { say('(dry) ' + what); return { status: 0 }; } return f(); };
@@ -50,7 +57,7 @@ async function verdict(run, a) {
   const r = await net(a.archive_download_url, { headers: { authorization: 'Bearer ' + process.env.GITHUB_TOKEN, 'user-agent': 'derekzhou.com-merge-bot' } });
   if (!r.ok) return null;
   const zip = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'verdict-')), 'v.zip');
-  fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
+  fs.writeFileSync(zip, r.body);
   try { return JSON.parse(execFileSync('unzip', ['-p', zip, 'verdict.json'], { encoding: 'utf8' })); } catch { return null; }
 }
 
