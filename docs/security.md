@@ -10,7 +10,7 @@ lettered name keeps its words" fails if the h1 loses its visually hidden
 words, the drawing loses aria-hidden or grows anything but its one
 currentColor path, or the stylesheet stops reserving its box.
 External JS and CSS files (enables strict CSP with no unsafe-inline —
-CI greps index.html and 404.html for inline style, handlers and script).
+CI greps index.html, 404.html and work.html for inline style, handlers and script).
 site/\_headers: script-src 'self' https://static.cloudflareinsights.com;
 style-src 'self'; connect-src https://cloudflareinsights.com
 https://derekzhou.com/cdn-cgi/rum (the home page's, / and /index.html, with 'self' first:
@@ -50,9 +50,10 @@ JavaScript Detections (Bot Fight Mode) also injects an inline script;
 the CSP still blocks it (its hash changes every request), and turning
 it off is a dashboard choice for the owner.
 CI checks that security.txt has not expired.
-CI step "Absences are enforced" (scoped to index.html, 404.html, site.js,
-hour.js, the five minified scripts as written (src/'s
-world.js, the kits and inkbirds.js), the wing model, plan.js,
+CI step "Absences are enforced" (scoped to index.html, 404.html, work.html
+(its paragraphs left out of the vocabulary), site.js,
+hour.js, the seven minified scripts as written (src/'s
+world.js, the kits, inkbirds.js, sound.js and score.js), the wing model, plan.js,
 plus style.css for cursors and a bird rule, and \_headers for a bird
 script's name — never to this prose) fails on:
 arrows/cookie/analytics/Loading/navigation-role vocabulary in the HTML;
@@ -77,7 +78,7 @@ the owner, 2026-12-26), any sound
 outside sound.js and score.js (the one AudioContext the switch's, made once; the score builds only on it), and any worker but the plan's (one, started by the world by its
 literal name); any dev or record hook (window.__*, window.claude,
 console) or an attribute read on `<html>` but the hour's data-sky,
-data-sky-at and data-seed; and any `cursor:` rule in the stylesheet (OS cursors
+data-sky-at, data-seed and data-look; and any `cursor:` rule in the stylesheet (OS cursors
 only). And the old 2D birds stay retired (absence 7): it fails on a
 birds.vN.js in site/ or src/; on a bird class (bird in any class list,
 in either quotes), a polyline or a birds.vN.js named in index.html,
@@ -90,10 +91,12 @@ the footer (the first-paint hold), fetchpriority high, then the wing model,
 the ink birds and the score, deferred, low; the head's one link rel=expect
 blocking=render; no script async).
 CI step "The world's rules" (world_rules.py) adds: every script tag
-tagged for Rocket Loader; every home-scope CSP (and 404.html's meta)
+tagged for Rocket Loader; every page's CSP (/, /index.html, /404.html,
+/work, and 404.html's meta)
 with exactly script-src 'self' https://static.cloudflareinsights.com and
 connect-src https://cloudflareinsights.com
-https://derekzhou.com/cdn-cgi/rum, and none on /*; no diagnostics,
+https://derekzhou.com/cdn-cgi/rum ('self' before them on / and /index.html
+alone), and none on /*; no diagnostics,
 control or lab page; the world's
 listeners only in world.js and only by name (its two on the plan's
 worker, its answer and its failure, one each); the plan's worker (rule 2b: at most one, plan.js,
@@ -101,7 +104,8 @@ by its literal name; its block in \_headers exactly its immutable cache
 and default-src 'none', worker-src exactly 'self' where it is started;
 its code the world's own spans verbatim, stamped with their md5; rule 4:
 pure arithmetic, no DOM, window, storage, network, entropy or clock, one
-listener, message, and two postMessage calls, its answer and its refusal);
+listener, message, and three postMessage calls, its two answers (the first
+frame's plan, then the rest) and its refusal);
 the scripts' text read from src/ (world_rules.py site build/src); and the
 owner's rule as code: the composite takes no words input (its uniforms a
 fixed list: a new one is a deliberate change there), the old lift's parts
