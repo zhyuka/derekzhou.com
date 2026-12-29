@@ -1,11 +1,10 @@
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import url from 'node:url';
-import { execFileSync } from 'node:child_process';
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), root = args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : path.resolve(HERE, '../..');
 const A = {}; for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) A[args[i].slice(2)] = args[i + 1];
 const R = +(A.radius || 1000), CELL = +(A.cell || 10), D = +(A.depth || 10), RATE = +(A.rate || 0.18), CLEAR0 = Math.max(7, D + 1 + 5);
 const SEEDS = (A.seeds || '0-15').split(',').flatMap((s) => { const [a, b] = s.split('-').map(Number); return b === undefined ? [a] : Array.from({ length: b - a + 1 }, (_, i) => a + i); });
-const { HOOK } = await import(url.pathToFileURL(path.join(HERE, '../ground-site.mjs')).href);
+const { HOOK, hookedSite } = await import(url.pathToFileURL(path.join(HERE, '../ground-site.mjs')).href);
 const MHOOK = HOOK.replace('self.__GROUND = function (xz) {', 'self.__GROUND = function (xz, pm) {').replace('probeJob(V, pts, m, 1, true)', 'probeJob(V, pts, m, pm, true)');
 const CAMHOOK = '\n  self.__CAM = function () { return [CAM.pos[0], CAM.pos[2], (SIM.V && SIM.V.L && SIM.V.L.mist) || 0]; };\n';
 if (MHOOK === HOOK || !MHOOK.includes('probeJob(V, pts, m, pm, true)')) throw new Error('mist-sim: the ground hook not as expected');
@@ -13,23 +12,15 @@ const PROBE_AT = 'float hgt(vec2 p, bool cam) { ';
 const PROBE_FLOOR = PROBE_AT + 'if (p.x > 5e5) { bool wq = p.x > 1.5e6; vec2 q = vec2(p.x - (wq ? 2e6 : 1e6), p.y); vec3 wD, wC, lv, sk; kitW4(q, wD, wC, lv, sk); ' +
   'gMS = vec2(1.0, 0.0); ivec2 c0 = ivec2(floor(q / DS)); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { Site S = siteOf(c0 + ivec2(i, j)); if (S.kind == 1 || S.kind == 2) basinOf(q, vec3(0.0), S); } ' +
   'return wq ? 1000.0 * wD.x : swell(q) * gMS.x + gMS.y - sk.x; } ';
-function site(out) {
-  const s = path.join(out, 'site');
-  execFileSync(process.execPath, [path.join(root, 'tools/build.mjs'), '--plain', s], { cwd: root, stdio: 'ignore' });
-  execFileSync(process.execPath, [path.join(root, 'tools/parts.mjs'), 'assemble', '--min-glsl', path.join(root, 'src'), path.join(out, 'ship')], { cwd: root, stdio: 'ignore' });
-  let w = fs.readFileSync(path.join(out, 'ship', 'world.js'), 'utf8');
+function floored(w) {
   if (w.split(PROBE_AT).length !== 2) throw new Error('mist-sim: the probe\'s hgt() not found once');
-  w = w.replace(PROBE_AT, PROBE_FLOOR);
   if (w.split('EXT.hp = !!(').length !== 2) throw new Error('mist-sim: the split\'s switch not found once');
-  w = w.replace('EXT.hp = !!(', 'EXT.hp = false && !!(');
-  const end = w.lastIndexOf('})();');
-  fs.writeFileSync(path.join(s, 'world.js'), w.slice(0, end) + MHOOK + CAMHOOK + w.slice(end));
-  return s;
+  return w.replace(PROBE_AT, () => PROBE_FLOOR).replace('EXT.hp = !!(', 'EXT.hp = false && !!(');
 }
 const { serve } = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/serve.mjs')).href);
 const H = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/harness.mjs')).href);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mist-sim-'));
-const S = await serve(site(tmp)), br = await H.launch(), all = { pts: 0, under: 0, crests: 0, clear: 0, band: 0, rims: [] }, rows = [];
+const S = await serve(hookedSite(root, tmp, MHOOK + CAMHOOK, floored)), br = await H.launch(), all = { pts: 0, under: 0, crests: 0, clear: 0, band: 0, rims: [] }, rows = [];
 try {
   for (const seed of SEEDS) {
     const arm = await H.openPage(br, S.url, { vp: [480, 300, 1], persona: 'generic', epoch: Date.parse('2026-11-05T06:30:00Z'), seeds: [seed] });

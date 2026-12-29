@@ -3,23 +3,14 @@ const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), root = args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : path.resolve(HERE, '../..');
 const A = {}; for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) A[args[i].slice(2)] = args[i + 1];
 const HALF = +(A.half || 500), CELL = +(A.cell || 2), SEED = +(A.seed || 3);
-const { HOOK } = await import(url.pathToFileURL(path.join(HERE, '../ground-site.mjs')).href);
-import { execFileSync } from 'node:child_process';
+const { HOOK, hookedSite } = await import(url.pathToFileURL(path.join(HERE, '../ground-site.mjs')).href);
 const LAND_HOOK = HOOK.replace('probeJob(V, pts, m, 1, true)', 'probeJob(V, pts, m, 0, true)');
 if (LAND_HOOK === HOOK) throw new Error('dune-census-gpu: the ground hook\'s probe call not found');
-function hookedSite(root, out) {
-  const site = path.join(out, 'site');
-  execFileSync(process.execPath, [path.join(root, 'tools/build.mjs'), '--plain', site], { cwd: root, stdio: 'ignore' });
-  execFileSync(process.execPath, [path.join(root, 'tools/parts.mjs'), 'assemble', '--min-glsl', path.join(root, 'src'), path.join(out, 'ship')], { cwd: root, stdio: 'ignore' });
-  const readable = fs.readFileSync(path.join(out, 'ship', 'world.js'), 'utf8'), end = readable.lastIndexOf('})();');
-  fs.writeFileSync(path.join(site, 'world.js'), readable.slice(0, end) + LAND_HOOK + readable.slice(end));
-  return site;
-}
 const { serve } = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/serve.mjs')).href);
 const H = await import(url.pathToFileURL(path.join(HERE, '../../.github/ci/harness.mjs')).href);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dune-census-'));
-const site = hookedSite(root, tmp);
+const site = hookedSite(root, tmp, LAND_HOOK);
 const S = await serve(site), br = await H.launch();
 try {
   const arm = await H.openPage(br, S.url, { vp: [1440, 900, 1], persona: 'nvidia', epoch: Date.parse('2026-11-05T12:00:00Z'), seeds: [SEED] });
