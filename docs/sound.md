@@ -88,9 +88,9 @@ asks again. Nothing is remembered between visits.
 ## The score (src/score.js)
 
 Loaded deferred, at low priority, last of the scripts; it only defines `window.SCORE` until a press. It makes no
-context and fetches nothing: it builds on what the switch hands it. Its room (a 4.8 s impulse, two exponentials a
-sample) and its air (two 16 s stereo noises) come from its own stream, about 1.8 million draws: sliced (the switch),
-they are filled in 55 steps, each its own task, in the order they always were, so every draw and every sample is
+context and fetches nothing: it builds on what the switch hands it. Its room (a 3.4 s impulse through four low-passes:
+"The room", below) and its air (two stereo noises, 13.7 and 17.9 s) come from its own stream, about 1.8 million draws:
+sliced (the switch), they are filled in 9 steps, in 7 tasks (since 2026-12-28), in the order they always were, so every draw and every sample is
 what it would be at once (the unit test holds the two to the same bytes), and the air and the music start together
 when the last is done; unsliced (the unit test, the render tool), at once. `tick` does nothing before. Its time is the context's (`now`, passed in);
 its one entropy is the world's (a seed in `WORLD.sky()`); it reads the sky and never writes to the world.
@@ -508,7 +508,7 @@ blows toward); the sheet in parts: its cuts end after the tuba's and the violas'
 contrabass's, and on its first part alone the score plays only those, its first voice within 1.2 s, the rest joining
 when it comes (its plant: a voice played from a part not yet decoded); and the room and the air filled sliced, each step
 run in order on a stand-in timer, must give the same notes, the same air starts and the same bytes in every buffer as
-filled at once, in 20 steps or more (four sources on filled buffers: the room, the two airs and the hiss on the stream's). About 25 s. Its first plant lets a note in a step from one it meets.
+filled at once, in exactly 7 tasks (four sources on filled buffers: the room, the two airs and the hiss on the stream's). About 25 s. Its first plant lets a note in a step from one it meets.
 
 Every automation curve goes through one guard (curveAt): Safari throws on a curve that overlaps another on the same
 parameter, so a curve that would is played as a plain ramp to its end instead.
