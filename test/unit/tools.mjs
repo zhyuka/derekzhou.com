@@ -11,6 +11,7 @@ import { render } from '../../tools/work.mjs';
 import * as S from '../../tools/stills.mjs';
 import * as C from '../../tools/clips.mjs';
 import { putAsset, assetsOf } from '../../tools/clips-carry.mjs';
+import { start } from '../../tools/gpu/serve.js';
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -99,4 +100,24 @@ test('tools: a stills pack whose upload broke off is not up: it is deleted and s
     st.rel.assets[0].state = 'starter';
     assert.equal((await run([REL, '--site', site, '--have'], env)).code, 3, 'an empty pack is not up: the set is baked again');
   } finally { srv.close(); for (const d of [site, bk]) fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test('tools: the stand-in host picks its own port, says why it cannot serve, answers a malformed address and ends with its parent', async () => {
+  const d = tmp(); fs.writeFileSync(path.join(d, 'index.html'), '<p>w</p>');
+  const lines = [], [a, b] = await Promise.all([start(d, { line: (l) => lines.push(JSON.parse(l).code) }), start(d)]);
+  try {
+    assert.notEqual(a.port, b.port, 'two at once: a port each');
+    assert.equal(await (await fetch(a.url)).text(), '<p>w</p>');
+    assert.equal((await fetch(a.url + '%E0')).status, 400);
+    assert.equal((await fetch(a.url)).status, 200, 'still serving after it');
+    for (let i = 0; i < 100 && lines.length < 3; i++) await new Promise((ok) => setTimeout(ok, 20));
+    assert.deepEqual(lines, [200, 400, 200], 'each request it logs handed on');
+  } finally { a.close(); b.close(); }
+  await assert.rejects(start(path.join(d, 'none')), /exited 1 before it served .*ENOENT/s);
+  const orphan = await run(['-e', `require('./tools/gpu/serve.js').start(${JSON.stringify(d)}).then((s) => { require('fs').writeFileSync(${JSON.stringify(path.join(d, 'pid'))}, String(s.pid)); process.kill(process.pid, 'SIGKILL'); })`]);
+  assert.notEqual(orphan.code, 0);
+  const pid = +fs.readFileSync(path.join(d, 'pid'), 'utf8'), alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  for (let i = 0; i < 100 && alive(); i++) await new Promise((ok) => setTimeout(ok, 50));
+  assert.ok(!alive(), 'its parent killed: the server ends too');
+  fs.rmSync(d, { recursive: true, force: true });
 });
