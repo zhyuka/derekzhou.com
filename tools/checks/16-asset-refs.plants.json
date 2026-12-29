@@ -1,5 +1,7 @@
 {
   "tools/checks/16-asset-refs.sh": [
-    {"file": "build/site/index.html", "find": "href=\"/assets/favicon.svg\"", "with": "href=\"/assets/favicon-gone.svg\"", "why": "a reference to a file the build lacks"}
+    {"file": "build/site/index.html", "find": "href=\"/assets/favicon.svg\"", "with": "href=\"/assets/favicon-gone.svg\"", "why": "a reference to a file the build lacks"},
+    {"file": "build/site/style.css", "find": "Geist-400-500.sub8.woff2", "with": "Geist-400-500.sub9.woff2", "why": "a font the stylesheet asks for and the build lacks"},
+    {"file": "build/site/sound.js", "find": "/assets/sound/notes-", "with": "/assets/sound/note-", "why": "a sheet of notes sound.js fetches and the build lacks"}
   ]
 }
