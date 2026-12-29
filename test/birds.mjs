@@ -21,16 +21,17 @@ function play(name, size, seed, arg) {
   const sc = SCENES[name](seed, size, arg), sim = makeSim(sc.opt);
   if (LAND_ON) landOn(sim, seed, LAND_ON);
   const tag = sc.setup(sim), t0 = sim.t, tracks = tag.map(() => []);
-  const bad = { turn: 0, turnWorst: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
+  const bad = { turn: 0, turnWorst: 0, offTurn: 0, popIn: 0, popOut: 0, popWorst: 0, low: 0, lowWorst: Infinity, lowPerch: Infinity, rise: 0 }, last = new Map(), wasHidden = new Map(), offPerch = new Map(), sat = new Map();
   let clicks = 0, sown = !!(sim.B && sim.B.seeding());
   let maxPop = 0, maxFlocks = 0, maxCross = 0;
   sim.run(sc.secs, () => {
     const B = sim.B, now = new Map(), sowing = sown; sown = B.seeding();
     for (const b of B.BIRDS) {
       const was = last.get(b);
-      if (b.st in FLY && was && was.st in FLY && !was.off && !(b.F && (b.F.far || b.F.off || b.F.spk))) {
+      if (b.st in FLY && was && was.st in FLY && !(b.F && (b.F.far || b.F.off || b.F.spk))) {
         const rate = Math.abs(wrap(b.psi - was.psi)) / DT, may = G * Math.tan(Math.max(Math.abs(b.phi), Math.abs(was.phi))) / Math.max(Math.min(b.V, was.V), 3);
-        if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
+        if (rate > may * 1.05 + 0.02 && was.off) bad.offTurn++;
+        else if (rate > may * 1.05 + 0.02) { bad.turn++; bad.turnWorst = Math.max(bad.turnWorst, rate - may); }
       }
       if (!was && sim.t - t0 > DT && sim.clicks === clicks && !sowing) seen(b, 'popIn');
       const g = groundAt(b.p[0], b.p[2]), P = b.P, pa = P && P.at && P.ok ? P.at[1] : null;
@@ -231,9 +232,14 @@ test('a gull already beyond the edge of the window is offered every link (perch 
   assert.ok(n >= 30, `too few links (${n})`);
   assert.equal(off.length, 0, 'declined: ' + off.join('; '));
 });
-test('a gull taking off into a flock stepped off view this step: no turn counted past its bank (gale 390x844 seed 16)', () => {
-  const p = play('gale', '390x844', 16);
-  assert.equal(p.bad.turn, 0, `${p.bad.turn} steps turned faster than the bank (worst by ${p.bad.turnWorst.toFixed(2)} rad/s)`);
+test('a gull taking off into a flock stepped off view this step: no turn counted past its bank (gale, click and perch, seeds 33 and 20)', () => {
+  let met = 0;
+  for (const [cs, size, seed] of [['gale', '360x640', 33], ['click', '390x844', 20], ['click', '360x640', 20], ['perch', '390x844', 20], ['perch', '360x640', 20]]) {
+    const p = play(cs, size, seed); met += p.bad.offTurn;
+    assert.equal(p.bad.turn, 0, `${cs} ${size} seed ${seed}: ${p.bad.turn} steps turned faster than the bank (worst by ${p.bad.turnWorst.toFixed(2)} rad/s)`);
+  }
+  console.log(`# steps flown off view and drawn in view again with a turn past the bank: ${met} in five scenes`);
+  assert.ok(met > 0, 'no scene here has a gull join a flock stepped off view any more: pin others (play()\'s offTurn)');
 });
 test('a flock\'s droppers are down by 20 s', () => landTest('drop: droppers down by 20 s', 'drop', 20));
 test('a gull rides the moving pointer by 10 s', () => landTest('cursor: on the moving tip by 10 s', 'cursor', 10, 'pointer', undefined, Math.max(N, 12), { sizes: ['960x600', '390x844'] }));
