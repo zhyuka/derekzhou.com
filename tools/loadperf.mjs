@@ -1,5 +1,5 @@
-import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import net from 'node:net'; import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import net from 'node:net';
+import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { start } from './gpu/serve.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2), val = (f, d) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : d; }, has = (f) => argv.includes(f);
 const target = argv[0] && !argv[0].startsWith('--') ? argv[0] : 'dist';
@@ -14,10 +14,7 @@ const profiles = val('--profiles', 'desktop,mobile,slow4g').split(',');
 const med = (a) => { const s = a.filter((x) => x != null && isFinite(x)).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 export async function serveBuild(dir, brq) {
-  const port = 18000 + Math.floor(Math.random() * 2000);
-  const cf = spawn(process.execPath, [path.join(ROOT, 'tools/gpu/cfserve.js'), dir, String(port)].concat(brq ? ['--br', String(brq)] : []), { stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((res, rej) => { cf.stdout.once('data', res); cf.once('exit', () => rej(new Error('cfserve exited'))); });
-  cf.stdout.resume();
+  const cf = await start(dir, { args: brq ? ['--br', brq] : [] }), { port } = cf;
   const front = http.createServer((req, res) => {
     const up = http.request({ host: '127.0.0.1', port, path: req.url, method: req.method, headers: req.headers }, (u) => {
       res.writeHead(u.statusCode, u.headers); u.pipe(res);
@@ -30,8 +27,8 @@ export async function serveBuild(dir, brq) {
       }); h.on('error', () => { up.destroy(); res.destroy(); }); h.end();
     } else req.pipe(up);
   });
-  const fport = port + 1; await new Promise((r) => front.listen(fport, '127.0.0.1', r));
-  return { url: `http://127.0.0.1:${fport}/`, close: () => { front.close(); cf.kill(); } };
+  await new Promise((r) => front.listen(0, '127.0.0.1', r));
+  return { url: `http://127.0.0.1:${front.address().port}/`, close: () => { front.close(); cf.close(); } };
 }
 
 export async function throttleProxy() {
