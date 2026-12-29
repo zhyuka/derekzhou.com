@@ -1,4 +1,5 @@
-import { test, assert, fs, path, ROOT } from '../unit-lib.mjs';
+import { test, assert, fs, path, ROOT, TMP } from '../unit-lib.mjs';
+import { spawnSync } from 'node:child_process';
 
 const DIR = path.join(ROOT, '.github/workflows');
 const GUARD = {
@@ -46,4 +47,30 @@ test('fork guard: the parser reads a workflow\'s triggers, jobs and folded ifs',
   const w = parse('name: x\non:\n  pull_request:\n    types: [labeled]\n  push:\njobs:\n  a:\n    if: >-\n      one &&\n      two\n    runs-on: [self-hosted, linux]\n  b:\n    uses: ./y.yml\n');
   assert.deepEqual(w.on, ['pull_request', 'push']);
   assert.deepEqual(w.jobs.map((j) => [j.name, j.if.trim(), !!j.uses]), [['a', 'one && two', false], ['b', '', true]]);
+});
+
+export function stepScript(file, name) {
+  const L = fs.readFileSync(path.join(DIR, file), 'utf8').replace(/\r\n/g, '\n').split('\n');
+  let i = L.findIndex((l) => l.trim() === '- name: ' + name);
+  assert.ok(i >= 0, `${file} has the step "${name}"`);
+  while (!/^\s+run: \|$/.test(L[i])) i++;
+  const ind = /^\s*/.exec(L[i + 1])[0].length, out = [];
+  for (i++; i < L.length && (!L[i].trim() || /^\s*/.exec(L[i])[0].length >= ind); i++) out.push(L[i].slice(ind));
+  return out.join('\n');
+}
+export function runStep(script, { bin = {}, env = {}, cwd = TMP } = {}) {
+  const d = fs.mkdtempSync(path.join(TMP, 'step-')), out = path.join(d, 'output');
+  for (const [n, body] of Object.entries(bin)) fs.writeFileSync(path.join(d, n), '#!/bin/bash\n' + body + '\n', { mode: 0o755 });
+  fs.writeFileSync(out, '');
+  const r = spawnSync('bash', ['-e', '-c', script], { cwd, encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: d, GITHUB_OUTPUT: out, ...env, PATH: d + path.delimiter + process.env.PATH } });
+  return { code: r.status, log: r.stdout + r.stderr, set: Object.fromEntries(fs.readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])) };
+}
+
+test('gate: a PR query that fails is compared as a PR\'s, never skipped as a preview', () => {
+  const s = stepScript('gate.yml', 'Is this branch a PR\'s?'), env = { GITHUB_REF: 'refs/heads/claude/x', GITHUB_EVENT_NAME: 'push', GITHUB_REPOSITORY: 'o/r', GITHUB_REPOSITORY_OWNER: 'o', BRANCH: 'claude/x', GH_TOKEN: 'x' };
+  const ask = (curl) => runStep(s, { bin: { curl, sleep: '' }, env }).set.has_pr;
+  assert.equal(ask('exit 22'), 'true', 'GitHub answers an error: T1, the looks and the paint still run');
+  assert.equal(ask(''), 'true', 'an empty answer');
+  assert.equal(ask("echo '[{}]'"), 'true', 'an open PR');
+  assert.equal(ask("echo '[]'"), 'false', 'no PR: a preview');
 });
