@@ -134,3 +134,9 @@ test('smoke: a dropped connection is asked again; no answer at all is a failure 
     assert.ok(never.fail.some((m) => /^\/ answers no answer: \w+/.test(m)), JSON.stringify(never.fail));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('smoke: every path it holds unserved is a file of the repository (one long gone answers 404 whatever is deployed)', () => {
+  const list = /const NOT_SERVED = \[([^\]]+)\]/.exec(fs.readFileSync(path.join(ROOT, '.github/ci/smoke.mjs'), 'utf8'))[1].split(',').map((p) => p.trim().slice(1, -1));
+  assert.ok(list.some((p) => p.startsWith('/src/')) && list.some((p) => p.startsWith('/tools/')), 'the source and the tools are asked for');
+  assert.deepEqual(list.filter((p) => !fs.existsSync(path.join(ROOT, decodeURIComponent(p)))), []);
+});

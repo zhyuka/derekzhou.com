@@ -10,7 +10,7 @@ import { SET_SCRIPT, again, setScripts, tried } from './smoke-sets.mjs';
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const URL0 = (A.url || 'https://derekzhou.com').replace(/\/$/, ''), SITE = A.site || 'site', SHA = A.sha || '', TIMEOUT = +(A.timeout || 600), RETRY = { every: +(A.retry || 2000) }, SHAS = SHA.split(',').filter(Boolean);
 const PRIVATE = (A.private || '/studio/,/studio').split(',');
-const NOT_SERVED = ['/CLAUDE.md', '/%43LAUDE.md', '/.gitignore', '/.github/workflows/validate.yml', '/subset-fonts.sh', '/download-fonts.sh', '/package.json', '/src/world.v8.js', '/tools/minify.mjs'];
+const NOT_SERVED = ['/CLAUDE.md', '/%43LAUDE.md', '/.gitignore', '/.github/workflows/validate.yml', '/subset-fonts.sh', '/download-fonts.sh', '/package.json', '/src/sound.js', '/tools/minify.mjs'];
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const UA = 'derekzhou.com-post-deploy-smoke', ENC = 'br, gzip, deflate';
 const get = (p) => tried(p, async () => { const r = await fetch(URL0 + p, { redirect: 'manual', signal: AbortSignal.timeout(30000), headers: { 'cache-control': 'no-cache', 'accept-encoding': ENC, 'user-agent': UA } }); return { status: r.status, headers: r.headers, body: Buffer.from(await r.arrayBuffer()) }; }, RETRY);
