@@ -5,7 +5,7 @@ import https from 'node:https';
 import http from 'node:http';
 import { parseHeaders, headersFor } from './serve.mjs';
 import { challenged, said } from './cf-challenge.mjs';
-import { SET_SCRIPT, TWICE, again, setScripts, tried, twice } from './smoke-sets.mjs';
+import { SET_SCRIPT, TWICE, again, setScripts, settled, tried, twice } from './smoke-sets.mjs';
 
 const A = {}; for (let i = 2; i < process.argv.length; i += 2) A[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const URL0 = (A.url || 'https://derekzhou.com').replace(/\/$/, ''), SITE = A.site || 'site', SHA = A.sha || '', TIMEOUT = +(A.timeout || 600), RETRY = { every: +(A.retry || 2000) }, SHAS = SHA.split(',').filter(Boolean);
@@ -54,9 +54,12 @@ for (const s of [15, 30, 60]) {
   home = await get('/');
 }
 const homeChallenged = challenged(home, homeCsp);
+const now = homeChallenged ? { home, old: false } : await settled({ home, want: refsOf(fs.readFileSync(path.join(SITE, 'index.html'), 'utf8')), ask: () => get('/'), every: +(A.settle || 5000), wait: 12 * +(A.settle || 5000) });
+home = now.home;
 if (homeChallenged) warn.push(`/ challenged by Cloudflare: can't tell (${home.status}; ${said(home)}; still so after 3 tries over 105 s): / answering 200 with _headers' CSP and HSTS, no start file, and the files / references were not checked`);
 else {
   check(home.status === 200, `/ answers ${home.status || home.body}`);
+  check(!now.old, `/ is this build's page${now.old ? ' (it still names an earlier one\'s files)' : ''}`);
   const csp = home.headers.get('content-security-policy') || '';
   check(csp && csp === homeCsp, `/'s CSP is _headers' own${csp ? '' : ' (none served)'}`);
   check(/max-age=\d+/.test(home.headers.get('strict-transport-security') || ''), `/ has HSTS`);
